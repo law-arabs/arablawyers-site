@@ -48,6 +48,18 @@ def write(path, content, lastmod=None):
     f.write_text(content, encoding="utf-8")
 
 
+LANG_JS = r"""<script>
+(function(){var b=document.getElementById('langbtn');if(!b)return;var h=location.hostname;
+if(/translate\.goog$/.test(h)||/[?&]_x_tr_tl=/.test(location.search)){
+ document.documentElement.setAttribute('dir','ltr');document.documentElement.setAttribute('lang','en');document.body.classList.add('is-en');
+ b.textContent='عربي';b.setAttribute('lang','ar');b.href='https://arablawyers.xyz'+location.pathname;b.setAttribute('translate','no');b.classList.add('notranslate');
+ var n=document.createElement('div');n.className='mt-note notranslate';n.setAttribute('translate','no');
+ n.textContent='Machine translation for convenience. The Arabic text prevails.';document.querySelector('main').prepend(n);}
+else{b.href='https://arablawyers-xyz.translate.goog'+location.pathname+'?_x_tr_sl=ar&_x_tr_tl=en&_x_tr_hl=en';}
+})();
+</script>"""
+
+
 NAV = [("/", "الرئيسية"), ("/articles/", "الكبسولات"), ("/saudi-laws/", "الأنظمة السعودية"),
        ("/categories/", "التصنيفات"), ("/about", "المستشار"), ("/contact", "تواصل")]
 
@@ -95,6 +107,7 @@ def page(path, title, body, description=DESC, image=None, jsonld=None, og_type="
 <header class="top"><div class="wrap bar">
 <a class="brand" href="/"><img src="/static/img/logo.png" alt="" width="44" height="44"><span>{BRAND}<small>{NAME}</small></span></a>
 <input type="checkbox" id="mnav" class="mnav-t" aria-label="القائمة"><label for="mnav" class="mnav-b" aria-hidden="true"><i></i><i></i><i></i></label>
+<a class="lang" id="langbtn" href="https://arablawyers-xyz.translate.goog{enc(path)}?_x_tr_sl=ar&amp;_x_tr_tl=en&amp;_x_tr_hl=en" hreflang="en" lang="en" rel="nofollow">EN</a>
 <nav class="mainnav">{navh}<a class="srch" href="/search" aria-label="بحث"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg> بحث</a></nav>
 </div></header>
 <main id="main" class="wrap{' wide' if wide else ''}">
@@ -109,6 +122,7 @@ def page(path, title, body, description=DESC, image=None, jsonld=None, og_type="
 <div class="wrap legal"><p>{DISCLAIMER}</p>
 <p><a href="/privacy">سياسة الخصوصية</a> · <a href="/disclaimer">إخلاء المسؤولية</a> · © {datetime.date.today().year} {NAME}</p></div>
 </footer>
+{LANG_JS}
 </body>
 </html>
 """

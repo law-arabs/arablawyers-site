@@ -249,3 +249,12 @@ h1,h2,h3{color:var(--navy)}
 .inl img{width:100%;border-radius:14px;box-shadow:0 12px 30px rgba(10,23,48,.18);border:1px solid rgba(201,162,77,.35)}
 .inl.ban{margin:34px 0 6px}
 .inl figcaption{font-size:13px;color:var(--muted);margin-top:6px}
+/* زر اللغة */
+.lang{order:-1;display:inline-flex;align-items:center;justify-content:center;min-width:46px;height:34px;padding:0 12px;border-radius:999px;font-weight:800;font-size:14px;text-decoration:none;color:var(--navy);background:var(--goldg);box-shadow:0 2px 8px rgba(0,0,0,.25);margin-inline-start:auto;margin-inline-end:10px}
+.lang:hover{filter:brightness(1.08)}
+.bar .lang{order:2}.bar .mnav-b{order:3}.bar .mainnav{order:4}
+.mt-note{background:#FBF6E8;border:1px solid #E7D7AE;border-radius:10px;padding:6px 14px;font-size:14px;color:#4F5A6B;margin-bottom:12px;direction:ltr;text-align:left}
+body.is-en{direction:ltr}
+body.is-en .content h2,body.is-en .content h3{padding-right:0;padding-left:16px}
+body.is-en .content h2:before,body.is-en .content h3:before{right:auto;left:0}
+body.is-en .feat:before{inset:0 0 0 auto}
