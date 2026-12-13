@@ -8,6 +8,8 @@
 """
 import re, sys, zlib, base64, html, shutil, subprocess, tempfile
 from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from bgthemes import bg_svg, THEMES as BG_THEMES
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "static/img/covers"
@@ -28,6 +30,28 @@ ICONS["family-law"] = ICONS["civil-law"]
 ICONS["administrative-law"] = ICONS["saudi-regulations"]
 ICONS["egyptian-law"] = ICONS["civil-law"]
 THEMES = [("#0B1B33", "#1a3462"), ("#0d2236", "#1d4a5e"), ("#141a38", "#33295a"), ("#0B1B33", "#263f6b")]
+
+
+# خلفية تعبّر عن موضوع المقال: من حقل theme في الرأس، وإلا بالكلمات المفتاحية، وإلا بحسب التصنيف
+KEYWORDS = [("consumer", ["مستهلك", "متجر", "شراء", "consumer"]), ("cooperative", ["تعاوني", "cooperative"]),
+            ("cyber", ["إلكتروني", "ابتزاز", "سيبر", "cyber", "بيانات"]), ("realestate", ["إيجار", "عقار", "rent", "real-estate"]),
+            ("traffic", ["مرور", "مركب", "سيارة", "traffic"]), ("family", ["أسرة", "أحوال شخصية", "زواج", "طلاق", "منزلية", "domestic"]),
+            ("money", ["مالية", "مشتريات", "منافسات", "ضريب", "تنفيذ", "دين", "procurement", "financial", "enforcement"]),
+            ("work", ["عمل", "عامل", "توطين", "استقالة", "labor", "saudization"]), ("health", ["صح", "طب", "health"]),
+            ("travel", ["سفر", "طيران", "travel"])]
+CAT_THEME = {"labor-law": "work", "commercial-law": "money", "criminal-law": "court", "civil-law": "court",
+             "family-law": "family", "saudi-regulations": "court", "administrative-law": "court", "egyptian-law": "court"}
+
+
+def theme_for(a):
+    t = (a.get("theme") or "").strip()
+    if t in BG_THEMES or t == "fire":
+        return t
+    hay = a["title"] + " " + a["slug"]
+    for th, kws in KEYWORDS:
+        if any(k in hay for k in kws):
+            return th
+    return CAT_THEME.get(a.get("category"), "court")
 
 
 def b64(p):
@@ -76,6 +100,7 @@ def html_for(a, fonts, cuts):
 body{{margin:0;width:1200px;height:630px;overflow:hidden;position:relative;font-family:Cairo;color:#fff;
 background:radial-gradient(circle at 80% 15%,rgba(201,162,77,.22),transparent 45%),linear-gradient(135deg,{c1},{c2})}}
 body:before{{content:"";position:absolute;inset:0;background-image:repeating-linear-gradient(45deg,rgba(255,255,255,.03) 0 2px,transparent 2px 16px)}}
+.bgart{{position:absolute;inset:0;width:100%;height:100%;z-index:0;opacity:.95}}
 .frame{{position:absolute;inset:16px;border:2px solid rgba(201,162,77,.55);border-radius:6px;pointer-events:none;z-index:5}}
 .icon{{position:absolute;right:430px;top:150px;width:330px;height:330px;opacity:.07;z-index:0}}
 .icon svg{{width:100%;height:100%;fill:none;stroke:#C9A24D;stroke-width:6;stroke-linecap:round;stroke-linejoin:round}}
@@ -93,7 +118,7 @@ h1{{font-size:{fs}px;line-height:1.45;margin:22px 0 0;font-weight:800;text-shado
 .role{{font-size:22px;font-weight:600;color:#d6dbe6;margin-top:-4px}}
 .site{{font-size:20px;color:#C9A24D;direction:ltr;text-align:right;margin-top:6px;font-weight:600}}
 </style></head><body>
-<div class="frame"></div><div class="icon"><svg viewBox="0 0 200 200">{icon}</svg></div>{deco}{ph}
+{bg_svg(theme_for(a), 1200, 630)}<div class="frame"></div>{deco}{ph}
 <div class="txt"><span class="tag">{cat}</span><h1>{title}</h1><div class="bar"></div>
 <div class="who"><div class="name">{name}</div><div class="role">{role}</div><div class="site">arablawyers.xyz · كبسولات قانونية</div></div></div>
 </body></html>"""

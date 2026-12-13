@@ -57,6 +57,24 @@ collections:
         options:
           - { label: "سعودي: المستشار محمد عبدالفتاح، مستشار قانوني ومحكّم دولي", value: sa }
           - { label: "مصري: المحامي محمد عبدالفتاح، المنصورة", value: eg }
+      - name: theme
+        label: "خلفية الغلاف (اختياري)"
+        widget: select
+        required: false
+        hint: "تُختار تلقائيًا حسب الموضوع إن تُركت فارغة"
+        options:
+          - { label: "تسوق ومستهلك", value: consumer }
+          - { label: "عمل ووظائف", value: work }
+          - { label: "عقار وإيجار", value: realestate }
+          - { label: "مرور", value: traffic }
+          - { label: "مال واستثمار", value: money }
+          - { label: "جرائم إلكترونية", value: cyber }
+          - { label: "قضاء ومحاكم", value: court }
+          - { label: "أسرة", value: family }
+          - { label: "صحة", value: health }
+          - { label: "تعاونيات", value: cooperative }
+          - { label: "سفر", value: travel }
+          - { label: "حرائق وحوادث", value: fire }
       - { name: date, label: "تاريخ النشر", widget: datetime, format: "YYYY-MM-DD", time_format: false }
       - { name: image, label: "صورة الكبسولة (اختياري)", widget: image, required: false, hint: "الغلاف بصورتك يُولَّد تلقائيًا؛ هذه صورة إضافية تظهر داخل المقال" }
       - { name: body, label: "نص المقال", widget: markdown, hint: "العناوين الفرعية بـ ## — والأسئلة الشائعة: سؤال بخط عريض ينتهي بـ؟ وجوابه في السطر التالي" }
