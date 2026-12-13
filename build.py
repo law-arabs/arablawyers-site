@@ -148,7 +148,51 @@ def cover(a):
     return c if (ROOT / c.lstrip("/")).exists() else (a.get("image") or None)
 
 
+def inline_imgs(a, content):
+    """يدرج الصور الداخلية المولّدة (tools/inline.py): ملخص بعد الافتتاحية، وفواصل فوق الأقسام."""
+    d = ROOT / "static/img/inline"
+    slug, t = a["slug"], E(a["title"])
+    sm = d / f"{slug}-summary.jpg"
+    if sm.exists():
+        w, h = _size(sm)
+        fig = (f'<figure class="inl sum"><img src="/static/img/inline/{sm.name}" alt="ملخص مصوّر: {t}" width="{w}" height="{h}" loading="lazy">'
+               f'<figcaption>ملخص مصوّر من إعداد {AUTHOR_FULL}</figcaption></figure>')
+        content = content.replace("</p>", "</p>" + fig, 1) if "</p>" in content else fig + content
+        images.setdefault(f"/articles/{slug}", []).append((f"/static/img/inline/{sm.name}", f"ملخص مصوّر: {a['title']}"))
+    heads = list(re.finditer(r'<h2 id="[^"]*">(.*?)</h2>', content))
+    for n in range(len(heads), 0, -1):
+        f = d / f"{slug}-s{n}.jpg"
+        if not f.exists():
+            continue
+        m = heads[n - 1]
+        ht = re.sub("<[^>]+>", "", m.group(1))
+        fig = f'<figure class="inl ban"><img src="/static/img/inline/{f.name}" alt="{E(ht)} – {t}" width="1200" height="420" loading="lazy"></figure>'
+        content = content[:m.start()] + fig + content[m.start():]
+    return content
+
+
+def _size(f):
+    try:
+        from PIL import Image
+        return Image.open(f).size
+    except Exception:
+        return (1200, 680)
+
+
+def _list_gaps(text):
+    out, prev = [], ""
+    for line in text.split("\n"):
+        is_item = bool(re.match(r"\s*([-*+] |\d+[.)] )", line))
+        prev_item = bool(re.match(r"\s*([-*+] |\d+[.)] )", prev))
+        if is_item and prev.strip() and not prev_item:
+            out.append("")
+        out.append(line)
+        prev = line
+    return "\n".join(out)
+
+
 def md(text):
+    text = _list_gaps(text)
     if not re.search(r"^## ", text, re.M):
         text = re.sub(r"^### ", "## ", text, flags=re.M)
     return markdown.markdown(text, extensions=["extra", "sane_lists", "toc"],
@@ -233,7 +277,7 @@ def main():
         related = [x for x in arts if x["category"] == a["category"] and x["slug"] != a["slug"]][:3]
         related += [x for x in arts if x not in related and x["slug"] != a["slug"]][:3 - len(related)]
         rel = '<section class="related"><h2>اقرأ أيضًا</h2><div class="grid">' + "".join(card(x, cats) for x in related) + "</div></section>"
-        content = md(a["body"])
+        content = inline_imgs(a, md(a["body"]))
         heads = re.findall(r'<h[23] id="([^"]+)">(.*?)</h[23]>', content)
         toc = ('<details class="toc" open><summary>محتويات المقال</summary><ol>'
                + "".join(f'<li><a href="#{h}">{t}</a></li>' for h, t in heads) + "</ol></details>") if len(heads) >= 3 else ""
