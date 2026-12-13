@@ -20,6 +20,7 @@ jobs:
           python-version: "3.12"
       - run: pip install markdown==3.7 pyyaml pillow
       - name: Generate missing article covers
+        continue-on-error: true
         run: python tools/covers.py
       - run: python build.py
       - uses: actions/upload-pages-artifact@v3
