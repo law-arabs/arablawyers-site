@@ -26,6 +26,8 @@ SOCIAL = [
 ]
 DISCLAIMER = "المحتوى للتوعية القانونية العامة، ولا يُعد استشارة قانونية في حالة بعينها، ولا يغني عن مراجعة النص النظامي الرسمي."
 E = html.escape
+VER = datetime.date.today().strftime("%Y%m%d")
+AR_MONTHS = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"]
 urls = []
 
 
@@ -41,15 +43,20 @@ def write(path, content, lastmod=None):
     f.write_text(content, encoding="utf-8")
 
 
-def page(path, title, body, description=DESC, image=None, jsonld=None, og_type="website", full_title=False, index=True):
+NAV = [("/", "الرئيسية"), ("/articles/", "الكبسولات"), ("/saudi-laws/", "الأنظمة السعودية"),
+       ("/categories/", "التصنيفات"), ("/about", "من نحن"), ("/contact", "تواصل")]
+
+
+def page(path, title, body, description=DESC, image=None, jsonld=None, og_type="website", full_title=False, index=True,
+         extra_head="", wide=False):
     t = title if full_title else f"{title} | {NAME}"
     canonical = SITE + enc(path)
-    img = SITE + (image or "/static/img/logo.png")
+    img = SITE + (image or "/static/img/og-default.jpg")
     ld = "".join(f'<script type="application/ld+json">{json.dumps(b, ensure_ascii=False)}</script>\n' for b in (jsonld or []))
-    nav = [("/", "الرئيسية"), ("/articles/", "كبسولات قانونية"), ("/saudi-laws/", "الأنظمة السعودية"),
-           ("/categories/", "التصنيفات"), ("/about", "من نحن"), ("/contact", "تواصل معنا")]
-    navh = "".join(f'<a href="{enc(h)}">{E(n)}</a>' for h, n in nav)
-    soc = "".join(f'<a href="{u}" rel="noopener" target="_blank">{E(n)}</a>' for n, u in SOCIAL)
+    cur = lambda h: ' aria-current="page"' if (h == path or (h != "/" and path.startswith(h))) else ""
+    navh = "".join(f'<a href="{enc(h)}"{cur(h)}>{E(n)}</a>' for h, n in NAV)
+    soc = "".join(f'<li><a href="{u}" rel="noopener" target="_blank">{E(n)}</a></li>' for n, u in SOCIAL)
+    secs = "".join(f'<li><a href="{enc(h)}">{E(n)}</a></li>' for h, n in NAV[1:])
     robots = "index,follow,max-image-preview:large" if index else "noindex"
     return f"""<!DOCTYPE html>
 <html lang="ar" dir="rtl">
@@ -60,6 +67,8 @@ def page(path, title, body, description=DESC, image=None, jsonld=None, og_type="
 <meta name="description" content="{E(description)}">
 <link rel="canonical" href="{canonical}">
 <meta name="robots" content="{robots}">
+<meta name="theme-color" content="#0B1B33">
+<meta name="author" content="{AUTHOR}">
 <meta property="og:site_name" content="{NAME}">
 <meta property="og:locale" content="ar_SA">
 <meta property="og:type" content="{og_type}">
@@ -69,26 +78,32 @@ def page(path, title, body, description=DESC, image=None, jsonld=None, og_type="
 <meta property="og:image" content="{img}">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:site" content="@ArabLawyersCom">
-<link rel="icon" href="/static/img/favicon.png">
+{extra_head}<link rel="icon" href="/static/img/favicon.png">
 <link rel="apple-touch-icon" href="/static/img/apple-touch-icon.png">
-<link rel="stylesheet" href="/static/style.css">
+<link rel="preload" href="/static/fonts/cairo-arabic-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/static/style.css?v={VER}">
 <link rel="alternate" type="application/rss+xml" title="{NAME}" href="/feed.xml">
 <meta name="google-site-verification" content="lOFS8F8Ys7OqE767OKuILuRWJnfN8XkNqvr3vDgUnZY">
 {ld}</head>
 <body>
-<header class="top"><div class="wrap">
-<a class="brand" href="/"><img src="/static/img/favicon.png" alt="" width="36" height="36"><span>{NAME}<small>{BRAND}</small></span></a>
-<nav>{navh}</nav>
+<a class="skip" href="#main">تخطَّ إلى المحتوى</a>
+<header class="top"><div class="wrap bar">
+<a class="brand" href="/"><img src="/static/img/logo.png" alt="" width="44" height="44"><span>{BRAND}<small>{NAME}</small></span></a>
+<input type="checkbox" id="mnav" class="mnav-t" aria-label="القائمة"><label for="mnav" class="mnav-b" aria-hidden="true"><i></i><i></i><i></i></label>
+<nav class="mainnav">{navh}<a class="srch" href="/search" aria-label="بحث"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg> بحث</a></nav>
 </div></header>
-<main class="wrap">
+<main id="main" class="wrap{' wide' if wide else ''}">
 {body}
 </main>
-<footer class="foot"><div class="wrap">
-<p><strong>{AUTHOR}</strong> · {AUTHOR_TITLE}</p>
-<p class="soc">{soc}<a href="{WHATSAPP}" rel="noopener" target="_blank">واتساب</a></p>
-<p class="small">{DISCLAIMER}</p>
-<p class="small"><a href="/privacy">سياسة الخصوصية</a> · <a href="/disclaimer">إخلاء المسؤولية</a> · © {datetime.date.today().year} {NAME}</p>
-</div></footer>
+<footer class="foot"><div class="wrap cols">
+<div><a class="brand" href="/"><img src="/static/img/logo.png" alt="" width="52" height="52" loading="lazy"><span>{BRAND}<small>{NAME}</small></span></a>
+<p>{E(DESC)}</p><p><strong>{AUTHOR}</strong><br>{AUTHOR_TITLE}</p></div>
+<div><h3>الأقسام</h3><ul>{secs}<li><a href="/search">البحث</a></li><li><a href="/feed.xml">خلاصة RSS</a></li></ul></div>
+<div><h3>تابعنا</h3><ul>{soc}<li><a href="{WHATSAPP}" rel="noopener" target="_blank">واتساب</a></li></ul></div>
+</div>
+<div class="wrap legal"><p>{DISCLAIMER}</p>
+<p><a href="/privacy">سياسة الخصوصية</a> · <a href="/disclaimer">إخلاء المسؤولية</a> · © {datetime.date.today().year} {NAME}</p></div>
+</footer>
 </body>
 </html>
 """
@@ -115,8 +130,28 @@ def read_md(f):
     return meta
 
 
+def slugify(v, sep):
+    return re.sub(r"[^\w\u0600-\u06FF]+", "-", v).strip("-")
+
+
 def md(text):
-    return markdown.markdown(text, extensions=["extra", "sane_lists"])
+    if not re.search(r"^## ", text, re.M):
+        text = re.sub(r"^### ", "## ", text, flags=re.M)
+    return markdown.markdown(text, extensions=["extra", "sane_lists", "toc"],
+                             extension_configs={"toc": {"slugify": slugify}})
+
+
+def ardate(d):
+    try:
+        y, m, dd = (int(x) for x in d[:10].split("-"))
+        return f"{dd} {AR_MONTHS[m - 1]} {y}"
+    except Exception:
+        return d
+
+
+def rtime(text):
+    n = max(1, round(len(re.findall(r"\S+", text)) / 180))
+    return {1: "دقيقة واحدة", 2: "دقيقتان"}.get(n, f"{n} دقائق" if n <= 10 else f"{n} دقيقة")
 
 
 def law_title(t):
@@ -129,9 +164,23 @@ def para(t):
 
 def card(a, cats):
     c = cats.get(a["category"], {})
-    img = f'<img src="{a["image"]}" alt="" loading="lazy" width="400" height="500">' if a.get("image") else ""
-    return (f'<a class="card" href="/articles/{enc(a["slug"])}">{img}<span class="tag">{E(c.get("nameAr", ""))}</span>'
-            f'<h3>{E(a["title"])}</h3><p>{E(a["description"])}</p></a>')
+    cn = E(c.get("nameAr", ""))
+    if a.get("image"):
+        top = f'<img src="{a["image"]}" alt="" loading="lazy" width="400" height="500">'
+    else:
+        top = f'<div class="ph ph-{E(a["category"])}"><span class="ph-i">⚖</span><span>{cn}</span></div>'
+    return (f'<a class="card art" href="/articles/{enc(a["slug"])}">{top}<div class="cb"><span class="tag">{cn}</span>'
+            f'<h3>{E(a["title"])}</h3><p>{E(a["description"])}</p>'
+            f'<span class="cm"><time datetime="{a["date"]}">{ardate(a["date"])}</time> · قراءة {rtime(a["body"])}</span></div></a>')
+
+
+def share(url, title):
+    u, t = quote(url, safe=""), quote(title, safe="")
+    return ('<div class="share"><span>شارك:</span>'
+            f'<a href="https://wa.me/?text={t}%20{u}" rel="noopener" target="_blank">واتساب</a>'
+            f'<a href="https://x.com/intent/post?text={t}&url={u}" rel="noopener" target="_blank">X</a>'
+            f'<a href="https://www.facebook.com/sharer/sharer.php?u={u}" rel="noopener" target="_blank">فيسبوك</a>'
+            f'<a href="https://t.me/share/url?url={u}&text={t}" rel="noopener" target="_blank">تيليجرام</a></div>')
 
 
 def main():
@@ -154,20 +203,37 @@ def main():
     laws.sort(key=lambda d: d["meta"].get("sortOrder") or 0)
 
     # ---------- المقالات ----------
-    for a in arts:
+    for i, a in enumerate(arts):
         c = cats.get(a["category"], {})
-        cr, crld = crumbs([("الرئيسية", "/"), ("كبسولات قانونية", "/articles/"), (a["title"], None)])
+        cr, crld = crumbs([("الرئيسية", "/"), ("الكبسولات", "/articles/"), (c.get("nameAr", ""), f"/categories/{a['category']}"), (a["title"], None)])
         img = f'<img class="cover" src="{a["image"]}" alt="{E(a["title"])}" width="1080" height="1350">' if a.get("image") else ""
         related = [x for x in arts if x["category"] == a["category"] and x["slug"] != a["slug"]][:3]
-        rel = ('<h2>مقالات ذات صلة</h2><div class="grid">' + "".join(card(x, cats) for x in related) + "</div>") if related else ""
+        related += [x for x in arts if x not in related and x["slug"] != a["slug"]][:3 - len(related)]
+        rel = '<section class="related"><h2>اقرأ أيضًا</h2><div class="grid">' + "".join(card(x, cats) for x in related) + "</div></section>"
+        content = md(a["body"])
+        heads = re.findall(r'<h[23] id="([^"]+)">(.*?)</h[23]>', content)
+        toc = ('<details class="toc" open><summary>محتويات المقال</summary><ol>'
+               + "".join(f'<li><a href="#{h}">{t}</a></li>' for h, t in heads) + "</ol></details>") if len(heads) >= 3 else ""
+        url = SITE + "/articles/" + enc(a["slug"])
+        nxt = arts[i - 1] if i > 0 else None
+        prv = arts[i + 1] if i + 1 < len(arts) else None
+        pn = '<nav class="pn">' + (f'<a class="prev" href="/articles/{enc(prv["slug"])}"><small>السابق</small>{E(prv["title"])}</a>' if prv else "<span></span>") \
+             + (f'<a class="next" href="/articles/{enc(nxt["slug"])}"><small>التالي</small>{E(nxt["title"])}</a>' if nxt else "") + "</nav>"
         body = f"""{cr}
 <article class="post">
+<header class="ph-head"><a class="tag" href="/categories/{enc(a['category'])}">{E(c.get('nameAr', ''))}</a>
 <h1>{E(a['title'])}</h1>
-<p class="meta">{E(AUTHOR)} · <a href="/categories/{enc(a['category'])}">{E(c.get('nameAr', ''))}</a> · <time datetime="{a['date']}">{a['date']}</time></p>
+<p class="excerpt">{E(a['description'])}</p>
+<p class="meta"><span>بقلم <a href="/about">{E(AUTHOR)}</a></span><time datetime="{a['date']}">{ardate(a['date'])}</time><span>قراءة {rtime(a['body'])}</span></p></header>
 {img}
-<div class="content">{md(a['body'])}</div>
+{toc}
+<div class="content">{content}</div>
 <p class="note">{DISCLAIMER}</p>
+{share(url, a['title'])}
+<aside class="author"><img src="/static/img/logo.png" alt="" width="72" height="72" loading="lazy"><div><strong>{AUTHOR}</strong><span>{AUTHOR_TITLE}</span>
+<p>يكتب «{BRAND}»: شرح مختصر للأنظمة السعودية بذكر النظام ورقم المادة والمصدر الرسمي.</p></div></aside>
 </article>
+{pn}
 {rel}"""
         ld = {"@context": "https://schema.org", "@type": "Article", "headline": a["title"], "description": a["description"],
               "inLanguage": "ar", "datePublished": a["date"], "dateModified": a["date"],
@@ -181,7 +247,9 @@ def main():
             blocks.append({"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [
                 {"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": ans}} for q, ans in faq]})
         path = f"/articles/{a['slug']}"
-        write(path, page(path, a["title"], body, a["description"] or DESC, a.get("image"), blocks, "article"), a["date"])
+        head = (f'<meta property="article:published_time" content="{a["date"]}">\n'
+                f'<meta property="article:section" content="{E(c.get("nameAr", ""))}">\n')
+        write(path, page(path, a["title"], body, a["description"] or DESC, a.get("image"), blocks, "article", extra_head=head), a["date"])
 
     cr, crld = crumbs([("الرئيسية", "/"), ("كبسولات قانونية", None)])
     write("/articles/", page("/articles/", "كبسولات قانونية: مقالات مختصرة في الأنظمة السعودية",
@@ -201,7 +269,7 @@ def main():
                                            f'{cr}<h1>{E(c["nameAr"])}</h1><p class="lead">{E(c.get("descriptionAr") or "")}</p><div class="grid">'
                                            + "".join(card(a, cats) for a in items) + "</div>",
                                            f'{c["nameAr"]}: {c.get("descriptionAr") or ""}', jsonld=[crld]))
-        clist += f'<a class="card" href="/categories/{slug}"><h3>{E(c["nameAr"])}</h3><p>{E(c.get("descriptionAr") or "")}</p><span class="tag">{len(items)} مقال</span></a>'
+        clist += f'<a class="card cat-c" href="/categories/{slug}"><h3>{E(c["nameAr"])}</h3><p>{E(c.get("descriptionAr") or "")}</p><span class="tag">{len(items)} مقال</span></a>'
     cr, crld = crumbs([("الرئيسية", "/"), ("التصنيفات", None)])
     write("/categories/", page("/categories/", "التصنيفات", f'{cr}<h1>التصنيفات</h1><div class="grid">{clist}</div>',
                                "تصنيفات المقالات القانونية: القانون المدني، نظام العمل، القانون الجنائي.", jsonld=[crld]))
@@ -242,7 +310,7 @@ def main():
         ld = {"@context": "https://schema.org", "@type": "Legislation", "name": title, "legislationJurisdiction": "SA",
               "inLanguage": "ar", **({"legislationIdentifier": L["decreeNumber"]} if L.get("decreeNumber") else {})}
         write(path, page(path, L.get("seoTitle") or title, body, desc, jsonld=[ld, crld]), (L.get("updatedAt") or "")[:10] or None)
-        lcards += f'<a class="card" href="{enc(path)}"><h3>{E(title)}</h3><p>{E((L.get("descriptionAr") or "")[:160])}</p><span class="tag">{len(arts_l)} مادة</span></a>'
+        lcards += f'<a class="card law-c" href="{enc(path)}"><span class="ph-i">§</span><h3>{E(title)}</h3><p>{E((L.get("descriptionAr") or "")[:160])}</p><span class="tag">{len(arts_l)} مادة</span></a>'
     cr, crld = crumbs([("الرئيسية", "/"), ("الأنظمة السعودية", None)])
     write("/saudi-laws/", page("/saudi-laws/", "مكتبة الأنظمة السعودية",
                                f'{cr}<h1>مكتبة الأنظمة السعودية</h1><p class="lead">نصوص أنظمة سعودية مرتبة بالأبواب والمواد للاطلاع السريع.</p><div class="grid">{lcards}</div>',
@@ -251,19 +319,36 @@ def main():
 
     # ---------- الصفحات ----------
     soc_list = "".join(f'<li><a href="{u}" rel="noopener" target="_blank">{E(n)}</a></li>' for n, u in SOCIAL)
-    home = f"""<section class="hero">
-<h1>{BRAND}</h1>
-<p>{E(DESC)}</p>
-<p><a class="btn" href="/articles/">تصفح الكبسولات</a> <a class="btn alt" href="/saudi-laws/">مكتبة الأنظمة</a></p>
+    n_arts = sum(len(d["getArticles"]) if isinstance(d["getArticles"], list) else 0 for d in laws)
+    chips = "".join(f'<a class="chip" href="/categories/{slug}">{E(c["nameAr"])}</a>' for slug, c in cats.items()
+                    if any(a["category"] == slug for a in arts))
+    feat = arts[0] if arts else None
+    feat_h = ""
+    if feat:
+        fc = cats.get(feat["category"], {})
+        feat_h = f"""<a class="feat" href="/articles/{enc(feat['slug'])}"><span class="tag">الأحدث · {E(fc.get('nameAr', ''))}</span>
+<h2>{E(feat['title'])}</h2><p>{E(feat['description'])}</p><span class="more">اقرأ الكبسولة ←</span></a>"""
+    home = f"""<section class="hero"><div class="hero-in">
+<img class="hero-logo" src="/static/img/logo.png" alt="{BRAND}" width="150" height="150">
+<div><p class="kicker">{NAME}</p><h1>{BRAND}</h1>
+<p class="hero-p">معلومة قانونية مختصرة كل يوم عن الأنظمة السعودية، مع ذكر النظام ورقم المادة والمصدر الرسمي، بلغة واضحة يفهمها الجميع.</p>
+<form class="hsearch" action="/search" role="search"><input type="search" name="q" placeholder="ابحث عن موضوع: الاستقالة، التعويض، الإيجار..." aria-label="بحث"><button>بحث</button></form>
+</div></div>
+<ul class="stats"><li><b>{len(arts)}</b>كبسولة ومقال</li><li><b>{len(laws)}</b>أنظمة سعودية</li><li><b>{n_arts}</b>مادة نظامية</li><li><b>يوميًا</b>محتوى جديد</li></ul>
 </section>
-<h2>أحدث الكبسولات</h2>
-<div class="grid">{''.join(card(a, cats) for a in arts[:6])}</div>
-<h2>الأنظمة السعودية</h2>
+<div class="chips">{chips}</div>
+{feat_h}
+<div class="sec-h"><h2>أحدث الكبسولات</h2><a href="/articles/">عرض الكل ←</a></div>
+<div class="grid">{''.join(card(a, cats) for a in arts[1:7])}</div>
+<div class="sec-h"><h2>مكتبة الأنظمة السعودية</h2><a href="/saudi-laws/">عرض الكل ←</a></div>
 <div class="grid">{lcards}</div>
-<section class="follow"><h2>تابع الكبسولات يوميًا</h2><ul>{soc_list}</ul></section>"""
+<section class="follow"><div><h2>تابع الكبسولات يوميًا</h2><p>منشوران كل يوم على منصاتنا، ومقالات جديدة على الموقع كل صباح.</p></div>
+<ul>{soc_list}<li><a href="/feed.xml">RSS</a></li></ul></section>"""
     org = {"@context": "https://schema.org", "@type": "Organization", "name": NAME, "alternateName": BRAND, "url": SITE + "/",
            "logo": SITE + "/static/img/logo.png", "sameAs": [u for _, u in SOCIAL]}
-    web = {"@context": "https://schema.org", "@type": "WebSite", "name": NAME, "url": SITE + "/", "inLanguage": "ar"}
+    web = {"@context": "https://schema.org", "@type": "WebSite", "name": NAME, "alternateName": BRAND, "url": SITE + "/", "inLanguage": "ar",
+           "potentialAction": {"@type": "SearchAction", "target": SITE + "/search?q={search_term_string}",
+                               "query-input": "required name=search_term_string"}}
     write("/", page("/", f"{NAME} | {BRAND} في الأنظمة السعودية", home, jsonld=[org, web], full_title=True))
 
     person = {"@context": "https://schema.org", "@type": "Person", "name": AUTHOR, "jobTitle": AUTHOR_TITLE,
@@ -290,12 +375,30 @@ def main():
 
     # ---------- تحويل الروابط القديمة ----------
     for old, new in (("/services", "/about"), ("/consultation", "/contact"), ("/consultations", "/contact"),
-                     ("/lawyer", "/about"), ("/search", "/articles/"), ("/advanced-search", "/articles/")):
+                     ("/lawyer", "/about"), ("/advanced-search", "/articles/")):
         (OUT / f"{old.strip('/')}.html").write_text(
             f'<!DOCTYPE html><html lang="ar"><head><meta charset="utf-8"><title>{NAME}</title>'
             f'<link rel="canonical" href="{SITE}{new}"><meta name="robots" content="noindex">'
             f'<meta http-equiv="refresh" content="0; url={new}"></head><body><a href="{new}">انتقل</a></body></html>',
             encoding="utf-8")
+
+    idx = [{"t": a["title"], "d": a["description"], "u": "/articles/" + a["slug"], "c": cats.get(a["category"], {}).get("nameAr", "")} for a in arts]
+    idx += [{"t": law_title(d["meta"]["titleAr"]), "d": (d["meta"].get("descriptionAr") or "")[:200], "u": "/saudi-laws/" + d["meta"]["slug"], "c": "نظام"} for d in laws]
+    (OUT / "search-index.json").write_text(json.dumps(idx, ensure_ascii=False), encoding="utf-8")
+    search = r"""<h1>البحث في الموقع</h1>
+<form class="hsearch big" role="search" onsubmit="return false"><input id="q" type="search" name="q" placeholder="اكتب كلمة: عقد، عمل، تعويض، تنفيذ..." aria-label="بحث" autofocus></form>
+<p id="cnt" class="meta"></p><div id="res" class="grid"></div>
+<script>
+(function(){var q=document.getElementById('q'),res=document.getElementById('res'),cnt=document.getElementById('cnt'),D=[];
+function n(s){return (s||'').replace(/[\u064B-\u0652\u0640]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').toLowerCase();}
+function esc(s){var d=document.createElement('div');d.textContent=s;return d.innerHTML;}
+function run(){var v=n(q.value.trim());if(!v){res.innerHTML='';cnt.textContent='';return;}var w=v.split(/\s+/);
+var r=D.filter(function(x){var h=n(x.t+' '+x.d+' '+x.c);return w.every(function(k){return h.indexOf(k)>-1;});});
+cnt.textContent=r.length+' نتيجة';res.innerHTML=r.map(function(x){return '<a class="card" href="'+x.u+'"><div class="cb"><span class="tag">'+esc(x.c)+'</span><h3>'+esc(x.t)+'</h3><p>'+esc(x.d)+'</p></div></a>';}).join('');}
+fetch('/search-index.json').then(function(r){return r.json();}).then(function(d){D=d;var p=new URLSearchParams(location.search).get('q');if(p){q.value=p;}run();});
+q.addEventListener('input',run);})();
+</script>"""
+    (OUT / "search.html").write_text(page("/search", "البحث", search, "ابحث في كبسولات قانونية ومكتبة الأنظمة السعودية.", index=False), encoding="utf-8")
 
     (OUT / "404.html").write_text(page("/404", "الصفحة غير موجودة",
                                        '<h1>الصفحة غير موجودة</h1><p>ربما نُقلت الصفحة. <a href="/">العودة للرئيسية</a> أو <a href="/articles/">تصفح الكبسولات</a>.</p>',
