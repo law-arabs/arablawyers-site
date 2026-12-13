@@ -1,0 +1,95 @@
+# لوحة تحكم الموقع (Sveltia CMS) — تحرر ملفات المستودع مباشرة، وكل حفظ ينشر الموقع تلقائيًا خلال دقيقتين.
+backend:
+  name: github
+  repo: law-arabs/arablawyers-site
+  branch: main
+  commit_messages:
+    create: "إضافة {{collection}}: {{slug}}"
+    update: "تعديل {{collection}}: {{slug}}"
+    delete: "حذف {{collection}}: {{slug}}"
+    uploadMedia: "رفع صورة: {{path}}"
+    deleteMedia: "حذف صورة: {{path}}"
+site_url: https://arablawyers.xyz
+display_url: https://arablawyers.xyz
+logo_url: /static/img/logo.png
+media_folder: static/img/uploads
+public_folder: /static/img/uploads
+slug:
+  encoding: ascii
+  clean_accents: true
+collections:
+  - name: articles
+    label: المقالات
+    label_singular: مقال
+    folder: content/articles
+    extension: md
+    format: frontmatter
+    create: true
+    delete: true
+    identifier_field: title
+    slug: "{{fields.slug}}"
+    summary: "{{title}} — {{date}}"
+    sortable_fields: [date, title, category]
+    view_filters:
+      - { label: "مقالات مصرية", field: jurisdiction, pattern: eg }
+    preview_path: "articles/{{slug}}"
+    fields:
+      - { name: slug, label: "رابط المقال (حروف إنجليزية وشرطات فقط)", widget: string, pattern: ["^[a-z0-9-]+$", "حروف إنجليزية صغيرة وأرقام وشرطات فقط"], hint: "مثال: resignation-notice-saudi — لا تغيّره بعد النشر" }
+      - { name: title, label: "العنوان", widget: string, hint: "يفضل بصيغة سؤال، 65 حرفًا أو أقل" }
+      - { name: description, label: "الوصف المختصر (يظهر في جوجل)", widget: text, hint: "155 حرفًا أو أقل" }
+      - name: category
+        label: "التصنيف"
+        widget: select
+        options:
+          - { label: "القانون المدني", value: "civil-law" }
+          - { label: "القانون الجنائي", value: "criminal-law" }
+          - { label: "القانون التجاري", value: "commercial-law" }
+          - { label: "قانون الأحوال الشخصية", value: "family-law" }
+          - { label: "القانون الإداري", value: "administrative-law" }
+          - { label: "الأنظمة السعودية", value: "saudi-regulations" }
+          - { label: "نظام العمل", value: "labor-law" }
+          - { label: "القانون المصري", value: "egyptian-law" }
+      - name: jurisdiction
+        label: "الصفة في المقال"
+        widget: select
+        required: false
+        default: sa
+        options:
+          - { label: "سعودي: المستشار محمد عبدالفتاح، مستشار قانوني ومحكّم دولي", value: sa }
+          - { label: "مصري: المحامي محمد عبدالفتاح، المنصورة", value: eg }
+      - { name: date, label: "تاريخ النشر", widget: datetime, format: "YYYY-MM-DD", time_format: false }
+      - { name: image, label: "صورة الكبسولة (اختياري)", widget: image, required: false, hint: "الغلاف بصورتك يُولَّد تلقائيًا؛ هذه صورة إضافية تظهر داخل المقال" }
+      - { name: body, label: "نص المقال", widget: markdown, hint: "العناوين الفرعية بـ ## — والأسئلة الشائعة: سؤال بخط عريض ينتهي بـ؟ وجوابه في السطر التالي" }
+  - name: settings
+    label: الإعدادات
+    files:
+      - name: site
+        label: إعدادات الموقع
+        file: content/settings.json
+        fields:
+          - { name: description, label: "وصف الموقع (يظهر في جوجل والتذييل)", widget: text }
+          - { name: hero_text, label: "النص الترحيبي في الرئيسية", widget: text }
+          - { name: whatsapp, label: "رابط واتساب", widget: string }
+          - { name: facebook, label: "فيسبوك", widget: string }
+          - { name: x, label: "X (تويتر)", widget: string }
+          - { name: instagram, label: "إنستغرام", widget: string }
+          - { name: youtube, label: "يوتيوب", widget: string }
+          - { name: disclaimer, label: "إخلاء المسؤولية أسفل كل صفحة", widget: text }
+      - name: categories
+        label: التصنيفات
+        file: content/categories.json
+        root: true
+        fields:
+          - name: categories
+            label: التصنيفات
+            widget: list
+            summary: "{{fields.nameAr}}"
+            root: true
+            fields:
+              - { name: id, label: "رقم", widget: number }
+              - { name: slug, label: "الرابط (إنجليزي)", widget: string }
+              - { name: nameAr, label: "الاسم", widget: string }
+              - { name: nameEn, label: "الاسم بالإنجليزية", widget: string, required: false }
+              - { name: descriptionAr, label: "الوصف", widget: text, required: false }
+              - { name: sortOrder, label: "الترتيب", widget: number, required: false }
+              - { name: isActive, label: "مفعّل", widget: boolean, default: true }

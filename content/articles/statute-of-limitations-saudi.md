@@ -1,8 +1,10 @@
 ---
+slug: statute-of-limitations-saudi
 title: هل يسقط الحق بمرور الزمن؟ مدة عدم سماع الدعوى في نظام المعاملات المدنية
 description: هل يضيع حقك بمرور الزمن؟ الحق لا يسقط، لكن لا تُسمع الدعوى به على المنكر بعد 10 سنوات ما لم يرد نص خاص. المادة (295) من نظام المعاملات المدنية.
 category: civil-law
-date: 2026-12-13
+jurisdiction: sa
+date: '2026-12-13'
 image: /static/img/capsule-02.jpg
 ---
 

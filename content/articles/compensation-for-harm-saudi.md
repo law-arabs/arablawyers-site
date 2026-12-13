@@ -1,8 +1,10 @@
 ---
+slug: compensation-for-harm-saudi
 title: تضرّرت من خطأ غيرك؟ قاعدة التعويض في نظام المعاملات المدنية
 description: كل خطأ سبّب ضررًا للغير يُلزم من ارتكبه بالتعويض. تعرّف على قاعدة المسؤولية التقصيرية في المادة (120) وكيف توثّق الضرر.
 category: civil-law
-date: 2026-12-13
+jurisdiction: sa
+date: '2026-12-13'
 image: /static/img/capsule-05.jpg
 ---
 

@@ -8,6 +8,7 @@ import html, json, re, shutil, datetime
 from pathlib import Path
 from urllib.parse import quote
 import markdown
+import yaml
 
 ROOT = Path(__file__).parent
 OUT = ROOT / "_site"
@@ -21,15 +22,13 @@ EG_NAME = "المحامي محمد عبدالفتاح"
 EG_TITLE = "محامٍ مصري، مكتبه في المنصورة بمحافظة الدقهلية بجوار مجمع المحاكم"
 AUTHOR_IMG = "/static/img/author/mohamed-abdelfattah-1.jpg"
 AUTHOR_IMG2 = "/static/img/author/mohamed-abdelfattah-2.jpg"
-DESC = "محتوى قانوني توعوي مبسط في الأنظمة السعودية بإشراف محمد عبدالفتاح، مستشار قانوني ومحكم دولي."
-WHATSAPP = "https://wa.me/966507863882"
-SOCIAL = [
-    ("فيسبوك", "https://www.facebook.com/ArabLawyersCom/"),
-    ("X", "https://x.com/ArabLawyersCom"),
-    ("إنستغرام", "https://www.instagram.com/arablawyers4992/"),
-    ("يوتيوب", "https://www.youtube.com/@muhami-shatir"),
-]
-DISCLAIMER = "المحتوى للتوعية القانونية العامة، ولا يُعد استشارة قانونية في حالة بعينها، ولا يغني عن مراجعة النص النظامي الرسمي."
+_S = json.loads((Path(__file__).parent / "content/settings.json").read_text(encoding="utf-8"))
+DESC_DEFAULT = "محتوى قانوني توعوي مبسط في الأنظمة السعودية بإشراف محمد عبدالفتاح، مستشار قانوني ومحكم دولي."
+DESC = _S.get("description") or DESC_DEFAULT
+HERO = _S.get("hero_text") or "معلومة قانونية مختصرة كل يوم عن الأنظمة السعودية، مع ذكر النظام ورقم المادة والمصدر الرسمي، بلغة واضحة يفهمها الجميع."
+WHATSAPP = _S.get("whatsapp") or "https://wa.me/966507863882"
+SOCIAL = [(n, _S[k]) for n, k in (("فيسبوك", "facebook"), ("X", "x"), ("إنستغرام", "instagram"), ("يوتيوب", "youtube")) if _S.get(k)]
+DISCLAIMER = _S.get("disclaimer") or "المحتوى للتوعية القانونية العامة، ولا يُعد استشارة قانونية في حالة بعينها، ولا يغني عن مراجعة النص النظامي الرسمي."
 E = html.escape
 VER = datetime.date.today().strftime("%Y%m%d")
 AR_MONTHS = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"]
@@ -125,14 +124,18 @@ def crumbs(items):
 
 
 def read_md(f):
-    s = f.read_text(encoding="utf-8")
-    m = re.match(r"---\n(.*?)\n---\n", s, re.S)
-    meta = {}
-    for line in m.group(1).splitlines():
-        k, _, v = line.partition(":")
-        meta[k.strip()] = v.strip()
+    s = f.read_text(encoding="utf-8").replace("\r\n", "\n")
+    m = re.match(r"---\n(.*?)\n---\n?", s, re.S)
+    try:
+        raw = yaml.safe_load(m.group(1)) or {}
+    except yaml.YAMLError:  # رأس قديم غير مقتبس
+        raw = {k.strip(): v.strip() for k, _, v in (l.partition(":") for l in m.group(1).splitlines()) if k.strip()}
+    meta = {k: ("" if v is None else str(v)) for k, v in raw.items()}
     meta["body"] = s[m.end():]
     meta["slug"] = f.stem
+    meta.setdefault("image", "")
+    meta.setdefault("description", "")
+    meta["date"] = meta.get("date", "")[:10]
     return meta
 
 
@@ -199,6 +202,7 @@ def main():
         shutil.rmtree(OUT)
     OUT.mkdir()
     shutil.copytree(ROOT / "static", OUT / "static")
+    shutil.copytree(ROOT / "admin", OUT / "admin")
     for f in ("CNAME", ".nojekyll"):
         if (ROOT / f).exists():
             shutil.copy(ROOT / f, OUT / f)
@@ -352,7 +356,7 @@ def main():
     home = f"""<section class="hero"><div class="hero-in">
 <img class="hero-logo" src="/static/img/logo.png" alt="{BRAND}" width="150" height="150">
 <div><p class="kicker">{NAME}</p><h1>{BRAND}</h1>
-<p class="hero-p">معلومة قانونية مختصرة كل يوم عن الأنظمة السعودية، مع ذكر النظام ورقم المادة والمصدر الرسمي، بلغة واضحة يفهمها الجميع.</p>
+<p class="hero-p">{E(HERO)}</p>
 <form class="hsearch" action="/search" role="search"><input type="search" name="q" placeholder="ابحث عن موضوع: الاستقالة، التعويض، الإيجار..." aria-label="بحث"><button>بحث</button></form>
 </div></div>
 <ul class="stats"><li><b>{len(arts)}</b>كبسولة ومقال</li><li><b>{len(laws)}</b>أنظمة سعودية</li><li><b>{n_arts}</b>مادة نظامية</li><li><b>يوميًا</b>محتوى جديد</li></ul>

@@ -18,7 +18,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install markdown==3.7
+      - run: pip install markdown==3.7 pyyaml pillow
+      - name: Generate missing article covers
+        run: python tools/covers.py
       - run: python build.py
       - uses: actions/upload-pages-artifact@v3
         with:

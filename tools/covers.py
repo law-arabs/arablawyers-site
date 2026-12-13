@@ -35,9 +35,10 @@ def b64(p):
 
 
 def meta(f):
-    s = f.read_text(encoding="utf-8")
-    m = re.match(r"---\n(.*?)\n---\n", s, re.S)
-    d = {k.strip(): v.strip() for k, _, v in (l.partition(":") for l in m.group(1).splitlines())}
+    s = f.read_text(encoding="utf-8").replace("\r\n", "\n")
+    m = re.match(r"---\n(.*?)\n---\n?", s, re.S)
+    import yaml
+    d = {k: ("" if v is None else str(v)) for k, v in (yaml.safe_load(m.group(1)) or {}).items()}
     d["slug"] = f.stem
     return d
 

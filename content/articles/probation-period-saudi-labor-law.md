@@ -1,8 +1,10 @@
 ---
-title: فترة التجربة في عقد العمل: ما مدتها ومتى تُعد صحيحة؟
+slug: probation-period-saudi-labor-law
+title: 'فترة التجربة في عقد العمل: ما مدتها ومتى تُعد صحيحة؟'
 description: فترة التجربة يجب النص عليها صراحة في عقد العمل، ولا يتجاوز مجموعها 180 يومًا، ولكل طرف إنهاء العقد خلالها. المادة (53) من نظام العمل.
 category: labor-law
-date: 2026-12-13
+jurisdiction: sa
+date: '2026-12-13'
 image: /static/img/capsule-06.jpg
 ---
 
