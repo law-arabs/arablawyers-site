@@ -207,6 +207,6 @@ if __name__ == "__main__":
     if a[:1] == ["--id"]:
         print(import_id(a[1]))
     elif a[:1] == ["--auto"]:
-        print("imported", auto(int(a[1]) if len(a) > 1 else 2))
+        print("imported", auto(int(a[1]) if len(a) > 1 else 2, int(a[2]) if len(a) > 2 else 80))
     else:
         print(__doc__)
