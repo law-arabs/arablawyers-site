@@ -191,6 +191,9 @@ def validate(arts):
 
 def _url(uid):
     uid = str(uid)
+    if uid.startswith("http"):
+        n = re.search(r"(\d+)\D*$", uid).group(1)
+        return uid, (5000000 + int(n)) if "details?p=" in uid else int(n)
     if uid.startswith("p"):
         return f"https://www.uqn.gov.sa/details?p={uid[1:]}", 5000000 + int(uid[1:])
     return BASE + uid, int(uid)
