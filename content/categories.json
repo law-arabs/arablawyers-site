@@ -115,5 +115,18 @@
   "isActive": true,
   "createdAt": "2026-01-12T11:36:22.000Z",
   "updatedAt": "2026-01-12T11:36:22.000Z"
+ },
+ {
+  "id": 100,
+  "slug": "egyptian-law",
+  "nameAr": "القانون المصري",
+  "nameEn": "Egyptian Law",
+  "descriptionAr": "تعليقات قانونية توعوية على القضايا والتشريعات المصرية المتداولة",
+  "descriptionEn": "Awareness commentary on Egyptian law",
+  "icon": "Scale",
+  "sortOrder": 10,
+  "isActive": true,
+  "createdAt": "2026-12-13T00:00:00.000Z",
+  "updatedAt": "2026-12-13T00:00:00.000Z"
  }
 ]

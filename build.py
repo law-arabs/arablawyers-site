@@ -17,6 +17,8 @@ BRAND = "كبسولات قانونية"
 AUTHOR = "محمد عبدالفتاح"
 AUTHOR_TITLE = "مستشار قانوني ومحكّم دولي"
 AUTHOR_FULL = "المستشار محمد عبدالفتاح"
+EG_NAME = "المحامي محمد عبدالفتاح"
+EG_TITLE = "محامٍ مصري، مكتبه في المنصورة بمحافظة الدقهلية بجوار مجمع المحاكم"
 AUTHOR_IMG = "/static/img/author/mohamed-abdelfattah-1.jpg"
 AUTHOR_IMG2 = "/static/img/author/mohamed-abdelfattah-2.jpg"
 DESC = "محتوى قانوني توعوي مبسط في الأنظمة السعودية بإشراف محمد عبدالفتاح، مستشار قانوني ومحكم دولي."
@@ -215,6 +217,9 @@ def main():
     for i, a in enumerate(arts):
         c = cats.get(a["category"], {})
         cr, crld = crumbs([("الرئيسية", "/"), ("الكبسولات", "/articles/"), (c.get("nameAr", ""), f"/categories/{a['category']}"), (a["title"], None)])
+        eg = a.get("jurisdiction") == "eg"
+        a_name, a_title = (EG_NAME, EG_TITLE) if eg else (AUTHOR_FULL, AUTHOR_TITLE)
+        a_note = ("" if not eg else "يُعرض المقال وفق القانون المصري والمصادر الرسمية المصرية. ")
         cv = cover(a)
         img = f'<img class="cover" src="{cv}" alt="{E(AUTHOR_FULL)}: {E(a["title"])}" width="1200" height="630" fetchpriority="high">' if cv else ""
         caps = (f'<figure class="capsule"><img src="{a["image"]}" alt="كبسولة مصورة: {E(a["title"])}" width="1080" height="1350" loading="lazy">'
@@ -238,15 +243,15 @@ def main():
 <header class="ph-head"><a class="tag" href="/categories/{enc(a['category'])}">{E(c.get('nameAr', ''))}</a>
 <h1>{E(a['title'])}</h1>
 <p class="excerpt">{E(a['description'])}</p>
-<p class="meta"><span>بقلم <a href="/about" rel="author">{E(AUTHOR_FULL)}</a></span><time datetime="{a['date']}">{ardate(a['date'])}</time><span>قراءة {rtime(a['body'])}</span></p></header>
+<p class="meta"><span>بقلم <a href="/about" rel="author">{E(a_name)}</a></span><time datetime="{a['date']}">{ardate(a['date'])}</time><span>قراءة {rtime(a['body'])}</span></p></header>
 {img}
 {toc}
 <div class="content">{content}</div>
 {caps}
-<p class="note">{DISCLAIMER}</p>
+<p class="note">{a_note}{DISCLAIMER}</p>
 {share(url, a['title'])}
-<aside class="author"><a href="/about"><img src="{AUTHOR_IMG}" alt="{E(AUTHOR_FULL)}، {AUTHOR_TITLE}" width="88" height="88" loading="lazy"></a><div><strong><a href="/about" rel="author">{AUTHOR_FULL}</a></strong><span>{AUTHOR_TITLE}</span>
-<p>يكتب «{BRAND}»: شرح مختصر للأنظمة السعودية بذكر النظام ورقم المادة والمصدر الرسمي.</p></div></aside>
+<aside class="author"><a href="/about"><img src="{AUTHOR_IMG}" alt="{E(AUTHOR_FULL)}، {AUTHOR_TITLE}" width="88" height="88" loading="lazy"></a><div><strong><a href="/about" rel="author">{a_name}</a></strong><span>{a_title}</span>
+<p>{a_note}يكتب «{BRAND}»: شرح قانوني مختصر بذكر النص ورقم المادة والمصدر الرسمي.</p></div></aside>
 </article>
 {pn}
 {rel}"""
@@ -374,7 +379,10 @@ def main():
     write("/", page("/", f"{NAME} | {BRAND} في الأنظمة السعودية", home, jsonld=[org, web], full_title=True))
 
     person = {"@context": "https://schema.org", "@type": "ProfilePage", "url": SITE + "/about", "inLanguage": "ar",
-              "mainEntity": {"@type": "Person", "@id": SITE + "/about#person", "name": AUTHOR, "alternateName": [AUTHOR_FULL, "محمد عبد الفتاح", "Mohamed AbdelFattah"],
+              "mainEntity": {"@type": "Person", "@id": SITE + "/about#person", "name": AUTHOR, "alternateName": [AUTHOR_FULL, EG_NAME, "محمد عبد الفتاح", "Mohamed AbdelFattah"],
+                             "workLocation": {"@type": "Place", "name": "المنصورة، محافظة الدقهلية، مصر",
+                                              "address": {"@type": "PostalAddress", "addressLocality": "المنصورة",
+                                                          "addressRegion": "الدقهلية", "addressCountry": "EG"}},
                              "jobTitle": AUTHOR_TITLE, "description": f"{AUTHOR_FULL}، {AUTHOR_TITLE}، ومعدّ «{BRAND}».",
                              "image": [SITE + AUTHOR_IMG, SITE + AUTHOR_IMG2], "url": SITE + "/about",
                              "knowsAbout": ["الأنظمة السعودية", "التحكيم", "نظام المعاملات المدنية", "نظام العمل", "العقود"],
@@ -384,6 +392,7 @@ def main():
     about = f"""<section class="profile-hero"><img src="{AUTHOR_IMG}" alt="{AUTHOR_FULL}، {AUTHOR_TITLE}" width="260" height="260" fetchpriority="high">
 <div><p class="kicker">{BRAND}</p><h1>{AUTHOR_FULL}</h1><p class="role">{AUTHOR_TITLE}</p>
 <p>{AUTHOR_FULL} مستشار قانوني يعمل في المملكة العربية السعودية، ومحكّم دولي، ومعدّ منصة «{BRAND}» التي تنشر يوميًا معلومات قانونية مختصرة ومبسطة عن الأنظمة السعودية، مع ذكر النظام ورقم المادة والمصدر الرسمي.</p>
+<p>وفي مصر: {EG_TITLE}.</p>
 <p class="soc-row">{"".join(f'<a href="{u}" rel="me noopener" target="_blank">{E(n)}</a>' for n, u in SOCIAL)}</p></div></section>
 <h2>عن «{BRAND}»</h2>
 <p>منصة توعوية تهدف إلى مساعدة الأفراد والمنشآت على فهم حقوقهم والتزاماتهم في الأنظمة السعودية، عبر كبسولات مصورة يومية على المنصات ومقالات موسعة على هذا الموقع، تُراجَع على النصوص الرسمية المنشورة لدى هيئة الخبراء بمجلس الوزراء وجريدة أم القرى والجهات المختصة.</p>

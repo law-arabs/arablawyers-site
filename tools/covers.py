@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "static/img/covers"
 FONTS = ROOT / "static/fonts"
 CUTS = [ROOT / "tools/author/mohamed-abdelfattah-cutout-1.png", ROOT / "tools/author/mohamed-abdelfattah-cutout-2.png"]
-CATS = {"civil-law": "القانون المدني", "labor-law": "نظام العمل", "criminal-law": "القانون الجنائي",
+CATS = {"egyptian-law": "القانون المصري", "civil-law": "القانون المدني", "labor-law": "نظام العمل", "criminal-law": "القانون الجنائي",
         "commercial-law": "القانون التجاري", "saudi-regulations": "الأنظمة السعودية", "family-law": "الأحوال الشخصية",
         "administrative-law": "القانون الإداري"}
 # أيقونات خلفية حسب التصنيف (SVG بسيطة بخط ذهبي)
@@ -26,6 +26,7 @@ ICONS = {
 }
 ICONS["family-law"] = ICONS["civil-law"]
 ICONS["administrative-law"] = ICONS["saudi-regulations"]
+ICONS["egyptian-law"] = ICONS["civil-law"]
 THEMES = [("#0B1B33", "#1a3462"), ("#0d2236", "#1d4a5e"), ("#141a38", "#33295a"), ("#0B1B33", "#263f6b")]
 
 
@@ -49,6 +50,9 @@ def html_for(a, fonts, cuts):
     icon = ICONS.get(a.get("category"), ICONS["saudi-regulations"])
     cat = CATS.get(a.get("category"), "")
     title = html.escape(a["title"])
+    eg = a.get("jurisdiction") == "eg"
+    name = "المحامي محمد عبدالفتاح" if eg else "المستشار محمد عبدالفتاح"
+    role = "محامٍ مصري · المنصورة، الدقهلية" if eg else "مستشار قانوني ومحكّم دولي"
     n = len(a["title"])
     fs = 58 if n < 38 else 50 if n < 55 else 44 if n < 70 else 38
     # موضع الصورة: يسار دائمًا (النص RTL يمين). الصورة 2 مقصوصة من يسارها فتلتصق بالحافة اليسرى.
@@ -90,7 +94,7 @@ h1{{font-size:{fs}px;line-height:1.45;margin:22px 0 0;font-weight:800;text-shado
 </style></head><body>
 <div class="frame"></div><div class="icon"><svg viewBox="0 0 200 200">{icon}</svg></div>{deco}{ph}
 <div class="txt"><span class="tag">{cat}</span><h1>{title}</h1><div class="bar"></div>
-<div class="who"><div class="name">المستشار محمد عبدالفتاح</div><div class="role">مستشار قانوني ومحكّم دولي</div><div class="site">arablawyers.xyz · كبسولات قانونية</div></div></div>
+<div class="who"><div class="name">{name}</div><div class="role">{role}</div><div class="site">arablawyers.xyz · كبسولات قانونية</div></div></div>
 </body></html>"""
 
 
