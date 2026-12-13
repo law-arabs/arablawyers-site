@@ -1,0 +1,140 @@
+{
+ "law": {
+  "id": 5017528,
+  "slug": "نظام_مكافحة_الاحتيال_المالي_وخيانة_الأمانة",
+  "titleAr": "نظام مكافحة الاحتيال المالي وخيانة الأمانة",
+  "titleEn": null,
+  "descriptionAr": "نص نظام مكافحة الاحتيال المالي وخيانة الأمانة كما نُشر في جريدة أم القرى بتاريخ 1442-9-18هـ الموافق 30-04-2021م، مرتبًا بالأبواب والمواد (11 مادة).",
+  "sourceUrl": "https://www.uqn.gov.sa/details?p=17528",
+  "uqnDate": "1442-9-18هـ (30-04-2021م)",
+  "sortOrder": 131,
+  "updatedAt": "2026-12-13T12:49:19Z",
+  "importedFrom": "uqn"
+ },
+ "getSections": [],
+ "getChapters": [],
+ "getArticles": [
+  {
+   "id": 50175280001,
+   "lawId": 5017528,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 1,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "يعاقب بالسجن مدة لا تتجاوز (سبع) سنوات وبغرامة مالية لا تزيد على (خمسة) ملايين ريال، أو بإحدى هاتين العقوبتين، كل من استولى على مالٍ للغير دون وجه حق بارتكابه فعلاً (أو أكثر) ينطوي على استخدام أيٍّ من طرق الاحتيال، بما فيها الكذب أو الخداع، أو الإيهام.",
+   "notesAr": null
+  },
+  {
+   "id": 50175280002,
+   "lawId": 5017528,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 2,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "يعاقب بالسجن مدة لا تتجاوز (خمس) سنوات، وبغرامة مالية لا تزيد على (ثلاثة) ملايين ريال، أو بإحدى هاتين العقوبتين، كل من استولى دون وجه حق على مال سُلّم إليه بحكم عمله أو على سبيل الأمانة، أو الشراكة، أو الوديعة، أو الإعارة، أو الإجارة، أو الرهن، أو الوكالة، أو تصرف فيه بسوء نية، أو أحدث به ضرراً عمداً، وذلك في غير المال العام.",
+   "notesAr": null
+  },
+  {
+   "id": 50175280003,
+   "lawId": 5017528,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 3,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "يعاقب كل من حرض غيره، على ارتكاب أي من الجرائم المنصوص عليها في هذا النظام، أو اتفق معه، أو ساعده؛ إذا وقعت الجريمة بناءً على هذا التحريض أو الاتفاق أو المساعدة، بما لا يتجاوز الحد الأعلى للعقوبة المقررة لها، ويعاقب بما لا يتجاوز نصف الحد الأعلى للعقوبة المقررة لها إذا لم تقع الجريمة الأصلية.",
+   "notesAr": null
+  },
+  {
+   "id": 50175280004,
+   "lawId": 5017528,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 4,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "يعاقب كل من شرع في القيام بأي من الجرائم المنصوص عليها في هذا النظام بما لايتجاوز نصف الحد الأعلى للعقوبة المقررة على الجريمة التامة.",
+   "notesAr": null
+  },
+  {
+   "id": 50175280005,
+   "lawId": 5017528,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 5,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "لا تقل العقوبات المحكوم بها عن نصف حدها الأعلى –المقرر في هذا النظام– ولا تتجاوز ضعفه، وذلك في أي من الحالتين الآتيتين:\n1- إذا ارتكبت الجريمة من خلال عصابة منظمة.\n2- حالة العود.",
+   "notesAr": null
+  },
+  {
+   "id": 50175280006,
+   "lawId": 5017528,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 6,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "دون إخلال بحق الغير حسن النية، تُصادر بحكم قضائي الأدوات والآلات المستخدمة في ارتكاب أي من الجرائم المنصوص عليها في هذا النظام، وكذلك المتحصلات المتحققة من ارتكابها.",
+   "notesAr": null
+  },
+  {
+   "id": 50175280007,
+   "lawId": 5017528,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 7,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "يجوز تضمين الحكم الصادر بالعقوبة النص على نشر ملخصه على نفقة المحكوم عليه في صحيفة –أو أكثر– من الصحف التي تصدر في مقر إقامته، فإن لم تكن في مقر إقامته صحيفة ففي أقرب منطقة له، أو نشره في أي وسيلة أخرى مناسبة، وذلك بحسب نوع الجريمة المرتكبة وجسامتها وتأثيرها، على أن يكون النشر بعد أن يكتسب الحكم الصفة النهائية.",
+   "notesAr": null
+  },
+  {
+   "id": 50175280008,
+   "lawId": 5017528,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 8,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "للمحكمة المختصة أن تعفي من العقوبات المنصوص عليها في هذا النظام كل من بادر من الجناة بإبلاغ السلطة المختصة بالجريمة قبل العلم بها وقبل وقوع الضرر، وإن كان الإبلاغ بعد العلم بالجريمة تعيّن للإعفاء أن يكون من شأن الإبلاغ ضبط باقي الجناة في حال تعددهم.",
+   "notesAr": null
+  },
+  {
+   "id": 50175280009,
+   "lawId": 5017528,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 9,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "إذا شكل أي من الأفعال المشار إليها في المادتين (الأولى) و(الثانية) من هذا النظام؛ جريمة بموجب أنظمة أخرى؛ فتطبق العقوبة الأشد.",
+   "notesAr": null
+  },
+  {
+   "id": 50175280010,
+   "lawId": 5017528,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 10,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "تتولى النيابة العامة التحقيق، والادعاء أمام المحكمة المختصة بالفصل في الجرائم الواردة في هذا النظام.",
+   "notesAr": null
+  },
+  {
+   "id": 50175280011,
+   "lawId": 5017528,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 11,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "يعمل بهذا النظام بعد مضي (تسعين) يوماً من تاريخ نشره في الجريدة الرسمية.",
+   "notesAr": null
+  }
+ ],
+ "getAttachments": []
+}

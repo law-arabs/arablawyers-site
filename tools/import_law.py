@@ -2,7 +2,7 @@
 """ينقل نص نظام أو لائحة من جريدة أم القرى (uqn.gov.sa) إلى مكتبة الأنظمة في الموقع، آليًا دون إعادة كتابة.
 
 الاستخدام:
-  python3 tools/import_law.py --id 4002491          نقل صفحة بعينها
+  python3 tools/import_law.py --id 4002491          نقل صفحة بعينها (أو --id p23125 لصفحات الأرشيف details?p=)
   python3 tools/import_law.py --auto 2              نقل أحدث نظامين/لائحتين لم يُنقلا بعد (يمسح المعرفات تنازليًا)
 
 ضمانات الدقة:
@@ -25,8 +25,9 @@ UNITS = {"الأولى": 1, "الأول": 1, "الحادية": 1, "الحادي"
 TENS = {"عشرة": 10, "عشر": 10, "العشرون": 20, "العشرين": 20, "الثلاثون": 30, "الثلاثين": 30, "الأربعون": 40, "الأربعين": 40,
         "الخمسون": 50, "الخمسين": 50, "الستون": 60, "الستين": 60, "السبعون": 70, "السبعين": 70, "الثمانون": 80, "الثمانين": 80,
         "التسعون": 90, "التسعين": 90}
-HUNDREDS = {"المائة": 100, "المئة": 100, "المائتين": 200, "المئتين": 200, "المائتان": 200, "الثلاثمائة": 300, "الثلاثمئة": 300,
-            "الأربعمائة": 400, "الأربعمئة": 400, "الخمسمائة": 500, "الخمسمئة": 500}
+HUNDREDS = {"المائة": 100, "المئة": 100, "المائتين": 200, "المئتين": 200, "المالتين": 200, "المائتان": 200, "الثلاثمائة": 300, "الثلاثمئة": 300,
+            "الأربعمائة": 400, "الأربعمئة": 400, "الخمسمائة": 500, "الخمسمئة": 500, "الستمائة": 600, "الستمئة": 600,
+            "السبعمائة": 700, "السبعمئة": 700, "الثمانمائة": 800, "الثمانمئة": 800, "التسعمائة": 900, "التسعمئة": 900}
 AR_DIGITS = str.maketrans("٠١٢٣٤٥٦٧٨٩", "0123456789")
 
 
@@ -39,6 +40,10 @@ def ordinal(s):
     s = re.sub(r"[ًٌٍَُِّْـ]", "", s)
     total, hund = 0, 0
     m = re.search(r"بعد\s+(\S+)$", s)
+    if not m:  # سهو في المصدر بإسقاط «بعد»: «الثامنة والعشرون المائتين»
+        m2 = re.search(r"\s(\S+)$", s)
+        if m2 and m2.group(1) in HUNDREDS:
+            m = m2
     if m:
         hund = HUNDREDS.get(m.group(1))
         if hund is None:
@@ -73,7 +78,7 @@ def page_meta(s):
 
 
 def lines_of(body):
-    body = re.sub(r"(?i)<br\s*/?>|</p>|</div>|</li>|</h\d>", "\n", body)
+    body = re.sub(r"(?i)<br\s*/?>|<breakline\s*/?>|</p>|</div>|</li>|</h\d>", "\n", body)
     body = re.sub(r"<[^>]+>", "", body)
     out = []
     for ln in html.unescape(body).replace("\xa0", " ").split("\n"):
@@ -84,14 +89,32 @@ def lines_of(body):
 
 
 ART = re.compile(r"^المادة\s+(.+?)\s*(?:[:：]\s*(.*))?$")
-SEC = re.compile(r"^(الباب|القسم)\s+\S+")
+SEC = re.compile(r"^((الباب|القسم)\s+\S+|باب تمهيدي)")
+SUBH = re.compile(r"^((أولاً|أولًا|ثانياً|ثانيًا|ثالثاً|ثالثًا|رابعاً|رابعًا|خامساً|خامسًا|سادساً|سادسًا|سابعاً|سابعًا|ثامناً|ثامنًا|تاسعاً|تاسعًا|عاشراً|عاشرًا)\s*[:：-]\s*\S.*|\([^()]{3,60}\))$")
 CHAP = re.compile(r"^(الفصل|الفرع)\s+\S+")
 
 
+def _merge_heads(lines):
+    out, i = [], 0
+    while i < len(lines):
+        ln = lines[i]
+        if (SEC.match(ln) or CHAP.match(ln)) and ":" not in ln and len(ln.split()) <= 4 and i + 1 < len(lines):
+            nx = lines[i + 1]
+            if not (ART.match(nx) or SEC.match(nx) or CHAP.match(nx)) and len(nx) <= 90 and not nx.endswith((".", "؛", "،")):
+                out.append(f"{ln}: {nx}"); i += 2; continue
+        out.append(ln); i += 1
+    return out
+
+
 def parse(lines):
+    lines = _merge_heads(lines)
     secs, chaps, arts = [], [], []
     cur_s = cur_c = None
-    for ln in lines:
+    for i, ln in enumerate(lines):
+        nxt = lines[i + 1] if i + 1 < len(lines) else ""
+        if SUBH.match(ln) and len(ln) <= 70 and ART.match(nxt) and not ln.endswith((".", "؛", "،")):
+            chaps.append((ln, cur_s)); cur_c = len(chaps) - 1
+            continue
         m = ART.match(ln)
         num = ordinal(m.group(1)) if m else None
         if m and num is None:
@@ -129,7 +152,7 @@ def parse(lines):
     return secs, chaps, arts
 
 
-def build_law(uid, title, dates, secs, chaps, arts):
+def build_law(uid, title, dates, secs, chaps, arts, url=None):
     lid = int(uid)
     annex = False
     last = arts[-1]["lines"] if arts else []
@@ -148,7 +171,7 @@ def build_law(uid, title, dates, secs, chaps, arts):
     slug = re.sub(r"\s+", "_", re.sub(r"[^\w\s؀-ۿ]", "", title)).strip("_")
     meta = {"id": lid, "slug": slug, "titleAr": title, "titleEn": None,
             "descriptionAr": f"نص {title} كما نُشر في جريدة أم القرى بتاريخ {hij}هـ الموافق {greg}م، مرتبًا بالأبواب والمواد ({len(A)} مادة).",
-            "sourceUrl": BASE + str(uid), "uqnDate": f"{hij}هـ ({greg}م)",
+            "sourceUrl": url or BASE + str(uid), "uqnDate": f"{hij}هـ ({greg}م)",
             "sortOrder": 100 + len(json.loads(INDEX.read_text(encoding="utf-8"))), "updatedAt": now, "importedFrom": "uqn", **({"hasAnnex": True} if annex else {})}
     return meta, {"law": meta, "getSections": S, "getChapters": C, "getArticles": A, "getAttachments": []}
 
@@ -166,11 +189,19 @@ def validate(arts):
     return None
 
 
+def _url(uid):
+    uid = str(uid)
+    if uid.startswith("p"):
+        return f"https://www.uqn.gov.sa/details?p={uid[1:]}", 5000000 + int(uid[1:])
+    return BASE + uid, int(uid)
+
+
 def import_id(uid, quiet=False):
     idx = json.loads(INDEX.read_text(encoding="utf-8"))
-    if any(str(L["id"]) == str(uid) for L in idx):
+    url, lid = _url(uid)
+    if any(str(L["id"]) == str(lid) or L.get("sourceUrl") == url for L in idx):
         return "موجود مسبقًا"
-    s = fetch(BASE + str(uid))
+    s = fetch(url)
     title, dates, body = page_meta(s)
     if not title or not body:
         return "لا يوجد نص"
@@ -180,8 +211,8 @@ def import_id(uid, quiet=False):
     err = validate(arts)
     if err:
         return f"رُفض ({title}): {err}"
-    meta, data = build_law(uid, title, dates, secs, chaps, arts)
-    (LAWS / f"{uid}.json").write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
+    meta, data = build_law(lid, title, dates, secs, chaps, arts, url)
+    (LAWS / f"{lid}.json").write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
     idx.append(meta)
     INDEX.write_text(json.dumps(idx, ensure_ascii=False, indent=1), encoding="utf-8")
     return f"تم: {title} — {len(arts)} مادة"
