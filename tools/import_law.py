@@ -131,6 +131,12 @@ def parse(lines):
 
 def build_law(uid, title, dates, secs, chaps, arts):
     lid = int(uid)
+    annex = False
+    last = arts[-1]["lines"] if arts else []
+    for i, l in enumerate(last):
+        if i and re.match(r"^\s*(جدول|الجدول|ملحق|الملحق|نموذج|النموذج|مرفق)\b", l):
+            arts[-1]["lines"], annex = last[:i], True
+            break
     now = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     S = [{"id": lid * 1000 + i, "lawId": lid, "sectionNumber": i + 1, "titleAr": t, "titleEn": None, "sortOrder": i} for i, t in enumerate(secs)]
     C = [{"id": lid * 1000 + 500 + i, "sectionId": (lid * 1000 + s) if s is not None else None, "lawId": lid, "chapterNumber": i + 1,
@@ -143,7 +149,7 @@ def build_law(uid, title, dates, secs, chaps, arts):
     meta = {"id": lid, "slug": slug, "titleAr": title, "titleEn": None,
             "descriptionAr": f"نص {title} كما نُشر في جريدة أم القرى بتاريخ {hij}هـ الموافق {greg}م، مرتبًا بالأبواب والمواد ({len(A)} مادة).",
             "sourceUrl": BASE + str(uid), "uqnDate": f"{hij}هـ ({greg}م)",
-            "sortOrder": 100 + len(json.loads(INDEX.read_text(encoding="utf-8"))), "updatedAt": now, "importedFrom": "uqn"}
+            "sortOrder": 100 + len(json.loads(INDEX.read_text(encoding="utf-8"))), "updatedAt": now, "importedFrom": "uqn", **({"hasAnnex": True} if annex else {})}
     return meta, {"law": meta, "getSections": S, "getChapters": C, "getArticles": A, "getAttachments": []}
 
 
@@ -191,12 +197,14 @@ def auto(n, budget=80):
             r = import_id(uid)
         except Exception as e:  # شبكة
             r = f"خطأ: {e}"
-        print(uid, r)
+        print(uid, r, flush=True)
         if r.startswith("تم"):
             done += 1
         if r.startswith("رُفض"):
             st.setdefault("rejected", []).append(uid)
         uid -= 1
+        st["next"] = uid
+        STATE.write_text(json.dumps(st, ensure_ascii=False, indent=1), encoding="utf-8")
     st["next"] = uid
     STATE.write_text(json.dumps(st, ensure_ascii=False, indent=1), encoding="utf-8")
     return done
