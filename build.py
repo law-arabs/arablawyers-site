@@ -72,6 +72,7 @@ def page(path, title, body, description=DESC, image=None, jsonld=None, og_type="
 <link rel="icon" href="/static/img/favicon.png">
 <link rel="apple-touch-icon" href="/static/img/apple-touch-icon.png">
 <link rel="stylesheet" href="/static/style.css">
+<link rel="alternate" type="application/rss+xml" title="{NAME}" href="/feed.xml">
 {ld}</head>
 <body>
 <header class="top"><div class="wrap">
@@ -298,6 +299,17 @@ def main():
     (OUT / "404.html").write_text(page("/404", "الصفحة غير موجودة",
                                        '<h1>الصفحة غير موجودة</h1><p>ربما نُقلت الصفحة. <a href="/">العودة للرئيسية</a> أو <a href="/articles/">تصفح الكبسولات</a>.</p>',
                                        index=False), encoding="utf-8")
+
+    # ---------- RSS ----------
+    from email.utils import format_datetime
+    items = "".join(
+        f"<item><title>{E(a['title'])}</title><link>{SITE}/articles/{enc(a['slug'])}</link>"
+        f"<guid>{SITE}/articles/{enc(a['slug'])}</guid><description>{E(a['description'])}</description>"
+        f"<pubDate>{format_datetime(datetime.datetime.fromisoformat(a['date']).replace(tzinfo=datetime.timezone.utc))}</pubDate></item>"
+        for a in arts[:30])
+    (OUT / "feed.xml").write_text(f'<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>{NAME} | {BRAND}</title>'
+                                  f'<link>{SITE}/</link><description>{E(DESC)}</description><language>ar</language>{items}</channel></rss>',
+                                  encoding="utf-8")
 
     # ---------- sitemap و robots ----------
     sm = ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
