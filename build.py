@@ -15,7 +15,10 @@ SITE = "https://arablawyers.xyz"
 NAME = "المحامون العرب"
 BRAND = "كبسولات قانونية"
 AUTHOR = "محمد عبدالفتاح"
-AUTHOR_TITLE = "محامٍ مصري، ومستشار قانوني ومحكّم دولي"
+AUTHOR_TITLE = "مستشار قانوني ومحكّم دولي"
+AUTHOR_FULL = "المستشار محمد عبدالفتاح"
+AUTHOR_IMG = "/static/img/author/mohamed-abdelfattah-1.jpg"
+AUTHOR_IMG2 = "/static/img/author/mohamed-abdelfattah-2.jpg"
 DESC = "محتوى قانوني توعوي مبسط في الأنظمة السعودية بإشراف محمد عبدالفتاح، مستشار قانوني ومحكم دولي."
 WHATSAPP = "https://wa.me/966507863882"
 SOCIAL = [
@@ -29,6 +32,7 @@ E = html.escape
 VER = datetime.date.today().strftime("%Y%m%d")
 AR_MONTHS = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"]
 urls = []
+images = {}
 
 
 def enc(path):
@@ -44,7 +48,7 @@ def write(path, content, lastmod=None):
 
 
 NAV = [("/", "الرئيسية"), ("/articles/", "الكبسولات"), ("/saudi-laws/", "الأنظمة السعودية"),
-       ("/categories/", "التصنيفات"), ("/about", "من نحن"), ("/contact", "تواصل")]
+       ("/categories/", "التصنيفات"), ("/about", "المستشار"), ("/contact", "تواصل")]
 
 
 def page(path, title, body, description=DESC, image=None, jsonld=None, og_type="website", full_title=False, index=True,
@@ -97,7 +101,7 @@ def page(path, title, body, description=DESC, image=None, jsonld=None, og_type="
 </main>
 <footer class="foot"><div class="wrap cols">
 <div><a class="brand" href="/"><img src="/static/img/logo.png" alt="" width="52" height="52" loading="lazy"><span>{BRAND}<small>{NAME}</small></span></a>
-<p>{E(DESC)}</p><p><strong>{AUTHOR}</strong><br>{AUTHOR_TITLE}</p></div>
+<p>{E(DESC)}</p><p><a href="/about"><strong>{AUTHOR_FULL}</strong></a><br>{AUTHOR_TITLE}</p></div>
 <div><h3>الأقسام</h3><ul>{secs}<li><a href="/search">البحث</a></li><li><a href="/feed.xml">خلاصة RSS</a></li></ul></div>
 <div><h3>تابعنا</h3><ul>{soc}<li><a href="{WHATSAPP}" rel="noopener" target="_blank">واتساب</a></li></ul></div>
 </div>
@@ -134,6 +138,11 @@ def slugify(v, sep):
     return re.sub(r"[^\w\u0600-\u06FF]+", "-", v).strip("-")
 
 
+def cover(a):
+    c = f"/static/img/covers/{a['slug']}.jpg"
+    return c if (ROOT / c.lstrip("/")).exists() else (a.get("image") or None)
+
+
 def md(text):
     if not re.search(r"^## ", text, re.M):
         text = re.sub(r"^### ", "## ", text, flags=re.M)
@@ -165,8 +174,8 @@ def para(t):
 def card(a, cats):
     c = cats.get(a["category"], {})
     cn = E(c.get("nameAr", ""))
-    if a.get("image"):
-        top = f'<img src="{a["image"]}" alt="" loading="lazy" width="400" height="500">'
+    if cover(a):
+        top = f'<img src="{cover(a)}" alt="{E(AUTHOR_FULL)}: {E(a["title"])}" loading="lazy" width="600" height="315">'
     else:
         top = f'<div class="ph ph-{E(a["category"])}"><span class="ph-i">⚖</span><span>{cn}</span></div>'
     return (f'<a class="card art" href="/articles/{enc(a["slug"])}">{top}<div class="cb"><span class="tag">{cn}</span>'
@@ -206,7 +215,12 @@ def main():
     for i, a in enumerate(arts):
         c = cats.get(a["category"], {})
         cr, crld = crumbs([("الرئيسية", "/"), ("الكبسولات", "/articles/"), (c.get("nameAr", ""), f"/categories/{a['category']}"), (a["title"], None)])
-        img = f'<img class="cover" src="{a["image"]}" alt="{E(a["title"])}" width="1080" height="1350">' if a.get("image") else ""
+        cv = cover(a)
+        img = f'<img class="cover" src="{cv}" alt="{E(AUTHOR_FULL)}: {E(a["title"])}" width="1200" height="630" fetchpriority="high">' if cv else ""
+        caps = (f'<figure class="capsule"><img src="{a["image"]}" alt="كبسولة مصورة: {E(a["title"])}" width="1080" height="1350" loading="lazy">'
+                f'<figcaption>الكبسولة المصورة كما نُشرت على منصات «{BRAND}»</figcaption></figure>') if a.get("image") and cv != a.get("image") else ""
+        if cv:
+            images.setdefault(f"/articles/{a['slug']}", []).append((cv, f"{AUTHOR_FULL}: {a['title']}"))
         related = [x for x in arts if x["category"] == a["category"] and x["slug"] != a["slug"]][:3]
         related += [x for x in arts if x not in related and x["slug"] != a["slug"]][:3 - len(related)]
         rel = '<section class="related"><h2>اقرأ أيضًا</h2><div class="grid">' + "".join(card(x, cats) for x in related) + "</div></section>"
@@ -224,23 +238,25 @@ def main():
 <header class="ph-head"><a class="tag" href="/categories/{enc(a['category'])}">{E(c.get('nameAr', ''))}</a>
 <h1>{E(a['title'])}</h1>
 <p class="excerpt">{E(a['description'])}</p>
-<p class="meta"><span>بقلم <a href="/about">{E(AUTHOR)}</a></span><time datetime="{a['date']}">{ardate(a['date'])}</time><span>قراءة {rtime(a['body'])}</span></p></header>
+<p class="meta"><span>بقلم <a href="/about" rel="author">{E(AUTHOR_FULL)}</a></span><time datetime="{a['date']}">{ardate(a['date'])}</time><span>قراءة {rtime(a['body'])}</span></p></header>
 {img}
 {toc}
 <div class="content">{content}</div>
+{caps}
 <p class="note">{DISCLAIMER}</p>
 {share(url, a['title'])}
-<aside class="author"><img src="/static/img/logo.png" alt="" width="72" height="72" loading="lazy"><div><strong>{AUTHOR}</strong><span>{AUTHOR_TITLE}</span>
+<aside class="author"><a href="/about"><img src="{AUTHOR_IMG}" alt="{E(AUTHOR_FULL)}، {AUTHOR_TITLE}" width="88" height="88" loading="lazy"></a><div><strong><a href="/about" rel="author">{AUTHOR_FULL}</a></strong><span>{AUTHOR_TITLE}</span>
 <p>يكتب «{BRAND}»: شرح مختصر للأنظمة السعودية بذكر النظام ورقم المادة والمصدر الرسمي.</p></div></aside>
 </article>
 {pn}
 {rel}"""
         ld = {"@context": "https://schema.org", "@type": "Article", "headline": a["title"], "description": a["description"],
               "inLanguage": "ar", "datePublished": a["date"], "dateModified": a["date"],
-              "author": {"@type": "Person", "name": AUTHOR, "url": SITE + "/about"},
+              "author": {"@type": "Person", "name": AUTHOR, "alternateName": AUTHOR_FULL, "jobTitle": AUTHOR_TITLE,
+                         "url": SITE + "/about", "image": SITE + AUTHOR_IMG},
               "publisher": {"@type": "Organization", "name": NAME, "logo": {"@type": "ImageObject", "url": SITE + "/static/img/logo.png"}},
               "mainEntityOfPage": SITE + "/articles/" + enc(a["slug"]),
-              **({"image": SITE + a["image"]} if a.get("image") else {})}
+              **({"image": [SITE + cover(a)]} if cover(a) else {})}
         faq = re.findall(r"\*\*([^*\n]+؟)\*\*\n([^\n]+)", a["body"])
         blocks = [ld, crld]
         if faq:
@@ -249,7 +265,7 @@ def main():
         path = f"/articles/{a['slug']}"
         head = (f'<meta property="article:published_time" content="{a["date"]}">\n'
                 f'<meta property="article:section" content="{E(c.get("nameAr", ""))}">\n')
-        write(path, page(path, a["title"], body, a["description"] or DESC, a.get("image"), blocks, "article", extra_head=head), a["date"])
+        write(path, page(path, a["title"], body, a["description"] or DESC, cover(a), blocks, "article", extra_head=head), a["date"])
 
     cr, crld = crumbs([("الرئيسية", "/"), ("كبسولات قانونية", None)])
     write("/articles/", page("/articles/", "كبسولات قانونية: مقالات مختصرة في الأنظمة السعودية",
@@ -342,24 +358,41 @@ def main():
 <div class="grid">{''.join(card(a, cats) for a in arts[1:7])}</div>
 <div class="sec-h"><h2>مكتبة الأنظمة السعودية</h2><a href="/saudi-laws/">عرض الكل ←</a></div>
 <div class="grid">{lcards}</div>
+<section class="me"><img src="{AUTHOR_IMG2}" alt="{AUTHOR_FULL}، {AUTHOR_TITLE}" width="220" height="220" loading="lazy">
+<div><p class="kicker">إعداد وإشراف</p><h2>{AUTHOR_FULL}</h2><p class="role">{AUTHOR_TITLE}</p>
+<p>يقدّم «{BRAND}» محتوى قانونيًا توعويًا مختصرًا عن الأنظمة السعودية، يذكر فيه النظام ورقم المادة والمصدر الرسمي، بلغة واضحة يفهمها غير المتخصص.</p>
+<a class="btn" href="/about">تعرّف على المستشار</a></div></section>
 <section class="follow"><div><h2>تابع الكبسولات يوميًا</h2><p>منشوران كل يوم على منصاتنا، ومقالات جديدة على الموقع كل صباح.</p></div>
 <ul>{soc_list}<li><a href="/feed.xml">RSS</a></li></ul></section>"""
     org = {"@context": "https://schema.org", "@type": "Organization", "name": NAME, "alternateName": BRAND, "url": SITE + "/",
-           "logo": SITE + "/static/img/logo.png", "sameAs": [u for _, u in SOCIAL]}
+           "logo": SITE + "/static/img/logo.png", "sameAs": [u for _, u in SOCIAL],
+           "founder": {"@type": "Person", "name": AUTHOR, "alternateName": AUTHOR_FULL, "url": SITE + "/about"}}
+    images["/"] = [(AUTHOR_IMG2, f"{AUTHOR_FULL}، {AUTHOR_TITLE}")]
     web = {"@context": "https://schema.org", "@type": "WebSite", "name": NAME, "alternateName": BRAND, "url": SITE + "/", "inLanguage": "ar",
            "potentialAction": {"@type": "SearchAction", "target": SITE + "/search?q={search_term_string}",
                                "query-input": "required name=search_term_string"}}
     write("/", page("/", f"{NAME} | {BRAND} في الأنظمة السعودية", home, jsonld=[org, web], full_title=True))
 
-    person = {"@context": "https://schema.org", "@type": "Person", "name": AUTHOR, "jobTitle": AUTHOR_TITLE,
-              "url": SITE + "/about", "sameAs": [u for _, u in SOCIAL]}
-    about = f"""<h1>من نحن</h1>
-<div class="profile"><img src="/static/img/logo.png" alt="{BRAND}" width="160" height="160">
-<div><h2>{AUTHOR}</h2><p class="lead">{AUTHOR_TITLE}</p></div></div>
-<p>«{BRAND}» منصة توعوية تنشر يوميًا معلومات قانونية مختصرة ومبسطة عن الأنظمة السعودية، مع ذكر النظام ورقم المادة والمصدر الرسمي، لمساعدة الأفراد والمنشآت على فهم حقوقهم والتزاماتهم.</p>
-<p>المحتوى عام ولا يُعد استشارة في حالة بعينها. ولا ينشأ أي تكليف مهني بمجرد تصفح الموقع أو مراسلتنا.</p>
-<h2>تابعنا</h2><ul>{soc_list}</ul>"""
-    write("/about", page("/about", "من نحن", about, f"تعرّف على {BRAND} و{AUTHOR}، {AUTHOR_TITLE}.", jsonld=[person]))
+    person = {"@context": "https://schema.org", "@type": "ProfilePage", "url": SITE + "/about", "inLanguage": "ar",
+              "mainEntity": {"@type": "Person", "@id": SITE + "/about#person", "name": AUTHOR, "alternateName": [AUTHOR_FULL, "محمد عبد الفتاح", "Mohamed AbdelFattah"],
+                             "jobTitle": AUTHOR_TITLE, "description": f"{AUTHOR_FULL}، {AUTHOR_TITLE}، ومعدّ «{BRAND}».",
+                             "image": [SITE + AUTHOR_IMG, SITE + AUTHOR_IMG2], "url": SITE + "/about",
+                             "knowsAbout": ["الأنظمة السعودية", "التحكيم", "نظام المعاملات المدنية", "نظام العمل", "العقود"],
+                             "sameAs": [u for _, u in SOCIAL]}}
+    images["/about"] = [(AUTHOR_IMG, f"{AUTHOR_FULL}، {AUTHOR_TITLE}"), (AUTHOR_IMG2, f"{AUTHOR_FULL}")]
+    mine = "".join(card(a, cats) for a in arts[:6])
+    about = f"""<section class="profile-hero"><img src="{AUTHOR_IMG}" alt="{AUTHOR_FULL}، {AUTHOR_TITLE}" width="260" height="260" fetchpriority="high">
+<div><p class="kicker">{BRAND}</p><h1>{AUTHOR_FULL}</h1><p class="role">{AUTHOR_TITLE}</p>
+<p>{AUTHOR_FULL} مستشار قانوني يعمل في المملكة العربية السعودية، ومحكّم دولي، ومعدّ منصة «{BRAND}» التي تنشر يوميًا معلومات قانونية مختصرة ومبسطة عن الأنظمة السعودية، مع ذكر النظام ورقم المادة والمصدر الرسمي.</p>
+<p class="soc-row">{"".join(f'<a href="{u}" rel="me noopener" target="_blank">{E(n)}</a>' for n, u in SOCIAL)}</p></div></section>
+<h2>عن «{BRAND}»</h2>
+<p>منصة توعوية تهدف إلى مساعدة الأفراد والمنشآت على فهم حقوقهم والتزاماتهم في الأنظمة السعودية، عبر كبسولات مصورة يومية على المنصات ومقالات موسعة على هذا الموقع، تُراجَع على النصوص الرسمية المنشورة لدى هيئة الخبراء بمجلس الوزراء وجريدة أم القرى والجهات المختصة.</p>
+<p>المحتوى عام ولا يُعد استشارة في حالة بعينها، ولا ينشأ أي تكليف مهني بمجرد تصفح الموقع أو مراسلتنا.</p>
+<div class="sec-h"><h2>أحدث ما كتب {AUTHOR_FULL}</h2><a href="/articles/">كل المقالات ←</a></div>
+<div class="grid">{mine}</div>"""
+    write("/about", page("/about", f"{AUTHOR_FULL} | {AUTHOR_TITLE}", about,
+                         f"{AUTHOR_FULL}، {AUTHOR_TITLE}، ومعدّ «{BRAND}»: محتوى قانوني توعوي مبسط عن الأنظمة السعودية.",
+                         AUTHOR_IMG, [person], "profile", full_title=True))
     contact = f"""<h1>تواصل معنا</h1>
 <p class="lead">لملاحظاتك على المحتوى أو للتواصل العام:</p>
 <p><a class="btn" href="{WHATSAPP}" rel="noopener" target="_blank">راسلنا على واتساب</a></p>
@@ -416,8 +449,11 @@ q.addEventListener('input',run);})();
                                   encoding="utf-8")
 
     # ---------- sitemap و robots ----------
-    sm = ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
-    sm += [f"  <url><loc>{SITE}{enc(p)}</loc>" + (f"<lastmod>{lm}</lastmod>" if lm else "") + "</url>" for p, lm in urls]
+    sm = ['<?xml version="1.0" encoding="UTF-8"?>',
+          '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">']
+    sm += [f"  <url><loc>{SITE}{enc(p)}</loc>" + (f"<lastmod>{lm}</lastmod>" if lm else "")
+           + "".join(f"<image:image><image:loc>{SITE}{i}</image:loc></image:image>" for i, _ in images.get(p, []))
+           + "</url>" for p, lm in urls]
     sm.append("</urlset>")
     (OUT / "sitemap.xml").write_text("\n".join(sm) + "\n", encoding="utf-8")
     (OUT / "robots.txt").write_text(f"User-agent: *\nAllow: /\n\nSitemap: {SITE}/sitemap.xml\n", encoding="utf-8")

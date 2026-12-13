@@ -1,0 +1,122 @@
+#!/usr/bin/env python3
+"""يولّد صور أغلفة المقالات (1200×630) بصورة المستشار محمد عبدالفتاح وهوية الموقع.
+
+الاستخدام: python3 tools/covers.py          (يولّد الأغلفة الناقصة فقط)
+           python3 tools/covers.py --all    (يعيد توليد الكل)
+المخرجات: static/img/covers/<slug>.jpg — يستخدمها build.py تلقائيًا غلافًا للمقال وصورةً للمشاركة.
+يتطلب Chrome أو Chromium (google-chrome) وPillow.
+"""
+import re, sys, zlib, base64, html, shutil, subprocess, tempfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+OUT = ROOT / "static/img/covers"
+FONTS = ROOT / "static/fonts"
+CUTS = [ROOT / "tools/author/mohamed-abdelfattah-cutout-1.png", ROOT / "tools/author/mohamed-abdelfattah-cutout-2.png"]
+CATS = {"civil-law": "القانون المدني", "labor-law": "نظام العمل", "criminal-law": "القانون الجنائي",
+        "commercial-law": "القانون التجاري", "saudi-regulations": "الأنظمة السعودية", "family-law": "الأحوال الشخصية",
+        "administrative-law": "القانون الإداري"}
+# أيقونات خلفية حسب التصنيف (SVG بسيطة بخط ذهبي)
+ICONS = {
+    "civil-law": '<path d="M100 20v160M60 180h80M30 60h140M30 60l-25 60h50zM170 60l-25 60h50z"/><circle cx="100" cy="20" r="8"/>',
+    "labor-law": '<rect x="30" y="70" width="140" height="100" rx="10"/><path d="M75 70V45h50v25M30 110h140"/>',
+    "criminal-law": '<path d="M100 15l70 25v55c0 45-30 75-70 90-40-15-70-45-70-90V40z"/><path d="M70 100l22 22 40-45"/>',
+    "commercial-law": '<path d="M20 180h160M35 180V90M75 180V60M115 180V100M155 180V40"/><path d="M30 80l45-30 40 35 45-50"/>',
+    "saudi-regulations": '<path d="M50 15h75l35 35v135H50z"/><path d="M125 15v35h35M70 80h70M70 110h70M70 140h45"/>',
+}
+ICONS["family-law"] = ICONS["civil-law"]
+ICONS["administrative-law"] = ICONS["saudi-regulations"]
+THEMES = [("#0B1B33", "#1a3462"), ("#0d2236", "#1d4a5e"), ("#141a38", "#33295a"), ("#0B1B33", "#263f6b")]
+
+
+def b64(p):
+    return base64.b64encode(p.read_bytes()).decode()
+
+
+def meta(f):
+    s = f.read_text(encoding="utf-8")
+    m = re.match(r"---\n(.*?)\n---\n", s, re.S)
+    d = {k.strip(): v.strip() for k, _, v in (l.partition(":") for l in m.group(1).splitlines())}
+    d["slug"] = f.stem
+    return d
+
+
+def html_for(a, fonts, cuts):
+    h = zlib.crc32(a["slug"].encode())
+    photo = h % 2
+    layout = (h // 2) % 3
+    c1, c2 = THEMES[(h // 6) % len(THEMES)]
+    icon = ICONS.get(a.get("category"), ICONS["saudi-regulations"])
+    cat = CATS.get(a.get("category"), "")
+    title = html.escape(a["title"])
+    n = len(a["title"])
+    fs = 58 if n < 38 else 50 if n < 55 else 44 if n < 70 else 38
+    # موضع الصورة: يسار دائمًا (النص RTL يمين). الصورة 2 مقصوصة من يسارها فتلتصق بالحافة اليسرى.
+    if layout == 0:
+        ph = f'<img class="p full" src="data:image/png;base64,{cuts[photo]}">'
+        deco = '<div class="arc"></div>'
+    elif layout == 1:
+        ph = f'<div class="circle"><img src="data:image/png;base64,{cuts[photo]}"></div>'
+        deco = ""
+    else:
+        ph = f'<img class="p full" src="data:image/png;base64,{cuts[photo]}">'
+        deco = '<div class="slab"></div>'
+    left = "0" if photo == 1 else "10px"
+    return f"""<html dir="rtl"><head><meta charset="utf-8"><style>
+@font-face{{font-family:Cairo;font-weight:800;src:url(data:font/woff2;base64,{fonts['c8']})}}
+@font-face{{font-family:Cairo;font-weight:600;src:url(data:font/woff2;base64,{fonts['c6']})}}
+@font-face{{font-family:Cairo;font-weight:800;src:url(data:font/woff2;base64,{fonts['l8']});unicode-range:U+0000-00FF}}
+@font-face{{font-family:Cairo;font-weight:600;src:url(data:font/woff2;base64,{fonts['l6']});unicode-range:U+0000-00FF}}
+*{{box-sizing:border-box}}
+body{{margin:0;width:1200px;height:630px;overflow:hidden;position:relative;font-family:Cairo;color:#fff;
+background:radial-gradient(circle at 80% 15%,rgba(201,162,77,.22),transparent 45%),linear-gradient(135deg,{c1},{c2})}}
+body:before{{content:"";position:absolute;inset:0;background-image:repeating-linear-gradient(45deg,rgba(255,255,255,.03) 0 2px,transparent 2px 16px)}}
+.frame{{position:absolute;inset:16px;border:2px solid rgba(201,162,77,.55);border-radius:6px;pointer-events:none;z-index:5}}
+.icon{{position:absolute;right:430px;top:150px;width:330px;height:330px;opacity:.07;z-index:0}}
+.icon svg{{width:100%;height:100%;fill:none;stroke:#C9A24D;stroke-width:6;stroke-linecap:round;stroke-linejoin:round}}
+.arc{{position:absolute;left:40px;bottom:-120px;width:440px;height:600px;border-radius:220px 220px 0 0;background:linear-gradient(180deg,rgba(201,162,77,.35),rgba(201,162,77,.08));border:3px solid rgba(201,162,77,.7);z-index:1}}
+.slab{{position:absolute;left:0;top:0;bottom:0;width:470px;background:linear-gradient(180deg,rgba(201,162,77,.28),rgba(201,162,77,.06));clip-path:polygon(0 0,100% 0,80% 100%,0 100%);z-index:1}}
+.p.full{{position:absolute;left:{left};bottom:0;height:560px;z-index:2;filter:drop-shadow(0 10px 30px rgba(0,0,0,.45))}}
+.circle{{position:absolute;left:60px;top:85px;width:430px;height:430px;border-radius:50%;overflow:hidden;border:6px solid #C9A24D;background:radial-gradient(circle at 50% 30%,#2b4a7c,#0B1B33);box-shadow:0 0 0 14px rgba(201,162,77,.15),0 20px 50px rgba(0,0,0,.4);z-index:2}}
+.circle img{{position:absolute;left:50%;transform:translateX(-50%);top:30px;height:470px}}
+.txt{{position:absolute;right:60px;top:56px;bottom:56px;width:640px;display:flex;flex-direction:column;z-index:3}}
+.tag{{align-self:flex-start;background:#C9A24D;color:#0B1B33;font-weight:800;font-size:24px;padding:2px 22px;border-radius:999px}}
+h1{{font-size:{fs}px;line-height:1.45;margin:22px 0 0;font-weight:800;text-shadow:0 2px 12px rgba(0,0,0,.3)}}
+.bar{{width:120px;height:5px;background:#C9A24D;border-radius:3px;margin:22px 0 0}}
+.who{{margin-top:auto}}
+.name{{font-size:30px;font-weight:800;color:#e2c27a}}
+.role{{font-size:22px;font-weight:600;color:#d6dbe6;margin-top:-4px}}
+.site{{font-size:20px;color:#C9A24D;direction:ltr;text-align:right;margin-top:6px;font-weight:600}}
+</style></head><body>
+<div class="frame"></div><div class="icon"><svg viewBox="0 0 200 200">{icon}</svg></div>{deco}{ph}
+<div class="txt"><span class="tag">{cat}</span><h1>{title}</h1><div class="bar"></div>
+<div class="who"><div class="name">المستشار محمد عبدالفتاح</div><div class="role">مستشار قانوني ومحكّم دولي</div><div class="site">arablawyers.xyz · كبسولات قانونية</div></div></div>
+</body></html>"""
+
+
+def main():
+    OUT.mkdir(parents=True, exist_ok=True)
+    regen = "--all" in sys.argv
+    arts = [meta(f) for f in sorted((ROOT / "content/articles").glob("*.md"))]
+    todo = [a for a in arts if regen or not (OUT / f"{a['slug']}.jpg").exists()]
+    if not todo:
+        print("no new covers")
+        return
+    fonts = {"c8": b64(FONTS / "cairo-arabic-800-normal.woff2"), "c6": b64(FONTS / "cairo-arabic-600-normal.woff2"),
+             "l8": b64(FONTS / "cairo-latin-800-normal.woff2"), "l6": b64(FONTS / "cairo-latin-600-normal.woff2")}
+    cuts = [b64(p) for p in CUTS]
+    from PIL import Image
+    chrome = shutil.which("google-chrome") or shutil.which("chromium") or "/opt/pw-browsers/chromium/chrome-linux64/chrome"
+    with tempfile.TemporaryDirectory() as td:
+        for a in todo:
+            hf = Path(td) / "c.html"
+            hf.write_text(html_for(a, fonts, cuts), encoding="utf-8")
+            png = Path(td) / "c.png"
+            subprocess.run([chrome, "--headless=new", "--no-sandbox", "--disable-gpu", "--hide-scrollbars",
+                            "--force-device-scale-factor=1", "--window-size=1200,630", "--virtual-time-budget=2000",
+                            f"--screenshot={png}", hf.as_uri()], check=True, capture_output=True)
+            Image.open(png).convert("RGB").crop((0, 0, 1200, 630)).save(OUT / f"{a['slug']}.jpg", quality=84, optimize=True, progressive=True)
+            print("cover", a["slug"])
+
+if __name__ == "__main__":
+    main()
