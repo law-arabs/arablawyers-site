@@ -1,0 +1,212 @@
+#!/usr/bin/env python3
+"""ينقل نص نظام أو لائحة من جريدة أم القرى (uqn.gov.sa) إلى مكتبة الأنظمة في الموقع، آليًا دون إعادة كتابة.
+
+الاستخدام:
+  python3 tools/import_law.py --id 4002491          نقل صفحة بعينها
+  python3 tools/import_law.py --auto 2              نقل أحدث نظامين/لائحتين لم يُنقلا بعد (يمسح المعرفات تنازليًا)
+
+ضمانات الدقة:
+  - النص يُستخرج من HTML الصفحة الرسمية كما هو، ولا يمر بأي نموذج لغوي.
+  - يجب أن تتسلسل أرقام المواد 1، 2، 3... دون نقص أو تكرار، وإلا يُرفض النقل.
+  - يُحفظ رابط المصدر وتاريخ النشر، وتنبيه بأن المرجع للتعديلات اللاحقة هيئة الخبراء.
+"""
+import html, json, re, subprocess, sys, datetime
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+LAWS = ROOT / "content/laws"
+INDEX = ROOT / "content/laws-index.json"
+STATE = ROOT / "content/uqn-scan.json"
+BASE = "https://www.uqn.gov.sa/decisions-and-regulations/"
+
+UNITS = {"الأولى": 1, "الأول": 1, "الحادية": 1, "الحادي": 1, "الثانية": 2, "الثاني": 2, "الثالثة": 3, "الثالث": 3,
+         "الرابعة": 4, "الرابع": 4, "الخامسة": 5, "الخامس": 5, "السادسة": 6, "السادس": 6, "السابعة": 7, "السابع": 7,
+         "الثامنة": 8, "الثامن": 8, "التاسعة": 9, "التاسع": 9, "العاشرة": 10, "العاشر": 10}
+TENS = {"عشرة": 10, "عشر": 10, "العشرون": 20, "العشرين": 20, "الثلاثون": 30, "الثلاثين": 30, "الأربعون": 40, "الأربعين": 40,
+        "الخمسون": 50, "الخمسين": 50, "الستون": 60, "الستين": 60, "السبعون": 70, "السبعين": 70, "الثمانون": 80, "الثمانين": 80,
+        "التسعون": 90, "التسعين": 90}
+HUNDREDS = {"المائة": 100, "المئة": 100, "المائتين": 200, "المئتين": 200, "المائتان": 200, "الثلاثمائة": 300, "الثلاثمئة": 300,
+            "الأربعمائة": 400, "الأربعمئة": 400, "الخمسمائة": 500, "الخمسمئة": 500}
+AR_DIGITS = str.maketrans("٠١٢٣٤٥٦٧٨٩", "0123456789")
+
+
+def ordinal(s):
+    """يحول «الحادية والعشرون بعد المائة» أو «(121)» إلى رقم، أو None."""
+    s = s.strip().translate(AR_DIGITS)
+    m = re.fullmatch(r"\(?\s*(\d+)\s*\)?", s)
+    if m:
+        return int(m.group(1))
+    s = re.sub(r"[ًٌٍَُِّْـ]", "", s)
+    total, hund = 0, 0
+    m = re.search(r"بعد\s+(\S+)$", s)
+    if m:
+        hund = HUNDREDS.get(m.group(1))
+        if hund is None:
+            return None
+        s = s[:m.start()].strip()
+    if s in HUNDREDS:
+        return HUNDREDS[s] + hund if not hund else None
+    words = [w for w in re.split(r"\s+", s.replace(" و", " ")) if w]
+    for w in words:
+        w = w[1:] if w.startswith("و") and w[1:] in TENS else w
+        if w in UNITS:
+            total += UNITS[w]
+        elif w in TENS:
+            total += TENS[w]
+        else:
+            return None
+    return total + hund if total else None
+
+
+def fetch(url):
+    r = subprocess.run(["curl", "-sS", "--max-time", "60", url], capture_output=True)
+    if r.returncode:
+        raise RuntimeError(r.stderr.decode()[:200])
+    return r.stdout.decode("utf-8", "replace")
+
+
+def page_meta(s):
+    t = re.search(r'<h1 class="article-title">\s*(.*?)\s*</h1>', s, re.S)
+    d = re.search(r'<div class="date-item">\s*<span>\s*([\d-]+)\s*الموافق\s*([\d-]+)', s)
+    body = re.search(r'<article id="article-content"[^>]*>(.*?)</article>', s, re.S)
+    return (html.unescape(t.group(1)).strip() if t else ""), (d.groups() if d else ("", "")), (body.group(1) if body else "")
+
+
+def lines_of(body):
+    body = re.sub(r"(?i)<br\s*/?>|</p>|</div>|</li>|</h\d>", "\n", body)
+    body = re.sub(r"<[^>]+>", "", body)
+    out = []
+    for ln in html.unescape(body).replace("\xa0", " ").split("\n"):
+        ln = re.sub(r"[ \t]+", " ", ln).strip()
+        if ln:
+            out.append(ln)
+    return out
+
+
+ART = re.compile(r"^المادة\s+(.+?)\s*(?:[:：]\s*(.*))?$")
+SEC = re.compile(r"^(الباب|القسم)\s+\S+")
+CHAP = re.compile(r"^(الفصل|الفرع)\s+\S+")
+
+
+def parse(lines):
+    secs, chaps, arts = [], [], []
+    cur_s = cur_c = None
+    for ln in lines:
+        m = ART.match(ln)
+        num = ordinal(m.group(1)) if m else None
+        if m and num is None:
+            # «المادة الأولى» قد تكون متبوعة بنص دون نقطتين: نجرب أول كلمتين/ثلاث
+            parts = m.group(1).split()
+            for k in (4, 3, 2, 1):
+                n2 = ordinal(" ".join(parts[:k]))
+                if n2:
+                    num, rest = n2, " ".join(parts[k:])
+                    m = None
+                    arts.append({"n": num, "title": None, "lines": [rest] if rest else [], "s": cur_s, "c": cur_c})
+                    break
+            if num:
+                continue
+        if m and num:
+            tail = (m.group(2) or "").strip()
+            title, first = None, []
+            if tail:
+                if len(tail) <= 70 and not tail.endswith((".", "؛", "،")):
+                    title = tail
+                else:
+                    first = [tail]
+            arts.append({"n": num, "title": title, "lines": first, "s": cur_s, "c": cur_c})
+            continue
+        if SEC.match(ln) and len(ln) < 120:
+            secs.append(ln); cur_s = len(secs) - 1; cur_c = None
+            if arts and arts[-1]["s"] != cur_s and not arts[-1]["lines"]:
+                pass
+            continue
+        if CHAP.match(ln) and len(ln) < 120:
+            chaps.append((ln, cur_s)); cur_c = len(chaps) - 1
+            continue
+        if arts:
+            arts[-1]["lines"].append(ln)
+    return secs, chaps, arts
+
+
+def build_law(uid, title, dates, secs, chaps, arts):
+    lid = int(uid)
+    now = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    S = [{"id": lid * 1000 + i, "lawId": lid, "sectionNumber": i + 1, "titleAr": t, "titleEn": None, "sortOrder": i} for i, t in enumerate(secs)]
+    C = [{"id": lid * 1000 + 500 + i, "sectionId": (lid * 1000 + s) if s is not None else None, "lawId": lid, "chapterNumber": i + 1,
+          "titleAr": t, "titleEn": None, "sortOrder": i} for i, (t, s) in enumerate(chaps)]
+    A = [{"id": lid * 10000 + a["n"], "lawId": lid, "sectionId": (lid * 1000 + a["s"]) if a["s"] is not None else None,
+          "chapterId": (lid * 1000 + 500 + a["c"]) if a["c"] is not None else None, "articleNumber": a["n"],
+          "articleTitleAr": a["title"], "articleTitleEn": None, "contentAr": "\n".join(a["lines"]), "notesAr": None} for a in arts]
+    hij, greg = dates
+    slug = re.sub(r"\s+", "_", re.sub(r"[^\w\s؀-ۿ]", "", title)).strip("_")
+    meta = {"id": lid, "slug": slug, "titleAr": title, "titleEn": None,
+            "descriptionAr": f"نص {title} كما نُشر في جريدة أم القرى بتاريخ {hij}هـ الموافق {greg}م، مرتبًا بالأبواب والمواد ({len(A)} مادة).",
+            "sourceUrl": BASE + str(uid), "uqnDate": f"{hij}هـ ({greg}م)",
+            "sortOrder": 100 + len(json.loads(INDEX.read_text(encoding="utf-8"))), "updatedAt": now, "importedFrom": "uqn"}
+    return meta, {"law": meta, "getSections": S, "getChapters": C, "getArticles": A, "getAttachments": []}
+
+
+def validate(arts):
+    nums = [a["n"] for a in arts]
+    if len(nums) < 3:
+        return "عدد المواد أقل من 3"
+    if nums != list(range(1, len(nums) + 1)):
+        bad = next((i for i, n in enumerate(nums, 1) if n != i), None)
+        return f"تسلسل المواد غير سليم عند الموضع {bad}: {nums[max(0, bad - 3):bad + 2]}"
+    empty = [a["n"] for a in arts if not "".join(a["lines"]).strip()]
+    if empty:
+        return f"مواد بلا نص: {empty[:5]}"
+    return None
+
+
+def import_id(uid, quiet=False):
+    idx = json.loads(INDEX.read_text(encoding="utf-8"))
+    if any(str(L["id"]) == str(uid) for L in idx):
+        return "موجود مسبقًا"
+    s = fetch(BASE + str(uid))
+    title, dates, body = page_meta(s)
+    if not title or not body:
+        return "لا يوجد نص"
+    if not re.match(r"^(نظام|اللائحة التنفيذية|لائحة|تنظيم)\b", title):
+        return f"ليس نظامًا أو لائحة: {title}"
+    secs, chaps, arts = parse(lines_of(body))
+    err = validate(arts)
+    if err:
+        return f"رُفض ({title}): {err}"
+    meta, data = build_law(uid, title, dates, secs, chaps, arts)
+    (LAWS / f"{uid}.json").write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
+    idx.append(meta)
+    INDEX.write_text(json.dumps(idx, ensure_ascii=False, indent=1), encoding="utf-8")
+    return f"تم: {title} — {len(arts)} مادة"
+
+
+def auto(n, budget=80):
+    st = json.loads(STATE.read_text(encoding="utf-8")) if STATE.exists() else {"next": 4002596, "tried": []}
+    done, uid = 0, st["next"]
+    for _ in range(budget):
+        if done >= n or uid < 4000000:
+            break
+        try:
+            r = import_id(uid)
+        except Exception as e:  # شبكة
+            r = f"خطأ: {e}"
+        print(uid, r)
+        if r.startswith("تم"):
+            done += 1
+        if r.startswith("رُفض"):
+            st.setdefault("rejected", []).append(uid)
+        uid -= 1
+    st["next"] = uid
+    STATE.write_text(json.dumps(st, ensure_ascii=False, indent=1), encoding="utf-8")
+    return done
+
+
+if __name__ == "__main__":
+    a = sys.argv[1:]
+    if a[:1] == ["--id"]:
+        print(import_id(a[1]))
+    elif a[:1] == ["--auto"]:
+        print("imported", auto(int(a[1]) if len(a) > 1 else 2))
+    else:
+        print(__doc__)

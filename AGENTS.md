@@ -35,3 +35,10 @@ image:
 - arablawyers.xyz/admin (Sveltia CMS مستضاف ذاتيًا في admin/cms، وإعداده admin/config.yml). المالك يدخل برمز وصول GitHub، وكل حفظ ينشئ commit على main فيُنشر الموقع.
 - رأس المقال YAML صالح: slug, title, description, category, jurisdiction (sa|eg), date, image، و theme اختياري لخلفية الغلاف (consumer, work, realestate, traffic, money, cyber, court, family, health, cooperative, travel, fire) وإلا تُختار بالكلمات المفتاحية (tools/bgthemes.py من قالب الكبسولات). اقتبس القيم التي فيها نقطتان «:». الإعدادات العامة في content/settings.json.
 - الأغلفة تُولَّد أيضًا في GitHub Actions لأي مقال بلا غلاف، فاسحب (git pull) قبل أي تعديل لأن المالك قد يكون عدّل من اللوحة.
+
+## مكتبة الأنظمة (نظامان يوميًا)
+- بعد مقالات الصباح شغّل: `python3 tools/import_law.py --auto 2`. ينسخ نظامين أو لائحتين كاملتين من جريدة أم القرى (uqn.gov.sa) نسخًا آليًا حرفيًا إلى content/laws/ ويحدّث content/laws-index.json.
+- لا تكتب نص أي مادة بيدك ولا تعدّله. الأداة ترفض أي نظام تسلسل مواده غير مكتمل أو فيه مادة فارغة.
+- لنظام بعينه: `python3 tools/import_law.py --id <رقم صفحة أم القرى>`. حالة المسح في content/uqn-scan.json.
+- laws.boe.gov.sa يقطع الاتصال من بيئة التشغيل، فالمصدر الآلي هو أم القرى، وكل صفحة نظام تنبّه إلى أن التعديلات اللاحقة تُراجع لدى هيئة الخبراء.
+- لا تُنسخ نصوص منصة قانونية؛ هي أداة بحث فقط.

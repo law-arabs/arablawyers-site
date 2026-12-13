@@ -358,7 +358,7 @@ def main():
                                "تصنيفات المقالات القانونية: القانون المدني، نظام العمل، القانون الجنائي.", jsonld=[crld]))
 
     # ---------- الأنظمة ----------
-    lcards = ""
+    lcard_list = []
     for d in laws:
         L = d["meta"]
         title = law_title(L["titleAr"])
@@ -366,7 +366,7 @@ def main():
         secs = {s["id"]: s for s in (d["getSections"] if isinstance(d["getSections"], list) else [])}
         chs = {c["id"]: c for c in (d["getChapters"] if isinstance(d["getChapters"], list) else [])}
         info = [f"<li><b>{lab}:</b> {E(str(L[k]))}</li>" for k, lab in
-                (("decreeNumber", "المرسوم الملكي"), ("hijriDecreeDate", "التاريخ"), ("issuingAuthority", "جهة الإصدار")) if L.get(k)]
+                (("decreeNumber", "المرسوم الملكي"), ("hijriDecreeDate", "التاريخ"), ("issuingAuthority", "جهة الإصدار"), ("uqnDate", "النشر في جريدة أم القرى")) if L.get(k)]
         src = f'<p><a href="{E(L["sourceUrl"])}" rel="nofollow noopener" target="_blank">النص الرسمي</a></p>' if L.get("sourceUrl") else ""
         toc, out, cur_s, cur_c = [], [], None, None
         for x in arts_l:
@@ -387,13 +387,15 @@ def main():
         desc = (L.get("seoDescription") or L.get("descriptionAr") or f"نص {title} مرتبًا بالأبواب والمواد.")[:300]
         body = f"""{cr}<h1>{E(title)}</h1><p class="lead">{E(L.get('descriptionAr') or '')}</p>
 <ul class="info">{''.join(info)}<li><b>عدد المواد المعروضة:</b> {len(arts_l)}</li></ul>{src}
-<p class="note">تُعرض النصوص للاطلاع والتوعية، والمرجع هو النص الرسمي النافذ وتعديلاته لدى هيئة الخبراء بمجلس الوزراء.</p>
+<p class="note">{'نُقل النص آليًا كما نُشر في جريدة أم القرى دون تعديل، ولا يتضمن ما قد يطرأ عليه من تعديلات لاحقة. ' if L.get('importedFrom') == 'uqn' else ''}تُعرض النصوص للاطلاع والتوعية، والمرجع هو النص الرسمي النافذ وتعديلاته لدى هيئة الخبراء بمجلس الوزراء.</p>
 {('<details class="toc" open><summary>فهرس الأبواب</summary><ol>' + ''.join(toc) + '</ol></details>') if toc else ''}
 <div class="law">{''.join(out)}</div>"""
         ld = {"@context": "https://schema.org", "@type": "Legislation", "name": title, "legislationJurisdiction": "SA",
               "inLanguage": "ar", **({"legislationIdentifier": L["decreeNumber"]} if L.get("decreeNumber") else {})}
         write(path, page(path, L.get("seoTitle") or title, body, desc, jsonld=[ld, crld]), (L.get("updatedAt") or "")[:10] or None)
-        lcards += f'<a class="card law-c" href="{enc(path)}"><span class="ph-i">§</span><h3>{E(title)}</h3><p>{E((L.get("descriptionAr") or "")[:160])}</p><span class="tag">{len(arts_l)} مادة</span></a>'
+        lcard_list.append(f'<a class="card law-c" href="{enc(path)}"><span class="ph-i">§</span><h3>{E(title)}</h3><p>{E((L.get("descriptionAr") or "")[:160])}</p><span class="tag">{len(arts_l)} مادة</span></a>')
+    lcards = "".join(reversed(lcard_list))
+    lcards_home = "".join(list(reversed(lcard_list))[:6])
     cr, crld = crumbs([("الرئيسية", "/"), ("الأنظمة السعودية", None)])
     write("/saudi-laws/", page("/saudi-laws/", "مكتبة الأنظمة السعودية",
                                f'{cr}<h1>مكتبة الأنظمة السعودية</h1><p class="lead">نصوص أنظمة سعودية مرتبة بالأبواب والمواد للاطلاع السريع.</p><div class="grid">{lcards}</div>',
@@ -425,7 +427,7 @@ def main():
 <div class="grid">{''.join(card(a, cats) for a in arts[1:9])}</div>
 <section class="band dark"><div class="sec-h"><h2>مكتبة الأنظمة السعودية</h2><a href="/saudi-laws/">عرض الكل ←</a></div>
 <p class="band-p">نصوص الأنظمة مرتبة بالأبواب والمواد، مع رابط النص الرسمي.</p>
-<div class="grid">{lcards}</div></section>
+<div class="grid">{lcards_home}</div></section>
 <section class="me"><img src="{AUTHOR_IMG2}" alt="{AUTHOR_FULL}، {AUTHOR_TITLE}" width="220" height="220" loading="lazy">
 <div><p class="kicker">إعداد وإشراف</p><h2>{AUTHOR_FULL}</h2><p class="role">{AUTHOR_TITLE}</p>
 <p>يقدّم «{BRAND}» محتوى قانونيًا توعويًا مختصرًا عن الأنظمة السعودية، يذكر فيه النظام ورقم المادة والمصدر الرسمي، بلغة واضحة يفهمها غير المتخصص.</p>
