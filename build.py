@@ -364,9 +364,10 @@ def main():
 <div class="chips">{chips}</div>
 {feat_h}
 <div class="sec-h"><h2>أحدث الكبسولات</h2><a href="/articles/">عرض الكل ←</a></div>
-<div class="grid">{''.join(card(a, cats) for a in arts[1:7])}</div>
-<div class="sec-h"><h2>مكتبة الأنظمة السعودية</h2><a href="/saudi-laws/">عرض الكل ←</a></div>
-<div class="grid">{lcards}</div>
+<div class="grid">{''.join(card(a, cats) for a in arts[1:9])}</div>
+<section class="band dark"><div class="sec-h"><h2>مكتبة الأنظمة السعودية</h2><a href="/saudi-laws/">عرض الكل ←</a></div>
+<p class="band-p">نصوص الأنظمة مرتبة بالأبواب والمواد، مع رابط النص الرسمي.</p>
+<div class="grid">{lcards}</div></section>
 <section class="me"><img src="{AUTHOR_IMG2}" alt="{AUTHOR_FULL}، {AUTHOR_TITLE}" width="220" height="220" loading="lazy">
 <div><p class="kicker">إعداد وإشراف</p><h2>{AUTHOR_FULL}</h2><p class="role">{AUTHOR_TITLE}</p>
 <p>يقدّم «{BRAND}» محتوى قانونيًا توعويًا مختصرًا عن الأنظمة السعودية، يذكر فيه النظام ورقم المادة والمصدر الرسمي، بلغة واضحة يفهمها غير المتخصص.</p>
