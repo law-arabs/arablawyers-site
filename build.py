@@ -73,6 +73,7 @@ def page(path, title, body, description=DESC, image=None, jsonld=None, og_type="
 <link rel="apple-touch-icon" href="/static/img/apple-touch-icon.png">
 <link rel="stylesheet" href="/static/style.css">
 <link rel="alternate" type="application/rss+xml" title="{NAME}" href="/feed.xml">
+<meta name="google-site-verification" content="lOFS8F8Ys7OqE767OKuILuRWJnfN8XkNqvr3vDgUnZY">
 {ld}</head>
 <body>
 <header class="top"><div class="wrap">
