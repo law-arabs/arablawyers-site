@@ -185,6 +185,40 @@ def inline_imgs(a, content):
     return content
 
 
+YT_ID = re.compile(r"^[A-Za-z0-9_-]{11}$")
+
+
+def reel(a, content):
+    """يدرج ريل يوتيوب (حقل video في رأس المقال) بمشغل خفيف بعد الملخص المصوّر."""
+    v = (a.get("video") or "").strip()
+    v = re.sub(r"^.*(?:v=|youtu\.be/|shorts/|embed/)", "", v).split("&")[0].split("?")[0]
+    if not YT_ID.match(v):
+        return content, None
+    t = E(a.get("video_title") or a["title"])
+    fig = (f'<figure class="reel"><a class="yt" href="https://www.youtube.com/shorts/{v}" data-yt="{v}" target="_blank" rel="noopener" '
+           f'aria-label="تشغيل المقطع: {t}"><img src="https://i.ytimg.com/vi/{v}/hqdefault.jpg" alt="مقطع قصير: {t}" width="480" height="360" loading="lazy">'
+           f'<span class="play" aria-hidden="true"></span></a><figcaption>شاهد الكبسولة في أقل من دقيقة</figcaption></figure>')
+    if '<figure class="inl sum">' in content:
+        i = content.index("</figure>", content.index('<figure class="inl sum">')) + len("</figure>")
+        content = content[:i] + fig + content[i:]
+    elif "</p>" in content:
+        content = content.replace("</p>", "</p>" + fig, 1)
+    else:
+        content = fig + content
+    d = a.get("video_date") or a["date"]
+    ld = {"@context": "https://schema.org", "@type": "VideoObject", "name": a.get("video_title") or a["title"],
+          "description": a["description"] or a["title"], "inLanguage": "ar",
+          "thumbnailUrl": [f"https://i.ytimg.com/vi/{v}/hqdefault.jpg"],
+          "uploadDate": d if "T" in d else d + "T09:00:00+03:00",
+          "embedUrl": f"https://www.youtube.com/embed/{v}", "url": f"https://www.youtube.com/shorts/{v}"}
+    return content, ld
+
+
+YT_JS = """<script>document.addEventListener('click',function(e){var a=e.target.closest('a.yt');if(!a)return;e.preventDefault();
+var f=document.createElement('iframe');f.src='https://www.youtube-nocookie.com/embed/'+a.dataset.yt+'?autoplay=1&playsinline=1&rel=0';
+f.title=a.getAttribute('aria-label')||'';f.allow='autoplay; encrypted-media; picture-in-picture';f.allowFullscreen=true;a.replaceWith(f);});</script>"""
+
+
 def _size(f):
     try:
         from PIL import Image
@@ -292,6 +326,7 @@ def main():
         related += [x for x in arts if x not in related and x["slug"] != a["slug"]][:3 - len(related)]
         rel = '<section class="related"><h2>اقرأ أيضًا</h2><div class="grid">' + "".join(card(x, cats) for x in related) + "</div></section>"
         content = inline_imgs(a, md(a["body"]))
+        content, vld = reel(a, content)
         heads = re.findall(r'<h[23] id="([^"]+)">(.*?)</h[23]>', content)
         toc = ('<details class="toc" open><summary>محتويات المقال</summary><ol>'
                + "".join(f'<li><a href="#{h}">{t}</a></li>' for h, t in heads) + "</ol></details>") if len(heads) >= 3 else ""
@@ -308,7 +343,7 @@ def main():
 <p class="meta"><span>بقلم <a href="/about" rel="author">{E(a_name)}</a></span><time datetime="{a['date']}">{ardate(a['date'])}</time><span>قراءة {rtime(a['body'])}</span></p></header>
 {img}
 {toc}
-<div class="content">{content}</div>
+<div class="content">{content}</div>{YT_JS if vld else ""}
 {caps}
 <p class="note">{a_note}{DISCLAIMER}</p>
 {share(url, a['title'])}
@@ -326,6 +361,8 @@ def main():
               **({"image": [SITE + cover(a)]} if cover(a) else {})}
         faq = re.findall(r"\*\*([^*\n]+؟)\*\*\n([^\n]+)", a["body"])
         blocks = [ld, crld]
+        if vld:
+            blocks.append(vld)
         if faq:
             blocks.append({"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [
                 {"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": ans}} for q, ans in faq]})
