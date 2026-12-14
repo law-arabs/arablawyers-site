@@ -28,9 +28,10 @@ for f in sorted(Q.glob("*.json")):
     for it in items:
         vid = yt_id((it.get("links") or {}).get("youtube"))
         m = re.search(r"arablawyers\.xyz/articles/([\w؀-ۿ-]+)", it.get("youtube", "") + " " + it.get("facebook", ""))
-        if not (vid and m):
+        slug = (it.get("article") or "").strip().strip("/").split("/")[-1] or (m.group(1) if m else "")
+        if not (vid and slug):
             continue
-        p = ART / f"{m.group(1)}.md"
+        p = ART / f"{slug}.md"
         if not p.exists():
             continue
         s = p.read_text(encoding="utf-8")
