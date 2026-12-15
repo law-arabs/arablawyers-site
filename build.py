@@ -158,6 +158,29 @@ def slugify(v, sep):
     return re.sub(r"[^\w\u0600-\u06FF]+", "-", v).strip("-")
 
 
+def pic(src, attrs, sizes="(max-width:700px) 100vw, 760px"):
+    """صورة بنسخ WebP (600 و1200) تُولَّد وقت البناء، مع بقاء JPG احتياطًا ولمشاركات المنصات."""
+    img = f'<img src="{src}" {attrs}>'
+    f = ROOT / src.lstrip("/")
+    if not (src.startswith("/static/img/") and f.suffix.lower() in (".jpg", ".jpeg", ".png") and f.exists()):
+        return img
+    try:
+        from PIL import Image
+    except ImportError:
+        return img
+    base = OUT / src.lstrip("/")
+    w600, wfull = base.with_name(base.stem + "-600.webp"), base.with_suffix(".webp")
+    if not wfull.exists():
+        im = Image.open(f)
+        im = im.convert("RGBA" if im.mode in ("RGBA", "LA", "P") else "RGB")
+        im.save(wfull, "WEBP", quality=78, method=5)
+        if im.width > 700:
+            im.resize((600, round(im.height * 600 / im.width)), Image.LANCZOS).save(w600, "WEBP", quality=78, method=5)
+    u = src.rsplit(".", 1)[0]
+    ss = (f"{u}-600.webp 600w, {u}.webp {Image.open(f).width}w" if w600.exists() else f"{u}.webp")
+    return f'<picture><source type="image/webp" srcset="{ss}" sizes="{sizes}">{img}</picture>'
+
+
 def cover(a):
     c = f"/static/img/covers/{a['slug']}.jpg"
     return c if (ROOT / c.lstrip("/")).exists() else (a.get("image") or None)
@@ -170,8 +193,8 @@ def inline_imgs(a, content):
     sm = d / f"{slug}-summary.jpg"
     if sm.exists():
         w, h = _size(sm)
-        fig = (f'<figure class="inl sum"><img src="/static/img/inline/{sm.name}" alt="ملخص مصوّر: {t}" width="{w}" height="{h}" loading="lazy">'
-               f'<figcaption>ملخص مصوّر من إعداد {AUTHOR_FULL}</figcaption></figure>')
+        fig = (f'<figure class="inl sum">' + pic(f"/static/img/inline/{sm.name}", f'alt="ملخص مصوّر: {t}" width="{w}" height="{h}" loading="lazy"')
+               + f'<figcaption>ملخص مصوّر من إعداد {AUTHOR_FULL}</figcaption></figure>')
         content = content.replace("</p>", "</p>" + fig, 1) if "</p>" in content else fig + content
         images.setdefault(f"/articles/{slug}", []).append((f"/static/img/inline/{sm.name}", f"ملخص مصوّر: {a['title']}"))
     heads = list(re.finditer(r'<h2 id="[^"]*">(.*?)</h2>', content))
@@ -181,7 +204,7 @@ def inline_imgs(a, content):
             continue
         m = heads[n - 1]
         ht = re.sub("<[^>]+>", "", m.group(1))
-        fig = f'<figure class="inl ban"><img src="/static/img/inline/{f.name}" alt="{E(ht)} – {t}" width="1200" height="420" loading="lazy"></figure>'
+        fig = '<figure class="inl ban">' + pic(f"/static/img/inline/{f.name}", f'alt="{E(ht)} – {t}" width="1200" height="420" loading="lazy"') + '</figure>'
         content = content[:m.start()] + fig + content[m.start():]
     return content
 
@@ -297,7 +320,7 @@ def card(a, cats):
     c = cats.get(a["category"], {})
     cn = E(c.get("nameAr", ""))
     if cover(a):
-        top = f'<img src="{cover(a)}" alt="{E(AUTHOR_FULL)}: {E(a["title"])}" loading="lazy" width="600" height="315">'
+        top = pic(cover(a), f'alt="{E(AUTHOR_FULL)}: {E(a["title"])}" loading="lazy" width="600" height="315"', "(max-width:700px) 100vw, 380px")
     else:
         top = f'<div class="ph ph-{E(a["category"])}"><span class="ph-i">⚖</span><span>{cn}</span></div>'
     return (f'<a class="card art" href="/articles/{enc(a["slug"])}">{top}<div class="cb"><span class="tag">{cn}</span>'
@@ -355,7 +378,7 @@ def main():
         a_name, a_title = (EG_NAME, EG_TITLE) if eg else (AUTHOR_FULL, AUTHOR_TITLE)
         a_note = ("" if not eg else "يُعرض المقال وفق القانون المصري والمصادر الرسمية المصرية. ")
         cv = cover(a)
-        img = f'<img class="cover" src="{cv}" alt="{E(AUTHOR_FULL)}: {E(a["title"])}" width="1200" height="630" fetchpriority="high">' if cv else ""
+        img = pic(cv, f'class="cover" alt="{E(AUTHOR_FULL)}: {E(a["title"])}" width="1200" height="630" fetchpriority="high"') if cv else ""
         caps = (f'<figure class="capsule"><img src="{a["image"]}" alt="كبسولة مصورة: {E(a["title"])}" width="1080" height="1350" loading="lazy">'
                 f'<figcaption>الكبسولة المصورة كما نُشرت على منصات «{BRAND}»</figcaption></figure>') if a.get("image") and cv != a.get("image") else ""
         if cv:
