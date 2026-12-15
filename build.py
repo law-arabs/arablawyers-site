@@ -699,7 +699,6 @@ def main():
 <fieldset><legend>2. العقد والخدمة</legend>
 <div class="row2"><label>نوع العقد<select id="ct"><option value="open">غير محدد المدة</option><option value="fixed">محدد المدة</option></select></label>
 <label>سبب انتهاء العلاقة<select id="r"></select></label>
-<label>تقويم إدخال التواريخ<select id="cal"><option value="g">ميلادي</option><option value="h">هجري (أم القرى)</option></select></label>
 <label>السنة المعتمدة في العقد لحساب المدة<select id="yb"><option value="g">ميلادية</option><option value="h">هجرية (إذا نص عليها العقد)</option></select></label>
 <label>تاريخ بداية الخدمة<input id="d1" type="date"></label>
 <label>تاريخ انتهاء الخدمة<input id="d2" type="date"></label>

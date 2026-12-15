@@ -403,3 +403,9 @@ a.lawref,.mw-out a{color:#000!important;text-decoration:none!important;border:0!
 .bk-chk{list-style:none;padding:0;margin:6px 0}.bk-chk li{margin:4px 0}.bk-chk li.ok{color:#7fe0b0}.bk-chk li.no{color:#ffb3a7}
 .bk-warn-l li{margin:4px 0;color:#ffe3a3}.eos-out h3{color:#E5C77A;margin:14px 0 6px;font-size:17px}
 @media(max-width:700px){.bk-vrow{grid-template-columns:1fr 1fr}.bk-vrow label:nth-child(1){grid-column:1/-1}.bk-jr,.bk-gl{grid-template-columns:1fr}.bk-sum{grid-template-columns:1fr 1fr}}
+/* حقل التاريخ الموحد ميلادي/هجري */
+.dt{display:grid;gap:6px}.dt-r{display:grid;grid-template-columns:48px 1fr 1.6fr 1.1fr;gap:6px;align-items:center}.dt-r b{font-size:13px;color:#6b5a2e;font-weight:700}
+.dt-r select,.dt-r input{min-width:0;width:100%}.dt-f{display:flex;gap:8px;align-items:center;justify-content:space-between}
+.dt-c{font-size:13px;color:#0B1B33;font-weight:600;line-height:1.7}.dt-c.err{color:#b3261e}
+.eos .dt-t{width:auto;min-height:0;padding:4px 12px;margin:0;font-size:13px;border-radius:999px;background:#fff;color:#0B1B33;border:1px solid #e0c98f;box-shadow:none}
+@media(max-width:700px){.dt-r{grid-template-columns:.8fr 1.6fr 1fr;gap:5px}.dt-r b{grid-column:1/-1;margin-bottom:-2px}.dt-r select,.dt-r input{padding-inline:6px;font-size:15px}}

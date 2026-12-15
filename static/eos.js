@@ -27,28 +27,10 @@
   var hstr = function (d) { var h = g2h(d); return h.d.toLocaleString('ar-SA') + ' ' + HM[h.m - 1] + ' ' + String(h.y).replace(/\d/g, function (c) { return '٠١٢٣٤٥٦٧٨٩'[c]; }) + 'هـ'; };
   var dstr = function (d) { return gstr(d) + ' الموافق ' + hstr(d); };
   var iso = function (d) { return d.toISOString().slice(0, 10); };
-  // حقول هجرية بجوار كل تاريخ
-  ['d1', 'd2', 'd3'].forEach(function (id) {
-    var inp = $(id), box = document.createElement('span'); box.className = 'hj'; box.hidden = true;
-    var days = ''; for (var i = 1; i <= 30; i++) days += '<option>' + i + '</option>';
-    box.innerHTML = '<select class="hd" aria-label="اليوم">' + days + '</select><select class="hm" aria-label="الشهر">' + HM.map(function (m, i) { return '<option value="' + (i + 1) + '">' + m + '</option>'; }).join('') + '</select><input class="hy" type="number" min="1350" max="1500" placeholder="1446" aria-label="السنة الهجرية" inputmode="numeric">';
-    var conv = document.createElement('small'); conv.className = 'conv';
-    inp.after(box); box.after(conv);
-    var fromH = function () {
-      var g = h2g(+box.querySelector('.hy').value, +box.querySelector('.hm').value, +box.querySelector('.hd').value);
-      inp.value = g ? iso(g) : ''; conv.textContent = g ? 'يوافق ' + gstr(g) : (box.querySelector('.hy').value ? 'تاريخ هجري غير صحيح (قد لا يكون الشهر ثلاثين يومًا)' : '');
-    };
-    box.addEventListener('change', fromH); box.querySelector('.hy').addEventListener('input', fromH);
-    inp.addEventListener('change', function () { var d = new Date(inp.value); conv.textContent = isNaN(d) ? '' : 'يوافق ' + hstr(d); });
-    inp._sync = function (toH) {
-      var d = new Date(inp.value);
-      if (toH && !isNaN(d)) { var h = g2h(d); box.querySelector('.hy').value = h.y; box.querySelector('.hm').value = h.m; box.querySelector('.hd').value = h.d; }
-      box.hidden = !toH; inp.hidden = toH;
-      conv.textContent = isNaN(d) ? '' : 'يوافق ' + (toH ? gstr(d) : hstr(d));
-    };
-  });
-  function syncCal() { var h = $('cal').value === 'h'; ['d1', 'd2', 'd3'].forEach(function (id) { $(id)._sync(h); }); }
-  $('cal').addEventListener('change', function () { syncCal(); $('yb').value = $('cal').value; });
+  // حقول التاريخ: يتولاها الحقل الموحد (ميلادي وهجري) في calc-tools.js
+  function syncCal() {}
+  var yrs = function (n) { return n === 0 ? 'لا سنوات' : n === 1 ? 'سنة واحدة' : n === 2 ? 'سنتان' : n <= 10 ? n + ' سنوات' : n + ' سنة'; };
+  var dys = function (n) { return n === 0 ? '0 يوم' : n === 1 ? 'يوم واحد' : n === 2 ? 'يومان' : n <= 10 ? n + ' أيام' : n + ' يومًا'; };
   // حكم المكافأة لكل سبب: full = كاملة (م84)، resign = بحسب م85، none = لا مكافأة. by = من أنهى العلاقة (لمواعيد م88).
   // حكم المكافأة لكل سبب: full = كاملة (م84)، resign = بحسب م85، none = لا مكافأة. by = من أنهى العلاقة (لمواعيد م88).
   var R = {
@@ -176,7 +158,7 @@
     if (W.avg) notes.push('حُسبت المستحقات على متوسط الأجر الشهري في آخر سنة (' + fmt(w) + ' ريال) لأنك أدخلت ما تقاضيته فيها. ويجوز الاتفاق على استبعاد العمولات والنسب من أجر حساب المكافأة (م86).');
     if (un) notes.push('خُصم من مدة الخدمة ' + un + ' يومًا من الإجازات بدون أجر، لأن العقد يُعد موقوفًا فيما زاد على عشرين يومًا من كل إجازة ما لم يتفق الطرفان على خلاف ذلك (م116).');
     if (hij) notes.push('حُسبت سنوات الخدمة بالسنة الهجرية (تقويم أم القرى) بناءً على اختيارك، وتُختار إذا نص العقد أو لائحة تنظيم العمل على التقويم الهجري.');
-    var h = '<p class="big">' + fmt(Math.abs(total)) + ' ريال</p><p>' + (total < 0 ? 'صافي التقدير لمصلحة صاحب العمل، لأن ما يُحسم من العامل زاد على مستحقاته' : 'صافي المستحقات التقديرية للعامل') + '. مدة الخدمة المحتسبة: ' + n2(y) + ' سنة ' + yN + ' (' + S.full + ' سنوات كاملة و' + S.days + ' يومًا).</p>';
+    var h = '<p class="big">' + fmt(Math.abs(total)) + ' ريال</p><p>' + (total < 0 ? 'صافي التقدير لمصلحة صاحب العمل، لأن ما يُحسم من العامل زاد على مستحقاته' : 'صافي المستحقات التقديرية للعامل') + '. مدة الخدمة المحتسبة: ' + n2(y) + ' سنة ' + yN + ' (' + yrs(S.full) + ' كاملة و' + dys(S.days) + ').</p>';
     h += '<table class="eos-t"><thead><tr><th>البند</th><th>المبلغ (ريال)</th><th>الأساس النظامي</th></tr></thead><tbody>';
     rows.forEach(function (x) { h += '<tr' + (x[1] < 0 ? ' class="ded"' : '') + '><td>' + x[0] + '</td><td>' + fmt(x[1]) + '</td><td>' + lk(x[2]) + '</td></tr>'; });
     h += '<tr class="res"><td>الصافي</td><td>' + fmt(total) + '</td><td></td></tr></tbody></table>';
