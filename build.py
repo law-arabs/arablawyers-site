@@ -49,7 +49,7 @@ TOOLS_HTML = ('<section class="tools" aria-label="الحاسبات القانو�
 MIN_CAT = 3  # أقل عدد مقالات ليُفهرس التصنيف ويظهر في شرائح الرئيسية
 YEAR = datetime.date.today().year
 TODAY = datetime.date.today().isoformat()
-VER = __import__("hashlib").md5(b"".join((ROOT / "static" / f).read_bytes() for f in sorted(["style.css", "report.css", "eos.js", "mawarith.js", "mawarith-engine.js", "calc-tools.js", "bk.js"]) if (ROOT / "static" / f).exists())).hexdigest()[:8]
+VER = __import__("hashlib").md5(b"".join((ROOT / "static" / f).read_bytes() for f in sorted(["style.css", "report.css", "eos.js", "mawarith.js", "mawarith-engine.js", "calc-tools.js", "bk.js", "law.js"]) if (ROOT / "static" / f).exists())).hexdigest()[:8]
 AR_MONTHS = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"]
 urls = []
 images = {}
@@ -83,9 +83,23 @@ NAV = [("/", "الرئيسية"), ("/articles/", "الكبسولات"), ("/saudi
        ("/tools/", "الحاسبات"), ("/bankruptcy/", "الإفلاس"), ("/categories/", "التصنيفات"), ("/about", "المستشار"), ("/contact", "تواصل")]
 
 
+def clip(t, n=158):
+    """يختصر الوصف عند آخر علامة ترقيم أو كلمة قبل الحد الذي يعرضه محرك البحث."""
+    t = " ".join(str(t or "").split())
+    if len(t) <= n:
+        return t
+    cut = t[:n]
+    for sep in ("، ", "؛ ", ". ", ": "):
+        i = cut.rfind(sep)
+        if i > n * 0.6:
+            return cut[:i].rstrip("،؛:") + "."
+    return cut[:cut.rfind(" ")].rstrip("،؛:") + "…"
+
+
 def page(path, title, body, description=DESC, image=None, jsonld=None, og_type="website", full_title=False, index=True,
          extra_head="", wide=False):
-    t = title if full_title else f"{title} | {NAME}"
+    t = title if (full_title or len(title) + len(NAME) + 3 > 65) else f"{title} | {NAME}"
+    description = clip(description)
     canonical = SITE + enc(path)
     img = SITE + (image or "/static/img/og-default.jpg")
     ld = "".join(f'<script type="application/ld+json">{json.dumps(b, ensure_ascii=False)}</script>\n' for b in (jsonld or []))
@@ -444,7 +458,7 @@ def main():
 <header class="ph-head"><a class="tag" href="/categories/{enc(a['category'])}">{E(c.get('nameAr', ''))}</a>
 <h1>{E(a['title'])}</h1>
 <p class="excerpt">{E(a['description'])}</p>
-<p class="meta"><span>بقلم <a href="/about" rel="author">{E(a_name)}</a></span><time datetime="{a['date']}">{ardate(a['date'])}</time><span>قراءة {rtime(a['body'])}</span></p></header>
+<p class="meta"><span>بقلم <a href="/about" rel="author">{E(a_name)}</a></span><time datetime="{a['date']}">{ardate(a['date'])}</time><span>آخر مراجعة: {ardate(a.get('updated') or a['date'])}</span><span>قراءة {rtime(a['body'])}</span></p></header>
 {img}
 {toc}
 <div class="content">{content}</div>{YT_JS if vld else ""}
@@ -516,22 +530,27 @@ def main():
                 (("decreeNumber", "المرسوم الملكي"), ("hijriDecreeDate", "التاريخ"), ("issuingAuthority", "جهة الإصدار"), ("uqnDate", "النشر في جريدة أم القرى")) if L.get(k)]
         src = f'<p><a href="{E(L["sourceUrl"])}" rel="nofollow noopener" target="_blank">النص الرسمي</a></p>' if L.get("sourceUrl") else ""
         toc, out, cur_s, cur_c = [], [], None, None
+        last = 1  # مستوى آخر عنوان هيكلي، ليبقى ترتيب العناوين متسلسلًا
         for x in arts_l:
             if x.get("sectionId") != cur_s and x.get("sectionId") in secs:
                 cur_s = x["sectionId"]
                 st = secs[cur_s].get("titleAr") or secs[cur_s].get("nameAr") or ""
                 out.append(f'<h2 id="s{cur_s}">{E(st)}</h2>')
+                last = 2
                 toc.append(f'<li><a href="#s{cur_s}">{E(st)}</a></li>')
             if x.get("chapterId") != cur_c and x.get("chapterId") in chs:
                 cur_c = x["chapterId"]
-                out.append(f'<h3 class="chap">{E(chs[cur_c].get("titleAr") or chs[cur_c].get("nameAr") or "")}</h3>')
+                cl = 3 if cur_s else 2
+                out.append(f'<h{cl} class="chap">{E(chs[cur_c].get("titleAr") or chs[cur_c].get("nameAr") or "")}</h{cl}>')
+                last = cl
             n = x["articleNumber"]
             t = f' – {E(x["articleTitleAr"])}' if x.get("articleTitleAr") else ""
             notes = f'<div class="notes">{para(x["notesAr"])}</div>' if x.get("notesAr") else ""
-            out.append(f'<section class="law-art" id="a{n}"><h4><a href="#a{n}">المادة ({n})</a>{t}</h4><p>{para(x["contentAr"])}</p>{notes}</section>')
+            hl = last + 1
+            out.append(f'<section class="law-art" id="a{n}"><h{hl} class="ah"><a href="#a{n}">المادة ({n})</a>{t}</h{hl}><p>{para(x["contentAr"])}</p>{notes}</section>')
         path = f"/saudi-laws/{L['slug']}"
         cr, crld = crumbs([("الرئيسية", "/"), ("الأنظمة السعودية", "/saudi-laws/"), (title, None)])
-        desc = (L.get("seoDescription") or L.get("descriptionAr") or f"نص {title} مرتبًا بالأبواب والمواد.")[:300]
+        desc = L.get("seoDescription") or L.get("descriptionAr") or f"نص {title} مرتبًا بالأبواب والمواد."
         lcta = {"نظام_العمل_ولائحته_التنفيذية": '<a class="toolcta" href="/tools/end-of-service">حاسبة نهاية الخدمة: احسب مكافأتك وكل مستحقاتك وفق هذا النظام ←</a>',
                 "نظام_الأحوال_الشخصية": '<a class="toolcta" href="/tools/mawarith">حاسبة المواريث: احسب نصيب كل وارث وفق أحكام الميراث في هذا النظام ←</a>'}.get(L["slug"], "")
         if "الإفلاس" in L["slug"]:
@@ -543,7 +562,9 @@ def main():
 {'<p class="note">يتضمن النص الرسمي جداول أو ملاحق لا تُعرض هنا، ويُرجع إليها في <a href="' + E(L['sourceUrl']) + '" rel="nofollow noopener" target="_blank">النص الرسمي</a>.</p>' if L.get('hasAnnex') else ''}
 <p class="note">{'نُقل النص آليًا كما نُشر في جريدة أم القرى دون تعديل، ولا يتضمن ما قد يطرأ عليه من تعديلات لاحقة. ' if L.get('importedFrom') == 'uqn' else ''}تُعرض النصوص للاطلاع والتوعية، والمرجع هو النص الرسمي النافذ وتعديلاته لدى هيئة الخبراء بمجلس الوزراء.</p>
 {('<details class="toc" open><summary>فهرس الأبواب</summary><ol>' + ''.join(toc) + '</ol></details>') if toc else ''}
+<div class="lawbar" role="search"><input id="lq" type="search" placeholder="ابحث في نص النظام" aria-label="بحث في نص النظام"><span class="lgo"><input id="ln" type="number" min="1" inputmode="numeric" placeholder="المادة" aria-label="رقم المادة"><button type="button" id="lgo">اذهب</button></span><small id="lcnt" aria-live="polite"></small></div>
 <div class="law">{''.join(out)}</div>
+<script src="/static/law.js?v={VER}" defer></script>
 {share(SITE + "/saudi-laws/" + enc(L['slug']), title, "شارك هذا النظام:")}"""
         ld = {"@context": "https://schema.org", "@type": "Legislation", "name": title, "legislationJurisdiction": "SA",
               "inLanguage": "ar", **({"legislationIdentifier": L["decreeNumber"]} if L.get("decreeNumber") else {})}
