@@ -95,6 +95,7 @@ collections:
           - { name: youtube, label: "يوتيوب", widget: string }
           - { name: tiktok, label: "تيك توك", widget: string }
           - { name: telegram, label: "تيليجرام", widget: string }
+          - { name: linkedin, label: "لينكدإن", widget: string }
           - { name: disclaimer, label: "إخلاء المسؤولية أسفل كل صفحة", widget: text }
       - name: categories
         label: التصنيفات
