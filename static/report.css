@@ -44,3 +44,9 @@
 .rep td,.rep p,.rep li{color:#111!important}.rep th{color:#E5C77A!important}.rep table td,.rep table th{display:table-cell!important;font-size:11px!important;white-space:normal!important;padding:4px 5px!important}
 .rep .eos-t,.rep .mw-t{background:none!important}.rep .ded td:nth-child(2){color:#a11!important}.rep tr.res td{background:#fff6dd!important;color:#111!important}
 .rep .eos-det{border:0;padding:0;background:none}.rep .eos-det summary{color:#0B1B33}.rep .warn{color:#111}
+.rep .rh{align-items:center}.rep .rb{display:flex;align-items:center;gap:8px;color:#0B1B33;text-decoration:none}.rep .rb img{width:52px;height:52px;border-radius:50%}
+.rep .rb b{display:block;font-size:16px;color:#0B1B33}.rep .rb span span{font-size:11px;color:#6b5a2e;direction:ltr}
+.rep .rt{flex:1;text-align:center}.rep .rq{width:58px;height:58px}
+.rep .rf b{color:#0B1B33;font-size:10.5px}
+.rep::before{content:"";position:fixed;inset:0;background:url(img/logo-300.png) center/42% no-repeat;opacity:.05;pointer-events:none}
+.rep-pdf::before{display:none}
