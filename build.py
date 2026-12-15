@@ -50,7 +50,9 @@ TOOLS_HTML = ('<section class="tools" aria-label="الحاسبات القانو�
 MIN_CAT = 3  # أقل عدد مقالات ليُفهرس التصنيف ويظهر في شرائح الرئيسية
 YEAR = datetime.date.today().year
 TODAY = datetime.date.today().isoformat()
-VER = __import__("hashlib").md5(b"".join((ROOT / "static" / f).read_bytes() for f in sorted(["style.css", "report.css", "eos.js", "mawarith.js", "mawarith-engine.js", "calc-tools.js", "bk.js", "law.js"]) if (ROOT / "static" / f).exists())).hexdigest()[:8]
+# إحصاءات الزيارات: Cloudflare Web Analytics (بلا ملفات ارتباط)، حساب المالك، أُعدّ 15 ديسمبر 2026
+CF_BEACON = '<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon=\'{"token": "99dda48d87cf45c1a0d54f5f9b76bb68"}\'></script>'
+VER = __import__("hashlib").md5(b"".join((ROOT / "static" / f).read_bytes() for f in sorted(["style.css", "report.css", "eos.js", "mawarith.js", "mawarith-engine.js", "calc-tools.js", "bk.js", "law.js", "tpl.js"]) if (ROOT / "static" / f).exists())).hexdigest()[:8]
 AR_MONTHS = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"]
 urls = []
 images = {}
@@ -150,7 +152,7 @@ def page(path, title, body, description=DESC, image=None, jsonld=None, og_type="
 <footer class="foot"><div class="wrap cols">
 <div><a class="brand" href="/"><img src="/static/img/logo-104.png" alt="" width="52" height="52" loading="lazy"><span>{BRAND}<small>{OLD_NAME}</small></span></a>
 <p>{E(DESC)}</p><p><a href="/about"><strong>{AUTHOR_FULL}</strong></a><br>{AUTHOR_TITLE}</p></div>
-<div><h3>الأقسام</h3><ul>{secs}<li><a href="/tools/mawarith">حاسبة المواريث</a></li><li><a href="/tools/end-of-service">الحاسبة العمالية</a></li><li><a href="/search">البحث</a></li><li><a href="/feed.xml">خلاصة RSS</a></li></ul></div>
+<div><h3>الأقسام</h3><ul>{secs}<li><a href="/tools/mawarith">حاسبة المواريث</a></li><li><a href="/tools/end-of-service">الحاسبة العمالية</a></li><li><a href="/templates/">النماذج الإرشادية</a></li><li><a href="/search">البحث</a></li><li><a href="/feed.xml">خلاصة RSS</a></li></ul></div>
 <div><h3>تابعنا</h3><ul>{soc}<li><a href="{WHATSAPP}" rel="noopener" target="_blank">واتساب</a></li></ul></div>
 </div>
 <div class="wrap legal"><p>{DISCLAIMER}</p>
@@ -158,6 +160,7 @@ def page(path, title, body, description=DESC, image=None, jsonld=None, og_type="
 </footer>
 {LANG_JS}
 {SHARE_JS}
+{CF_BEACON}
 </body>
 </html>
 """
@@ -785,6 +788,7 @@ def main():
 <li><strong>موعد التسوية:</strong> أسبوع إذا أنهى صاحب العمل العلاقة، وأسبوعان إذا أنهاها العامل ({ar(88)}).</li>
 </ul>
 <p class="note">الحاسبة تقديرية. تحسب الأجر اليومي بقسمة الأجر الشهري على 30، وتقبل التواريخ بالتقويمين الميلادي والهجري (أم القرى)، وتحسب السنوات بالسنة الميلادية أو الهجرية بحسب ما ينص عليه العقد. ولا تشمل حسم اشتراكات التأمينات الاجتماعية. والعبرة بالعقد والوقائع وما تقرره الجهة المختصة. النصوص من <a href="{LW}">نظام العمل في مكتبة الأنظمة</a> وتعديلاته المنشورة في أم القرى عام 1446هـ.</p>
+<a class="toolcta" href="/templates/end-of-service-claim">بعد الحساب: جهّز خطاب مطالبة صاحب العمل بمستحقاتك ←</a>
 <section class="faq"><h2>أسئلة شائعة</h2>{"".join(f"<details><summary>{E(q)}</summary><p>{E(x)}</p></details>" for q, x in calc_faq)}</section>
 {share(SITE + "/tools/end-of-service", "الحاسبة العمالية: مكافأة نهاية الخدمة وكل المستحقات", "شارك الحاسبة:")}
 </article>
@@ -1312,10 +1316,72 @@ def main():
           "جهّز مطالبتك كدائن في إجراء الإفلاس: آخر موعد للتقديم (90 أو 60 يومًا)، وما توجبه المادة 63 من بيانات ومستندات، وتوصية الأمين والاعتراض، مع ملخص قابل للطباعة.",
           "/static/img/og-bankruptcy.jpg", bkc_ld, full_title=True), TODAY)
 
+    # ---------- النماذج الإرشادية (/templates/) ----------
+    LWP = f"/saudi-laws/{enc('نظام_العمل_ولائحته_التنفيذية')}"
+    ENFP = f"/saudi-laws/{enc('نظام_التنفيذ')}"
+    la = lambda n: f'<a class="lawref" href="{LWP}#a{n}">المادة ({n})</a>'
+    TPLS = [
+        ("resignation", "📄", "نموذج طلب استقالة", f"نموذج طلب استقالة {YEAR} | صيغة جاهزة وفق نظام العمل السعودي",
+         "نموذج طلب استقالة يُملأ ويُطبع مجانًا، مع أحكام الاستقالة في نظام العمل السعودي: متى تُعد مقبولة، والعدول عنها، وتصفية المستحقات.",
+         "اكتب بياناتك فيظهر الخطاب جاهزًا للطباعة أو النسخ. وقبل التقديم راجع أحكام الاستقالة أدناه.",
+         f"""<ul>
+<li><strong>متى تُعد مقبولة؟</strong> يُعد طلب الاستقالة مقبولًا إذا مضى على تقديمه ثلاثون يومًا دون رد من صاحب العمل، ولصاحب العمل تأجيل القبول مدة لا تزيد على ستين يومًا بإيضاح مكتوب مسبب يقدمه قبل انقضاء الثلاثين ({la(79)}، الفقرة 1).</li>
+<li><strong>لا تكتب تاريخًا مؤجلًا:</strong> لا يصح أن يُحدد في طلب الاستقالة تاريخ مؤجل لها ({la(79)}، الفقرة 4)، ولذلك لا يتضمن النموذج «آخر يوم عمل».</li>
+<li><strong>العدول:</strong> للعامل العدول عن الطلب خلال سبعة أيام من تقديمه ما لم يقبله صاحب العمل قبل العدول ({la(79)}، الفقرة 3).</li>
+<li><strong>العقد سارٍ حتى الانتهاء:</strong> يبقى عقد العمل ساريًا خلال مدة الطلب، ويلتزم الطرفان بكل التزاماته ({la(79)}، الفقرة 5).</li>
+<li><strong>المكافأة عند الاستقالة:</strong> ثلث المكافأة بعد سنتين متتاليتين إلى خمس سنوات، وثلثاها فوق خمس إلى أقل من عشر، وكاملة بعد عشر سنوات ({la(85)}). <a href="/tools/end-of-service">احسبها بالحاسبة العمالية</a>.</li>
+<li><strong>التسوية وشهادة الخدمة:</strong> إذا كان العامل هو من أنهى العقد فعلى صاحب العمل تصفية حقوقه خلال مدة لا تزيد على أسبوعين ({la(88)})، وعليه أن يعطيه بناءً على طلبه شهادة خدمة دون مقابل ({la(64)}).</li>
+</ul>"""),
+        ("end-of-service-claim", "💼", "نموذج مطالبة بمستحقات نهاية الخدمة", f"نموذج مطالبة بمستحقات نهاية الخدمة {YEAR} | خطاب جاهز",
+         "خطاب مطالبة صاحب العمل بتسوية مستحقات نهاية الخدمة: المكافأة والأجور المتأخرة وأجر الإجازات، مع مهلة السداد في المادة 88 من نظام العمل.",
+         "احسب مستحقاتك أولًا بالحاسبة العمالية، ثم اكتب بياناتك ليظهر خطاب المطالبة جاهزًا للطباعة أو النسخ.",
+         f"""<ul>
+<li><strong>أساس المكافأة:</strong> أجر نصف شهر عن كل سنة من السنوات الخمس الأولى، وأجر شهر عن كل سنة بعدها، على أساس الأجر الأخير، ولأجزاء السنة بنسبتها ({la(84)}).</li>
+<li><strong>موعد التسوية:</strong> خلال أسبوع على الأكثر من انتهاء العلاقة العقدية، وخلال أسبوعين إذا كان العامل هو من أنهى العقد، ولصاحب العمل أن يحسم ما له من دين بسبب العمل ({la(88)}). يغيّر النموذج المدة تلقائيًا بحسب سبب الانتهاء.</li>
+<li><strong>تعويض مهلة الإشعار:</strong> في العقد غير محدد المدة إذا لم يراعِ الطرف المنهي مهلة الإشعار ({la(75)} و{la(76)}).</li>
+<li><strong>المبلغ:</strong> اكتب الإجمالي من <a href="/tools/end-of-service">الحاسبة العمالية</a> واحتفظ بتقريرها المطبوع مرفقًا.</li>
+<li><strong>احفظ ما يثبت التسليم:</strong> سلّم الخطاب بطريقة تثبت تاريخ استلامه.</li>
+</ul>"""),
+        ("debt-demand", "🧾", "نموذج مطالبة ودية بسداد دين", f"نموذج مطالبة ودية بسداد دين {YEAR} | خطاب جاهز",
+         "خطاب مطالبة ودية بسداد دين مستحق بفاتورة أو عقد أو سند لأمر أو شيك، مع مهلة سداد، يُملأ ويُطبع مجانًا، وما يلزم معرفته عن السندات التنفيذية.",
+         "اكتب بيانات الدين فيظهر خطاب المطالبة جاهزًا للطباعة أو النسخ.",
+         f"""<ul>
+<li><strong>اذكر سبب الدين بدقة:</strong> رقم الفاتورة أو العقد أو السند وتاريخه وتاريخ الاستحقاق، واحتفظ بأصل المستند.</li>
+<li><strong>هل معك سند تنفيذي؟</strong> لا يجوز التنفيذ الجبري إلا بسند تنفيذي، ومن السندات التنفيذية في نظام التنفيذ: الشيكات، والكمبيالات والسندات لأمر متى كانت مسجلة في المنصات الإلكترونية الوطنية، والعقود والإقرارات الموثقة وفقًا لنظام التوثيق، واتفاقات التسوية ووثائق الصلح الموثقة (<a class="lawref" href="{ENFP}#a7">المادة (7) من نظام التنفيذ</a>). فإن كان دينك ثابتًا بأحدها فقد يُطلب تنفيذه مباشرة دون دعوى.</li>
+<li><strong>المدة:</strong> لا يُقبل طلب التنفيذ بموجب سند تنفيذي مضى على تاريخ استحقاقه أكثر من عشر سنوات، دون إخلال بما تقضي به الأحكام النظامية ذات الصلة (<a class="lawref" href="{ENFP}#a11">المادة (11) من نظام التنفيذ</a>).</li>
+<li><strong>إن كان المدين في إجراء إفلاس:</strong> لا تكفي المطالبة الودية، بل تُقدَّم المطالبة إلى الأمين في موعدها. استعمل <a href="/tools/bankruptcy-claim">أداة تجهيز مطالبة الدائن</a>.</li>
+<li><strong>احفظ ما يثبت التسليم:</strong> أرسل الخطاب بطريقة تثبت تاريخ استلامه.</li>
+</ul>"""),
+    ]
+    tcard = {k: f'<a class="tool" href="/templates/{k}"><span class="ti">{ic}</span><span><b>{E(h)}</b><small>{E(d)}</small></span><i>املأ النموذج ←</i></a>' for k, ic, h, _, d, _, _ in TPLS}
+    tcard["bk"] = '<a class="tool" href="/tools/bankruptcy-claim"><span class="ti">📝</span><span><b>مطالبة الدائن في الإفلاس</b><small>آخر موعد لتقديم المطالبة إلى الأمين، وفحص اكتمال بياناتها ومستنداتها، وملخص قابل للطباعة.</small></span><i>جهّز مطالبتك ←</i></a>'
+    tpl_cards = "".join(tcard.values())
+    TPL_NOTE = '<p class="note">نماذج إرشادية عامة للتوعية، تُراجع وتُعدّل بحسب الحالة، ولا تُعد استشارة قانونية. ما تكتبه في النموذج يبقى في متصفحك ولا يُرسل إلى الموقع.</p>'
+    for k, ic, h, ttl, d, intro, notes in TPLS:
+        cr, crld = crumbs([("الرئيسية", "/"), ("النماذج", "/templates/"), (h, None)])
+        body = f"""{cr}<h1>{E(h)}</h1><p class="lead">{E(intro)}</p>
+<div id="tpl" class="tpl" data-t="{k}"></div>
+{TPL_NOTE}
+<section class="content"><h2>قبل أن ترسل الخطاب</h2>{notes}</section>
+<h2>نماذج أخرى</h2><section class="tools">{"".join(v for kk, v in tcard.items() if kk != k)}</section>
+<script src="/static/calc-tools.js?v={VER}" defer></script><script src="/static/tpl.js?v={VER}" defer></script>"""
+        ld = [crld, {"@context": "https://schema.org", "@type": "WebApplication", "name": h, "url": SITE + f"/templates/{k}", "description": d,
+                     "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "inLanguage": "ar", "isAccessibleForFree": True,
+                     "publisher": {"@type": "Organization", "name": NAME, "url": SITE + "/"}}]
+        write(f"/templates/{k}", page(f"/templates/{k}", ttl, body, d, None, ld, full_title=True), TODAY)
+    tp_cr, tp_ld = crumbs([("الرئيسية", "/"), ("النماذج", None)])
+    write("/templates/", page("/templates/", "نماذج قانونية إرشادية مجانية: استقالة ومطالبات", f"""{tp_cr}
+<h1>النماذج الإرشادية</h1><p class="lead">خطابات تُملأ وتُطبع في المتصفح، ومعها الأحكام النظامية التي تحتاجها قبل الإرسال.</p>
+<section class="tools">{tpl_cards}</section>{TPL_NOTE}""",
+          "نماذج إرشادية مجانية تُملأ وتُطبع: طلب استقالة، ومطالبة بمستحقات نهاية الخدمة، ومطالبة ودية بسداد دين، ومطالبة الدائن في الإفلاس، وفق الأنظمة السعودية.",
+          None, [tp_ld]), TODAY)
+
     # ---------- صفحة الحاسبات ----------
     tl = f"""{crumbs([("الرئيسية", "/"), ("الحاسبات", None)])[0]}
 <h1>الحاسبات القانونية</h1><p class="lead">أدوات مجانية تحسب الحقوق وفق الأنظمة السعودية، مع ذكر المادة لكل نتيجة.</p>
-{TOOLS_HTML}"""
+{TOOLS_HTML}
+<h2>النماذج الإرشادية</h2><p>خطابات تُملأ وتُطبع في المتصفح، ومعها الأحكام النظامية التي تحتاجها قبل الإرسال.</p>
+<section class="tools">{"".join(v for kk, v in tcard.items() if kk != "bk")}</section>"""
     write("/tools/", page("/tools/", "الحاسبات القانونية: حاسبة المواريث والحاسبة العمالية وحاسبات الإفلاس", tl,
           "حاسبات قانونية مجانية وفق الأنظمة السعودية: حاسبة المواريث الشرعية، والحاسبة العمالية، وحاسبات الإفلاس للتوزيع وتصويت الدائنين وتجهيز المطالبة.",
           None, [crumbs([("الرئيسية", "/"), ("الحاسبات", None)])[1]]))

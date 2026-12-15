@@ -424,3 +424,13 @@ mark.lq{background:#ffe8a3;padding:0 2px;border-radius:3px}
 .lstat{border:1px solid #e0c98f;border-right:4px solid var(--gold);background:#fffaf0;border-radius:12px;padding:10px 16px;margin:12px 0;font-size:15px}.lstat-h{font-weight:800;color:#6f5011;margin:0 0 4px}.lstat ul{margin:0 0 6px;padding:0 18px}.lstat li{margin:3px 0}.lstat p{margin:4px 0}
 .law-art .ah a.mpg{margin-inline-start:auto;font-size:13px;font-weight:600;color:#8a6a1f;text-decoration:none;border-bottom:1px dotted #c9a24d}.mpg+.cpa{margin-inline-start:8px}
 .madda{font-size:18px}.mref{padding:0 20px}.mref li{margin:6px 0}.mnav{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;margin:18px 0;padding:12px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}.mnav a{font-weight:700;color:#0B1B33}
+.tpl{display:grid;grid-template-columns:minmax(280px,1fr) 1.25fr;gap:20px;align-items:start;margin:18px 0}
+.tpl .tp-form{margin:0}.tp-form input[type=text],.tp-form input[type=number],.tp-form select{padding:9px 10px;border:1px solid #e0c98f;border-radius:10px;font:inherit;font-weight:400;background:#fff}
+.tp-acts{display:flex;flex-wrap:wrap;gap:8px}.tp-acts .btn{border:0;cursor:pointer;font:inherit;font-weight:700;padding:10px 16px;border-radius:10px;background:#0B1B33;color:#E5C77A}.tp-acts .btn.ghost{background:#fff;color:#0B1B33;border:1px solid #C9A24D}
+.tp-letter{position:sticky;top:80px;background:#fff;border:1px solid #e7dcc2;border-radius:6px;box-shadow:0 6px 24px rgba(11,27,51,.08);padding:34px 38px;font-family:Cairo,sans-serif;font-size:16px;line-height:2.05;color:#111}
+.tp-head{text-align:left;color:#333;font-size:15px}.tp-t{text-align:center;font-family:Amiri,Cairo,serif;font-size:24px;margin:6px 0 14px;border:0;padding:0;color:#0B1B33}
+.tp-letter p{margin:0 0 10px}.tp-letter ol{margin:0 0 10px;padding-inline-start:22px}.tp-b{color:#a1844a;letter-spacing:1px}
+.tp-sign{margin-top:22px;margin-inline-start:auto;width:min(100%,280px)}.tp-sign p{margin:2px 0}
+.tp-from{margin-top:26px!important;padding-top:6px;border-top:1px solid #eee;font-family:Cairo,sans-serif;font-size:11px;color:#666}
+@media(max-width:860px){.tpl{grid-template-columns:1fr}.tp-letter{position:static;padding:22px 18px;font-size:16px}}
+.tp-form label.ck{display:flex;justify-content:flex-start;gap:8px;align-items:center;align-self:auto}.tp-form .ck input{width:auto;flex:none;margin:0}
