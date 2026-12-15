@@ -2,7 +2,7 @@
 """ينقل نص نظام أو لائحة من جريدة أم القرى (uqn.gov.sa) إلى مكتبة الأنظمة في الموقع، آليًا دون إعادة كتابة.
 
 الاستخدام:
-  python3 tools/import_law.py --id 4002491          نقل صفحة بعينها (أو --id p23125 لصفحات الأرشيف details?p=)
+  python3 tools/import_law.py --id 4002491          نقل صفحة بعينها (أو --id p23125 لصفحات الأرشيف details?p=)؛ وأضف --rules لقبول «القواعد» الصادرة بموجب نظام
   python3 tools/import_law.py --auto 2              نقل أحدث نظامين/لائحتين لم يُنقلا بعد (يمسح المعرفات تنازليًا)
 
 ضمانات الدقة:
@@ -199,7 +199,7 @@ def _url(uid):
     return BASE + uid, int(uid)
 
 
-def import_id(uid, quiet=False):
+def import_id(uid, quiet=False, rules=False):
     idx = json.loads(INDEX.read_text(encoding="utf-8"))
     url, lid = _url(uid)
     if any(str(L["id"]) == str(lid) or L.get("sourceUrl") == url for L in idx):
@@ -208,7 +208,7 @@ def import_id(uid, quiet=False):
     title, dates, body = page_meta(s)
     if not title or not body:
         return "لا يوجد نص"
-    if not re.match(r"^(نظام|اللائحة التنفيذية|لائحة|تنظيم)\b", title):
+    if not re.match(r"^(نظام|اللائحة التنفيذية|لائحة|تنظيم)\b", title) and not (rules and re.match(r"^(القواعد|قواعد)\b", title)):
         return f"ليس نظامًا أو لائحة: {title}"
     secs, chaps, arts = parse(lines_of(body))
     err = validate(arts)
@@ -247,7 +247,7 @@ def auto(n, budget=80):
 if __name__ == "__main__":
     a = sys.argv[1:]
     if a[:1] == ["--id"]:
-        print(import_id(a[1]))
+        print(import_id(a[1], rules="--rules" in a))
     elif a[:1] == ["--auto"]:
         print("imported", auto(int(a[1]) if len(a) > 1 else 2, int(a[2]) if len(a) > 2 else 80))
     else:

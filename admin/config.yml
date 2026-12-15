@@ -48,6 +48,7 @@ collections:
           - { label: "القانون الإداري", value: "administrative-law" }
           - { label: "الأنظمة السعودية", value: "saudi-regulations" }
           - { label: "نظام العمل", value: "labor-law" }
+          - { label: "الإفلاس", value: "bankruptcy-law" }
           - { label: "القانون المصري", value: "egyptian-law" }
       - name: jurisdiction
         label: "الصفة في المقال"

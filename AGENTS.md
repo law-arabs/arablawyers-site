@@ -9,7 +9,7 @@
 ---
 title: عنوان بصيغة سؤال الباحث (≤ 65 حرفًا)
 description: جواب مباشر في جملة أو جملتين (≤ 155 حرفًا)
-category: civil-law | labor-law | criminal-law | commercial-law | family-law | administrative-law | saudi-regulations
+category: civil-law | labor-law | bankruptcy-law | criminal-law | commercial-law | family-law | administrative-law | saudi-regulations
 date: YYYY-MM-DD
 image:
 ---

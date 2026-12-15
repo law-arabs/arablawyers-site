@@ -128,5 +128,18 @@
   "isActive": true,
   "createdAt": "2026-12-13T00:00:00.000Z",
   "updatedAt": "2026-12-13T00:00:00.000Z"
+ },
+ {
+  "id": 11,
+  "slug": "bankruptcy-law",
+  "nameAr": "الإفلاس",
+  "nameEn": "Bankruptcy",
+  "descriptionAr": "نظام الإفلاس وإجراءاته: التسوية الوقائية وإعادة التنظيم المالي والتصفية وحقوق الدائنين",
+  "descriptionEn": "Bankruptcy law and procedures",
+  "icon": "Scale",
+  "sortOrder": 11,
+  "isActive": true,
+  "createdAt": "2026-12-15T00:00:00.000Z",
+  "updatedAt": "2026-12-15T00:00:00.000Z"
  }
 ]

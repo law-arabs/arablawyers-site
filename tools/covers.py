@@ -16,7 +16,7 @@ OUT = ROOT / "static/img/covers"
 FONTS = ROOT / "static/fonts"
 CUTS = [ROOT / "tools/author/mohamed-abdelfattah-cutout-1.png", ROOT / "tools/author/mohamed-abdelfattah-cutout-2.png"]
 CATS = {"egyptian-law": "القانون المصري", "civil-law": "القانون المدني", "labor-law": "نظام العمل", "criminal-law": "القانون الجنائي",
-        "commercial-law": "القانون التجاري", "saudi-regulations": "الأنظمة السعودية", "family-law": "الأحوال الشخصية",
+        "commercial-law": "القانون التجاري", "saudi-regulations": "الأنظمة السعودية", "family-law": "الأحوال الشخصية", "bankruptcy-law": "الإفلاس",
         "administrative-law": "القانون الإداري"}
 # أيقونات خلفية حسب التصنيف (SVG بسيطة بخط ذهبي)
 ICONS = {
@@ -27,6 +27,7 @@ ICONS = {
     "saudi-regulations": '<path d="M50 15h75l35 35v135H50z"/><path d="M125 15v35h35M70 80h70M70 110h70M70 140h45"/>',
 }
 ICONS["family-law"] = ICONS["civil-law"]
+ICONS["bankruptcy-law"] = ICONS["labor-law"]
 ICONS["administrative-law"] = ICONS["saudi-regulations"]
 ICONS["egyptian-law"] = ICONS["civil-law"]
 THEMES = [("#0B1B33", "#1a3462"), ("#0d2236", "#1d4a5e"), ("#141a38", "#33295a"), ("#0B1B33", "#263f6b")]
@@ -40,7 +41,7 @@ KEYWORDS = [("consumer", ["مستهلك", "متجر", "شراء", "consumer"]), 
             ("work", ["عمل", "عامل", "توطين", "استقالة", "labor", "saudization"]), ("health", ["صح", "طب", "health"]),
             ("travel", ["سفر", "طيران", "travel"])]
 CAT_THEME = {"labor-law": "work", "commercial-law": "money", "criminal-law": "court", "civil-law": "court",
-             "family-law": "family", "saudi-regulations": "court", "administrative-law": "court", "egyptian-law": "court"}
+             "family-law": "family", "bankruptcy-law": "money", "saudi-regulations": "court", "administrative-law": "court", "egyptian-law": "court"}
 
 
 def theme_for(a):
