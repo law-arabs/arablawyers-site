@@ -41,7 +41,7 @@ TOOLS_HTML = ('<section class="tools" aria-label="الحاسبات القانو�
     '<small>مكافأة نهاية الخدمة وأجر الإجازات والأجور المتأخرة والأجر الإضافي والتعويضات، وفق نظام العمل.</small></span><i>احسب الآن ←</i></a>'
     '</section>')
 MIN_CAT = 3  # أقل عدد مقالات ليُفهرس التصنيف ويظهر في شرائح الرئيسية
-VER = __import__("hashlib").md5((ROOT / "static/style.css").read_bytes()).hexdigest()[:8]
+VER = __import__("hashlib").md5(b"".join((ROOT / "static" / f).read_bytes() for f in sorted(["style.css", "report.css", "eos.js", "mawarith.js", "mawarith-engine.js", "calc-tools.js"]) if (ROOT / "static" / f).exists())).hexdigest()[:8]
 AR_MONTHS = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"]
 urls = []
 images = {}
@@ -639,7 +639,7 @@ def main():
 <article class="post calc">
 <h1>الحاسبة العمالية: مكافأة نهاية الخدمة وكل المستحقات وفق نظام العمل السعودي</h1>
 <p class="lead">احسب تقديريًا مكافأة نهاية الخدمة، وأجر الإجازات غير المستعملة، والأجور المتأخرة، والأجر الإضافي، وتعويض مهلة الإشعار، والتعويض عن الإنهاء لسبب غير مشروع، مع موعد التسوية، وفق {ar(84)} وما بعدها من نظام العمل.</p>
-<form class="eos" onsubmit="return false">
+<form id="eosf" class="eos" data-law="{LW}" onsubmit="return false">
 <fieldset><legend>1. الأجر</legend>
 <div class="row2"><label>الأجر الأساسي الشهري<input id="wb" type="number" min="0" step="any" inputmode="decimal" placeholder="مثال: 6000"></label>
 <label>بدل السكن<input id="wh" type="number" min="0" step="any" inputmode="decimal" placeholder="0"></label>
@@ -652,6 +652,8 @@ def main():
 <fieldset><legend>2. العقد والخدمة</legend>
 <div class="row2"><label>نوع العقد<select id="ct"><option value="open">غير محدد المدة</option><option value="fixed">محدد المدة</option></select></label>
 <label>سبب انتهاء العلاقة<select id="r"></select></label>
+<label>تقويم إدخال التواريخ<select id="cal"><option value="g">ميلادي</option><option value="h">هجري (أم القرى)</option></select></label>
+<label>السنة المعتمدة في العقد لحساب المدة<select id="yb"><option value="g">ميلادية</option><option value="h">هجرية (إذا نص عليها العقد)</option></select></label>
 <label>تاريخ بداية الخدمة<input id="d1" type="date"></label>
 <label>تاريخ انتهاء الخدمة<input id="d2" type="date"></label>
 <label id="rem">تاريخ انتهاء العقد الأصلي (للعقد محدد المدة)<input id="d3" type="date"></label>
@@ -663,7 +665,8 @@ def main():
 <label>أجور متأخرة: عدد الأيام<input id="backd" type="number" min="0" step="1" inputmode="numeric" placeholder="0"></label>
 <label>ساعات العمل الإضافي غير المدفوعة<input id="oth" type="number" min="0" step="any" inputmode="decimal" placeholder="0"></label>
 <label>ساعات العمل اليومية الفعلية<select id="dh">{"".join(f'<option{" selected" if h == 8 else ""}>{h}</option>' for h in range(4, 13))}</select></label>
-<label>أيام مهلة الإشعار التي لم تُراعَ (عقد غير محدد المدة)<input id="notice" type="number" min="0" step="1" inputmode="numeric" placeholder="0"></label></div>
+<label>أيام مهلة الإشعار التي لم تُراعَ (عقد غير محدد المدة)<input id="notice" type="number" min="0" step="1" inputmode="numeric" placeholder="0"></label>
+<label>ديون لصاحب العمل بسبب العمل كالسلف (تُحسم، م88)<input id="dues" type="number" min="0" step="any" inputmode="decimal" placeholder="0"></label></div>
 </fieldset>
 <button type="button" id="go">احسب المستحقات</button>
 </form>
@@ -679,11 +682,11 @@ def main():
 <li><strong>الإنهاء لسبب غير مشروع:</strong> ما لم يحدد العقد تعويضًا: أجر 15 يومًا عن كل سنة في العقد غير محدد المدة، وأجر المدة الباقية في العقد محدد المدة، وبحد أدنى أجر شهرين ({ar(77)}).</li>
 <li><strong>موعد التسوية:</strong> أسبوع إذا أنهى صاحب العمل العلاقة، وأسبوعان إذا أنهاها العامل ({ar(88)}).</li>
 </ul>
-<p class="note">الحاسبة تقديرية. تحسب الأجر اليومي بقسمة الأجر الشهري على 30، والسنوات الكاملة بالتقويم الميلادي. والعقود المبرمة بالتقويم الهجري تختلف مددها، فراجع فيها حاسبة وزارة العدل. ولا تشمل الحاسبة حسم التأمينات الاجتماعية ولا الديون التي يحق لصاحب العمل حسمها. والعبرة بالعقد والوقائع وما تقرره الجهة المختصة. النصوص من <a href="{LW}">نظام العمل في مكتبة الأنظمة</a> وتعديلاته المنشورة في أم القرى عام 1446هـ.</p>
+<p class="note">الحاسبة تقديرية. تحسب الأجر اليومي بقسمة الأجر الشهري على 30، وتقبل التواريخ بالتقويمين الميلادي والهجري (أم القرى)، وتحسب السنوات بالسنة الميلادية أو الهجرية بحسب ما ينص عليه العقد. ولا تشمل حسم اشتراكات التأمينات الاجتماعية. والعبرة بالعقد والوقائع وما تقرره الجهة المختصة. النصوص من <a href="{LW}">نظام العمل في مكتبة الأنظمة</a> وتعديلاته المنشورة في أم القرى عام 1446هـ.</p>
 <section class="faq"><h2>أسئلة شائعة</h2>{"".join(f"<details><summary>{E(q)}</summary><p>{E(x)}</p></details>" for q, x in calc_faq)}</section>
 {share(SITE + "/tools/end-of-service", "الحاسبة العمالية: مكافأة نهاية الخدمة وكل المستحقات", "شارك الحاسبة:")}
 </article>
-<script src="/static/eos.js?v={VER}" defer></script>"""
+<script src="/static/calc-tools.js?v={VER}" defer></script><script src="/static/eos.js?v={VER}" defer></script>"""
     calc_ld = [crumbs([("الرئيسية", "/"), ("الحاسبات", "/tools/"), ("الحاسبة العمالية", None)])[1]] + [
         {"@context": "https://schema.org", "@type": "WebApplication", "name": "الحاسبة العمالية: مكافأة نهاية الخدمة والمستحقات", "url": SITE + "/tools/end-of-service",
          "applicationCategory": "FinanceApplication", "operatingSystem": "Any", "inLanguage": "ar", "isAccessibleForFree": True,
@@ -713,8 +716,11 @@ def main():
 <p class="lead">احسب نصيب كل وارث بالكسر والنسبة والمبلغ، مع الحجب والعول والرد وذوي الأرحام والحمل، وحل مفصل بأصل المسألة وتصحيحها، وكل حكم مربوط بمادته من {pa(197)} وما بعدها.</p>
 <form id="mw" class="eos mw" data-law="{PSL}" onsubmit="return false">
 <fieldset><legend>1. التركة (اختياري لحساب المبالغ)</legend>
-<div class="row2"><label>قيمة التركة<input id="est" type="number" min="0" step="any" inputmode="decimal" placeholder="مثال: 1000000"></label>
-<label>مصاريف تجهيز الميت<input id="fun" type="number" min="0" step="any" inputmode="decimal" placeholder="0"></label>
+<p class="hint">أضف أموال المتوفى بأنواعها: نقد، وعقار، وأسهم، وحصص، وذهب، ومركبات، وغيرها، بقيمتها التقديرية، وكميتها إن شئت، لتظهر حصة كل وارث من كل عنصر.</p>
+<div id="est-items" class="items"></div>
+<p class="wtot"><button type="button" id="add-item" class="sec">+ إضافة مال آخر</button> مجموع قيمة التركة: <b id="est-total">—</b></p>
+<input id="est" type="hidden">
+<div class="row2"><label>مصاريف تجهيز الميت<input id="fun" type="number" min="0" step="any" inputmode="decimal" placeholder="0"></label>
 <label>الديون<input id="debt" type="number" min="0" step="any" inputmode="decimal" placeholder="0"></label>
 <label>الوصية (مبلغ)<input id="will" type="number" min="0" step="any" inputmode="decimal" placeholder="0"></label></div>
 <label class="chk"><input id="willheir" type="checkbox"> الوصية لأحد الورثة</label>
@@ -747,7 +753,7 @@ def main():
 <section class="faq"><h2>أسئلة شائعة</h2>{"".join(f"<details><summary>{E(q)}</summary><p>{E(x)}</p></details>" for q, x in mw_faq)}</section>
 {share(SITE + "/tools/mawarith", "حاسبة المواريث الشرعية وفق نظام الأحوال الشخصية السعودي", "شارك الحاسبة:")}
 </article>
-<script src="/static/mawarith-engine.js?v={VER}" defer></script><script src="/static/mawarith.js?v={VER}" defer></script>"""
+<script src="/static/calc-tools.js?v={VER}" defer></script><script src="/static/mawarith-engine.js?v={VER}" defer></script><script src="/static/mawarith.js?v={VER}" defer></script>"""
     mw_ld = [crumbs([("الرئيسية", "/"), ("الحاسبات", "/tools/"), ("حاسبة المواريث", None)])[1],
              {"@context": "https://schema.org", "@type": "WebApplication", "name": "حاسبة المواريث الشرعية", "url": SITE + "/tools/mawarith",
               "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "inLanguage": "ar", "isAccessibleForFree": True,
