@@ -34,6 +34,12 @@ _FOLLOW_ORDER = ("تيليجرام", "يوتيوب", "X", "إنستغرام", "�
 FOLLOW = ('<aside class="follow"><p><strong>كبسولة قانونية جديدة كل يوم.</strong> تابع «' + BRAND + '» على منصتك المفضلة:</p><div class="fl">'
           + "".join(f'<a href="{u}" rel="noopener" target="_blank">{n}</a>' for k in _FOLLOW_ORDER for n, u in SOCIAL if n == k)
           + f'<a class="wa" href="{WHATSAPP}" rel="noopener" target="_blank">واتساب للتواصل</a></div></aside>')
+TOOLS_HTML = ('<section class="tools" aria-label="الحاسبات القانونية">'
+    '<a class="tool" href="/tools/mawarith"><span class="ti">⚖</span><span><b>حاسبة المواريث الشرعية</b>'
+    '<small>نصيب كل وارث بالكسر والنسبة والمبلغ، مع الحجب والعول والرد والحمل وحل مفصل، وفق نظام الأحوال الشخصية.</small></span><i>احسب الآن ←</i></a>'
+    '<a class="tool" href="/tools/end-of-service"><span class="ti">💼</span><span><b>الحاسبة العمالية</b>'
+    '<small>مكافأة نهاية الخدمة وأجر الإجازات والأجور المتأخرة والأجر الإضافي والتعويضات، وفق نظام العمل.</small></span><i>احسب الآن ←</i></a>'
+    '</section>')
 MIN_CAT = 3  # أقل عدد مقالات ليُفهرس التصنيف ويظهر في شرائح الرئيسية
 VER = __import__("hashlib").md5((ROOT / "static/style.css").read_bytes()).hexdigest()[:8]
 AR_MONTHS = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"]
@@ -66,7 +72,7 @@ else{b.href='https://arablawyers-xyz.translate.goog'+location.pathname+'?_x_tr_s
 
 
 NAV = [("/", "الرئيسية"), ("/articles/", "الكبسولات"), ("/saudi-laws/", "الأنظمة السعودية"),
-       ("/categories/", "التصنيفات"), ("/about", "المستشار"), ("/contact", "تواصل")]
+       ("/tools/", "الحاسبات"), ("/categories/", "التصنيفات"), ("/about", "المستشار"), ("/contact", "تواصل")]
 
 
 def page(path, title, body, description=DESC, image=None, jsonld=None, og_type="website", full_title=False, index=True,
@@ -121,7 +127,7 @@ def page(path, title, body, description=DESC, image=None, jsonld=None, og_type="
 <footer class="foot"><div class="wrap cols">
 <div><a class="brand" href="/"><img src="/static/img/logo-104.png" alt="" width="52" height="52" loading="lazy"><span>{BRAND}<small>{NAME}</small></span></a>
 <p>{E(DESC)}</p><p><a href="/about"><strong>{AUTHOR_FULL}</strong></a><br>{AUTHOR_TITLE}</p></div>
-<div><h3>الأقسام</h3><ul>{secs}<li><a href="/tools/end-of-service">الحاسبة العمالية</a></li><li><a href="/search">البحث</a></li><li><a href="/feed.xml">خلاصة RSS</a></li></ul></div>
+<div><h3>الأقسام</h3><ul>{secs}<li><a href="/tools/mawarith">حاسبة المواريث</a></li><li><a href="/tools/end-of-service">الحاسبة العمالية</a></li><li><a href="/search">البحث</a></li><li><a href="/feed.xml">خلاصة RSS</a></li></ul></div>
 <div><h3>تابعنا</h3><ul>{soc}<li><a href="{WHATSAPP}" rel="noopener" target="_blank">واتساب</a></li></ul></div>
 </div>
 <div class="wrap legal"><p>{DISCLAIMER}</p>
@@ -535,11 +541,13 @@ def main():
 <div><p class="kicker">{NAME}</p><h1>{BRAND}</h1>
 <p class="hero-p">{E(HERO)}</p>
 <form class="hsearch" action="/search" role="search"><input type="search" name="q" placeholder="ابحث عن موضوع: الاستقالة، التعويض، الإيجار..." aria-label="بحث"><button>بحث</button></form>
+<p class="hero-tools"><a href="/tools/mawarith">⚖ حاسبة المواريث</a><a href="/tools/end-of-service">💼 الحاسبة العمالية</a></p>
 </div></div>
 <ul class="stats"><li><b>{len(arts)}</b>كبسولة ومقال</li><li><b>{len(laws)}</b>أنظمة سعودية</li><li><b>{n_arts}</b>مادة نظامية</li><li><b>يوميًا</b>محتوى جديد</li></ul>
 </section>
 <div class="chips">{chips}</div>
-<a class="toolcta" href="/tools/end-of-service"><b>جديد:</b> الحاسبة العمالية: مكافأة نهاية الخدمة وكل المستحقات ←</a>
+<div class="sec-h"><h2>الحاسبات القانونية</h2><a href="/tools/">كل الحاسبات ←</a></div>
+{TOOLS_HTML}
 {feat_h}
 <div class="sec-h"><h2>أحدث الكبسولات</h2><a href="/articles/">عرض الكل ←</a></div>
 <div class="grid">{''.join(card(a, cats) for a in arts[1:9])}</div>
@@ -627,7 +635,7 @@ def main():
         ("متى تُصرف المكافأة؟",
          "خلال أسبوع على الأكثر من انتهاء العلاقة إذا أنهاها صاحب العمل، وخلال أسبوعين إذا أنهاها العامل، ولصاحب العمل أن يحسم أي دين مستحق له بسبب العمل (المادة 88)."),
     ]
-    calc = f"""{crumbs([("الرئيسية", "/"), ("الحاسبة العمالية", None)])[0]}
+    calc = f"""{crumbs([("الرئيسية", "/"), ("الحاسبات", "/tools/"), ("الحاسبة العمالية", None)])[0]}
 <article class="post calc">
 <h1>الحاسبة العمالية: مكافأة نهاية الخدمة وكل المستحقات وفق نظام العمل السعودي</h1>
 <p class="lead">احسب تقديريًا مكافأة نهاية الخدمة، وأجر الإجازات غير المستعملة، والأجور المتأخرة، والأجر الإضافي، وتعويض مهلة الإشعار، والتعويض عن الإنهاء لسبب غير مشروع، مع موعد التسوية، وفق {ar(84)} وما بعدها من نظام العمل.</p>
@@ -676,13 +684,85 @@ def main():
 {share(SITE + "/tools/end-of-service", "الحاسبة العمالية: مكافأة نهاية الخدمة وكل المستحقات", "شارك الحاسبة:")}
 </article>
 <script src="/static/eos.js?v={VER}" defer></script>"""
-    calc_ld = [crumbs([("الرئيسية", "/"), ("الحاسبة العمالية", None)])[1]] + [
+    calc_ld = [crumbs([("الرئيسية", "/"), ("الحاسبات", "/tools/"), ("الحاسبة العمالية", None)])[1]] + [
         {"@context": "https://schema.org", "@type": "WebApplication", "name": "الحاسبة العمالية: مكافأة نهاية الخدمة والمستحقات", "url": SITE + "/tools/end-of-service",
          "applicationCategory": "FinanceApplication", "operatingSystem": "Any", "inLanguage": "ar", "isAccessibleForFree": True,
          "offers": {"@type": "Offer", "price": "0", "priceCurrency": "SAR"}},
         {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": x}} for q, x in calc_faq]}]
     write("/tools/end-of-service", page("/tools/end-of-service", "حاسبة نهاية الخدمة والمستحقات العمالية وفق نظام العمل السعودي", calc,
           "احسب مكافأة نهاية الخدمة وأجر الإجازات والأجور المتأخرة والأجر الإضافي وتعويض الإشعار والفصل التعسفي وفق نظام العمل السعودي، مع موعد التسوية.", None, calc_ld, full_title=True))
+    # ---------- حاسبة المواريث (نظام الأحوال الشخصية م197–245) ----------
+    PSL = "/saudi-laws/" + enc("نظام_الأحوال_الشخصية")
+    pa = lambda n: f'<a class="lawref" href="{PSL}#a{n}">المادة ({n})</a>'
+    def hf(k, label, mx=20, one=False):
+        if one:
+            return f'<label class="hr">{label}<select id="{k}" data-heir><option value="0">لا</option><option value="1">نعم</option></select></label>'
+        return f'<label class="hr">{label}<input id="{k}" data-heir type="number" min="0" max="{mx}" step="1" value="0" inputmode="numeric"></label>'
+    grp = lambda t, items, open_=True: f'<details class="hg"{" open" if open_ else ""}><summary>{t}</summary><div class="hgrid">{"".join(items)}</div></details>'
+    mw_faq = [
+        ("كيف تُقسم التركة قبل الإرث؟", "يُبدأ بتجهيز الميت بالمعروف، ثم قضاء ديونه، ثم تنفيذ وصيته، ثم يقسم الباقي على الورثة (المادة 198 من نظام الأحوال الشخصية)."),
+        ("هل يحجب الجد الإخوة في النظام السعودي؟", "نعم، يكون ميراث الجد مثل ميراث الأب ويحجب الإخوة، وإذا انحصر الورثة في أحد الزوجين وأم وجد أخذت الأم ثلث كل التركة (المادة 212)."),
+        ("ما العول والرد؟", "العول: إذا زادت الفروض على التركة نقصت الأنصبة بنسبة فروضها (المادة 230). والرد: إذا بقي شيء بعد الفروض ولا عاصب رُد على أصحاب الفروض غير الزوجين، ولا يرد على أحد الزوجين إلا إذا لم يوجد وارث غيره ولا ذوو أرحام (المادة 231)."),
+        ("متى يرث ذوو الأرحام وكيف؟", "يرثون إذا لم يوجد صاحب فرض ولا عاصب، أو وجد أحد الزوجين وحده، ويُنزل كل منهم منزلة من أدلى به دون تفضيل الذكر على الأنثى (المواد 234 و235)."),
+        ("كيف يُحسب نصيب الحمل؟", "يوقف للحمل أوفر النصيبين على تقدير الذكورة أو الأنوثة أو التعدد بحسب التقرير الطبي، ويعطى باقي الورثة أقل النصيبين حتى الوضع (المادة 240)."),
+        ("كم تبلغ الوصية؟", "تنفذ الوصية في حدود ثلث التركة، وما زاد يوقف على إجازة الورثة، ولا وصية لوارث إلا بإجازة باقي الورثة بعد الوفاة (المادتان 190 و179)."),
+    ]
+    mw = f"""{crumbs([("الرئيسية", "/"), ("الحاسبات", "/tools/"), ("حاسبة المواريث", None)])[0]}
+<article class="post calc">
+<h1>حاسبة المواريث الشرعية وفق نظام الأحوال الشخصية السعودي</h1>
+<p class="lead">احسب نصيب كل وارث بالكسر والنسبة والمبلغ، مع الحجب والعول والرد وذوي الأرحام والحمل، وحل مفصل بأصل المسألة وتصحيحها، وكل حكم مربوط بمادته من {pa(197)} وما بعدها.</p>
+<form id="mw" class="eos mw" data-law="{PSL}" onsubmit="return false">
+<fieldset><legend>1. التركة (اختياري لحساب المبالغ)</legend>
+<div class="row2"><label>قيمة التركة<input id="est" type="number" min="0" step="any" inputmode="decimal" placeholder="مثال: 1000000"></label>
+<label>مصاريف تجهيز الميت<input id="fun" type="number" min="0" step="any" inputmode="decimal" placeholder="0"></label>
+<label>الديون<input id="debt" type="number" min="0" step="any" inputmode="decimal" placeholder="0"></label>
+<label>الوصية (مبلغ)<input id="will" type="number" min="0" step="any" inputmode="decimal" placeholder="0"></label></div>
+<label class="chk"><input id="willheir" type="checkbox"> الوصية لأحد الورثة</label>
+<label class="chk"><input id="willok" type="checkbox"> أجاز الورثة الوصية كلها بعد الوفاة</label>
+</fieldset>
+<fieldset><legend>2. الورثة الأحياء وقت الوفاة</legend>
+<label>جنس المتوفى<select id="sex"><option value="m">ذكر</option><option value="f">أنثى</option></select></label>
+{grp("الزوجية", [f'<span id="row-wife">{hf("wife", "عدد الزوجات", 4)}</span>', f'<span id="row-husband">{hf("husband", "الزوج", one=True)}</span>'])}
+{grp("الأصول", [hf("father", "الأب", one=True), hf("mother", "الأم", one=True), hf("grandfather", "الجد أبو الأب", one=True), hf("gm_m", "الجدة أم الأم", one=True), hf("gm_f", "الجدة أم الأب", one=True), hf("gm_ff", "الجدة أم أبي الأب", one=True)])}
+{grp("الفروع", [hf("son", "الأبناء"), hf("daughter", "البنات"), hf("sson", "أبناء الابن"), hf("sdau", "بنات الابن"), hf("ssson", "أبناء ابن الابن"), hf("ssdau", "بنات ابن الابن")])}
+{grp("الإخوة والأخوات", [hf("fb", "الإخوة الأشقاء"), hf("fs", "الأخوات الشقيقات"), hf("pb", "الإخوة لأب"), hf("ps", "الأخوات لأب"), hf("mb", "الإخوة لأم"), hf("ms", "الأخوات لأم")])}
+{grp("العصبات الأبعد", [hf("fbs", "أبناء الأخ الشقيق"), hf("pbs", "أبناء الأخ لأب"), hf("fu", "الأعمام الأشقاء"), hf("pu", "الأعمام لأب"), hf("fus", "أبناء العم الشقيق"), hf("pus", "أبناء العم لأب")], False)}
+{grp("ذوو الأرحام (يرثون عند عدم أصحاب الفروض والعصبات)", [hf("dchild", "أولاد البنات"), hf("sdchild", "أولاد بنات الابن"), hf("khal", "الأخوال والخالات"), hf("mgf", "الجد أبو الأم", one=True), hf("amma", "العمات والأعمام لأم"), hf("fbd", "بنات الأخ الشقيق"), hf("pbd", "بنات الأخ لأب"), hf("fschild", "أولاد الأخت الشقيقة"), hf("pschild", "أولاد الأخت لأب"), hf("mchild", "أولاد الإخوة لأم"), hf("fud", "بنات العم الشقيق"), hf("pud", "بنات العم لأب")], False)}
+<label class="chk"><input id="haml" type="checkbox"> زوجة المتوفى حامل منه</label>
+<label id="haml-n" hidden>عدد الأجنة بحسب التقرير الطبي<select id="haml-c"><option>1</option><option>2</option><option>3</option></select></label>
+</fieldset>
+<div class="btns"><button type="button" id="mw-go">احسب المواريث</button><button type="button" id="mw-reset" class="sec">مسح الورثة</button></div>
+</form>
+<div id="mw-out" class="mw-out" aria-live="polite" hidden></div>
+<h2>ما الذي تراعيه الحاسبة؟</h2>
+<ul>
+<li><strong>الحقوق المقدمة على الإرث:</strong> التجهيز ثم الديون ثم الوصية في حدود الثلث ({pa(198)}، {pa(190)}).</li>
+<li><strong>أصحاب الفروض:</strong> الزوجان والأب والأم والجد والجدات والبنات وبنات الابن والأخوات والإخوة لأم ({pa(208)} إلى {pa(220)}).</li>
+<li><strong>الحجب:</strong> حجب الحرمان والنقصان، والجد يحجب الإخوة كالأب ({pa(212)})، والجدة القريبة تحجب البعيدة، والأب لا يحجب أمه ({pa(214)}).</li>
+<li><strong>التعصيب:</strong> العصبة بالنفس وبالغير ومع الغير، وتقديم الأولى جهةً ثم الأقرب درجةً ثم الأقوى قرابة ({pa(223)} إلى {pa(229)}).</li>
+<li><strong>المسائل الخاصة:</strong> العمريتان ({pa(213)})، والمشرّكة بلا تشريك ({pa(227)})، والعول ({pa(230)})، والرد ({pa(231)}).</li>
+<li><strong>ذوو الأرحام والحمل:</strong> بالتنزيل ({pa(235)})، والحمل بأوفر النصيبين ({pa(240)}).</li>
+</ul>
+<p class="note">الحاسبة تقديرية وتفترض أن الورثة المدخلين أحياء وقت الوفاة وليس بهم مانع من الإرث كالقتل أو اختلاف الدين ({pa(200)}، {pa(202)}). ولا تشمل المناسخات والمفقود والخنثى، وتوريث ذوي الأرحام فيها مبسط للدرجة الأولى. والمرجع في الحالات المتنازع فيها حصر الورثة والصك الصادر من المحكمة المختصة. النصوص من <a href="{PSL}">نظام الأحوال الشخصية في مكتبة الأنظمة</a> منسوخًا من جريدة أم القرى.</p>
+<section class="faq"><h2>أسئلة شائعة</h2>{"".join(f"<details><summary>{E(q)}</summary><p>{E(x)}</p></details>" for q, x in mw_faq)}</section>
+{share(SITE + "/tools/mawarith", "حاسبة المواريث الشرعية وفق نظام الأحوال الشخصية السعودي", "شارك الحاسبة:")}
+</article>
+<script src="/static/mawarith-engine.js?v={VER}" defer></script><script src="/static/mawarith.js?v={VER}" defer></script>"""
+    mw_ld = [crumbs([("الرئيسية", "/"), ("الحاسبات", "/tools/"), ("حاسبة المواريث", None)])[1],
+             {"@context": "https://schema.org", "@type": "WebApplication", "name": "حاسبة المواريث الشرعية", "url": SITE + "/tools/mawarith",
+              "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "inLanguage": "ar", "isAccessibleForFree": True,
+              "offers": {"@type": "Offer", "price": "0", "priceCurrency": "SAR"}},
+             {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": x}} for q, x in mw_faq]}]
+    write("/tools/mawarith", page("/tools/mawarith", "حاسبة المواريث الشرعية وفق نظام الأحوال الشخصية السعودي", mw,
+          "احسب نصيب كل وارث بالكسر والنسبة والمبلغ وفق نظام الأحوال الشخصية السعودي: الحجب والعول والرد وذوو الأرحام والحمل، مع حل مفصل.", None, mw_ld, full_title=True))
+
+    # ---------- صفحة الحاسبات ----------
+    tl = f"""{crumbs([("الرئيسية", "/"), ("الحاسبات", None)])[0]}
+<h1>الحاسبات القانونية</h1><p class="lead">أدوات مجانية تحسب الحقوق وفق الأنظمة السعودية، مع ذكر المادة لكل نتيجة.</p>
+{TOOLS_HTML}"""
+    write("/tools/", page("/tools/", "الحاسبات القانونية: حاسبة المواريث والحاسبة العمالية", tl,
+          "حاسبات قانونية مجانية وفق الأنظمة السعودية: حاسبة المواريث الشرعية، والحاسبة العمالية لمكافأة نهاية الخدمة والمستحقات.",
+          None, [crumbs([("الرئيسية", "/"), ("الحاسبات", None)])[1]]))
     search = r"""<h1>البحث في الموقع</h1>
 <form class="hsearch big" role="search" onsubmit="return false"><input id="q" type="search" name="q" placeholder="اكتب كلمة: عقد، عمل، تعويض، تنفيذ..." aria-label="بحث" autofocus></form>
 <p id="cnt" class="meta"></p><div id="res" class="grid"></div>

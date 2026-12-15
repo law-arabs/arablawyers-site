@@ -739,5 +739,17 @@
   "updatedAt": "2026-12-15T05:15:58Z",
   "importedFrom": "uqn",
   "hasAnnex": true
+ },
+ {
+  "id": 5019139,
+  "slug": "نظام_الأحوال_الشخصية",
+  "titleAr": "نظام الأحوال الشخصية",
+  "titleEn": null,
+  "descriptionAr": "نص نظام الأحوال الشخصية كما نُشر في جريدة أم القرى بتاريخ 1443-8-15هـ الموافق 18-03-2022م، مرتبًا بالأبواب والمواد (252 مادة).",
+  "sourceUrl": "https://www.uqn.gov.sa/details?p=19139",
+  "uqnDate": "1443-8-15هـ (18-03-2022م)",
+  "sortOrder": 150,
+  "updatedAt": "2026-12-15T09:18:07Z",
+  "importedFrom": "uqn"
  }
 ]
