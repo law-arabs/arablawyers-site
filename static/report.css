@@ -21,8 +21,8 @@
 .rep tr.res td{background:#fff6dd;font-weight:800;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .rep thead{display:table-header-group}.rep tr,.rep li,.rep .blk,.rep .q{break-inside:avoid;page-break-inside:avoid}
 .rep .num{white-space:nowrap;font-weight:700}
-.rep dl.pin{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin:0 0 8px}.rep dl.pin div{border:1px solid #e7cf8f;border-radius:6px;padding:3px 6px}
-.rep dl.pin dt{font-size:10px;color:#6b5a2e}.rep dl.pin dd{margin:0;font-weight:800}
+.rep dl.pin,.rep dl.bk-sum{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin:0 0 8px}.rep dl.pin div,.rep dl.bk-sum div{border:1px solid #e7cf8f;border-radius:6px;padding:3px 6px}
+.rep dl.pin dt,.rep dl.bk-sum dt{font-size:10px;color:#6b5a2e}.rep dl.pin dd,.rep dl.bk-sum dd{margin:0;font-weight:800}
 .rep .mw-sum{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:6px 0}.rep .mw-sum div{border:1px solid #e7cf8f;border-radius:6px;padding:4px 6px}.rep .mw-sum span{display:block;font-size:10px;color:#6b5a2e}
 .rep .mw-sum .hl{background:#0B1B33;color:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}.rep .mw-sum .hl span{color:#E5C77A}
 .rep .mw-tags span{display:inline-block;margin:0 0 4px 4px;padding:1px 8px;border-radius:999px;background:#fbf3df;border:1px solid #e7cf8f;font-size:11px;font-weight:700}
