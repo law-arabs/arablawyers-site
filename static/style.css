@@ -286,3 +286,8 @@ a.lawref{border-bottom:1px dotted #C9A24D;text-decoration:none}
 @media(max-width:640px){.eos .row2{grid-template-columns:1fr}}
 .toolcta{display:block;margin:16px 0;padding:14px 18px;border-radius:14px;background:#0B1B33;color:#E5C77A;font-weight:700;text-decoration:none;border:1px solid #C9A24D}
 .toolcta b{color:#fff}.toolcta:hover{background:#13284a}
+.follow{margin:22px 0;padding:16px 18px;border-radius:14px;background:linear-gradient(135deg,#0B1B33,#16305a);color:#fff;border:1px solid #C9A24D}
+.follow p{margin:0 0 10px}.follow .fl{display:flex;flex-wrap:wrap;gap:8px}
+.follow .fl a{padding:7px 14px;border-radius:999px;background:rgba(201,162,77,.16);border:1px solid rgba(201,162,77,.55);color:#E5C77A;text-decoration:none;font-weight:700;font-size:14px}
+.follow .fl a:hover{background:#C9A24D;color:#0B1B33}.follow .fl a.wa{background:#1f7a4d;border-color:#2aa866;color:#fff}
+.post .follow p,.follow p{color:#fff}.follow strong{color:#E5C77A}

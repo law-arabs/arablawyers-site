@@ -30,6 +30,11 @@ WHATSAPP = _S.get("whatsapp") or "https://wa.me/966507863882"
 SOCIAL = [(n, _S[k]) for n, k in (("فيسبوك", "facebook"), ("X", "x"), ("إنستغرام", "instagram"), ("يوتيوب", "youtube"), ("تيك توك", "tiktok"), ("تيليجرام", "telegram"), ("لينكدإن", "linkedin")) if _S.get(k)]
 DISCLAIMER = _S.get("disclaimer") or "المحتوى للتوعية القانونية العامة، ولا يُعد استشارة قانونية في حالة بعينها، ولا يغني عن مراجعة النص النظامي الرسمي."
 E = html.escape
+_FOLLOW_ORDER = ("تيليجرام", "يوتيوب", "X", "إنستغرام", "تيك توك", "فيسبوك")
+FOLLOW = ('<aside class="follow"><p><strong>كبسولة قانونية جديدة كل يوم.</strong> تابع «' + BRAND + '» على منصتك المفضلة:</p><div class="fl">'
+          + "".join(f'<a href="{u}" rel="noopener" target="_blank">{n}</a>' for k in _FOLLOW_ORDER for n, u in SOCIAL if n == k)
+          + f'<a class="wa" href="{WHATSAPP}" rel="noopener" target="_blank">واتساب للتواصل</a></div></aside>')
+MIN_CAT = 3  # أقل عدد مقالات ليُفهرس التصنيف ويظهر في شرائح الرئيسية
 VER = __import__("hashlib").md5((ROOT / "static/style.css").read_bytes()).hexdigest()[:8]
 AR_MONTHS = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"]
 urls = []
@@ -74,7 +79,7 @@ def page(path, title, body, description=DESC, image=None, jsonld=None, og_type="
     navh = "".join(f'<a href="{enc(h)}"{cur(h)}>{E(n)}</a>' for h, n in NAV)
     soc = "".join(f'<li><a href="{u}" rel="noopener" target="_blank">{E(n)}</a></li>' for n, u in SOCIAL)
     secs = "".join(f'<li><a href="{enc(h)}">{E(n)}</a></li>' for h, n in NAV[1:])
-    robots = "index,follow,max-image-preview:large" if index else "noindex"
+    robots = "index,follow,max-image-preview:large" if index else "noindex,follow"
     return f"""<!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -412,6 +417,7 @@ def main():
 {caps}
 <p class="note">{a_note}{DISCLAIMER}</p>
 {share(url, a['title'])}
+{FOLLOW}
 <aside class="author"><a href="/about"><img src="{AUTHOR_IMG}" alt="{E(AUTHOR_FULL)}، {AUTHOR_TITLE}" width="88" height="88" loading="lazy"></a><div><strong><a href="/about" rel="author">{a_name}</a></strong><span>{a_title}</span>
 <p>{a_note}يكتب «{BRAND}»: شرح قانوني مختصر بذكر النص ورقم المادة والمصدر الرسمي.</p></div></aside>
 </article>
@@ -450,10 +456,15 @@ def main():
         if not items:
             continue
         cr, crld = crumbs([("الرئيسية", "/"), ("التصنيفات", "/categories/"), (c["nameAr"], None)])
-        write(f"/categories/{slug}", page(f"/categories/{slug}", c["nameAr"],
-                                           f'{cr}<h1>{E(c["nameAr"])}</h1><p class="lead">{E(c.get("descriptionAr") or "")}</p><div class="grid">'
-                                           + "".join(card(a, cats) for a in items) + "</div>",
-                                           f'{c["nameAr"]}: {c.get("descriptionAr") or ""}', jsonld=[crld]))
+        thin = len(items) < MIN_CAT  # تصنيف ضعيف: يبقى للتصفح لكن لا يُفهرس ولا يدخل خريطة الموقع حتى يكتمل
+        html = page(f"/categories/{slug}", c["nameAr"],
+                    f'{cr}<h1>{E(c["nameAr"])}</h1><p class="lead">{E(c.get("descriptionAr") or "")}</p><div class="grid">'
+                    + "".join(card(a, cats) for a in items) + "</div>",
+                    f'{c["nameAr"]}: {c.get("descriptionAr") or ""}', jsonld=[crld], index=not thin)
+        if thin:
+            f = OUT / f"categories/{slug}.html"; f.parent.mkdir(parents=True, exist_ok=True); f.write_text(html, encoding="utf-8")
+        else:
+            write(f"/categories/{slug}", html)
         clist += f'<a class="card cat-c" href="/categories/{slug}"><h3>{E(c["nameAr"])}</h3><p>{E(c.get("descriptionAr") or "")}</p><span class="tag">{len(items)} مقال</span></a>'
     cr, crld = crumbs([("الرئيسية", "/"), ("التصنيفات", None)])
     write("/categories/", page("/categories/", "التصنيفات", f'{cr}<h1>التصنيفات</h1><div class="grid">{clist}</div>',
@@ -512,7 +523,7 @@ def main():
     soc_list = "".join(f'<li><a href="{u}" rel="noopener" target="_blank">{E(n)}</a></li>' for n, u in SOCIAL)
     n_arts = sum(len(d["getArticles"]) if isinstance(d["getArticles"], list) else 0 for d in laws)
     chips = "".join(f'<a class="chip" href="/categories/{slug}">{E(c["nameAr"])}</a>' for slug, c in cats.items()
-                    if any(a["category"] == slug for a in arts))
+                    if sum(a["category"] == slug for a in arts) >= MIN_CAT)
     feat = arts[0] if arts else None
     feat_h = ""
     if feat:
