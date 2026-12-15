@@ -277,3 +277,12 @@ body.is-en .feat:before{inset:0 0 0 auto}
 .lawbox{margin:26px 0 8px;padding:16px 20px;border:1px solid #e7dcc2;border-right:4px solid #C9A24D;border-radius:14px;background:#fffdf7}
 .lawbox h2{font-size:18px;margin:0 0 8px}.lawbox ul{margin:0;padding:0 18px}.lawbox li{margin:4px 0}.lawbox small{color:#777}
 a.lawref{border-bottom:1px dotted #C9A24D;text-decoration:none}
+.eos{display:grid;gap:14px;margin:18px 0;padding:20px;border:1px solid #e7dcc2;border-radius:14px;background:#fffdf7}
+.eos label{display:grid;gap:6px;font-weight:600}.eos .row2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.eos input,.eos select{font:inherit;padding:10px 12px;border:1px solid #d9cfb8;border-radius:10px;background:#fff;width:100%;box-sizing:border-box}
+.eos button{font:inherit;font-weight:700;padding:12px;border:0;border-radius:10px;background:#C9A24D;color:#0B1B33;cursor:pointer}
+.eos-out{margin:0 0 18px;padding:18px 20px;border-radius:14px;background:#0B1B33;color:#fff}.eos-out .big{font-size:30px;font-weight:800;color:#E5C77A;margin:0 0 6px}
+.eos-out p{margin:4px 0}.calc .note{font-size:14px;color:#666}
+@media(max-width:640px){.eos .row2{grid-template-columns:1fr}}
+.toolcta{display:block;margin:16px 0;padding:14px 18px;border-radius:14px;background:#0B1B33;color:#E5C77A;font-weight:700;text-decoration:none;border:1px solid #C9A24D}
+.toolcta b{color:#fff}.toolcta:hover{background:#13284a}

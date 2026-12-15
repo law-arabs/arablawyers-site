@@ -30,7 +30,7 @@ WHATSAPP = _S.get("whatsapp") or "https://wa.me/966507863882"
 SOCIAL = [(n, _S[k]) for n, k in (("فيسبوك", "facebook"), ("X", "x"), ("إنستغرام", "instagram"), ("يوتيوب", "youtube"), ("تيك توك", "tiktok"), ("تيليجرام", "telegram"), ("لينكدإن", "linkedin")) if _S.get(k)]
 DISCLAIMER = _S.get("disclaimer") or "المحتوى للتوعية القانونية العامة، ولا يُعد استشارة قانونية في حالة بعينها، ولا يغني عن مراجعة النص النظامي الرسمي."
 E = html.escape
-VER = datetime.date.today().strftime("%Y%m%d")
+VER = __import__("hashlib").md5((ROOT / "static/style.css").read_bytes()).hexdigest()[:8]
 AR_MONTHS = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"]
 urls = []
 images = {}
@@ -116,7 +116,7 @@ def page(path, title, body, description=DESC, image=None, jsonld=None, og_type="
 <footer class="foot"><div class="wrap cols">
 <div><a class="brand" href="/"><img src="/static/img/logo-104.png" alt="" width="52" height="52" loading="lazy"><span>{BRAND}<small>{NAME}</small></span></a>
 <p>{E(DESC)}</p><p><a href="/about"><strong>{AUTHOR_FULL}</strong></a><br>{AUTHOR_TITLE}</p></div>
-<div><h3>الأقسام</h3><ul>{secs}<li><a href="/search">البحث</a></li><li><a href="/feed.xml">خلاصة RSS</a></li></ul></div>
+<div><h3>الأقسام</h3><ul>{secs}<li><a href="/tools/end-of-service">حاسبة مكافأة نهاية الخدمة</a></li><li><a href="/search">البحث</a></li><li><a href="/feed.xml">خلاصة RSS</a></li></ul></div>
 <div><h3>تابعنا</h3><ul>{soc}<li><a href="{WHATSAPP}" rel="noopener" target="_blank">واتساب</a></li></ul></div>
 </div>
 <div class="wrap legal"><p>{DISCLAIMER}</p>
@@ -386,7 +386,8 @@ def main():
         related = [x for x in arts if x["category"] == a["category"] and x["slug"] != a["slug"]][:3]
         related += [x for x in arts if x not in related and x["slug"] != a["slug"]][:3 - len(related)]
         lb = [lawpage[x.strip()] for x in a.get("laws", "").split(",") if x.strip() in lawpage]
-        rel = (('<aside class="lawbox"><h2>النص الكامل في مكتبة الأنظمة</h2><ul>' + "".join(
+        tool = '<a class="toolcta" href="/tools/end-of-service">احسب مكافأة نهاية الخدمة وفق نظام العمل ←</a>' if a["category"] == "labor-law" else ""
+        rel = tool + (('<aside class="lawbox"><h2>النص الكامل في مكتبة الأنظمة</h2><ul>' + "".join(
             f'<li><a href="/saudi-laws/{enc(sl)}">{E(tt)}</a> <small>{nn} مادة</small></li>' for sl, tt, nn in lb) + '</ul></aside>') if lb else "") \
             + '<section class="related"><h2>اقرأ أيضًا</h2><div class="grid">' + "".join(card(x, cats) for x in related) + "</div></section>"
         content = inline_imgs(a, link_laws(md(a["body"]), lawmap)) if a.get("jurisdiction") != "eg" else inline_imgs(a, md(a["body"]))
@@ -527,6 +528,7 @@ def main():
 <ul class="stats"><li><b>{len(arts)}</b>كبسولة ومقال</li><li><b>{len(laws)}</b>أنظمة سعودية</li><li><b>{n_arts}</b>مادة نظامية</li><li><b>يوميًا</b>محتوى جديد</li></ul>
 </section>
 <div class="chips">{chips}</div>
+<a class="toolcta" href="/tools/end-of-service"><b>جديد:</b> حاسبة مكافأة نهاية الخدمة وفق نظام العمل ←</a>
 {feat_h}
 <div class="sec-h"><h2>أحدث الكبسولات</h2><a href="/articles/">عرض الكل ←</a></div>
 <div class="grid">{''.join(card(a, cats) for a in arts[1:9])}</div>
@@ -597,6 +599,68 @@ def main():
     idx = [{"t": a["title"], "d": a["description"], "u": "/articles/" + a["slug"], "c": cats.get(a["category"], {}).get("nameAr", "")} for a in arts]
     idx += [{"t": law_title(d["meta"]["titleAr"]), "d": (d["meta"].get("descriptionAr") or "")[:200], "u": "/saudi-laws/" + d["meta"]["slug"], "c": "نظام"} for d in laws]
     (OUT / "search-index.json").write_text(json.dumps(idx, ensure_ascii=False), encoding="utf-8")
+    # حاسبة مكافأة نهاية الخدمة (نظام العمل م84–م88)
+    LW = "/saudi-laws/" + enc("نظام_العمل_ولائحته_التنفيذية")
+    ar = lambda n: f'<a class="lawref" href="{LW}#a{n}">المادة ({n})</a>'
+    calc_faq = [
+        ("كيف تُحسب مكافأة نهاية الخدمة في نظام العمل السعودي؟",
+         "أجر نصف شهر عن كل سنة من السنوات الخمس الأولى، وأجر شهر عن كل سنة بعدها، ويُتخذ الأجر الأخير أساسًا للحساب، وتُحسب أجزاء السنة بنسبة ما قضاه العامل منها في العمل (المادة 84 من نظام العمل)."),
+        ("كم يستحق العامل من المكافأة إذا استقال؟",
+         "لا شيء إذا قلت خدمته عن سنتين متتاليتين، وثلث المكافأة من سنتين إلى خمس سنوات، وثلثاها إذا زادت على خمس ولم تبلغ عشر سنوات، وكاملة إذا بلغت عشر سنوات فأكثر (المادة 85)."),
+        ("متى يستحق المستقيل المكافأة كاملة رغم قصر خدمته؟",
+         "إذا ترك العمل لقوة قاهرة خارجة عن إرادته، وكذلك العاملة إذا أنهت العقد خلال ستة أشهر من عقد زواجها أو ثلاثة أشهر من وضعها (المادة 87)."),
+        ("متى تُصرف المكافأة؟",
+         "خلال أسبوع على الأكثر من انتهاء العلاقة إذا أنهاها صاحب العمل، وخلال أسبوعين إذا أنهاها العامل، ولصاحب العمل أن يحسم أي دين مستحق له بسبب العمل (المادة 88)."),
+    ]
+    calc = f"""{crumbs([("الرئيسية", "/"), ("حاسبة مكافأة نهاية الخدمة", None)])[0]}
+<article class="post calc">
+<h1>حاسبة مكافأة نهاية الخدمة وفق نظام العمل السعودي</h1>
+<p class="lead">احسب مكافأة نهاية الخدمة تقديريًا وفق {ar(84)} و{ar(85)} و{ar(87)} من نظام العمل، بإدخال الأجر الأخير ومدة الخدمة وسبب انتهاء العلاقة.</p>
+<form id="eos" class="eos" onsubmit="return false">
+<label>الأجر الشهري الأخير (ريال)<input id="w" type="number" min="0" step="any" inputmode="decimal" required placeholder="مثال: 8000"></label>
+<div class="row2"><label>تاريخ بداية الخدمة<input id="d1" type="date" required></label>
+<label>تاريخ نهاية الخدمة<input id="d2" type="date" required></label></div>
+<label>سبب انتهاء العلاقة<select id="r">
+<option value="full">انتهاء مدة العقد أو إنهاؤه من صاحب العمل</option>
+<option value="resign">استقالة العامل</option>
+<option value="m87">ترك العمل لقوة قاهرة، أو إنهاء العاملة العقد خلال 6 أشهر من زواجها أو 3 أشهر من وضعها (م87)</option>
+<option value="m81">ترك العامل العمل في إحدى حالات المادة (81)</option>
+<option value="m80">فسخ صاحب العمل العقد في إحدى حالات المادة (80)</option>
+</select></label>
+<button type="button" id="go">احسب المكافأة</button>
+</form>
+<div id="out" class="eos-out" aria-live="polite" hidden></div>
+<h2>طريقة الحساب</h2>
+<ul>
+<li>نصف أجر شهر عن كل سنة من السنوات الخمس الأولى، وأجر شهر كامل عن كل سنة بعدها، وأجزاء السنة بنسبتها ({ar(84)}).</li>
+<li>عند الاستقالة: لا شيء قبل سنتين متتاليتين، والثلث من سنتين إلى خمس، والثلثان فوق خمس وأقل من عشر، والمكافأة كاملة من عشر سنوات ({ar(85)}).</li>
+<li>يجوز الاتفاق على استبعاد العمولات والنسب من المبيعات ونحوها من الأجر الذي تُحسب عليه المكافأة ({ar(86)}).</li>
+<li>تُصرف خلال أسبوع إذا أنهى صاحب العمل العلاقة، وخلال أسبوعين إذا أنهاها العامل ({ar(88)}).</li>
+</ul>
+<p class="note">الحاسبة تقديرية: تحسب السنوات الكاملة بالتقويم الميلادي، وجزء السنة بالأيام من 365. لا تشمل أجر الإجازات غير المستحقة ولا التعويضات الأخرى، والعبرة بالعقد والوقائع وما تقرره الجهة المختصة. النصوص من <a href="{LW}">نظام العمل في مكتبة الأنظمة</a>، ولم تتناول تعديلات 1446هـ المواد من 84 إلى 88.</p>
+<section class="faq"><h2>أسئلة شائعة</h2>{"".join(f"<details><summary>{E(q)}</summary><p>{E(x)}</p></details>" for q, x in calc_faq)}</section>
+{share(SITE + "/tools/end-of-service", "حاسبة مكافأة نهاية الخدمة وفق نظام العمل السعودي", "شارك الحاسبة:")}
+</article>
+<script>
+(function(){{var $=function(i){{return document.getElementById(i)}};
+function f(n){{return n.toLocaleString('ar-SA',{{maximumFractionDigits:2}})}}
+$('go').onclick=function(){{var w=parseFloat($('w').value),a=new Date($('d1').value),b=new Date($('d2').value),r=$('r').value,o=$('out');
+if(!(w>0)||isNaN(a)||isNaN(b)||b<=a){{o.hidden=false;o.innerHTML='<p>أدخل الأجر وتاريخين صحيحين (النهاية بعد البداية).</p>';return}}
+var n=0,t=new Date(a);while(true){{t=new Date(a);t.setFullYear(a.getFullYear()+n+1);if(t>b)break;n++}}t=new Date(a);t.setFullYear(a.getFullYear()+n);var rd=Math.round((b-t)/864e5),y=n+rd/365,base=w/2*Math.min(y,5)+w*Math.max(y-5,0),k=1,why='المكافأة كاملة';
+if(r=='resign'){{if(y<2){{k=0;why='لا تستحق مكافأة لأن الخدمة أقل من سنتين (م85)'}}else if(y<=5){{k=1/3;why='ثلث المكافأة (م85)'}}else if(y<10){{k=2/3;why='ثلثا المكافأة (م85)'}}else why='المكافأة كاملة لأن الخدمة عشر سنوات فأكثر (م85)'}}
+else if(r=='m87')why='المكافأة كاملة استثناءً (م87)';else if(r=='m81')why='المكافأة كاملة مع الاحتفاظ بالحقوق النظامية (م81)';
+else if(r=='m80'){{k=0;why='لا مكافأة إذا ثبتت إحدى حالات المادة (80) وأُتيحت للعامل فرصة إبداء أسباب معارضته'}}
+var yy=n,dd=rd;
+o.hidden=false;o.innerHTML='<p class="big">'+f(base*k)+' ريال</p><p>مدة الخدمة: '+yy+' سنة كاملة و'+dd+' يومًا.</p><p>المكافأة الكاملة: '+f(base)+' ريال. '+why+'.</p>'}}
+}})();
+</script>"""
+    calc_ld = [crumbs([("الرئيسية", "/"), ("حاسبة مكافأة نهاية الخدمة", None)])[1]] + [
+        {"@context": "https://schema.org", "@type": "WebApplication", "name": "حاسبة مكافأة نهاية الخدمة", "url": SITE + "/tools/end-of-service",
+         "applicationCategory": "FinanceApplication", "operatingSystem": "Any", "inLanguage": "ar", "isAccessibleForFree": True,
+         "offers": {"@type": "Offer", "price": "0", "priceCurrency": "SAR"}},
+        {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": x}} for q, x in calc_faq]}]
+    write("/tools/end-of-service", page("/tools/end-of-service", "حاسبة مكافأة نهاية الخدمة وفق نظام العمل السعودي", calc,
+          "احسب مكافأة نهاية الخدمة في السعودية وفق المادتين 84 و85 من نظام العمل: نصف شهر عن السنوات الخمس الأولى وشهر عما بعدها، وأحكام الاستقالة.", None, calc_ld, full_title=True))
     search = r"""<h1>البحث في الموقع</h1>
 <form class="hsearch big" role="search" onsubmit="return false"><input id="q" type="search" name="q" placeholder="اكتب كلمة: عقد، عمل، تعويض، تنفيذ..." aria-label="بحث" autofocus></form>
 <p id="cnt" class="meta"></p><div id="res" class="grid"></div>
