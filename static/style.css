@@ -422,3 +422,5 @@ mark.lq{background:#ffe8a3;padding:0 2px;border-radius:3px}
 .lawbar+.law .law-art,.lawbar+.law h2{scroll-margin-top:150px}
 
 .lstat{border:1px solid #e0c98f;border-right:4px solid var(--gold);background:#fffaf0;border-radius:12px;padding:10px 16px;margin:12px 0;font-size:15px}.lstat-h{font-weight:800;color:#6f5011;margin:0 0 4px}.lstat ul{margin:0 0 6px;padding:0 18px}.lstat li{margin:3px 0}.lstat p{margin:4px 0}
+.law-art .ah a.mpg{margin-inline-start:auto;font-size:13px;font-weight:600;color:#8a6a1f;text-decoration:none;border-bottom:1px dotted #c9a24d}.mpg+.cpa{margin-inline-start:8px}
+.madda{font-size:18px}.mref{padding:0 20px}.mref li{margin:6px 0}.mnav{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;margin:18px 0;padding:12px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}.mnav a{font-weight:700;color:#0B1B33}

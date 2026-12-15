@@ -6,7 +6,7 @@
 """
 import html, json, re, shutil, datetime
 from pathlib import Path
-from urllib.parse import quote
+from urllib.parse import quote, unquote
 import markdown
 import yaml
 
@@ -1348,6 +1348,75 @@ q.addEventListener('input',run);})();
     (OUT / "feed.xml").write_text(f'<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>{BRAND} | {OLD_NAME}</title>'
                                   f'<link>{SITE}/</link><description>{E(DESC)}</description><language>ar</language>{items}</channel></rss>',
                                   encoding="utf-8")
+
+    # ---------- صفحات المواد المستقلة (/madda/) ----------
+    # صفحة لكل مادة من الأنظمة الرئيسية يشرحها محتوى في الموقع: النص كما في المكتبة، وما يشرحها، والحاسبة ذات الصلة.
+    MADDA = {"نظام_العمل_ولائحته_التنفيذية": ("labor", "نظام العمل السعودي", 1, '<a class="toolcta" href="/tools/end-of-service">الحاسبة العمالية: احسب مكافأة نهاية الخدمة وكل مستحقاتك ←</a>'),
+             "نظام_الأحوال_الشخصية": ("personal-status", "نظام الأحوال الشخصية السعودي", 1, '<a class="toolcta" href="/tools/mawarith">حاسبة المواريث: احسب نصيب كل وارث ←</a>'),
+             "نظام_المعاملات_المدنية": ("civil-transactions", "نظام المعاملات المدنية السعودي", 1, ""),
+             "نظام_الإفلاس_ولائحته_التنفيذية": ("bankruptcy", "نظام الإفلاس السعودي", 4, '<a class="toolcta" href="/bankruptcy/">دليل الإفلاس: الإجراءات السبعة وأداة اختيار الإجراء المناسب ←</a>')}
+    cites = {}
+    for f in OUT.rglob("*.html"):
+        rel = f.relative_to(OUT).as_posix()
+        if rel.startswith(("saudi-laws/", "madda/")):
+            continue
+        h = f.read_text(encoding="utf-8")
+        if 'content="noindex' in h:
+            continue
+        h1 = re.search(r"<h1[^>]*>(.*?)</h1>", h, re.S)
+        if not h1:
+            continue
+        url = "/" + (rel[:-len("index.html")] if rel.endswith("index.html") else rel[:-5])
+        name = re.sub(r"<[^>]+>", "", h1.group(1)).strip()
+        for m in re.finditer(r'href="/saudi-laws/([^"#]+)#a(\d+)"', h):
+            cites.setdefault((unquote(m.group(1)), int(m.group(2))), {})[url] = name
+    madda_links = {}
+    for d in laws:
+        L = d["meta"]
+        if L["slug"] not in MADDA:
+            continue
+        key, short, mincite, cta = MADDA[L["slug"]]
+        arts_l = {x["articleNumber"]: x for x in (d["getArticles"] if isinstance(d["getArticles"], list) else [])}
+        nums = sorted(n for n in arts_l if len(cites.get((L["slug"], n), {})) >= mincite)
+        lawp = f"/saudi-laws/{L['slug']}"
+        ltitle = law_title(L["titleAr"])
+        for i, n in enumerate(nums):
+            x = arts_l[n]
+            path = f"/madda/{key}/{n}"
+            madda_links[(L["slug"], n)] = path
+            t = f' – {E(x["articleTitleAr"])}' if x.get("articleTitleAr") else ""
+            notes = f'<h2>ما يتصل بها من اللائحة التنفيذية</h2><div class="notes">{para(x["notesAr"])}</div>' if x.get("notesAr") else ""
+            refs = cites[(L["slug"], n)]
+            refl = "".join(f'<li><a href="{enc(u)}">{E(nm)}</a></li>' for u, nm in sorted(refs.items(), key=lambda kv: kv[1]))
+            nav = []
+            if i > 0:
+                nav.append(f'<a href="/madda/{key}/{nums[i-1]}">→ المادة ({nums[i-1]})</a>')
+            nav.append(f'<a href="{enc(lawp)}#a{n}">المادة في سياق النظام كاملًا</a>')
+            if i < len(nums) - 1:
+                nav.append(f'<a href="/madda/{key}/{nums[i+1]}">المادة ({nums[i+1]}) ←</a>')
+            cr, crld = crumbs([("الرئيسية", "/"), ("الأنظمة السعودية", "/saudi-laws/"), (ltitle, lawp), (f"المادة ({n})", None)])
+            body = f"""{cr}<h1>المادة ({n}) من {E(short)}</h1>
+<p class="lead">نص المادة ({n}) من {E(ltitle)} كما في مكتبة الأنظمة، مع روابط ما يشرحها في الموقع.</p>
+<section class="law-art madda"><h2 class="ah">نص المادة ({n}){t}</h2><p>{para(x["contentAr"])}</p></section>
+{notes}
+<h2>تشرحها على الموقع</h2><ul class="mref">{refl}</ul>
+{cta}
+<nav class="mnav">{"".join(nav)}</nav>
+{law_status(L)}
+{share(SITE + path, f"المادة ({n}) من {short}", "شارك هذه المادة:")}"""
+            ld = {"@context": "https://schema.org", "@type": "Legislation", "name": f"المادة ({n}) من {ltitle}", "inLanguage": "ar",
+                  "legislationIdentifier": f"المادة {n}", "url": SITE + path, "legislationJurisdiction": "المملكة العربية السعودية",
+                  "isPartOf": {"@type": "Legislation", "name": ltitle, "url": SITE + enc(lawp)}}
+            write(path, page(path, f"المادة {n} من {short}: النص الكامل", body,
+                             f"نص المادة ({n}) من {short}: {x['contentAr']}", jsonld=[crld, ld]), TODAY)
+    # روابط «صفحة المادة» في صفحات الأنظمة
+    for slug in {s for s, _ in madda_links}:
+        f = OUT / "saudi-laws" / f"{slug}.html"
+        h = f.read_text(encoding="utf-8")
+        for (s2, n), mp in madda_links.items():
+            if s2 == slug:
+                h = h.replace(f'<a href="#a{n}">المادة ({n})</a>', f'<a href="#a{n}">المادة ({n})</a><a class="mpg" href="{mp}">شرحها وروابطها</a>', 1)
+        f.write_text(h, encoding="utf-8")
 
     # ---------- sitemap و robots ----------
     sm = ['<?xml version="1.0" encoding="UTF-8"?>',
