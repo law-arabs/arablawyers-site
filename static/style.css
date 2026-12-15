@@ -149,10 +149,12 @@ h2{font-size:25px;margin:1.5em 0 .5em}
  h1,.post h1{font-size:26px}
  .hero{padding:26px 20px 0;border-radius:18px}
  .hero-in{flex-direction:column;text-align:center;gap:14px}
- .hero-logo{width:96px;height:96px}
- .hero h1{font-size:40px}.hero-p{font-size:17px}
- .stats{grid-template-columns:repeat(2,1fr);margin:24px -20px 0}
- .stats li:nth-child(2){border-left:0}
+ .hero{padding:20px 16px 0}
+ .hero-logo{display:none}
+ .hero h1{font-size:34px}.hero-p{font-size:15.5px;line-height:1.8}
+ .stats{grid-template-columns:repeat(4,1fr);margin:18px -16px 0}
+ .stats li{padding:10px 2px;font-size:11.5px;border-left:1px solid rgba(201,162,77,.18)}.stats li:last-child{border-left:0}.stats b{font-size:20px}
+ .post .lead{font-size:16.5px}
  .post{padding:20px 18px;border-radius:16px}
  .content{font-size:17px}
  .pn{grid-template-columns:1fr}
@@ -272,3 +274,6 @@ body.is-en .feat:before{inset:0 0 0 auto}
 .share button:hover{background:var(--goldg,var(--gold));color:var(--navy)}
 .share .s-app{background:linear-gradient(90deg,#833ab4,#e1306c 55%,#111)}
 .share .s-copy{background:#fff;color:var(--navy);border:1px solid var(--navy)}
+.lawbox{margin:26px 0 8px;padding:16px 20px;border:1px solid #e7dcc2;border-right:4px solid #C9A24D;border-radius:14px;background:#fffdf7}
+.lawbox h2{font-size:18px;margin:0 0 8px}.lawbox ul{margin:0;padding:0 18px}.lawbox li{margin:4px 0}.lawbox small{color:#777}
+a.lawref{border-bottom:1px dotted #C9A24D;text-decoration:none}

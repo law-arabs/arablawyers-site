@@ -6,6 +6,7 @@ category: civil-law
 jurisdiction: sa
 date: '2026-12-13'
 image: /static/img/capsule-05.jpg
+laws: 'نظام_المعاملات_المدنية'
 ---
 
 حادث، أو تلف ممتلكات، أو ضرر سبّبه شخص آخر… فهل يحق لك التعويض؟

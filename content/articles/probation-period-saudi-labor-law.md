@@ -6,6 +6,7 @@ category: labor-law
 jurisdiction: sa
 date: '2026-12-13'
 image: /static/img/capsule-06.jpg
+laws: 'نظام_العمل_ولائحته_التنفيذية'
 ---
 
 بدأت وظيفة جديدة وأُخبرت أنك تحت التجربة؟ قبل أن تقبل، تعرّف على شروط فترة التجربة.

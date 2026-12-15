@@ -105,7 +105,7 @@ def page(path, title, body, description=DESC, image=None, jsonld=None, og_type="
 <body>
 <a class="skip" href="#main">تخطَّ إلى المحتوى</a>
 <header class="top"><div class="wrap bar">
-<a class="brand" href="/"><img src="/static/img/logo.png" alt="" width="44" height="44"><span>{BRAND}<small>{NAME}</small></span></a>
+<a class="brand" href="/"><img src="/static/img/logo-104.png" alt="" width="44" height="44"><span>{BRAND}<small>{NAME}</small></span></a>
 <input type="checkbox" id="mnav" class="mnav-t" aria-label="القائمة"><label for="mnav" class="mnav-b" aria-hidden="true"><i></i><i></i><i></i></label>
 <a class="lang" id="langbtn" href="https://arablawyers-xyz.translate.goog{enc(path)}?_x_tr_sl=ar&amp;_x_tr_tl=en&amp;_x_tr_hl=en" hreflang="en" lang="en" rel="nofollow">EN</a>
 <nav class="mainnav">{navh}<a class="srch" href="/search" aria-label="بحث"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg> بحث</a></nav>
@@ -114,7 +114,7 @@ def page(path, title, body, description=DESC, image=None, jsonld=None, og_type="
 {body}
 </main>
 <footer class="foot"><div class="wrap cols">
-<div><a class="brand" href="/"><img src="/static/img/logo.png" alt="" width="52" height="52" loading="lazy"><span>{BRAND}<small>{NAME}</small></span></a>
+<div><a class="brand" href="/"><img src="/static/img/logo-104.png" alt="" width="52" height="52" loading="lazy"><span>{BRAND}<small>{NAME}</small></span></a>
 <p>{E(DESC)}</p><p><a href="/about"><strong>{AUTHOR_FULL}</strong></a><br>{AUTHOR_TITLE}</p></div>
 <div><h3>الأقسام</h3><ul>{secs}<li><a href="/search">البحث</a></li><li><a href="/feed.xml">خلاصة RSS</a></li></ul></div>
 <div><h3>تابعنا</h3><ul>{soc}<li><a href="{WHATSAPP}" rel="noopener" target="_blank">واتساب</a></li></ul></div>
@@ -269,6 +269,30 @@ def para(t):
     return "<br>".join(E(x.strip()) for x in (t or "").strip().split("\n") if x.strip())
 
 
+_ART_RE = re.compile(r'(المادة|المادتين|م)\s*\(?\s*([0-9]{1,3})\s*\)?(\s*(?:\([^)]{1,12}\)\s*)?من\s+)')
+
+
+def link_laws(html, lawmap):
+    """يربط «المادة (N) من نظام X» بموضع المادة في مكتبة الأنظمة إذا كان النظام بعنوانه نفسه والمادة موجودة."""
+    names = sorted(lawmap, key=len, reverse=True)
+    parts = re.split(r'(<a\b.*?</a>|<[^>]+>)', html, flags=re.S)
+    for i, seg in enumerate(parts):
+        if not seg or seg.startswith("<"):
+            continue
+        def sub(m):
+            rest = seg[m.end():]
+            for nm in names:
+                if rest.startswith(nm) and (len(rest) == len(nm) or not ("\u0621" <= rest[len(nm)] <= "\u064a")):
+                    slug, nums = lawmap[nm]
+                    n = int(m.group(2))
+                    if n in nums:
+                        return f'<a class="lawref" href="/saudi-laws/{enc(slug)}#a{n}">{m.group(1)} ({n})</a>{m.group(3)}'
+                    return m.group(0)
+            return m.group(0)
+        parts[i] = _ART_RE.sub(sub, seg)
+    return "".join(parts)
+
+
 def card(a, cats):
     c = cats.get(a["category"], {})
     cn = E(c.get("nameAr", ""))
@@ -317,6 +341,11 @@ def main():
         d["meta"] = L
         laws.append(d)
     laws.sort(key=lambda d: d["meta"].get("sortOrder") or 0)
+    lawmap, lawpage = {}, {}
+    for d in laws:
+        nums = {int(x["articleNumber"]) for x in (d["getArticles"] if isinstance(d["getArticles"], list) else []) if str(x.get("articleNumber", "")).isdigit()}
+        lawmap.setdefault(law_title(d["meta"]["titleAr"]), (d["meta"]["slug"], nums))
+        lawpage[d["meta"]["slug"]] = (d["meta"]["slug"], law_title(d["meta"]["titleAr"]), len(nums))
 
     # ---------- المقالات ----------
     for i, a in enumerate(arts):
@@ -333,8 +362,11 @@ def main():
             images.setdefault(f"/articles/{a['slug']}", []).append((cv, f"{AUTHOR_FULL}: {a['title']}"))
         related = [x for x in arts if x["category"] == a["category"] and x["slug"] != a["slug"]][:3]
         related += [x for x in arts if x not in related and x["slug"] != a["slug"]][:3 - len(related)]
-        rel = '<section class="related"><h2>اقرأ أيضًا</h2><div class="grid">' + "".join(card(x, cats) for x in related) + "</div></section>"
-        content = inline_imgs(a, md(a["body"]))
+        lb = [lawpage[x.strip()] for x in a.get("laws", "").split(",") if x.strip() in lawpage]
+        rel = (('<aside class="lawbox"><h2>النص الكامل في مكتبة الأنظمة</h2><ul>' + "".join(
+            f'<li><a href="/saudi-laws/{enc(sl)}">{E(tt)}</a> <small>{nn} مادة</small></li>' for sl, tt, nn in lb) + '</ul></aside>') if lb else "") \
+            + '<section class="related"><h2>اقرأ أيضًا</h2><div class="grid">' + "".join(card(x, cats) for x in related) + "</div></section>"
+        content = inline_imgs(a, link_laws(md(a["body"]), lawmap)) if a.get("jurisdiction") != "eg" else inline_imgs(a, md(a["body"]))
         content, vld = reel(a, content)
         heads = re.findall(r'<h[23] id="([^"]+)">(.*?)</h[23]>', content)
         toc = ('<details class="toc" open><summary>محتويات المقال</summary><ol>'
@@ -464,7 +496,7 @@ def main():
         feat_h = f"""<a class="feat" href="/articles/{enc(feat['slug'])}"><span class="tag">الأحدث · {E(fc.get('nameAr', ''))}</span>
 <h2>{E(feat['title'])}</h2><p>{E(feat['description'])}</p><span class="more">اقرأ الكبسولة ←</span></a>"""
     home = f"""<section class="hero"><div class="hero-in">
-<img class="hero-logo" src="/static/img/logo.png" alt="{BRAND}" width="150" height="150">
+<img class="hero-logo" src="/static/img/logo-300.png" alt="{BRAND}" width="150" height="150">
 <div><p class="kicker">{NAME}</p><h1>{BRAND}</h1>
 <p class="hero-p">{E(HERO)}</p>
 <form class="hsearch" action="/search" role="search"><input type="search" name="q" placeholder="ابحث عن موضوع: الاستقالة، التعويض، الإيجار..." aria-label="بحث"><button>بحث</button></form>

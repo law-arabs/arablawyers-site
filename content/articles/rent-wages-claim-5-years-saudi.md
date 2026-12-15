@@ -6,6 +6,7 @@ category: civil-law
 jurisdiction: sa
 date: '2026-12-13'
 image: /static/img/capsule-03.jpg
+laws: 'نظام_المعاملات_المدنية'
 ---
 
 مؤجّر يتساهل في تحصيل الإيجار، أو عامل يسكت عن أجره سنوات… كلاهما قد يفاجأ بأن دعواه لا تُسمع.

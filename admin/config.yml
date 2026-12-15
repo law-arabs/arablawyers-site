@@ -77,6 +77,7 @@ collections:
           - { label: "حرائق وحوادث", value: fire }
       - { name: date, label: "تاريخ النشر", widget: datetime, format: "YYYY-MM-DD", time_format: false }
       - { name: image, label: "صورة الكبسولة (اختياري)", widget: image, required: false, hint: "الغلاف بصورتك يُولَّد تلقائيًا؛ هذه صورة إضافية تظهر داخل المقال" }
+      - { name: laws, label: "الأنظمة المرتبطة (اختياري)", widget: string, required: false, hint: "أسماء الأنظمة من مكتبة الأنظمة مفصولة بفاصلة، مثل نظام_المعاملات_المدنية" }
       - { name: video, label: "ريل يوتيوب (اختياري)", widget: string, required: false, hint: "الصق رابط المقطع من يوتيوب أو معرّفه؛ يظهر بعد الملخص المصوّر" }
       - { name: body, label: "نص المقال", widget: markdown, hint: "العناوين الفرعية بـ ## (تُصمَّم لها صور فواصل تلقائيًا) — النقاط المهمة بصيغة: - **العنوان:** النص (تُجمع في ملخص مصوّر) — الأسئلة الشائعة: سؤال بخط عريض ينتهي بـ؟ وجوابه في السطر التالي" }
   - name: settings

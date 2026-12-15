@@ -34,6 +34,7 @@ image:
 ## لوحة التحكم
 - arablawyers.xyz/admin (Sveltia CMS مستضاف ذاتيًا في admin/cms، وإعداده admin/config.yml). المالك يدخل برمز وصول GitHub، وكل حفظ ينشئ commit على main فيُنشر الموقع.
 - رأس المقال YAML صالح: slug, title, description, category, jurisdiction (sa|eg), date, image، و theme اختياري لخلفية الغلاف (consumer, work, realestate, traffic, money, cyber, court, family, health, cooperative, travel, fire) وإلا تُختار بالكلمات المفتاحية (tools/bgthemes.py من قالب الكبسولات). اقتبس القيم التي فيها نقطتان «:». الإعدادات العامة في content/settings.json.
+- حقل `laws` (اختياري، للمقالات السعودية): أسماء ملفات الأنظمة التي يتناولها المقال من مكتبة الأنظمة مفصولة بفاصلة، مثل `laws: 'نظام_المعاملات_المدنية, نظام_العمل_ولائحته_التنفيذية'` (قيمة slug كما في laws-index.json). يُظهر صندوق «النص الكامل في مكتبة الأنظمة» آخر المقال. واكتب الإحالة بصيغة «المادة (N) من <اسم النظام كاملًا>» لتتحول آليًا إلى رابط للمادة في المكتبة.
 - الأغلفة تُولَّد أيضًا في GitHub Actions لأي مقال بلا غلاف، فاسحب (git pull) قبل أي تعديل لأن المالك قد يكون عدّل من اللوحة.
 
 ## مكتبة الأنظمة (نظامان يوميًا)
