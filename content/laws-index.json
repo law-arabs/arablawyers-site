@@ -713,5 +713,31 @@
   "sortOrder": 147,
   "updatedAt": "2026-12-14T05:20:32Z",
   "importedFrom": "uqn"
+ },
+ {
+  "id": 4001822,
+  "slug": "لائحة_خدمات_السفر_والسياحة",
+  "titleAr": "لائحة خدمات السفر والسياحة",
+  "titleEn": null,
+  "descriptionAr": "نص لائحة خدمات السفر والسياحة كما نُشر في جريدة أم القرى بتاريخ 1448-3-29هـ الموافق 11-09-2026م، مرتبًا بالأبواب والمواد (30 مادة).",
+  "sourceUrl": "https://www.uqn.gov.sa/decisions-and-regulations/4001822",
+  "uqnDate": "1448-3-29هـ (11-09-2026م)",
+  "sortOrder": 148,
+  "updatedAt": "2026-12-15T05:15:51Z",
+  "importedFrom": "uqn",
+  "hasAnnex": true
+ },
+ {
+  "id": 4001819,
+  "slug": "لائحة_وحدة_الضيافة_الخاصة",
+  "titleAr": "لائحة وحدة الضيافة الخاصة",
+  "titleEn": null,
+  "descriptionAr": "نص لائحة وحدة الضيافة الخاصة كما نُشر في جريدة أم القرى بتاريخ 1448-3-29هـ الموافق 11-09-2026م، مرتبًا بالأبواب والمواد (21 مادة).",
+  "sourceUrl": "https://www.uqn.gov.sa/decisions-and-regulations/4001819",
+  "uqnDate": "1448-3-29هـ (11-09-2026م)",
+  "sortOrder": 149,
+  "updatedAt": "2026-12-15T05:15:58Z",
+  "importedFrom": "uqn",
+  "hasAnnex": true
  }
 ]
