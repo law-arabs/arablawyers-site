@@ -13,8 +13,9 @@ import yaml
 ROOT = Path(__file__).parent
 OUT = ROOT / "_site"
 SITE = "https://arablawyers.xyz"
-NAME = "المحامون العرب"
 BRAND = "كبسولات قانونية"
+NAME = BRAND  # الاسم الظاهر (قرار المالك 15 ديسمبر 2026)
+OLD_NAME = "المحامون العرب"  # الاسم السابق، يظهر سطرًا فرعيًا صغيرًا
 AUTHOR = "محمد عبدالفتاح"
 AUTHOR_TITLE = "مستشار قانوني ومحكّم دولي"
 AUTHOR_FULL = "المستشار محمد عبدالفتاح"
@@ -138,7 +139,7 @@ def page(path, title, body, description=DESC, image=None, jsonld=None, og_type="
 <body>
 <a class="skip" href="#main">تخطَّ إلى المحتوى</a>
 <header class="top"><div class="wrap bar">
-<a class="brand" href="/"><img src="/static/img/logo-104.png" alt="" width="44" height="44"><span>{BRAND}<small>{NAME}</small></span></a>
+<a class="brand" href="/"><img src="/static/img/logo-104.png" alt="" width="44" height="44"><span>{BRAND}<small>{OLD_NAME}</small></span></a>
 <input type="checkbox" id="mnav" class="mnav-t" aria-label="القائمة"><label for="mnav" class="mnav-b" aria-hidden="true"><i></i><i></i><i></i></label>
 <a class="lang" id="langbtn" href="https://arablawyers-xyz.translate.goog{enc(path)}?_x_tr_sl=ar&amp;_x_tr_tl=en&amp;_x_tr_hl=en" hreflang="en" lang="en" rel="nofollow">EN</a>
 <nav class="mainnav">{navh}<a class="srch" href="/search" aria-label="بحث"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg> بحث</a></nav>
@@ -147,7 +148,7 @@ def page(path, title, body, description=DESC, image=None, jsonld=None, og_type="
 {body}
 </main>
 <footer class="foot"><div class="wrap cols">
-<div><a class="brand" href="/"><img src="/static/img/logo-104.png" alt="" width="52" height="52" loading="lazy"><span>{BRAND}<small>{NAME}</small></span></a>
+<div><a class="brand" href="/"><img src="/static/img/logo-104.png" alt="" width="52" height="52" loading="lazy"><span>{BRAND}<small>{OLD_NAME}</small></span></a>
 <p>{E(DESC)}</p><p><a href="/about"><strong>{AUTHOR_FULL}</strong></a><br>{AUTHOR_TITLE}</p></div>
 <div><h3>الأقسام</h3><ul>{secs}<li><a href="/tools/mawarith">حاسبة المواريث</a></li><li><a href="/tools/end-of-service">الحاسبة العمالية</a></li><li><a href="/search">البحث</a></li><li><a href="/feed.xml">خلاصة RSS</a></li></ul></div>
 <div><h3>تابعنا</h3><ul>{soc}<li><a href="{WHATSAPP}" rel="noopener" target="_blank">واتساب</a></li></ul></div>
@@ -310,6 +311,31 @@ def ardate(d):
         return f"{dd} {AR_MONTHS[m - 1]} {y}"
     except Exception:
         return d
+
+
+def law_status(L):
+    """بطاقة «حالة النص» في صفحة النظام: المصدر وتاريخ النسخة وما يُعرف من تعديلات."""
+    uqn = L.get("importedFrom") == "uqn"
+    rows = []
+    if uqn:
+        src = f'<a href="{E(L["sourceUrl"])}" rel="nofollow noopener" target="_blank">جريدة أم القرى</a>' if L.get("sourceUrl") else "جريدة أم القرى"
+        rows.append(f"<li><b>المصدر:</b> {src}، منقول آليًا كما نُشر دون تعديل" + (f" (النشر: {E(L['uqnDate'])})" if L.get("uqnDate") else "") + ".</li>")
+    else:
+        rows.append("<li><b>المصدر:</b> نسخة من أرشيف الموقع.</li>")
+    if L.get("updatedAt"):
+        rows.append(f"<li><b>آخر تحديث للنسخة في المكتبة:</b> {ardate(L['updatedAt'])}م.</li>")
+    ts = L.get("textStatus")
+    if ts:
+        rows.append(f"<li><b>التعديلات:</b> {E(ts['text'])}" + (f' <a href="{E(ts["url"])}" rel="nofollow noopener" target="_blank">{E(ts.get("urlTitle") or "المصدر")}</a>' if ts.get("url") else "") + "</li>")
+    elif L.get("amendments"):
+        rows.append("<li><b>التعديلات:</b> صدرت تعديلات لاحقة لا يتضمنها النص المعروض (روابطها أعلاه)، فلا يُستند إلى المواد المعدلة قبل الرجوع إليها.</li>")
+    elif uqn:
+        rows.append("<li><b>التعديلات:</b> النص هو نص الإصدار المنشور، ولا يتضمن ما قد يصدر بعده من تعديلات.</li>")
+    else:
+        rows.append("<li><b>التعديلات:</b> لم نتحقق من اشتمال هذه النسخة على كل التعديلات اللاحقة.</li>")
+    return ('<div class="lstat"><p class="lstat-h">حالة النص</p><ul>' + "".join(rows) + "</ul>"
+            '<p>تُعرض النصوص للاطلاع والتوعية، والمرجع هو النص الرسمي النافذ وتعديلاته لدى '
+            '<a href="https://laws.boe.gov.sa/" rel="nofollow noopener" target="_blank">هيئة الخبراء بمجلس الوزراء</a>.</p></div>')
 
 
 def rtime(text):
@@ -560,7 +586,7 @@ def main():
 {share(SITE + "/saudi-laws/" + enc(L['slug']), title, "شارك هذا النظام:")}
 {('<p class="note"><b>تعديلات لاحقة منشورة:</b> ' + '، '.join('<a href="' + E(a['url']) + '" rel="nofollow noopener" target="_blank">' + E(a['title']) + '</a>' for a in L['amendments']) + '. النص أدناه هو نص الإصدار الأول قبل هذه التعديلات.</p>') if L.get('amendments') else ''}
 {'<p class="note">يتضمن النص الرسمي جداول أو ملاحق لا تُعرض هنا، ويُرجع إليها في <a href="' + E(L['sourceUrl']) + '" rel="nofollow noopener" target="_blank">النص الرسمي</a>.</p>' if L.get('hasAnnex') else ''}
-<p class="note">{'نُقل النص آليًا كما نُشر في جريدة أم القرى دون تعديل، ولا يتضمن ما قد يطرأ عليه من تعديلات لاحقة. ' if L.get('importedFrom') == 'uqn' else ''}تُعرض النصوص للاطلاع والتوعية، والمرجع هو النص الرسمي النافذ وتعديلاته لدى هيئة الخبراء بمجلس الوزراء.</p>
+{law_status(L)}
 {('<details class="toc" open><summary>فهرس الأبواب</summary><ol>' + ''.join(toc) + '</ol></details>') if toc else ''}
 <div class="lawbar" role="search"><input id="lq" type="search" placeholder="ابحث في نص النظام" aria-label="بحث في نص النظام"><span class="lgo"><input id="ln" type="number" min="1" inputmode="numeric" placeholder="المادة" aria-label="رقم المادة"><button type="button" id="lgo">اذهب</button></span><small id="lcnt" aria-live="polite"></small></div>
 <div class="law">{''.join(out)}</div>
@@ -591,7 +617,7 @@ def main():
 <h2>{E(feat['title'])}</h2><p>{E(feat['description'])}</p><span class="more">اقرأ الكبسولة ←</span></a>"""
     home = f"""<section class="hero"><div class="hero-in">
 <img class="hero-logo" src="/static/img/logo-300.png" alt="{BRAND}" width="150" height="150">
-<div><p class="kicker">{NAME}</p><h1>{BRAND}</h1>
+<div><p class="kicker">{OLD_NAME}</p><h1>{BRAND}</h1>
 <p class="hero-p">{E(HERO)}</p>
 <form class="hsearch" action="/search" role="search"><input type="search" name="q" placeholder="ابحث عن موضوع: الاستقالة، التعويض، الإيجار..." aria-label="بحث"><button>بحث</button></form>
 <p class="hero-tools"><a href="/tools/mawarith">⚖ حاسبة المواريث</a><a href="/tools/end-of-service">💼 الحاسبة العمالية</a><a href="/bankruptcy/">🏛 دليل الإفلاس</a></p>
@@ -616,14 +642,14 @@ def main():
 <a class="btn" href="/about">تعرّف على المستشار</a></div></section>
 <section class="follow"><div><h2>تابع الكبسولات يوميًا</h2><p>منشوران كل يوم على منصاتنا، ومقالات جديدة على الموقع كل صباح.</p></div>
 <ul>{soc_list}<li><a href="/feed.xml">RSS</a></li></ul></section>"""
-    org = {"@context": "https://schema.org", "@type": "Organization", "name": NAME, "alternateName": BRAND, "url": SITE + "/",
+    org = {"@context": "https://schema.org", "@type": "Organization", "name": NAME, "alternateName": OLD_NAME, "url": SITE + "/",
            "logo": SITE + "/static/img/logo.png", "sameAs": [u for _, u in SOCIAL],
            "founder": {"@type": "Person", "name": AUTHOR, "alternateName": AUTHOR_FULL, "url": SITE + "/about"}}
     images["/"] = [(AUTHOR_IMG2, f"{AUTHOR_FULL}، {AUTHOR_TITLE}")]
-    web = {"@context": "https://schema.org", "@type": "WebSite", "name": NAME, "alternateName": BRAND, "url": SITE + "/", "inLanguage": "ar",
+    web = {"@context": "https://schema.org", "@type": "WebSite", "name": NAME, "alternateName": OLD_NAME, "url": SITE + "/", "inLanguage": "ar",
            "potentialAction": {"@type": "SearchAction", "target": SITE + "/search?q={search_term_string}",
                                "query-input": "required name=search_term_string"}}
-    write("/", page("/", f"{NAME} | {BRAND} في الأنظمة السعودية", home, jsonld=[org, web], full_title=True))
+    write("/", page("/", f"{BRAND}: توعية قانونية مبسطة في الأنظمة السعودية | {OLD_NAME}", home, jsonld=[org, web], full_title=True))
 
     person = {"@context": "https://schema.org", "@type": "ProfilePage", "url": SITE + "/about", "inLanguage": "ar",
               "mainEntity": {"@type": "Person", "@id": SITE + "/about#person", "name": AUTHOR, "alternateName": [AUTHOR_FULL, EG_NAME, "محمد عبد الفتاح", "Mohamed AbdelFattah"],
@@ -1319,7 +1345,7 @@ q.addEventListener('input',run);})();
         f"<guid>{SITE}/articles/{enc(a['slug'])}</guid><description>{E(a['description'])}</description>"
         f"<pubDate>{format_datetime(datetime.datetime.fromisoformat(a['date']).replace(tzinfo=datetime.timezone.utc))}</pubDate></item>"
         for a in arts[:30])
-    (OUT / "feed.xml").write_text(f'<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>{NAME} | {BRAND}</title>'
+    (OUT / "feed.xml").write_text(f'<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>{BRAND} | {OLD_NAME}</title>'
                                   f'<link>{SITE}/</link><description>{E(DESC)}</description><language>ar</language>{items}</channel></rss>',
                                   encoding="utf-8")
 
