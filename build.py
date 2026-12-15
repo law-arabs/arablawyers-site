@@ -27,7 +27,7 @@ DESC_DEFAULT = "محتوى قانوني توعوي مبسط في الأنظمة 
 DESC = _S.get("description") or DESC_DEFAULT
 HERO = _S.get("hero_text") or "معلومة قانونية مختصرة كل يوم عن الأنظمة السعودية، مع ذكر النظام ورقم المادة والمصدر الرسمي، بلغة واضحة يفهمها الجميع."
 WHATSAPP = _S.get("whatsapp") or "https://wa.me/966507863882"
-SOCIAL = [(n, _S[k]) for n, k in (("فيسبوك", "facebook"), ("X", "x"), ("إنستغرام", "instagram"), ("يوتيوب", "youtube"), ("تيك توك", "tiktok")) if _S.get(k)]
+SOCIAL = [(n, _S[k]) for n, k in (("فيسبوك", "facebook"), ("X", "x"), ("إنستغرام", "instagram"), ("يوتيوب", "youtube"), ("تيك توك", "tiktok"), ("تيليجرام", "telegram")) if _S.get(k)]
 DISCLAIMER = _S.get("disclaimer") or "المحتوى للتوعية القانونية العامة، ولا يُعد استشارة قانونية في حالة بعينها، ولا يغني عن مراجعة النص النظامي الرسمي."
 E = html.escape
 VER = datetime.date.today().strftime("%Y%m%d")
@@ -123,6 +123,7 @@ def page(path, title, body, description=DESC, image=None, jsonld=None, og_type="
 <p><a href="/privacy">سياسة الخصوصية</a> · <a href="/disclaimer">إخلاء المسؤولية</a> · © {datetime.date.today().year} {NAME}</p></div>
 </footer>
 {LANG_JS}
+{SHARE_JS}
 </body>
 </html>
 """
@@ -280,13 +281,21 @@ def card(a, cats):
             f'<span class="cm"><time datetime="{a["date"]}">{ardate(a["date"])}</time> · قراءة {rtime(a["body"])}</span></div></a>')
 
 
-def share(url, title):
+def share(url, title, label="شارك:"):
     u, t = quote(url, safe=""), quote(title, safe="")
-    return ('<div class="share"><span>شارك:</span>'
-            f'<a href="https://wa.me/?text={t}%20{u}" rel="noopener" target="_blank">واتساب</a>'
-            f'<a href="https://x.com/intent/post?text={t}&url={u}" rel="noopener" target="_blank">X</a>'
-            f'<a href="https://www.facebook.com/sharer/sharer.php?u={u}" rel="noopener" target="_blank">فيسبوك</a>'
-            f'<a href="https://t.me/share/url?url={u}&text={t}" rel="noopener" target="_blank">تيليجرام</a></div>')
+    return (f'<div class="share"><span>{label}</span>'
+            f'<a class="s-wa" href="https://wa.me/?text={t}%20{u}" rel="noopener" target="_blank">واتساب</a>'
+            f'<a class="s-x" href="https://x.com/intent/post?text={t}&url={u}" rel="noopener" target="_blank">X</a>'
+            f'<a class="s-fb" href="https://www.facebook.com/sharer/sharer.php?u={u}" rel="noopener" target="_blank">فيسبوك</a>'
+            f'<a class="s-tg" href="https://t.me/share/url?url={u}&text={t}" rel="noopener" target="_blank">تيليجرام</a>'
+            f'<a class="s-li" href="https://www.linkedin.com/sharing/share-offsite/?url={u}" rel="noopener" target="_blank">لينكدإن</a>'
+            f'<button type="button" class="s-app" data-url="{E(url)}" data-title="{E(title)}" title="إنستغرام وتيك توك ويوتيوب وغيرها من تطبيقات جهازك">إنستغرام / تيك توك / تطبيقات أخرى</button>'
+            f'<button type="button" class="s-copy" data-url="{E(url)}">نسخ الرابط</button></div>')
+
+
+SHARE_JS = """<script>document.addEventListener('click',function(e){var b=e.target.closest('.share button');if(!b)return;var u=b.dataset.url,t=b.dataset.title||document.title;
+function cp(){(navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(function(){var o=b.textContent;b.textContent='تم نسخ الرابط ✓';setTimeout(function(){b.textContent=o;},2500);},function(){prompt('انسخ الرابط:',u);});}
+if(b.classList.contains('s-app')&&navigator.share){navigator.share({title:t,text:t,url:u}).catch(function(){});}else{cp();}});</script>"""
 
 
 def main():
@@ -424,11 +433,13 @@ def main():
         desc = (L.get("seoDescription") or L.get("descriptionAr") or f"نص {title} مرتبًا بالأبواب والمواد.")[:300]
         body = f"""{cr}<h1>{E(title)}</h1><p class="lead">{E(L.get('descriptionAr') or '')}</p>
 <ul class="info">{''.join(info)}<li><b>عدد المواد المعروضة:</b> {len(arts_l)}</li></ul>{src}
+{share(SITE + "/saudi-laws/" + enc(L['slug']), title, "شارك هذا النظام:")}
 {('<p class="note"><b>تعديلات لاحقة منشورة:</b> ' + '، '.join('<a href="' + E(a['url']) + '" rel="nofollow noopener" target="_blank">' + E(a['title']) + '</a>' for a in L['amendments']) + '. النص أدناه هو نص الإصدار الأول قبل هذه التعديلات.</p>') if L.get('amendments') else ''}
 {'<p class="note">يتضمن النص الرسمي جداول أو ملاحق لا تُعرض هنا، ويُرجع إليها في <a href="' + E(L['sourceUrl']) + '" rel="nofollow noopener" target="_blank">النص الرسمي</a>.</p>' if L.get('hasAnnex') else ''}
 <p class="note">{'نُقل النص آليًا كما نُشر في جريدة أم القرى دون تعديل، ولا يتضمن ما قد يطرأ عليه من تعديلات لاحقة. ' if L.get('importedFrom') == 'uqn' else ''}تُعرض النصوص للاطلاع والتوعية، والمرجع هو النص الرسمي النافذ وتعديلاته لدى هيئة الخبراء بمجلس الوزراء.</p>
 {('<details class="toc" open><summary>فهرس الأبواب</summary><ol>' + ''.join(toc) + '</ol></details>') if toc else ''}
-<div class="law">{''.join(out)}</div>"""
+<div class="law">{''.join(out)}</div>
+{share(SITE + "/saudi-laws/" + enc(L['slug']), title, "شارك هذا النظام:")}"""
         ld = {"@context": "https://schema.org", "@type": "Legislation", "name": title, "legislationJurisdiction": "SA",
               "inLanguage": "ar", **({"legislationIdentifier": L["decreeNumber"]} if L.get("decreeNumber") else {})}
         write(path, page(path, L.get("seoTitle") or title, body, desc, jsonld=[ld, crld]), (L.get("updatedAt") or "")[:10] or None)

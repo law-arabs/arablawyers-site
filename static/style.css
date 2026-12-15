@@ -267,3 +267,8 @@ body.is-en .feat:before{inset:0 0 0 auto}
 .reel .play::after{content:"";position:absolute;top:22px;left:27px;border-style:solid;border-width:12px 0 12px 20px;border-color:transparent transparent transparent #0B1B33}
 .reel .yt:hover .play{background:#C9A24D}
 .reel figcaption{margin-top:10px;font-size:.92rem;color:#6b7280}
+
+.share button{background:var(--navy);color:#fff;border:0;cursor:pointer;font:inherit;font-size:14px;font-weight:700;padding:4px 14px;border-radius:999px}
+.share button:hover{background:var(--goldg,var(--gold));color:var(--navy)}
+.share .s-app{background:linear-gradient(90deg,#833ab4,#e1306c 55%,#111)}
+.share .s-copy{background:#fff;color:var(--navy);border:1px solid var(--navy)}
