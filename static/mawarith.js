@@ -31,7 +31,7 @@
     var R = M.solve(h), B = M.base(R), HM = null;
     if ($('haml').checked) HM = M.withHaml(h, parseInt($('haml-c').value, 10) || 1);
 
-    var html = '';
+    var html = '<div class="pmeta"><b>كبسولات قانونية | arablawyers.xyz</b><span>حاسبة المواريث وفق نظام الأحوال الشخصية، نتيجة تقديرية بتاريخ ' + new Date().toLocaleDateString('ar-SA-u-ca-gregory-nu-latn') + '</span></div>';
     if (est) html += '<div class="mw-sum"><div><span>التركة</span><b>' + money(est) + '</b></div><div><span>تجهيز وديون</span><b>' + money(fun + debt) + '</b></div><div><span>الوصية المنفذة</span><b>' + money(wl) + '</b></div><div class="hl"><span>صافي ما يقسم على الورثة</span><b>' + money(dist) + '</b></div></div>';
     var tags = [];
     if (R.flags.awl) tags.push('عائلة (' + art(230) + ')'); if (R.flags.radd || R.flags.raddSpouse) tags.push('فيها رد (' + art(231) + ')');
@@ -150,3 +150,4 @@
   };
   $('mw-reset').onclick = function () { Array.prototype.forEach.call(document.querySelectorAll('[data-heir]'), function (el) { el.value = 0; }); $('mw-out').hidden = true; };
 })();
+window.addEventListener('beforeprint', function () { document.querySelectorAll('#mw-out details').forEach(function (d) { d.open = true; }); });
