@@ -327,3 +327,7 @@ a.lawref{border-bottom:1px dotted #C9A24D;text-decoration:none}
 .hero-tools{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:14px 0 4px}
 .hero-tools a{padding:9px 16px;border-radius:999px;background:#C9A24D;color:#0B1B33;font-weight:800;text-decoration:none;font-size:15px;box-shadow:0 6px 16px rgba(0,0,0,.25)}
 .hero-tools a:hover{background:#E5C77A}
+.mw-det .mw-note{background:#fff8e6;border-inline-start:3px solid #c9a24d;padding:.5em .8em;margin:.5em 0;font-size:.92em}
+.mw-sh td{white-space:normal;vertical-align:top}.mw-sh td:nth-child(-n+3){white-space:nowrap}.mw-sh .dl{display:block;margin-top:4px;color:#6b5a2e;font-size:13px}
+.mw-ac{font-size:14px}.mw-ac th,.mw-ac td{padding:7px 6px;text-align:center}.mw-ac td:first-child,.mw-ac th:first-child{text-align:right}
+@media(max-width:700px){.mw-sh td:nth-child(-n+3){white-space:normal}}

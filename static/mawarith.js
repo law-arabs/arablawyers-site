@@ -58,31 +58,93 @@
     if (R.blocked.length) html += '<p class="mw-blk"><b>لا يرثون:</b> ' + R.blocked.map(function (b) { return M.nm(b.key, b.count) + ' (' + b.why.replace(/\(م(\d+)\)/g, function (_, n) { return '(' + art(n) + ')'; }) + ')'; }).join('، ') + '</p>';
     warn.forEach(function (w) { html += '<p class="warn">' + w + '</p>'; });
 
-    // التفصيل
-    var d = '<details class="mw-det" open><summary>الحل المفصل خطوة بخطوة</summary><ol>';
-    d += '<li><b>الحقوق المتعلقة بالتركة:</b> يُبدأ بتجهيز الميت، ثم الديون، ثم الوصية، ثم يقسم الباقي على الورثة (' + art(198) + ').' + (est ? ' الصافي: ' + money(dist) + '.' : '') + '</li>';
-    d += '<li><b>بيان الورثة وأنصبتهم:</b><ul>';
+    // ===== التفصيل الشرعي =====
+    var gN = function (g) { return g.each.map(function (e) { return M.nm(e.key, e.count) + (e.count > 1 ? ' (' + e.count + ')' : ''); }).join(' و'); };
+    var typ = function (g) {
+      if (g.kind === 'arham') return 'إرث بالرحم (التنزيل)';
+      if (g.kind === 'fard+asaba') return 'فرض وتعصيب';
+      if (g.kind === 'fard') return 'فرض';
+      if (g.mf && g.mf.males && g.mf.females) return 'تعصيب بالغير';
+      if (g.mf && !g.mf.males) return 'تعصيب مع الغير';
+      return 'تعصيب بالنفس';
+    };
+    var dl = function (g) {
+      var k = g.each[0].key;
+      if (g.kind === 'arham') return 'قوله تعالى: «وأولو الأرحام بعضهم أولى ببعض» (الأنفال: 75)';
+      if (k === 'gm_m' || k === 'gm_f' || k === 'gm_ff') return 'قضاء النبي ﷺ للجدة بالسدس، رواه أبو داود والترمذي';
+      if ((k === 'sdau' || k === 'ssdau') && M.cmp(g.fard, M.F(1, 6)) === 0) return 'حديث ابن مسعود رضي الله عنه: للبنت النصف ولابنة الابن السدس تكملة الثلثين، رواه البخاري';
+      if (k === 'ps' && M.cmp(g.fard, M.F(1, 6)) === 0) return 'قياسًا على بنت الابن مع البنت';
+      if (typ(g) === 'تعصيب مع الغير') return 'حديث ابن مسعود رضي الله عنه: وما بقي فللأخت، رواه البخاري';
+      if (k === 'grandfather') return 'الجد أب، وهو قول أبي بكر الصديق رضي الله عنه الذي أخذ به النظام في حجب الإخوة';
+      if (g.thirdOfRest) return 'قضاء عمر بن الخطاب رضي الله عنه في العُمَريتين';
+      if (typ(g) === 'تعصيب بالنفس' || g.kind === 'fard+asaba') return (DALIL[k] ? DALIL[k] + '، و' : '') + 'قوله ﷺ: «ألحقوا الفرائض بأهلها فما بقي فلأولى رجل ذكر»، متفق عليه';
+      return DALIL[k] ? 'سورة ' + DALIL[k] : '';
+    };
+    var lk = function (t) { return t.replace(/\(م(\d+)\)/g, function (_, n) { return '(' + art(n) + ')'; }); };
+    var hmNote = HM ? '<p class="mw-note">في المسألة حمل: التفصيل أدناه محلول على تقدير انفصال الحمل ميتًا، وما يُصرف الآن هو أقل النصيبين المبين في الجدول المختصر وفي فقرة «الحمل» آخر التفصيل الحسابي (' + art(240) + ').</p>' : '';
+    var sh = '<details class="mw-det" open><summary>التفصيل الشرعي</summary>' + hmNote + '<ol>';
+    sh += '<li><b>الحقوق المتعلقة بالتركة:</b> تجهيز الميت بالمعروف، ثم قضاء ديونه، ثم تنفيذ وصيته في حدود الثلث، ثم قسمة الباقي على الورثة (' + art(198) + '، ' + art(190) + '). ويشترط للإرث موت المورث وحياة الوارث بعده وانتفاء الموانع كالقتل واختلاف الدين (' + art(199) + '، ' + art(200) + '، ' + art(202) + ').</li>';
+    sh += '<li><b>حصر الورثة:</b> الورثة المدخلون ' + (R.groups.length + R.blocked.length) + ' صنفًا؛ يرث منهم ' + R.groups.length + (R.blocked.length ? ' ويُحجب ' + R.blocked.length : ' ولا محجوب بينهم') + '.</li>';
+    sh += '<li><b>بيان كل وارث:</b><div class="tw"><table class="mw-t mw-sh"><thead><tr><th>الوارث</th><th>نوع الإرث</th><th>النصيب</th><th>سبب الاستحقاق ودليله</th></tr></thead><tbody>';
     R.groups.forEach(function (g) {
-      var names = g.each.map(function (e) { return M.nm(e.key, e.count) + (e.count > 1 ? ' (' + e.count + ')' : ''); }).join(' و');
-      var share = g.kind === 'asaba' ? 'الباقي تعصيبًا' : (g.kind === 'arham' ? 'بالتنزيل' : (g.thirdOfRest ? 'ثلث الباقي' : M.frs(g.fard) + (g.kind === 'fard+asaba' ? ' والباقي تعصيبًا' : '')));
-      var dl = DALIL[g.each[0].key] ? ' — الدليل: ' + DALIL[g.each[0].key] : '';
-      d += '<li>' + names + ': <b>' + share + '</b>. ' + g.why + ' (' + art(g.art) + ')' + dl + (g.note ? '. <em>' + g.note.replace(/\(م(\d+)[^)]*\)/g, '') + '</em>' : '') + '.</li>';
+      var share = g.kind === 'asaba' ? 'الباقي' : (g.kind === 'arham' ? fr(g.share) : (g.thirdOfRest ? 'ثلث الباقي' : M.frs(g.fard) + (g.kind === 'fard+asaba' ? ' + الباقي' : '')));
+      sh += '<tr><td>' + gN(g) + '</td><td>' + typ(g) + '</td><td>' + share + '</td><td>' + lk(g.why) + (/\(م\d+/.test(g.why) ? '' : ' (' + art(g.art) + ')') + (g.note ? '. <em>' + g.note.replace(/\s*\(م[^)]*\)/g, '') + '</em>' : '') + (dl(g) ? '<small class="dl">الدليل: ' + dl(g) + '</small>' : '') + '</td></tr>';
     });
-    d += '</ul></li>';
-    d += '<li><b>أصل المسألة:</b> ' + B.asl + (R.flags.awl ? '، وعالت إلى ' + B.awlTo + ' لأن الفروض زادت على التركة فنقصت الأنصبة بنسبة فروضها (' + art(230) + ')' : '') +
-      (R.flags.radd ? '، وفضل من الفروض شيء ولا عاصب، فرُد الباقي على أصحاب الفروض غير الزوجين بنسبة فروضهم (' + art(231) + ')' : '') +
-      (R.flags.raddSpouse ? '، ولا وارث غير ' + (h.husband ? 'الزوج' : 'الزوجة') + ' ولا ذوو أرحام، فرُد الباقي عليه (' + art(231) + ' فقرة 2)' : '') +
-      (R.flags.arham ? '، وما بقي يأخذه ذوو الأرحام بتنزيل كل منهم منزلة من أدلى به، دون تفضيل للذكر (' + art(234) + '، ' + art(235) + ')' : '') + '.</li>';
-    d += '<li><b>تصحيح المسألة:</b> تصح من ' + B.tas + ' سهمًا:<ul>';
-    rows.forEach(function (r) { var s = r.per.n * (B.tas / r.per.d); d += '<li>' + M.nm(r.key, 1) + ': ' + (Number.isInteger(s) ? s : s.toFixed(2)) + ' سهم' + (r.count > 1 ? ' لكل واحد (' + (s * r.count) + ' للجميع)' : '') + '</li>'; });
-    d += '</ul></li>';
-    if (HM) {
-      d += '<li><b>الحمل:</b> حُسبت المسألة على كل الاحتمالات، فيعطى كل وارث أقل نصيبيه ويوقف الباقي حتى الوضع (' + art(240) + '):<ul>';
-      HM.runs.forEach(function (rr) { var parts = []; rr.r.groups.forEach(function (g) { g.each.forEach(function (e) { parts.push(M.nm(e.key, e.count) + ' ' + e.per.n + '/' + e.per.d); }); }); d += '<li>إن ولد ' + rr.s.label + ': ' + parts.join('، ') + '</li>'; });
-      d += '</ul></li>';
+    sh += '</tbody></table></div></li>';
+    if (R.blocked.length) sh += '<li><b>المحجوبون:</b><ul>' + R.blocked.map(function (b) { return '<li>' + M.nm(b.key, b.count) + ': ' + b.why.replace(/\(م(\d+)\)/g, function (_, n) { return '(' + art(n) + ')'; }) + '</li>'; }).join('') + '</ul><small>ومن حُجب لا يحجب غيره إلا في عدد الإخوة الذي يحجب الأم إلى السدس (' + art(213) + '، ' + art(222) + ').</small></li>';
+    var sp = [];
+    if (R.flags.umariyya) sp.push('<b>العُمَرية:</b> انحصر الإرث في الأبوين وأحد الزوجين، فأخذت الأم ثلث الباقي بعد فرض الزوج أو الزوجة حتى لا تزيد على الأب (' + art(213) + ').');
+    if (R.flags.awl) sp.push('<b>العول:</b> زادت سهام الفروض على أصل المسألة، فزيد الأصل إلى مجموع السهام ونقص نصيب كل صاحب فرض بنسبة فرضه (' + art(230) + ').');
+    if (R.flags.radd) sp.push('<b>الرد:</b> بقي شيء بعد الفروض ولا عاصب، فرُد الباقي على أصحاب الفروض غير الزوجين بنسبة فروضهم (' + art(231) + ').');
+    if (R.flags.raddSpouse) sp.push('<b>الرد على أحد الزوجين:</b> لم يوجد وارث بفرض أو تعصيب أو رحم غيره، فرُد عليه الباقي (' + art(231) + ' فقرة 2).');
+    if (R.flags.exhausted) sp.push('<b>استغراق الفروض:</b> لم يبق شيء للعاصب فسقط، ولا يشارك الأشقاء الإخوة لأم في المشرّكة (' + art(227) + ').');
+    if (R.flags.arham) sp.push('<b>ذوو الأرحام:</b> لا صاحب فرض ولا عاصب غير الزوجين، فنُزّل كل منهم منزلة من أدلى به، وقُسم نصيبه بينهم بالتساوي (' + art(234) + '، ' + art(235) + '، ' + art(236) + ').');
+    if (h.grandfather && !h.father && (h.fb || h.fs || h.pb || h.ps)) sp.push('<b>الجد مع الإخوة:</b> أخذ النظام بأن الجد كالأب يحجب الإخوة (' + art(212) + ')، وهو قول أبي بكر الصديق رضي الله عنه، خلافًا لمن يرى مقاسمتهم.');
+    if (sp.length) sh += '<li><b>المسائل الخاصة:</b><ul>' + sp.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul></li>';
+    sh += '</ol></details>';
+
+    // ===== التفصيل الحسابي =====
+    var asl = B.asl, ac = '<details class="mw-det" open><summary>التفصيل الحسابي</summary>' + hmNote + '<ol>';
+    if (est) ac += '<li><b>صافي التركة:</b> ' + money(est) + ' − تجهيز ' + money(fun) + ' − ديون ' + money(debt) + ' = ' + money(net) + '. ثلث الصافي (حد الوصية) = ' + money(net / 3) + '، والوصية المنفذة ' + money(wl) + '، فيبقى للورثة <b>' + money(dist) + '</b>.</li>';
+    var dens = R.groups.filter(function (g) { return !M.isZ(g.fard); }).map(function (g) { return g.fard.d; });
+    var uniq = dens.filter(function (x, i) { return dens.indexOf(x) === i; });
+    ac += '<li><b>تأصيل المسألة:</b> ' + (uniq.length ? 'مخارج الفروض: ' + uniq.join('، ') + '، وأصل المسألة أصغر عدد يقبل القسمة عليها جميعًا = <b>' + asl + '</b>.' : 'كل الورثة عصبة، فأصل المسألة عدد رؤوسهم (الذكر برأسين إن كان معه إناث) = <b>' + asl + '</b>.') + '</li>';
+    // سهام كل صنف من الأصل
+    var fs0 = 0, rows2 = R.groups.map(function (g) { var s = M.isZ(g.fard) ? null : g.fard.n * (asl / g.fard.d); if (s) fs0 += s; return { g: g, s: s }; });
+    var restS = asl - fs0;
+    if (R.flags.awl) ac += '<li><b>العول:</b> مجموع سهام الفروض ' + fs0 + ' أكبر من الأصل ' + asl + '، فتعول المسألة إلى <b>' + B.awlTo + '</b>.</li>';
+    else if (restS > 0 && R.groups.some(function (g) { return g.asaba && g.kind !== 'arham'; })) ac += '<li><b>الباقي للعاصب:</b> ' + asl + ' − ' + fs0 + ' = ' + restS + ' سهمًا.</li>';
+    if (R.flags.radd) {
+      var spg = R.groups.filter(function (g) { return g.key === 'husband' || g.key === 'wife'; })[0];
+      var others = R.groups.filter(function (g) { return g !== spg; });
+      var L = others.reduce(function (a, g) { var x = a, y = g.fard.d; while (y) { var t = y; y = x % y; x = t; } return a / x * g.fard.d; }, 1);
+      var sih = others.map(function (g) { return g.fard.n * (L / g.fard.d); }), gg = sih.reduce(function (a, b) { while (b) { var t = b; b = a % b; a = t; } return a; });
+      var rb = sih.reduce(function (a, b) { return a + b; }, 0) / gg;
+      ac += '<li><b>الرد:</b> ' + (spg ? 'يأخذ ' + M.nm(spg.key, 1) + ' فرضه ' + M.frs(spg.fard) + ' من مسألة الزوجية، ويقسم الباقي على مسألة الرد من ' + rb + ' (نسب الفروض ' + others.map(function (g, i) { return sih[i] / gg; }).join(':') + ').' : 'يرد الباقي على أصحاب الفروض، فتصير المسألة من مجموع سهامهم <b>' + rb + '</b> (نسب الفروض ' + others.map(function (g, i) { return sih[i] / gg; }).join(':') + ').') + '</li>';
     }
-    if (dist) d += '<li><b>القسمة:</b> نصيب الفرد × صافي التركة (' + money(dist) + ').</li>';
-    d += '</ol></details>';
+    var T = B.tas, dT = HM ? 0 : dist;
+    ac += '<li><b>تصحيح المسألة:</b> لتصح القسمة على رؤوس كل صنف دون كسر، تصح المسألة من <b>' + T + '</b> سهمًا (جامع المسألة).</li>';
+    ac += '<li><b>جدول المسألة:</b><div class="tw"><table class="mw-t mw-ac"><thead><tr><th>الوارث</th><th>الفرض</th><th>من الأصل ' + asl + (B.awlTo ? '↗' + B.awlTo : '') + '</th><th>من التصحيح ' + T + '</th><th>الرؤوس</th><th>سهم الفرد</th>' + (dT ? '<th>للفرد (ريال)</th>' : '') + '</tr></thead><tbody>';
+    var totalS = 0, totalM = 0;
+    rows2.forEach(function (x) {
+      var g = x.g, gs = g.share.n * (T / g.share.d); totalS += gs;
+      var fardTxt = g.kind === 'asaba' ? 'ع' : (g.kind === 'arham' ? 'رحم' : (g.thirdOfRest ? '⅓ الباقي' : M.frs(g.fard) + (g.kind === 'fard+asaba' ? ' + ع' : '')));
+      var base0 = x.s !== null ? x.s + (g.kind === 'fard+asaba' && restS > 0 && !R.flags.awl ? ' + ' + restS : '') : (g.kind === 'asaba' && !R.flags.awl ? Math.max(restS, 0) : (g.kind === 'arham' ? '—' : 0));
+      g.each.forEach(function (e, i) {
+        var ps = e.per.n * (T / e.per.d), amt = M.val(e.per) * dT; totalM += amt * e.count;
+        ac += '<tr><td>' + M.nm(e.key, e.count) + '</td>' + (i === 0 ? '<td rowspan="' + g.each.length + '">' + fardTxt + '</td><td rowspan="' + g.each.length + '">' + base0 + '</td><td rowspan="' + g.each.length + '">' + gs + '</td>' : '') + '<td>' + e.count + '</td><td>' + ps + '</td>' + (dT ? '<td>' + money(amt) + '</td>' : '') + '</tr>';
+      });
+    });
+    ac += '<tr class="res"><td colspan="3">المجموع</td><td>' + totalS + '</td><td colspan="2"></td>' + (dT ? '<td>' + money(totalM) + '</td>' : '') + '</tr></tbody></table></div><small>«ع» = الباقي تعصيبًا.</small></li>';
+    if (dT) ac += '<li><b>القسمة:</b> قيمة السهم الواحد = ' + money(dist) + ' ÷ ' + T + ' = <b>' + money(dT / T) + '</b>، ثم يضرب سهم كل وارث في قيمة السهم.</li>';
+    ac += '<li><b>التحقق:</b> مجموع السهام ' + totalS + ' = جامع المسألة ' + T + (totalS === T ? ' ✓' : ' (ينقص بقدر الموقوف للحمل أو ما لا عاصب له)') + (dT ? '، ومجموع المبالغ ' + money(totalM) + (Math.abs(totalM - dT) < 0.05 ? ' = الصافي ✓' : '') : '') + '.</li>';
+    if (HM) {
+      ac += '<li><b>الحمل:</b> حُسبت المسألة على كل احتمال، وأُعطي كل وارث أقل نصيبيه، وأوقف الباقي ' + fr(HM.reserve) + ' (' + pct(HM.reserve) + ') حتى الوضع (' + art(240) + '):<ul>';
+      HM.runs.forEach(function (rr) { var parts = []; rr.r.groups.forEach(function (g) { g.each.forEach(function (e) { parts.push(M.nm(e.key, e.count) + ' ' + e.per.n + '/' + e.per.d); }); }); ac += '<li>إن ولد ' + rr.s.label + ': ' + parts.join('، ') + '</li>'; });
+      ac += '</ul><small>جدول المسألة أعلاه على تقدير عدم الحمل، والنتيجة المختصرة تعطي كل وارث أقل نصيبيه.</small></li>';
+    }
+    ac += '</ol></details>';
+    var d = sh + ac;
     html += d + '<button type="button" class="eos-print" onclick="window.print()">طباعة النتيجة أو حفظها PDF</button>';
     o.innerHTML = html; o.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };

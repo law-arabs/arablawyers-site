@@ -655,7 +655,7 @@ def main():
 <label>تاريخ بداية الخدمة<input id="d1" type="date"></label>
 <label>تاريخ انتهاء الخدمة<input id="d2" type="date"></label>
 <label id="rem">تاريخ انتهاء العقد الأصلي (للعقد محدد المدة)<input id="d3" type="date"></label>
-<label>أيام إجازات بدون أجر (تُخصم من المدة)<input id="unpaid" type="number" min="0" step="1" inputmode="numeric" placeholder="0"></label></div>
+<label>أيام الإجازة بدون أجر فيما زاد على 20 يومًا في كل إجازة (تُخصم من المدة، م116)<input id="unpaid" type="number" min="0" step="1" inputmode="numeric" placeholder="0"></label></div>
 </fieldset>
 <fieldset><legend>3. مستحقات أخرى (اختيارية)</legend>
 <div class="row2"><label>رصيد الإجازة السنوية غير المستعمل (يوم)<input id="leave" type="number" min="0" step="any" inputmode="decimal" placeholder="0"></label>

@@ -161,7 +161,7 @@
     var rest = sub(ONE, sum);
     if (cmp(sum, ONE) > 0) {
       flags.awl = true; G.forEach(function (g) { g.share = div(g.fard, sum); });
-      if (asabaTop) { asabaTop.g.note = 'لا شيء له لاستغراق الفروض التركة (م227)'; }
+      if (asabaTop) { asabaTop.g.note = asabaTop.g.kind === 'fard+asaba' ? 'ولم يبق له شيء بالتعصيب لاستغراق الفروض التركة (م227)' : 'لا شيء له لاستغراق الفروض التركة (م227)'; }
     } else if (asabaTop) {
       asabaTop.g.share = add(asabaTop.g.fard, rest);
       if (isZ(rest) && isZ(asabaTop.g.fard)) { asabaTop.g.note = 'سقط لاستغراق الفروض التركة (م227، م229)'; flags.exhausted = true; }
