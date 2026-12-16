@@ -47,18 +47,22 @@ def main():
             else:
                 secs.append(t); cs = len(secs) - 1; cc = None
         elif l.startswith("@A|"):
-            m = re.match(r"المادة\s+(.+)$", l[3:])
-            n = ordinal(m.group(1)) if m else None
+            h = re.sub(r"^المادة\s*", "", l[3:]).strip().strip("()").strip()
+            bis = None
+            mb = re.match(r"^(.+?)\s*\(?\s*(مكرر(?:ة|اً|ًا)?(?:\s*\S+)?)\s*\)?$", h)
+            if mb and "مكرر" in mb.group(2):
+                h, bis = mb.group(1).strip().strip("()").strip(), mb.group(2)
+            n = ordinal(h)
             if not n:
                 sys.exit(f"تعذر قراءة رقم المادة: {l}")
-            arts.append({"n": n, "lines": [], "notes": [], "s": cs, "c": cc})
+            arts.append({"n": n, "bis": bis, "lines": [], "notes": [], "s": cs, "c": cc})
         elif l.startswith("@N|"):
             arts[-1]["notes"].append(l[3:])
         elif l[:3] in ("@T|", "@D|"):
             continue
         elif arts:
             arts[-1]["lines"].append(l)
-    nums = [x["n"] for x in arts]
+    nums = [x["n"] for x in arts if not x["bis"]]
     if nums != list(range(1, len(nums) + 1)):
         bad = next(i for i, n in enumerate(nums, 1) if n != i)
         sys.exit(f"تسلسل المواد غير سليم عند {bad}: {nums[max(0, bad - 3):bad + 2]}")
@@ -73,8 +77,8 @@ def main():
     S = [{"id": lid * 1000 + i, "lawId": lid, "sectionNumber": i + 1, "titleAr": t, "titleEn": None, "sortOrder": i} for i, t in enumerate(secs)]
     C = [{"id": lid * 1000 + 500 + i, "sectionId": (lid * 1000 + s) if s is not None else None, "lawId": lid, "chapterNumber": i + 1,
           "titleAr": t, "titleEn": None, "sortOrder": i} for i, (t, s) in enumerate(chaps)]
-    A = [{"id": lid * 10000 + x["n"], "lawId": lid, "sectionId": (lid * 1000 + x["s"]) if x["s"] is not None else None,
-          "chapterId": (lid * 1000 + 500 + x["c"]) if x["c"] is not None else None, "articleNumber": x["n"], "articleTitleAr": None,
+    A = [{"id": lid * 10000 + x["n"] + (5000 if x["bis"] else 0), "lawId": lid, "sectionId": (lid * 1000 + x["s"]) if x["s"] is not None else None,
+          "chapterId": (lid * 1000 + 500 + x["c"]) if x["c"] is not None else None, "articleNumber": x["n"], "articleTitleAr": None, **({"bis": x["bis"]} if x["bis"] else {}),
           "articleTitleEn": None, "contentAr": "\n".join(x["lines"]), "notesAr": None,
           **({"amendAr": "\n".join(x["notes"])} if x["notes"] else {})} for x in arts]
     slug = re.sub(r"\s+", "_", re.sub(r"[^\w\s؀-ۿ]", "", title)).strip("_")

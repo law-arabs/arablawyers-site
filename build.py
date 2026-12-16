@@ -611,7 +611,8 @@ def main():
             if x.get("amendAr"):
                 notes += f'<div class="notes amend"><b>تعديل لاحق (كما أوردته هيئة الخبراء):</b><br>{para(x["amendAr"])}</div>'
             hl = last + 1
-            out.append(f'<section class="law-art" id="a{n}"><h{hl} class="ah"><a href="#a{n}">المادة ({n})</a>{t}</h{hl}><p>{para(x["contentAr"])}</p>{notes}</section>')
+            aid, alab = (f"a{n}m", f"المادة ({n} {E(x['bis'])})") if x.get("bis") else (f"a{n}", f"المادة ({n})")
+            out.append(f'<section class="law-art" id="{aid}"><h{hl} class="ah"><a href="#{aid}">{alab}</a>{t}</h{hl}><p>{para(x["contentAr"])}</p>{notes}</section>')
         path = f"/saudi-laws/{L['slug']}"
         cr, crld = crumbs([("الرئيسية", "/"), ("الأنظمة السعودية", "/saudi-laws/"), (title, None)])
         desc = L.get("seoDescription") or L.get("descriptionAr") or f"نص {title} مرتبًا بالأبواب والمواد."
