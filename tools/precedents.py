@@ -60,9 +60,15 @@ def ordinal(s):
 CITE = re.compile(r"(?:الماد[ةه]|المواد)\s*(?:رقم\s*)?([^.؛:\n]{1,70}?)\s*من\s*(النظام (?:ذاته|نفسه|المذكور|ذات[هه])|نظام (?:ذاته|نفسه)|(?:ال)?نظام [^\s،,.؛:()]+(?: [^\s،,.؛:()]+){0,3})")
 
 
+def _slash(a, b):
+    hi, lo = max(a, b), min(a, b)
+    return str(hi) if lo < 10 <= hi else " "
+
+
 def cited(ex, law_name, nots=(), decree=None):
     """أرقام مواد law_name المذكورة صراحة في المقتطف (أو بـ«النظام ذاته» بعد تسميته)، بلا أرقام الفقرات."""
     out, last = set(), ""
+    ex = ex.replace("…", " ")
     for m in CITE.finditer(ex):
         grp, tgt = m.group(1), re.sub(r"^النظام ", "نظام ", m.group(2))
         if re.match(r"نظام (ذاته|نفسه|المذكور|ذات)", tgt):
@@ -81,7 +87,8 @@ def cited(ex, law_name, nots=(), decree=None):
             dm = re.search(r"م\s*/\s*(\d+)", after)
             if dm and "م/" + dm.group(1) != decree and not re.search("المعدل|تعديل", after[:dm.start()]):
                 continue
-        g = re.sub(r"(\d+)\s*/\s*\d+", r"\1", grp.translate(AR))  # (317/1) = المادة 317 الفقرة 1
+        # (317/1) أو (1/29): رقم المادة هو الأكبر إذا كان الآخر رقم فقرة صغيرًا؛ وإلا فالترقيم ملتبس فيُترك
+        g = re.sub(r"(\d+)\s*/\s*(\d+)", lambda x: _slash(int(x.group(1)), int(x.group(2))), grp.translate(AR))
         nums = [int(x) for x in re.findall(r"\d+", g)]
         if not nums:
             o = ordinal(grp)
@@ -244,6 +251,33 @@ if __name__ == "__main__":
         for name, c in cfg.items():
             if name != "_":
                 do_import(None, c["slugs"][0], name, c["max"], raw, c["slugs"][1:], c.get("minDate", ""), c.get("not", ()), c.get("decree"))
+    elif a and a[0] == "reverify":
+        # يعيد فحص كل ربط محفوظ بقواعد cited الحالية: يحذف ما لا يثبت، ويضيف رقمًا صححته القواعد من المقتطف نفسه
+        cfg = json.loads((DIR / "laws.json").read_text(encoding="utf-8"))
+        for name, c in cfg.items():
+            if name == "_":
+                continue
+            f = DIR / (c["slugs"][0] + ".json")
+            if not f.exists():
+                continue
+            d = json.loads(f.read_text(encoding="utf-8"))
+            rm = add = 0
+            for it in d["items"]:
+                new = {}
+                for k, v in it["cites"].items():
+                    got = {n for n in cited(v["ex"], name, c.get("not", ()), c.get("decree")) if 0 < n <= c["max"]}
+                    if int(k) in got:
+                        new.setdefault(k, v)
+                    else:
+                        rm += 1
+                        for n in got - {int(x) for x in it["cites"]}:
+                            if str(n) not in new:
+                                new[str(n)] = v
+                                add += 1
+                it["cites"] = new
+            d["items"] = [it for it in d["items"] if it["cites"]]
+            f.write_text(json.dumps(d, ensure_ascii=False, indent=1), encoding="utf-8")
+            print(f.name, "حُذف", rm, "صُحح", add, "بقي", len(d["items"]))
     elif a and a[0] == "import":
         files = [x for x in a[1:] if not x.startswith("--") and a[a.index(x) - 1] not in ("--law", "--name", "--max")]
         opt = lambda k, d=None: a[a.index(k) + 1] if k in a else d
