@@ -1,0 +1,137 @@
+{
+ "law": {
+  "id": 6000045,
+  "slug": "نظام_محلات_بيع_المركبات_الملغى_تسجيلها",
+  "titleAr": "نظام محلات بيع المركبات الملغى تسجيلها",
+  "titleEn": null,
+  "descriptionAr": "نص نظام محلات بيع المركبات الملغى تسجيلها الصادر بـمرسوم ملكي رقم م/1 بتاريخ 10 / 1 / 1422، منقولًا من موقع هيئة الخبراء بمجلس الوزراء مرتبًا بالأبواب والمواد (10 مادة).",
+  "sourceUrl": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/cf510039-d022-421f-9901-a9a700f1a8a0/1",
+  "boeDecree": "مرسوم ملكي رقم م/1 بتاريخ 10 / 1 / 1422",
+  "sortOrder": 200,
+  "updatedAt": "2026-12-16T09:28:27Z",
+  "importedFrom": "boe",
+  "boeStatus": "ساري",
+  "boeFolder": "التجارة والاقتصاد والاستثمار",
+  "boeKind": "نظام",
+  "textStatus": {
+   "text": "النص المعروض منقول كما هو في موقع هيئة الخبراء، ولم تُثبت الهيئة عليه تعديلات حتى تاريخ النقل.",
+   "url": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/cf510039-d022-421f-9901-a9a700f1a8a0/1",
+   "urlTitle": "النص في هيئة الخبراء"
+  }
+ },
+ "getSections": [],
+ "getChapters": [],
+ "getArticles": [
+  {
+   "id": 60000450001,
+   "lawId": 6000045,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 1,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "يسري هذا النظام على جميع المحلات التي تقوم بتفكيك المركبات ومعدات الأشغال العامة والدراجات بعد إلغاء تسجيلها وبيعها أو بيع بعض أجزائها (محلات التشليح).",
+   "notesAr": null
+  },
+  {
+   "id": 60000450002,
+   "lawId": 6000045,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 2,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "يتم تجميع تلك المحلات في مواقع محددة وفق الشروط والإجراءات التي تحددها اللائحة التنفيذية لهذا النظام.",
+   "notesAr": null
+  },
+  {
+   "id": 60000450003,
+   "lawId": 6000045,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 3,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "يحظر فتح تلك المحلات قبل الحصول على ترخيص من الجهة المختصة وفق الشروط والإجراءات التي تحددها اللائحة التنفيذية لهذا النظام.",
+   "notesAr": null
+  },
+  {
+   "id": 60000450004,
+   "lawId": 6000045,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 4,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "يجب على من يرغب في (تفكيك) مركبة أو معدة أشغال عامة، أو دراجة أن يلغي تسجيلها.",
+   "notesAr": null
+  },
+  {
+   "id": 60000450005,
+   "lawId": 6000045,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 5,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "يجب على أصحاب تلك المحلات أن يحتفظوا في محلاتهم بمعلومات عن البائع والمشتري وفقًا لما تحدده اللائحة التنفيذية لهذا النظام.",
+   "notesAr": null
+  },
+  {
+   "id": 60000450006,
+   "lawId": 6000045,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 6,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "تقوم كل من وزارة الداخلية ووزارة الشؤون البلدية والقروية بأعمال تفتيش على تلك المحلات ومراقبتها، كل فيما يخصه، وفقًا لما تحدده اللائحة التنفيذية لهذا النظام.",
+   "notesAr": null
+  },
+  {
+   "id": 60000450007,
+   "lawId": 6000045,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 7,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "مع عدم الإخلال بأية عقوبة أشد تنص عليها أنظمة أخرى يعاقب كل من يخالف الأحكام الواردة في هذا النظام وفقًا لما يلي:\n1 - غرامة مالية مقدارها ثلاثة آلاف ريال عند المخالفة للمرة الأولى.\n2 - غرامة مالية مقدارها سبعة آلاف ريال مع إغلاق المحل مدة شهر واحد عند المخالفة للمرة الثانية.\n3 - غرامة مالية مقدارها تسعة آلاف ريال مع إغلاق المحل نهائيًّا وسحب الترخيص عند المخالفة للمرة الثالثة.",
+   "notesAr": null
+  },
+  {
+   "id": 60000450008,
+   "lawId": 6000045,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 8,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "تشكل لجان في المناطق والمحافظات والمراكز التي توجد فيها مواقع لتلك المحلات مكونة من ثلاثة أعضاء من وزارة الداخلية يكون أحدهم من ذوي الخبرة الشرعية أو النظامية؛ للنظر في توقيع العقوبات المنصوص عليها في هذا النظام، ويتم اعتماد هذه العقوبات من وزير الداخلية أو من يفوضه، ويجوز لمن صدرت بحقه عقوبة من العقوبات المنصوص عليها في المادة السابعة التظلم أمام ديوان المظالم خلال ستين يومًا من تاريخ تبليغه بها.",
+   "notesAr": null
+  },
+  {
+   "id": 60000450009,
+   "lawId": 6000045,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 9,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "يصدر وزير الداخلية بالاتفاق مع وزير الشؤون البلدية والقروية اللائحة التنفيذية لهذا النظام.",
+   "notesAr": null
+  },
+  {
+   "id": 60000450010,
+   "lawId": 6000045,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 10,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "ينشر هذا النظام في الجريدة الرسمية ويعمل به بعد مضي ستين يومًا من تاريخ نشره.",
+   "notesAr": null
+  }
+ ],
+ "getAttachments": []
+}

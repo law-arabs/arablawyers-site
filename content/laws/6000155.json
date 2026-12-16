@@ -1,0 +1,71 @@
+{
+ "law": {
+  "id": 6000155,
+  "slug": "نظام_جباية_الزكاة",
+  "titleAr": "نظام جباية الزكاة",
+  "titleEn": null,
+  "descriptionAr": "نص نظام جباية الزكاة الصادر بـمرسوم ملكي رقم 17 /2 /28 /8634 بتاريخ 29 / 6 / 1370، منقولًا من موقع هيئة الخبراء بمجلس الوزراء مرتبًا بالأبواب والمواد (4 مادة).",
+  "sourceUrl": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/25fed59a-2790-4a77-ab11-a9a700f2c5fd/1",
+  "boeDecree": "مرسوم ملكي رقم 17 /2 /28 /8634 بتاريخ 29 / 6 / 1370",
+  "sortOrder": 303,
+  "updatedAt": "2026-12-16T09:34:24Z",
+  "importedFrom": "boe",
+  "boeStatus": "ساري",
+  "boeFolder": "المال والرقابة",
+  "boeKind": "نظام",
+  "textStatus": {
+   "text": "النص المعروض منقول كما هو في موقع هيئة الخبراء، ولم تُثبت الهيئة عليه تعديلات حتى تاريخ النقل.",
+   "url": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/25fed59a-2790-4a77-ab11-a9a700f2c5fd/1",
+   "urlTitle": "النص في هيئة الخبراء"
+  }
+ },
+ "getSections": [],
+ "getChapters": [],
+ "getArticles": [
+  {
+   "id": 60001550001,
+   "lawId": 6000155,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 1,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "تعتبر أحكام المرسوم رقم (17 / 2 / 28 /3321) وتاريخ 21 المحرم 1370، خاصة بالأفراد والشركات الذين لا يحملون الرعوية السعودية.",
+   "notesAr": null
+  },
+  {
+   "id": 60001550002,
+   "lawId": 6000155,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 2,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "تستوفى من الأفراد والشركات الذين يحملون الرعوية السعودية الزكاة الشرعية وفقا لأحكام الشريعة الإسلامية السمحاء.",
+   "notesAr": null
+  },
+  {
+   "id": 60001550003,
+   "lawId": 6000155,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 3,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "تعتبر أحكام هذا المرسوم نافذة اعتبارا من تاريخ تطبيق أحكام المرسوم رقم (17 / 2 / 28 /3321) وتاريخ 21 المحرم 1370.",
+   "notesAr": null
+  },
+  {
+   "id": 60001550004,
+   "lawId": 6000155,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 4,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "يبلغ هذا المرسوم لمن يلزم لتنفيذ أحكامه.\nالتوقيع الملكي",
+   "notesAr": null
+  }
+ ],
+ "getAttachments": []
+}

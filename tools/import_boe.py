@@ -78,7 +78,19 @@ def main():
                 else:
                     secs.append(t); cs = len(secs) - 1; cc = None
                 l = "@A|" + mh.group(2)
-            h = re.sub(r"^المادة\s*(?:رقم\s*)?", "", l[3:].strip().strip('"“”').strip()).strip().rstrip(".").strip().strip("()").strip()
+            raw = l[3:].strip()
+            mp = re.match(r"^\(\s*((?:ال)?مادة\s+[^()]+?)\s*\)$", raw)
+            if mp:  # «( المادة العاشرة مكرر )»
+                l = "@A|" + mp.group(1)
+            mq = re.match(r"^([^()]+?)\s*\(\s*((?:ال)?مادة\s+[^()]+?)\s*\)$", raw)
+            if mq and not raw.startswith(("المادة", "مادة")):  # «العنوان ( المادة الثالثة عشرة )»
+                l = "@A|" + mq.group(2) + ": " + mq.group(1)
+            mr = re.match(r"^\(\s*(المادة\s+.+?)\s+حالي[اًّ]*\s*\)\s*(\(.+\))\s*$", l[3:].strip())
+            if mr:  # إعادة ترقيم في المصدر: «(المادة ... حالياً) (المادة ... سابقاً)»
+                # يُرتَّب بالرقم السابق لأن المصدر يسرده في موضعه القديم، ويُعرض الرقم الحالي عنوانًا
+                prev = re.match(r"^\(\s*(المادة\s+.+?)\s+سابق[اًّ]*\s*\)$", mr.group(2))
+                l = "@A|" + (prev.group(1) + ": (" + mr.group(1) + " حالياً)" if prev else mr.group(1) + ": " + mr.group(2))
+            h = re.sub(r"^(?:ال)?مادة\s*(?:رقم\s*)?", "", l[3:].strip().strip('"“”').strip()).strip().rstrip(".-–ـ ").strip().strip("()").strip()
             bis = None
             atitle = None
             mt = re.match(r"^([^:：]+?)\s*[:：]\s*(.+)$", h)

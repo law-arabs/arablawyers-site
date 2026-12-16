@@ -20,8 +20,10 @@ def main():
     TMP.mkdir(parents=True, exist_ok=True)
     parts = []
     for f in sys.argv[1:]:
-        t = next(x["text"] for x in json.load(open(f)) if "@@END" in x["text"]).split("\n---\n", 1)[1]
-        parts.append(t[:t.index("\n@@END")])
+        for x in json.load(open(f)):  # ملف get_page_text واحد أو ناتج browser_batch بعدة أجزاء بالترتيب
+            if "@@END" in x.get("text", ""):
+                t = x["text"].split("\n---\n", 1)[1]
+                parts.append(t[:t.index("\n@@END")])
     allt = "".join(parts)
     cat = json.loads((ROOT / "content/boe-catalog.json").read_text(encoding="utf-8"))
     folders = sorted({c[0] for c in cat}, key=len, reverse=True)
@@ -39,7 +41,7 @@ def main():
             L["lines"].pop()
         f = TMP / f"{L['g']}.txt"
         f.write_text("\n".join(L["lines"]) + "\n", encoding="utf-8")
-        if "ملغ" in L["st"]:
+        if "ملغ" in L["st"] or "لاغ" in L["st"]:
             bad.append(f"{L['g']} | {L['lines'][0][3:] if L['lines'] else ''} | تُرك: الحالة في الهيئة «{L['st']}»")
             continue
         folder = next((x for x in folders if x in L["crumb"]), "")

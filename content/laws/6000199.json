@@ -1,0 +1,93 @@
+{
+ "law": {
+  "id": 6000199,
+  "slug": "نظام_عقوبات_انتحال_صفة_رجل_السلطة_العامة",
+  "titleAr": "نظام عقوبات انتحال صفة رجل السلطة العامة",
+  "titleEn": null,
+  "descriptionAr": "نص نظام عقوبات انتحال صفة رجل السلطة العامة الصادر بـمرسوم ملكي رقم م/46 بتاريخ 8 / 9 / 1408، منقولًا من موقع هيئة الخبراء بمجلس الوزراء مرتبًا بالأبواب والمواد (6 مادة).",
+  "sourceUrl": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/ebd54fd4-fb61-458b-a837-a9a700f17e56/1",
+  "boeDecree": "مرسوم ملكي رقم م/46 بتاريخ 8 / 9 / 1408",
+  "sortOrder": 347,
+  "updatedAt": "2026-12-16T09:35:06Z",
+  "importedFrom": "boe",
+  "boeStatus": "ساري",
+  "boeFolder": "الأمن الداخلي والأحوال المدنية والأنظمة الجنائية",
+  "boeKind": "نظام",
+  "textStatus": {
+   "text": "النص المعروض منقول كما هو في موقع هيئة الخبراء، ولم تُثبت الهيئة عليه تعديلات حتى تاريخ النقل.",
+   "url": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/ebd54fd4-fb61-458b-a837-a9a700f17e56/1",
+   "urlTitle": "النص في هيئة الخبراء"
+  }
+ },
+ "getSections": [],
+ "getChapters": [],
+ "getArticles": [
+  {
+   "id": 60001990001,
+   "lawId": 6000199,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 1,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "رجل السلطة العامة في تطبيق أحكام هذا النظام هو كل من يخوله النظام سلطة تنفيذ الأوامر والتعليمات وضبط المخالفات التي تقع في دائرة اختصاصه.",
+   "notesAr": null
+  },
+  {
+   "id": 60001990002,
+   "lawId": 6000199,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 2,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "كل من انتحل صفة رجل السلطة العامة يعاقب بالسجن مدة لا تتجاوز ثلاث سنوات، أو بغرامة لا تزيد على خمسين ألف ريال أو بهما معا. فإذا كان ارتكاب الجريمة مصحوبا بالإرهاب أو الاستغلال، أو كان من انتحلت صفته من رجال المباحث أو الاستخبارات أو أحد العسكريين أو من في حكمهم فيعاقب الفاعل بالسجن مدة لا تتجاوز عشر سنوات، أو بغرامة لا تزيد على مائة وخمسين ألف ريال (150.000) أو بهما معا.",
+   "notesAr": null
+  },
+  {
+   "id": 60001990003,
+   "lawId": 6000199,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 3,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "تقام دعوى الاتهام بارتكاب الجرائم المنصوص عليها في هذا النظام من قبل المدعي العام أمام ديوان المظالم للفصل فيها.",
+   "notesAr": null
+  },
+  {
+   "id": 60001990004,
+   "lawId": 6000199,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 4,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "لا يمنع تطبيق العقوبات المنصوص عليها في هذا النظام من محاكمة الجاني أمام القضاء المختص عن أي جريمة أخرى.",
+   "notesAr": null
+  },
+  {
+   "id": 60001990005,
+   "lawId": 6000199,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 5,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "يصدر وزير الداخلية القرارات اللازمة لتنفيذ هذا النظام.",
+   "notesAr": null
+  },
+  {
+   "id": 60001990006,
+   "lawId": 6000199,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 6,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "ينشر هذا النظام في الجريدة الرسمية ، ويعمل به من تاريخ نشره، ويلغي كل ما يتعارض معه من أحكام",
+   "notesAr": null
+  }
+ ],
+ "getAttachments": []
+}
