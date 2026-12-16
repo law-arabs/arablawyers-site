@@ -70,6 +70,13 @@ def write(path, content, lastmod=None):
     f.write_text(content, encoding="utf-8")
 
 
+UI_JS = r"""<script>(function(){var b=document.querySelector('.prog i');if(!b||!document.querySelector('.post'))return;var f=function(){var h=document.documentElement,m=h.scrollHeight-h.clientHeight;b.style.transform='scaleX('+(m>0?h.scrollTop/m:0)+')';};addEventListener('scroll',f,{passive:true});f();})();
+document.addEventListener('click',function(e){var t=e.target.closest('.ddb');document.querySelectorAll('.dd.open').forEach(function(d){if(!t||d!==t.parentNode)d.classList.remove('open');});if(t)t.parentNode.classList.toggle('open');});
+(function(){var l=[].slice.call(document.querySelectorAll('.stoc a'));if(!l.length)return;
+var hs=l.map(function(a){return document.getElementById(decodeURIComponent(a.hash.slice(1)));});
+var f=function(){var k=-1;hs.forEach(function(h,i){if(h&&h.getBoundingClientRect().top<140)k=i;});l.forEach(function(a,i){a.classList.toggle('on',i===k);});};
+addEventListener('scroll',f,{passive:true});f();})();</script>"""
+
 LANG_JS = r"""<script>
 (function(){var b=document.getElementById('langbtn');if(!b)return;var h=location.hostname;
 if(/translate\.goog$/.test(h)||/[?&]_x_tr_tl=/.test(location.search)){
@@ -84,6 +91,17 @@ else{b.href='https://arablawyers-xyz.translate.goog'+location.pathname+'?_x_tr_s
 
 NAV = [("/", "الرئيسية"), ("/articles/", "الكبسولات"), ("/saudi-laws/", "الأنظمة السعودية"), ("/orders/", "الأوامر والتعاميم"), ("/law-projects/", "مشاريع الأنظمة"),
        ("/tools/", "الحاسبات"), ("/bankruptcy/", "الإفلاس"), ("/categories/", "التصنيفات"), ("/about", "المستشار"), ("/contact", "تواصل")]
+# القائمة العلوية مجمّعة: (رابط، اسم) أو (اسم المجموعة، [(رابط، اسم، وصف)])
+NAV_MENU = [("/", "الرئيسية"), ("/articles/", "الكبسولات"),
+            ("المكتبة النظامية", [("/saudi-laws/", "الأنظمة السعودية", "نصوص الأنظمة واللوائح بالمواد"),
+                                  ("/orders/", "الأوامر والتعاميم", "الأوامر الملكية والمراسيم والقرارات"),
+                                  ("/law-projects/", "مشاريع الأنظمة", "المشروعات المطروحة لأخذ المرئيات"),
+                                  ("/templates/", "النماذج الإرشادية", "نماذج خطابات وطلبات جاهزة")]),
+            ("الأدوات", [("/tools/", "كل الحاسبات", "حاسبات قانونية دقيقة ومجانية"),
+                         ("/tools/mawarith", "حاسبة المواريث", "نصيب كل وارث مع الحل المفصل"),
+                         ("/tools/end-of-service", "الحاسبة العمالية", "مكافأة نهاية الخدمة والمستحقات"),
+                         ("/bankruptcy/", "دليل الإفلاس", "الإجراءات والأدوات ونص النظام")]),
+            ("/categories/", "التصنيفات"), ("/about", "المستشار")]
 
 
 def clip(t, n=158):
@@ -107,9 +125,19 @@ def page(path, title, body, description=DESC, image=None, jsonld=None, og_type="
     img = SITE + (image or "/static/img/og-default.jpg")
     ld = "".join(f'<script type="application/ld+json">{json.dumps(b, ensure_ascii=False)}</script>\n' for b in (jsonld or []))
     cur = lambda h: ' aria-current="page"' if (h == path or (h != "/" and path.startswith(h))) else ""
-    navh = "".join(f'<a href="{enc(h)}"{cur(h)}>{E(n)}</a>' for h, n in NAV)
-    soc = "".join(f'<li><a href="{u}" rel="noopener" target="_blank">{E(n)}</a></li>' for n, u in SOCIAL)
-    secs = "".join(f'<li><a href="{enc(h)}">{E(n)}</a></li>' for h, n in NAV[1:])
+    navh = ""
+    for h, n in NAV_MENU:
+        if isinstance(n, list):
+            on = any(cur(x[0]) for x in n)
+            items = "".join(f'<a href="{enc(x[0])}"{cur(x[0])}><b>{E(x[1])}</b><small>{E(x[2])}</small></a>' for x in n)
+            navh += (f'<div class="dd{" on" if on else ""}"><button type="button" class="ddb" aria-haspopup="true">{E(h)}'
+                     f'<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>'
+                     f'<div class="ddm">{items}</div></div>')
+        else:
+            navh += f'<a href="{enc(h)}"{cur(h)}>{E(n)}</a>'
+    navh += f'<a class="cta" href="/contact"{cur("/contact")}>تواصل</a>'
+    soc = "".join(f'<a href="{u}" rel="noopener" target="_blank">{E(n)}</a>' for n, u in SOCIAL)
+    secs = "".join(f'<li><a href="{enc(h)}">{E(n)}</a></li>' for h, n in NAV[1:5] + NAV[7:])
     robots = "index,follow,max-image-preview:large" if index else "noindex,follow"
     return f"""<!DOCTYPE html>
 <html lang="ar" dir="rtl">
@@ -144,24 +172,31 @@ def page(path, title, body, description=DESC, image=None, jsonld=None, og_type="
 {ld}</head>
 <body>
 <a class="skip" href="#main">تخطَّ إلى المحتوى</a>
+<div class="prog" aria-hidden="true"><i></i></div>
 <header class="top"><div class="wrap bar">
 <a class="brand" href="/"><img src="/static/img/logo-104.png" alt="" width="44" height="44"><span>{BRAND}<small>{OLD_NAME}</small></span></a>
 <input type="checkbox" id="mnav" class="mnav-t" aria-label="القائمة"><label for="mnav" class="mnav-b" aria-hidden="true"><i></i><i></i><i></i></label>
-<a class="lang" id="langbtn" href="https://arablawyers-xyz.translate.goog{enc(path)}?_x_tr_sl=ar&amp;_x_tr_tl=en&amp;_x_tr_hl=en" hreflang="en" lang="en" rel="nofollow">EN</a>
-<nav class="mainnav">{navh}<a class="srch" href="/search" aria-label="بحث"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg> بحث</a></nav>
+<nav class="mainnav" aria-label="القائمة الرئيسية">{navh}</nav>
+<div class="tbtns"><a class="srch" href="/search" aria-label="بحث" title="بحث"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg></a>
+<a class="lang" id="langbtn" href="https://arablawyers-xyz.translate.goog{enc(path)}?_x_tr_sl=ar&amp;_x_tr_tl=en&amp;_x_tr_hl=en" hreflang="en" lang="en" rel="nofollow">EN</a></div>
 </div></header>
 <main id="main" class="wrap{' wide' if wide else ''}">
 {body}
 </main>
-<footer class="foot"><div class="wrap cols">
+<footer class="foot">
+<div class="wrap fcta"><div><b>كبسولة قانونية جديدة كل يوم</b><span>تابع «{BRAND}» على منصتك المفضلة، أو راسلنا عبر واتساب.</span></div>
+<div class="fsoc">{soc}<a class="wa" href="{WHATSAPP}" rel="noopener" target="_blank">واتساب</a></div></div>
+<div class="wrap cols">
 <div><a class="brand" href="/"><img src="/static/img/logo-104.png" alt="" width="52" height="52" loading="lazy"><span>{BRAND}<small>{OLD_NAME}</small></span></a>
-<p>{E(DESC)}</p><p><a href="/about"><strong>{AUTHOR_FULL}</strong></a><br>{AUTHOR_TITLE}</p></div>
-<div><h3>الأقسام</h3><ul>{secs}<li><a href="/tools/mawarith">حاسبة المواريث</a></li><li><a href="/tools/end-of-service">الحاسبة العمالية</a></li><li><a href="/templates/">النماذج الإرشادية</a></li><li><a href="/search">البحث</a></li><li><a href="/feed.xml">خلاصة RSS</a></li></ul></div>
-<div><h3>تابعنا</h3><ul>{soc}<li><a href="{WHATSAPP}" rel="noopener" target="_blank">واتساب</a></li></ul></div>
+<p>{E(DESC)}</p><p class="fby"><a href="/about"><img src="{AUTHOR_IMG}" alt="" width="40" height="40" loading="lazy"><span><strong>{AUTHOR_FULL}</strong><small>{AUTHOR_TITLE}</small></span></a></p></div>
+<div><h3>الأقسام</h3><ul>{secs}</ul></div>
+<div><h3>الأدوات</h3><ul><li><a href="/tools/mawarith">حاسبة المواريث</a></li><li><a href="/tools/end-of-service">الحاسبة العمالية</a></li><li><a href="/bankruptcy/">دليل الإفلاس</a></li><li><a href="/tools/bankruptcy-distribution">توزيع حصيلة التصفية</a></li><li><a href="/tools/bankruptcy-vote">تصويت الدائنين</a></li></ul></div>
+<div><h3>روابط</h3><ul><li><a href="/templates/">النماذج الإرشادية</a></li><li><a href="/search">البحث</a></li><li><a href="/contact">تواصل</a></li><li><a href="/feed.xml">خلاصة RSS</a></li></ul></div>
 </div>
 <div class="wrap legal"><p>{DISCLAIMER}</p>
 <p><a href="/privacy">سياسة الخصوصية</a> · <a href="/disclaimer">إخلاء المسؤولية</a> · © {datetime.date.today().year} {NAME}</p></div>
 </footer>
+{UI_JS}
 {LANG_JS}
 {SHARE_JS}
 {CF_BEACON}
@@ -627,7 +662,13 @@ def main():
         prv = arts[i + 1] if i + 1 < len(arts) else None
         pn = '<nav class="pn">' + (f'<a class="prev" href="/articles/{enc(prv["slug"])}"><small>السابق</small>{E(prv["title"])}</a>' if prv else "<span></span>") \
              + (f'<a class="next" href="/articles/{enc(nxt["slug"])}"><small>التالي</small>{E(nxt["title"])}</a>' if nxt else "") + "</nav>"
+        stoc = ('<nav class="stoc" aria-label="محتويات المقال"><b>في هذا المقال</b><ol>'
+                + "".join(f'<li><a href="#{h}">{t}</a></li>' for h, t in heads) + "</ol></nav>") if len(heads) >= 3 else ""
+        side = (f'<aside class="side">{stoc}<div class="sauth"><img src="{AUTHOR_IMG}" alt="" width="64" height="64" loading="lazy">'
+                f'<b>{a_name}</b><span>{a_title}</span><a href="/about">نبذة عن الكاتب ←</a></div>'
+                f'<a class="swa" href="{WHATSAPP}" rel="noopener" target="_blank">تواصل عبر واتساب</a></aside>')
         body = f"""{cr}
+<div class="read">
 <article class="post">
 <header class="ph-head"><a class="tag" href="/categories/{enc(a['category'])}">{E(c.get('nameAr', ''))}</a>
 <h1>{E(a['title'])}</h1>
@@ -643,6 +684,8 @@ def main():
 <aside class="author"><a href="/about"><img src="{AUTHOR_IMG}" alt="{E(AUTHOR_FULL)}، {AUTHOR_TITLE}" width="88" height="88" loading="lazy"></a><div><strong><a href="/about" rel="author">{a_name}</a></strong><span>{a_title}</span>
 <p>{a_note}يكتب «{BRAND}»: شرح قانوني مختصر بذكر النص ورقم المادة والمصدر الرسمي.</p></div></aside>
 </article>
+{side}
+</div>
 {pn}
 {rel}"""
         ld = {"@context": "https://schema.org", "@type": "Article", "headline": a["title"], "description": a["description"],
@@ -747,7 +790,7 @@ def main():
               "inLanguage": "ar", **({"legislationIdentifier": L["decreeNumber"]} if L.get("decreeNumber") else {})}
         write(path, page(path, L.get("seoTitle") or title, body, desc, jsonld=[ld, crld]), (L.get("updatedAt") or "")[:10] or None)
         kind = L.get("boeKind") or law_kind(title)
-        lcard_list.append(f'<a class="card law-c" data-k="{KIND_KEY[kind]}" data-t="{E(title)}" href="{enc(path)}"><span class="ph-i">§</span><h3>{E(title)}</h3><p>{E((L.get("descriptionAr") or "")[:160])}</p><span class="tag">{len(arts_l)} مادة</span> <span class="tag kt">{KIND_LABEL[kind]}</span></a>')
+        lcard_list.append(f'<a class="card law-c" data-k="{KIND_KEY[kind]}" data-t="{E(title)}" href="{enc(path)}"><span class="ph-i">§</span><h3>{E(title)}</h3><p>{E((L.get("descriptionAr") or "")[:160])}</p><span class="tags"><span class="tag">{len(arts_l)} مادة</span><span class="tag kt">{KIND_LABEL[kind]}</span></span></a>')
         lfold.setdefault(L.get("boeFolder") or guess_folder(title), []).append(lcard_list[-1])
     lcards = "".join(reversed(lcard_list))
     lcards_home = "".join(list(reversed(lcard_list))[:6])
@@ -783,33 +826,60 @@ def main():
         fc = cats.get(feat["category"], {})
         feat_h = f"""<a class="feat" href="/articles/{enc(feat['slug'])}"><span class="tag">الأحدث · {E(fc.get('nameAr', ''))}</span>
 <h2>{E(feat['title'])}</h2><p>{E(feat['description'])}</p><span class="more">اقرأ الكبسولة ←</span></a>"""
+    n_orders = len(list((ROOT / "content/orders").glob("*.json")))
+    CAT_ICON = {"civil-law": "M12 3v18M5 7h14M5 7l-3 7a3 3 0 0 0 6 0zM19 7l-3 7a3 3 0 0 0 6 0zM8 21h8",
+                "labor-law": "M3 8h18v12H3zM8 8V5h8v3M3 13h18",
+                "commercial-law": "M3 21V9l9-6 9 6v12M9 21v-6h6v6M3 9h18",
+                "saudi-regulations": "M6 3h9l4 4v14H6zM14 3v5h5M9 12h7M9 16h7",
+                "bankruptcy-law": "M3 21h18M4 10h16M12 3l8 5H4zM6 10v8M10 10v8M14 10v8M18 10v8",
+                "criminal-law": "M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z",
+                "family-law": "M7 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM17 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM2 21c0-4 2-6 5-6s5 2 5 6M12 21c0-4 2-6 5-6s5 2 5 6",
+                "administrative-law": "M4 21V8l8-5 8 5v13M9 21v-7h6v7"}
+    cat_tiles = "".join(
+        f'<a class="ctile" href="/categories/{slug}"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{CAT_ICON.get(slug, CAT_ICON["saudi-regulations"])}"/></svg>'
+        f'<b>{E(c["nameAr"])}</b><small>{sum(a["category"] == slug for a in arts)} كبسولة</small></a>'
+        for slug, c in cats.items() if sum(a["category"] == slug for a in arts) >= MIN_CAT)
+    side = "".join(
+        f'<a class="mini" href="/articles/{enc(x["slug"])}"><span class="tag">{E(cats.get(x["category"], {}).get("nameAr", ""))}</span>'
+        f'<b>{E(x["title"])}</b><small><time datetime="{x["date"]}">{ardate(x["date"])}</time> · قراءة {rtime(x["body"])}</small></a>'
+        for x in arts[1:5])
+    feat_h = ""
+    if feat:
+        fc = cats.get(feat["category"], {})
+        fimg = pic(cover(feat), f'alt="{E(feat["title"])}" width="1200" height="630" loading="lazy"', "(max-width:900px) 100vw, 640px") if cover(feat) else '<div class="ph"><span class="ph-i">⚖</span></div>'
+        feat_h = f"""<a class="feat" href="/articles/{enc(feat['slug'])}">{fimg}<div class="fb"><span class="tag">الأحدث · {E(fc.get('nameAr', ''))}</span>
+<h3>{E(feat['title'])}</h3><p>{E(feat['description'])}</p><span class="more">اقرأ الكبسولة ←</span></div></a>"""
     home = f"""<section class="hero"><div class="hero-in">
-<img class="hero-logo" src="/static/img/logo-300.png" alt="{BRAND}" width="150" height="150">
-<div><p class="kicker">{OLD_NAME}</p><h1>{BRAND}</h1>
+<div class="hero-txt"><p class="kicker"><span></span>{OLD_NAME} · توعية قانونية موثّقة</p><h1>{BRAND}</h1>
 <p class="hero-p">{E(HERO)}</p>
-<form class="hsearch" action="/search" role="search"><input type="search" name="q" placeholder="ابحث عن موضوع: الاستقالة، التعويض، الإيجار..." aria-label="بحث"><button>بحث</button></form>
-<p class="hero-tools"><a href="/tools/mawarith">⚖ حاسبة المواريث</a><a href="/tools/end-of-service">💼 الحاسبة العمالية</a><a href="/bankruptcy/">🏛 دليل الإفلاس</a></p>
-</div></div>
-<ul class="stats"><li><b>{len(arts)}</b>كبسولة ومقال</li><li><b>{len(laws)}</b>أنظمة سعودية</li><li><b>{n_arts}</b>مادة نظامية</li><li><b>يوميًا</b>محتوى جديد</li></ul>
-</section>
-<div class="chips">{chips}</div>
-<div class="sec-h"><h2>الحاسبات القانونية</h2><a href="/tools/">كل الحاسبات ←</a></div>
+<form class="hsearch" action="/search" role="search"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input type="search" name="q" placeholder="ابحث عن موضوع: الاستقالة، التعويض، الإيجار..." aria-label="بحث"><button>بحث</button></form>
+<p class="hero-tools"><span>الأكثر طلبًا:</span><a href="/tools/mawarith">حاسبة المواريث</a><a href="/tools/end-of-service">الحاسبة العمالية</a><a href="/bankruptcy/">دليل الإفلاس</a><a href="/saudi-laws/">مكتبة الأنظمة</a></p>
+</div>
+<figure class="hero-fig"><img src="{AUTHOR_IMG2}" alt="{AUTHOR_FULL}، {AUTHOR_TITLE}" width="340" height="340" fetchpriority="high">
+<figcaption><b>{AUTHOR_FULL}</b><span>{AUTHOR_TITLE}</span></figcaption>
+<span class="badge b1"><b>{n_arts}</b> مادة نظامية</span><span class="badge b2"><b>{len(laws)}</b> نظامًا ولائحة</span></figure>
+</div></section>
+<ul class="stats"><li><b>{len(arts)}</b><span>كبسولة ومقال</span></li><li><b>{len(laws)}</b><span>نظامًا ولائحة</span></li><li><b>{n_arts}</b><span>مادة نظامية</span></li><li><b>{n_orders}</b><span>أمرًا وقرارًا وتعميمًا</span></li></ul>
+<div class="sec-h"><div><p class="eyebrow">الجديد اليوم</p><h2>أحدث الكبسولات</h2></div><a href="/articles/">كل الكبسولات ←</a></div>
+<div class="magazine">{feat_h}<div class="minis">{side}</div></div>
+<div class="grid g3">{''.join(card(a, cats) for a in arts[5:11])}</div>
+<div class="sec-h"><div><p class="eyebrow">تصفّح حسب الموضوع</p><h2>مجالات الكبسولات</h2></div><a href="/categories/">كل التصنيفات ←</a></div>
+<div class="ctiles">{cat_tiles}</div>
+<section class="band dark"><div class="sec-h"><div><p class="eyebrow">مرجع النصوص</p><h2>مكتبة الأنظمة السعودية</h2></div><a href="/saudi-laws/">عرض المكتبة ←</a></div>
+<p class="band-p">نصوص الأنظمة واللوائح مرتبة بالأبواب والمواد على تصنيف هيئة الخبراء، مع رابط النص الرسمي، ومعها الأوامر والتعاميم ومشاريع الأنظمة من جريدة أم القرى.</p>
+<div class="grid g3">{lcards_home}</div>
+<div class="band-links"><a href="/orders/"><b>الأوامر والتعاميم</b><small>{n_orders} مستندًا من أم القرى</small></a><a href="/law-projects/"><b>مشاريع الأنظمة</b><small>المطروحة لأخذ المرئيات</small></a><a href="/templates/"><b>النماذج الإرشادية</b><small>خطابات وطلبات جاهزة</small></a></div></section>
+<div class="sec-h"><div><p class="eyebrow">أدوات مجانية</p><h2>الحاسبات القانونية</h2></div><a href="/tools/">كل الحاسبات ←</a></div>
 {TOOLS_HTML}
-<section class="bk-home"><div class="sec-h"><h2>قسم الإفلاس</h2><a href="/bankruptcy/">الدليل الكامل ←</a></div>
-<p>دليل شامل لنظام الإفلاس السعودي: الإجراءات السبعة، وتعليق المطالبات، وتصويت الدائنين، وترتيب سداد الديون، والمدد والعقوبات، مع نص النظام ولوائحه وقواعد لجنة الإفلاس.</p>
-<p class="hero-tools"><a href="/bankruptcy/#selector">🧭 أي إجراء إفلاس يناسبني؟</a><a href="/tools/bankruptcy-claim">📝 جهّز مطالبتك كدائن</a><a href="/tools/bankruptcy-vote">🗳 حاسبة تصويت الدائنين</a><a href="/tools/bankruptcy-distribution">🧮 حاسبة توزيع حصيلة التصفية</a><a href="/saudi-laws/{enc('نظام_الإفلاس_ولائحته_التنفيذية')}">📘 نظام الإفلاس</a></p></section>
-{feat_h}
-<div class="sec-h"><h2>أحدث الكبسولات</h2><a href="/articles/">عرض الكل ←</a></div>
-<div class="grid">{''.join(card(a, cats) for a in arts[1:9])}</div>
-<section class="band dark"><div class="sec-h"><h2>مكتبة الأنظمة السعودية</h2><a href="/saudi-laws/">عرض الكل ←</a></div>
-<p class="band-p">نصوص الأنظمة مرتبة بالأبواب والمواد، مع رابط النص الرسمي.</p>
-<div class="grid">{lcards_home}</div></section>
+<section class="bk-home"><div><p class="eyebrow">قسم متخصص</p><h2>دليل الإفلاس السعودي</h2>
+<p>الإجراءات السبعة، وتعليق المطالبات، وتصويت الدائنين، وترتيب سداد الديون، والمدد والعقوبات، مع نص النظام ولوائحه وقواعد لجنة الإفلاس.</p>
+<a class="btn" href="/bankruptcy/">افتح الدليل الكامل</a></div>
+<p class="hero-tools"><a href="/bankruptcy/#selector">أي إجراء إفلاس يناسبني؟</a><a href="/tools/bankruptcy-claim">جهّز مطالبتك كدائن</a><a href="/tools/bankruptcy-vote">حاسبة تصويت الدائنين</a><a href="/tools/bankruptcy-distribution">حاسبة توزيع حصيلة التصفية</a><a href="/saudi-laws/{enc('نظام_الإفلاس_ولائحته_التنفيذية')}">نص نظام الإفلاس</a></p></section>
 <section class="me"><img src="{AUTHOR_IMG2}" alt="{AUTHOR_FULL}، {AUTHOR_TITLE}" width="220" height="220" loading="lazy">
 <div><p class="kicker">إعداد وإشراف</p><h2>{AUTHOR_FULL}</h2><p class="role">{AUTHOR_TITLE}</p>
 <p>يقدّم «{BRAND}» محتوى قانونيًا توعويًا مختصرًا عن الأنظمة السعودية، يذكر فيه النظام ورقم المادة والمصدر الرسمي، بلغة واضحة يفهمها غير المتخصص.</p>
-<a class="btn" href="/about">تعرّف على المستشار</a></div></section>
-<section class="follow"><div><h2>تابع الكبسولات يوميًا</h2><p>منشوران كل يوم على منصاتنا، ومقالات جديدة على الموقع كل صباح.</p></div>
-<ul>{soc_list}<li><a href="/feed.xml">RSS</a></li></ul></section>"""
+<p class="me-btns"><a class="btn" href="/about">تعرّف على المستشار</a><a class="btn ghost" href="{WHATSAPP}" rel="noopener" target="_blank">تواصل عبر واتساب</a></p></div></section>
+"""
     org = {"@context": "https://schema.org", "@type": "Organization", "name": NAME, "alternateName": OLD_NAME, "url": SITE + "/",
            "logo": SITE + "/static/img/logo.png", "sameAs": [u for _, u in SOCIAL],
            "founder": {"@type": "Person", "name": AUTHOR, "alternateName": AUTHOR_FULL, "url": SITE + "/about"}}
