@@ -1,0 +1,349 @@
+{
+ "law": {
+  "id": 7000003,
+  "slug": "ضوابط_إجراءات_الإثبات_إلكترونياً",
+  "titleAr": "ضوابط إجراءات الإثبات إلكترونياً",
+  "titleEn": null,
+  "descriptionAr": "نص ضوابط إجراءات الإثبات إلكترونياً الصادر بـقرار وزير العدل رقم (921) بتاريخ 1444/03/16هـ، منقولًا من البوابة القانونية لوزارة العدل (24 مادة).",
+  "sourceUrl": "https://laws.moj.gov.sa/ar/legislation/4MlQ7qXft074z0DphE_Zmw",
+  "mojIssuance": "قرار وزير العدل رقم (921)",
+  "mojIssueDate": "1444/03/16هـ",
+  "mojValidFrom": "",
+  "sortOrder": 824,
+  "updatedAt": "2026-12-16T21:00:21Z",
+  "importedFrom": "moj",
+  "boeFolder": "السلطة القضائية وحقوق الإنسان",
+  "boeKind": "لائحة",
+  "textStatus": {
+   "text": "النص المعروض منقول كما تنشره البوابة القانونية لوزارة العدل، ولم تَسِم البوابة أيًّا من مواده بتعديل حتى تاريخ النقل.",
+   "url": "https://laws.moj.gov.sa/ar/legislation/4MlQ7qXft074z0DphE_Zmw",
+   "urlTitle": "النص في البوابة القانونية"
+  }
+ },
+ "getSections": [
+  {
+   "id": 7000003000,
+   "lawId": 7000003,
+   "sectionNumber": 1,
+   "titleAr": "الأحكام العامة",
+   "titleEn": null,
+   "sortOrder": 0
+  },
+  {
+   "id": 7000003001,
+   "lawId": 7000003,
+   "sectionNumber": 2,
+   "titleAr": "باب الكتابة",
+   "titleEn": null,
+   "sortOrder": 1
+  },
+  {
+   "id": 7000003002,
+   "lawId": 7000003,
+   "sectionNumber": 3,
+   "titleAr": "باب الدليل الرقمي",
+   "titleEn": null,
+   "sortOrder": 2
+  },
+  {
+   "id": 7000003003,
+   "lawId": 7000003,
+   "sectionNumber": 4,
+   "titleAr": "باب الشهادة",
+   "titleEn": null,
+   "sortOrder": 3
+  },
+  {
+   "id": 7000003004,
+   "lawId": 7000003,
+   "sectionNumber": 5,
+   "titleAr": "باب المعاينة",
+   "titleEn": null,
+   "sortOrder": 4
+  },
+  {
+   "id": 7000003005,
+   "lawId": 7000003,
+   "sectionNumber": 6,
+   "titleAr": "باب الخبرة",
+   "titleEn": null,
+   "sortOrder": 5
+  },
+  {
+   "id": 7000003006,
+   "lawId": 7000003,
+   "sectionNumber": 7,
+   "titleAr": "الأحكام الختامية",
+   "titleEn": null,
+   "sortOrder": 6
+  }
+ ],
+ "getChapters": [],
+ "getArticles": [
+  {
+   "id": 70000030001,
+   "lawId": 7000003,
+   "sectionId": 7000003000,
+   "chapterId": null,
+   "articleNumber": 1,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "يقصد بالألفاظ الآتية -أينما وردت في هذه الضوابط- المعاني المبينة أمامها ما لم يقتضِ السياق خلاف ذلك:\nالنظام: نظام الإثبات.\nالأدلة: الأدلة الإجرائية لنظام الإثبات.\nالضوابط: ضوابط إجراءات الإثبات إلكترونياً.",
+   "notesAr": null
+  },
+  {
+   "id": 70000030002,
+   "lawId": 7000003,
+   "sectionId": 7000003000,
+   "chapterId": null,
+   "articleNumber": 2,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "تسري أحكام المادة (العاشرة) من النظام على أي إجراء من إجراءات الإثبات اتخذ إلكترونياً، بما في ذلك ما يتخذ أثناء تهيئة الدعوى، أو لدى الإدارة المختصة، أو في مرحلة ما قبل القيد متى قررها النظام.",
+   "notesAr": null
+  },
+  {
+   "id": 70000030003,
+   "lawId": 7000003,
+   "sectionId": 7000003000,
+   "chapterId": null,
+   "articleNumber": 3,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "لا يخل اتخاذ إجراء الإثبات إلكترونياً باستيفاء أي متطلبات ذات صلة بإجراءات الإثبات المنصوص عليها في النظام، والأنظمة ذات العلاقة، بما في ذلك المواعيد والبيانات.",
+   "notesAr": null
+  },
+  {
+   "id": 70000030004,
+   "lawId": 7000003,
+   "sectionId": 7000003000,
+   "chapterId": null,
+   "articleNumber": 4,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "يجب عند اتخاذ أي إجراء من إجراءات الإثبات إلكترونياً أن يكون بوساطة الأنظمة الإلكترونية المعتمدة.",
+   "notesAr": null
+  },
+  {
+   "id": 70000030005,
+   "lawId": 7000003,
+   "sectionId": 7000003000,
+   "chapterId": null,
+   "articleNumber": 5,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "لا يجوز لأي شخص مباشرة أي إجراء من إجراءات الإثبات إلكترونياً إلا بوساطة حسابه الشخصي المسجل في الأنظمة الإلكترونية المعتمدة.",
+   "notesAr": null
+  },
+  {
+   "id": 70000030006,
+   "lawId": 7000003,
+   "sectionId": 7000003000,
+   "chapterId": null,
+   "articleNumber": 6,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "في حال إجراء الإثبات إلكترونياً؛ يكون التحقق والمصادقة على الإجراء بوساطة خدمة النفاذ الوطني الموحد، أو إحدى وسائل التحقق الإلكترونية المعتمدة.",
+   "notesAr": null
+  },
+  {
+   "id": 70000030007,
+   "lawId": 7000003,
+   "sectionId": 7000003000,
+   "chapterId": null,
+   "articleNumber": 7,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "فيما لم يرد فيه نص خاص، ومع مراعاة ما قرره النظام والأدلة بشأن تقديم دليل الإثبات؛ يكون تقديم الدليل إلكترونياً من خلال الإجراء الإلكتروني المعتمد، ولا يعتد بأي دليل يقدم من خلال أي إجراء لم يخصص له.",
+   "notesAr": null
+  },
+  {
+   "id": 70000030008,
+   "lawId": 7000003,
+   "sectionId": 7000003000,
+   "chapterId": null,
+   "articleNumber": 8,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "يحفظ الدليل المقدم إلكترونياً بحالته التي قدم بها، وكافة الوثائق المتعلقة به، ويتاح للخصوم الاطلاع عليه.",
+   "notesAr": null
+  },
+  {
+   "id": 70000030009,
+   "lawId": 7000003,
+   "sectionId": 7000003000,
+   "chapterId": null,
+   "articleNumber": 9,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "تحفظ وقائع الجلسة التي اتخذ فيها إجراء الإثبات إلكترونياً، بما في ذلك الاستجواب وسماع الشهادة وأداء اليمين، ويثبت مضمونها في المحضر، وللمحكمة الرجوع إليها في أي مرحلة من مراحل الدعوى.",
+   "notesAr": null
+  },
+  {
+   "id": 70000030010,
+   "lawId": 7000003,
+   "sectionId": 7000003000,
+   "chapterId": null,
+   "articleNumber": 10,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "تتحقق المحكمة عند اتخاذ إجراءات الإثبات إلكترونياً من هوية الشخص، ومن عدم وجود ما يؤثر على الإجراء، وإذا ظهر خلاف ذلك فلها اتخاذ ما تراه.",
+   "notesAr": null
+  },
+  {
+   "id": 70000030011,
+   "lawId": 7000003,
+   "sectionId": 7000003000,
+   "chapterId": null,
+   "articleNumber": 11,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "في حال إجراء الاستجواب أو سماع الشهادة أو أداء اليمين إلكترونياً، يراعى الآتي:\n1- أن يتم في الجلسة شفاهاً ومباشراً.\n2- أن يكون نظر المستجوب ومؤدي الشهادة أو اليمين باتجاه عدسة الكاميرا، وألا يتحدث مع أحد خارج الجلسة حتى انتهائها.\n3- تطبيق ما نصت عليه المادة (الثانية عشرة) من النظام، إذا كان المستجوب أو مؤدي الشهادة أو اليمين أخرس أو من في حكمه.",
+   "notesAr": null
+  },
+  {
+   "id": 70000030012,
+   "lawId": 7000003,
+   "sectionId": 7000003001,
+   "chapterId": null,
+   "articleNumber": 12,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "1- مع مراعاة ما ورد في المادة (السابعة) من الضوابط، يجب عند تقديم نسخة من المحرر الرسمي أو العادي إلكترونياً أن تكون كاملة وواضحة، ومرتبة بحسب ترتيب الأصل.\n2- لا يعتد بأي محرر قدم إلكترونياً متى تبين عدم وضوحه أو نقصه أو عدم إمكانية الاطلاع عليه لمخالفة الإجراء الإلكتروني المعتمد.",
+   "notesAr": null
+  },
+  {
+   "id": 70000030013,
+   "lawId": 7000003,
+   "sectionId": 7000003001,
+   "chapterId": null,
+   "articleNumber": 13,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "في الأحوال التي تقتضي مطابقة المحرر على أصله وفق أحكام النظام والأدلة، للمحكمة إجراء المطابقة إلكترونياً.",
+   "notesAr": null
+  },
+  {
+   "id": 70000030014,
+   "lawId": 7000003,
+   "sectionId": 7000003002,
+   "chapterId": null,
+   "articleNumber": 14,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "تشمل الوسائل الرقمية الأخرى -التي يجوز تقديم الدليل الرقمي بها والمنصوص عليها في المادة (الستين) من النظام حال تقديمه إلكترونياً- أي وسيلة رقمية، تتيح تقديم الدليل، والتحقق منه عند الاقتضاء.",
+   "notesAr": null
+  },
+  {
+   "id": 70000030015,
+   "lawId": 7000003,
+   "sectionId": 7000003002,
+   "chapterId": null,
+   "articleNumber": 15,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "إذا قدم الدليل الرقمي إلكترونياً واقتضت أحكام النظام والأدلة التحقق من صحته، فيكون إجراء التحقق إلكترونياً.",
+   "notesAr": null
+  },
+  {
+   "id": 70000030016,
+   "lawId": 7000003,
+   "sectionId": 7000003003,
+   "chapterId": null,
+   "articleNumber": 16,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "يراعى عند سماع الشهادة إلكترونياً استيفاء الإجراءات المنصوص عليها في النظام والأدلة، بما في ذلك الآتي:\n1- أن تسمع شهادة كل شاهد على انفراد إلا لمقتضى معتبر.\n2- أن يتاح للخصوم سماع الشهادة مباشرة، وتوجيه الأسئلة للشهود إلكترونياً.",
+   "notesAr": null
+  },
+  {
+   "id": 70000030017,
+   "lawId": 7000003,
+   "sectionId": 7000003003,
+   "chapterId": null,
+   "articleNumber": 17,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "مع مراعاة المادة (الرابعة والسبعين) من النظام، والمادة (الثمانين) من الأدلة؛ تسري على تقديم الشهادة المكتوبة إلكترونياً الإجراءات الواردة في المادة (الثانية عشرة) من الضوابط.",
+   "notesAr": null
+  },
+  {
+   "id": 70000030018,
+   "lawId": 7000003,
+   "sectionId": 7000003003,
+   "chapterId": null,
+   "articleNumber": 18,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "إذا سمعت الشهادة إلكترونياً، فلا يقبل طلب الشاهد تقدير مصروفات انتقاله وتعطيله.",
+   "notesAr": null
+  },
+  {
+   "id": 70000030019,
+   "lawId": 7000003,
+   "sectionId": 7000003004,
+   "chapterId": null,
+   "articleNumber": 19,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "للمحكمة إجراء المعاينة إلكترونياً.",
+   "notesAr": null
+  },
+  {
+   "id": 70000030020,
+   "lawId": 7000003,
+   "sectionId": 7000003005,
+   "chapterId": null,
+   "articleNumber": 20,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "يجوز أن تتم إجراءات الخبرة إلكترونياً، بما في ذلك الآتي:\n1- إجراءات تعيين الخبير، واختياره.\n2- إبلاغ الخبير بقرار الندب.\n3- طلب رد الخبير.\n4- إيداع تقرير الخبرة.\n5- مناقشة الخبير في تقريره.",
+   "notesAr": null
+  },
+  {
+   "id": 70000030021,
+   "lawId": 7000003,
+   "sectionId": 7000003005,
+   "chapterId": null,
+   "articleNumber": 21,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "للخبير مباشرة أي من إجراءات الخبرة إلكترونياً، بما في ذلك الاستماع لأقوال الخصوم وغيرهم، والاطلاع على المستندات والأوراق، على أن يكون بوساطة الأنظمة الإلكترونية المعتمدة.",
+   "notesAr": null
+  },
+  {
+   "id": 70000030022,
+   "lawId": 7000003,
+   "sectionId": 7000003005,
+   "chapterId": null,
+   "articleNumber": 22,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "يجوز أن تتم جميع إجراءات الخبرة في المسائل الفنية اليسيرة إلكترونياً.",
+   "notesAr": null
+  },
+  {
+   "id": 70000030023,
+   "lawId": 7000003,
+   "sectionId": 7000003006,
+   "chapterId": null,
+   "articleNumber": 23,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "فيما لم يرد به نص خاص، تطبق الإجراءات الإلكترونية المقررة في إجراء المرافعة على إجراءات الإثبات إلكترونياً، بما لا يخالف طبيعة الإثبات.",
+   "notesAr": null
+  },
+  {
+   "id": 70000030024,
+   "lawId": 7000003,
+   "sectionId": 7000003006,
+   "chapterId": null,
+   "articleNumber": 24,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "تعد الإدارة المختصة إجراءات العمل، والنماذج اللازمة لإنفاذ هذه الضوابط، بما في ذلك إجراءات المطابقة والتحقق، الواردين في المادتين (الثالثة عشرة) و(الخامسة عشرة) من هذه الضوابط.",
+   "notesAr": null
+  }
+ ],
+ "getAttachments": []
+}

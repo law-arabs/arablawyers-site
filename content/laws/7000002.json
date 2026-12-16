@@ -1,0 +1,138 @@
+{
+ "law": {
+  "id": 7000002,
+  "slug": "الترتيبات_الخاصة_بسماع_الدعوى_بإثبات_عقد_الزواج_الذي_أُبرم_دون_إذن_الجهة_المختصة_فيما_يشترط_له",
+  "titleAr": "الترتيبات الخاصة بسماع الدعوى بإثبات عقد الزواج الذي أُبرم دون إذن الجهة المختصة فيما يشترط له الإذن",
+  "titleEn": null,
+  "descriptionAr": "نص الترتيبات الخاصة بسماع الدعوى بإثبات عقد الزواج الذي أُبرم دون إذن الجهة المختصة فيما يشترط له الإذن الصادر بـقرار وزير العدل رقم (٥١٢١) بتاريخ 1447/07/03هـ، منقولًا من البوابة القانونية لوزارة العدل (10 مادة).",
+  "sourceUrl": "https://laws.moj.gov.sa/ar/legislation/1AoXN6J0ydAy9kyJKJfpSQ",
+  "mojIssuance": "قرار وزير العدل رقم (٥١٢١)",
+  "mojIssueDate": "1447/07/03هـ",
+  "mojValidFrom": "",
+  "sortOrder": 823,
+  "updatedAt": "2026-12-16T21:00:21Z",
+  "importedFrom": "moj",
+  "boeFolder": "السلطة القضائية وحقوق الإنسان",
+  "boeKind": "لائحة",
+  "textStatus": {
+   "text": "النص المعروض منقول كما تنشره البوابة القانونية لوزارة العدل، ولم تَسِم البوابة أيًّا من مواده بتعديل حتى تاريخ النقل.",
+   "url": "https://laws.moj.gov.sa/ar/legislation/1AoXN6J0ydAy9kyJKJfpSQ",
+   "urlTitle": "النص في البوابة القانونية"
+  }
+ },
+ "getSections": [],
+ "getChapters": [],
+ "getArticles": [
+  {
+   "id": 70000020001,
+   "lawId": 7000002,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 1,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "يقصد بالألفاظ الآتية -أينما وردت في هذه الترتيبات- المعاني المبينة أمام كل منها:\nالنظام: نظام الأحوال الشخصية.\nاللائحة: لائحة زواج السعودي بغير سعودية والسعودية بغير سعودي.",
+   "notesAr": null
+  },
+  {
+   "id": 70000020002,
+   "lawId": 7000002,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 2,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "دون إخلال بالأحكام النظامية ذات الصلة، تطبق هذه الترتيبات على دعوى إثبات عقد الزواج الذي أُبرم بالمخالفة لأحكام اللائحة، والتعليمات الصادرة بشأنها.",
+   "notesAr": null
+  },
+  {
+   "id": 70000020003,
+   "lawId": 7000002,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 3,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "يشترط لقبول دعوى إثبات عقد الزواج الذي أُبرم بالمخالفة لأحكام اللائحة؛ صدور الإجازة بتوثيقه وفق الأحكام النظامية.",
+   "notesAr": null
+  },
+  {
+   "id": 70000020004,
+   "lawId": 7000002,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 4,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "لا تقبل دعوى إثبات عقد الزواج إذا كان أحد أطراف الدعوى من الفئات الواردة في (المادة الأولى) من اللائحة، ولمن حُكم بعدم قبول دعواه استكمال الإجراءات وفقًا لأحكام اللائحة.",
+   "notesAr": null
+  },
+  {
+   "id": 70000020005,
+   "lawId": 7000002,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 5,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "لا تقبل دعوى إثبات عقد الزواج إذا كان أحد أطراف الدعوى من المشمولين بأحكام المادتين (التاسعة) و(الحادية عشرة) من النظام.",
+   "notesAr": null
+  },
+  {
+   "id": 70000020006,
+   "lawId": 7000002,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 6,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "دون إخلال بما ورد في المادتين (الرابعة) و(الخامسة) من هذه الترتيبات، تقيد الإدارة المختصة في وزارة العدل دعوى طلب إثبات عقد الزواج، وتكتب إلى وزارة الداخلية لاتخاذ ما تراه بشأن هذا الطلب.",
+   "notesAr": null
+  },
+  {
+   "id": 70000020007,
+   "lawId": 7000002,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 7,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "إذا أفادت وزارة الداخلية بإجازة صاحب الصلاحية توثيق عقد الزواج، أُحيل الطلب إلى المحكمة للنظر في الدعوى والفصل فيها وفق الأحكام النظامية ذات الصلة.",
+   "notesAr": null
+  },
+  {
+   "id": 70000020008,
+   "lawId": 7000002,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 8,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "إذا أفادت وزارة الداخلية بعدم إجازة صاحب الصلاحية توثيق عقد الزواج، حكمت المحكمة بعدم قبول الدعوى، ولمن حُكم بعدم قبول دعواه استكمال الإجراءات وفقًا لأحكام اللائحة.",
+   "notesAr": null
+  },
+  {
+   "id": 70000020009,
+   "lawId": 7000002,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 9,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "١- لا تخل الأحكام الواردة في هذه الترتيبات بسماع الدعاوى المتعلقة بالحقوق الناشئة عن عقد الزواج، سواء أكانت من أحد الزوجين لمصلحته أو مصلحة الولد، أم من أحد أولادهما أم من ذي مصلحة من غيرهم، ومن ذلك دعاوى النفقة والفُرقة والإرث وإثبات النسب وغيرها.\n٢- لا تُعد الأحكام الصادرة في الدعاوى الواردة في الفقرة (١) من هذه المادة حجة في إثبات عقد الزواج.",
+   "notesAr": null
+  },
+  {
+   "id": 70000020010,
+   "lawId": 7000002,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 10,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "تُنشر هذه الترتيبات في الجريدة الرسمية، ويُعمل بها من تاريخ نشرها.",
+   "notesAr": null
+  }
+ ],
+ "getAttachments": []
+}

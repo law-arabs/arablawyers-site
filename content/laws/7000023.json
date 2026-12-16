@@ -1,0 +1,138 @@
+{
+ "law": {
+  "id": 7000023,
+  "slug": "تنظيم_مركز_المصالحة",
+  "titleAr": "تنظيم مركز المصالحة",
+  "titleEn": null,
+  "descriptionAr": "نص تنظيم مركز المصالحة الصادر بـقرار مجلس الوزراء رقم (103) بتاريخ 1434/04/08هـ، منقولًا من البوابة القانونية لوزارة العدل (10 مادة).",
+  "sourceUrl": "https://laws.moj.gov.sa/ar/legislation/mCPOIfIgk6kj3UgjqgQr_g",
+  "mojIssuance": "قرار مجلس الوزراء رقم (103)",
+  "mojIssueDate": "1434/04/08هـ",
+  "mojValidFrom": "",
+  "sortOrder": 844,
+  "updatedAt": "2026-12-16T21:00:21Z",
+  "importedFrom": "moj",
+  "boeFolder": "السلطة القضائية وحقوق الإنسان",
+  "boeKind": "تنظيم",
+  "textStatus": {
+   "text": "النص المعروض منقول كما تنشره البوابة القانونية لوزارة العدل، ولم تَسِم البوابة أيًّا من مواده بتعديل حتى تاريخ النقل.",
+   "url": "https://laws.moj.gov.sa/ar/legislation/mCPOIfIgk6kj3UgjqgQr_g",
+   "urlTitle": "النص في البوابة القانونية"
+  }
+ },
+ "getSections": [],
+ "getChapters": [],
+ "getArticles": [
+  {
+   "id": 70000230001,
+   "lawId": 7000023,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 1,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "تكون للألفاظ والعبارات الآتية - حيثما وردت في هذا التنظيم - المعاني الموضحة أمام كل منها:\n1- المركز: مركز المصالحة.\n2- الوزارة: ىوزارة العدل.\n3- الوزير: وزير العدل.\n4- الأمين العام: الأمين العام للمركز .\n5- المصالحة: وسيلة رضائية لتسوية المنازعات - تتولاها مكاتب المصالحة - صلحاً كليّاً أو جزئيّاً.\n6- مكاتب المصالحة: المكاتب التابعة للمركز.\n7- المصلح: من يتولى أعمال المصالحة وفقاً لأحكام هذا التنظيم.",
+   "notesAr": null
+  },
+  {
+   "id": 70000230002,
+   "lawId": 7000023,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 2,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "ينشأ في الوزارة مركز يسمى \" مركز المصالحة \"، ويكون عمله وفقاً لأحكام هذا التنظيم.",
+   "notesAr": null
+  },
+  {
+   "id": 70000230003,
+   "lawId": 7000023,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 3,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "مع عدم الإخلال بما تقضي به أحكام الشريعة الإسلامية والأنظمة ذات الصلة، تكون مهمة المركز السعي إلى تسوية المنازعات صلحاً من خلال مكاتب المصالحة.",
+   "notesAr": null
+  },
+  {
+   "id": 70000230004,
+   "lawId": 7000023,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 4,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "تنشأ مكاتب المصالحة في مقرات المحاكم أو كتابات العدل ، ويتكون كل مكتب من مُصلح أو أكثر يُختارون من منسوبي الوزارة أو من موظفي الدولة - بعد أخذ موافقة جهات عملهم - ، أو من غيرهم ممن تتوافر فيهم الشروط التي يحددها الوزير بقرار منه.",
+   "notesAr": null
+  },
+  {
+   "id": 70000230005,
+   "lawId": 7000023,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 5,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "يكون للمركز أمين عام يُسمى بقرار من الوزير.",
+   "notesAr": null
+  },
+  {
+   "id": 70000230006,
+   "lawId": 7000023,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 6,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "يتولى الأمين العام الإشراف على المركز ومكاتب المصالحة، وله على وجه خاص ما يأتي:\n١ - مراقبة أداء العاملين في المركز ومكاتب المصالحة، والعمل على رفع كفايتهم الإنتاجية.\n٢ - الإشراف على إعداد التقرير السنوي تمهيداً لرفعه إلى الوزير.\n٣ - أي مهمة يرى الوزير إسنادها إليه.",
+   "notesAr": null
+  },
+  {
+   "id": 70000230007,
+   "lawId": 7000023,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 7,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "لا يجوز لمن يعمل في مكاتب المصالحة - ولو بعد انتهاء عمله - إفشاء سر اؤتمن عليه، أو عرفه عن طريق عمله في تلك المكاتب ، ما لم يكن هناك مقتضٍ شرعي أو نظامي يوجب ذلك.",
+   "notesAr": null
+  },
+  {
+   "id": 70000230008,
+   "lawId": 7000023,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 8,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "لا تخل أحكام هذا التنظيم بحق الأطراف في إنهاء منازعاتهم صلحاً خارج إطار مكاتب المصالحة.",
+   "notesAr": null
+  },
+  {
+   "id": 70000230009,
+   "lawId": 7000023,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 9,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "يصدر الوزير قواعد العمل في مكاتب المصالحة وإجراءاته، والقرارات اللازمة لتنفيذ هذا التنظيم.",
+   "notesAr": null
+  },
+  {
+   "id": 70000230010,
+   "lawId": 7000023,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 10,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "يعمل بهذا التنظيم بعد مضي (تسعين) يوماً من تاريخ نشره في الجريدة الرسمية، ويلغي كل ما يتعارض معه من أحكام.",
+   "notesAr": null
+  }
+ ],
+ "getAttachments": []
+}
