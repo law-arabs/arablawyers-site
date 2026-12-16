@@ -108,6 +108,7 @@ NAV_MENU = [("/", "الرئيسية"), ("/articles/", "الكبسولات"),
             ("المكتبة النظامية", [("/saudi-laws/", "الأنظمة السعودية", "نصوص الأنظمة واللوائح بالمواد"),
                                   ("/orders/", "الأوامر والتعاميم", "الأوامر الملكية والمراسيم والقرارات"),
                                   ("/law-projects/", "مشاريع الأنظمة", "المشروعات المطروحة لأخذ المرئيات"),
+                                  ("/bog-principles/", "مبادئ الإدارية العليا", "مبادئ ديوان المظالم بروابطها الرسمية"),
                                   ("/templates/", "النماذج الإرشادية", "نماذج خطابات وطلبات جاهزة")]),
             ("الأدوات", [("/tools/", "كل الحاسبات", "حاسبات قانونية دقيقة ومجانية"),
                          ("/tools/mawarith", "حاسبة المواريث", "نصيب كل وارث مع الحل المفصل"),
@@ -683,6 +684,41 @@ def build_projects():
                                  jsonld=[crld]))
 
 
+def build_bog_principles():
+    """مبادئ المحكمة الإدارية العليا (ديوان المظالم): العناوين الرسمية وروابط نصوصها في موقع الديوان."""
+    f = ROOT / "content" / "bog-principles.json"
+    if not f.exists():
+        return
+    P = json.loads(f.read_text(encoding="utf-8"))["items"]
+    BASE = "https://www.bog.gov.sa"
+    groups = {}
+    for p in P:
+        top = re.split(r"\s*[-–]\s*", p["title"], maxsplit=1)[0].strip()
+        groups.setdefault(top, []).append(p)
+    big = sorted((g for g in groups if len(groups[g]) >= 3), key=lambda g: -len(groups[g]))
+    other = [p for g in groups if g not in big for p in groups[g]]
+    secs, toc = [], []
+    for i, (name, items) in enumerate([(g, groups[g]) for g in big] + ([("موضوعات أخرى", other)] if other else [])):
+        lis = "".join(
+            f'<li data-q="{E(p["title"])}"><a href="{E(BASE + quote(p["pdf"]))}" rel="noopener" target="_blank">{E(p["title"])}</a>'
+            f'<small class="meta"> · مجموعة {E(p["yearLabel"])}، {E(p["vol"])}، رقم {E(p["no"])}</small></li>' for p in items)
+        toc.append(f'<a class="chip" href="#g{i}">{E(name)} <small>{len(items)}</small></a>')
+        secs.append(f'<section class="bgp" id="g{i}"><h2>{E(name)} <small>({len(items)})</small></h2><ol class="olist">{lis}</ol></section>')
+    years = sorted({p["yearLabel"] for p in P})
+    cr, crld = crumbs([("الرئيسية", "/"), ("مبادئ المحكمة الإدارية العليا", None)])
+    body = f"""{cr}<h1>المبادئ التي قررتها المحكمة الإدارية العليا (ديوان المظالم)</h1>
+<p class="lead">{len(P)} مبدأً قضائيًا قررتها المحكمة الإدارية العليا، من المجموعات التي نشرها مكتب الشؤون الفنية بديوان المظالم ({"، ".join(years)})، مرتبة بحسب موضوعها. العنوان هو التصنيف الرسمي للمبدأ، والرابط يفتح نص المبدأ ووقائعه في موقع ديوان المظالم.</p>
+<div class="libbar" role="search"><input id="bq" type="search" placeholder="ابحث في عناوين المبادئ، مثال: نزع ملكية" aria-label="بحث في المبادئ"></div>
+<details class="toc ftoc" open><summary>الموضوعات ({len(secs)})</summary><div class="chips">{"".join(toc)}</div></details>
+<p id="bc" class="meta" aria-live="polite"></p>
+{"".join(secs)}
+<p class="note">المصدر: <a href="https://www.bog.gov.sa/knowledge-center/PrinciplesBlogs/Pages/default.aspx" rel="noopener" target="_blank">المدونات القضائية، ديوان المظالم</a>. هذه الصفحة فهرس للعناوين فقط، والعبرة بالنص المنشور في موقع الديوان.</p>
+<script>(function(){{var q=document.getElementById('bq'),c=document.getElementById('bc');q.addEventListener('input',function(){{var v=q.value.trim(),n=0;document.querySelectorAll('.bgp').forEach(function(s){{var k=0;s.querySelectorAll('li').forEach(function(l){{var ok=!v||l.dataset.q.indexOf(v)>-1;l.hidden=!ok;if(ok)k++;}});s.hidden=!k;n+=k;}});c.textContent=v?('النتائج: '+n):'';}});}})();</script>"""
+    write("/bog-principles/", page("/bog-principles/", "المبادئ التي قررتها المحكمة الإدارية العليا - ديوان المظالم", body,
+                                   f"فهرس {len(P)} مبدأً قررتها المحكمة الإدارية العليا بديوان المظالم، مرتبة بالموضوع، مع روابط نصوصها الرسمية في موقع الديوان.",
+                                   jsonld=[crld]))
+
+
 def main():
     if OUT.exists():
         shutil.rmtree(OUT)
@@ -980,7 +1016,7 @@ def main():
     write("/saudi-laws/", page("/saudi-laws/", "مكتبة الأنظمة السعودية مصنفة كتصنيف هيئة الخبراء",
                                f"""{cr}<h1>مكتبة الأنظمة السعودية</h1><p class="lead">{len(laws)} نظامًا ولائحة مرتبة بالأبواب والمواد، ومقسمة على مجالات التصنيف المعتمد في موقع هيئة الخبراء بمجلس الوزراء، ونوع الوثيقة: أنظمة، ولوائح وما في حكمها، وتنظيمات.</p>
 <div class="libbar" role="search"><input id="lf" type="search" data-ls placeholder="ابحث باسم النظام أو بكلمات من نص المادة" aria-label="بحث في الأنظمة"><div class="ktabs" role="group" aria-label="نوع الوثيقة">{ktabs}</div></div>
-<p class="hero-tools"><a href="/orders/">📜 الأوامر الملكية والمراسيم والقرارات والتعاميم</a><a href="/law-projects/">📝 مشاريع الأنظمة المطروحة لأخذ المرئيات</a></p>
+<p class="hero-tools"><a href="/orders/">📜 الأوامر الملكية والمراسيم والقرارات والتعاميم</a><a href="/law-projects/">📝 مشاريع الأنظمة المطروحة لأخذ المرئيات</a><a href="/bog-principles/">⚖️ مبادئ المحكمة الإدارية العليا</a></p>
 <details class="toc ftoc" open><summary>المجالات ({len(fsecs)})</summary><div class="chips">{"".join(ftoc)}</div></details>
 <p id="lfc" class="meta" aria-live="polite"></p>
 {"".join(fsecs)}
@@ -1931,6 +1967,7 @@ fetch('/search-index.json').then(function(r){return r.json();}).then(function(d)
 
     build_orders()
     build_projects()
+    build_bog_principles()
 
     # ---------- sitemap و robots ----------
     sm = ['<?xml version="1.0" encoding="UTF-8"?>',
