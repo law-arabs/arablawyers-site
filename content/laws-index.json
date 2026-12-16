@@ -1024,5 +1024,24 @@
    "url": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/38334008-3b70-4c6c-b3af-aba3016a8061/1",
    "urlTitle": "النص في هيئة الخبراء"
   }
+ },
+ {
+  "id": 6000006,
+  "slug": "نظام_القضاء",
+  "titleAr": "نظام القضاء",
+  "titleEn": null,
+  "descriptionAr": "نص نظام القضاء الصادر بـمرسوم ملكي رقم م/78 بتاريخ 19 / 9 / 1428، منقولًا من موقع هيئة الخبراء بمجلس الوزراء مرتبًا بالأبواب والمواد (85 مادة)، مع التعديلات اللاحقة على 4 مادة كما أوردتها الهيئة.",
+  "sourceUrl": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/ea1765a3-dec3-41a0-a32f-a9a700f26d58/1",
+  "boeDecree": "مرسوم ملكي رقم م/78 بتاريخ 19 / 9 / 1428",
+  "sortOrder": 161,
+  "updatedAt": "2026-12-16T06:53:28Z",
+  "importedFrom": "boe",
+  "boeFolder": "السلطة القضائية وحقوق الإنسان",
+  "boeKind": "نظام",
+  "textStatus": {
+   "text": "النص المعروض هو النص الأصلي كما في موقع هيئة الخبراء، وتحت كل مادة معدلة (4 مادة) نص تعديلها كما أوردته الهيئة؛ والعبرة بالنص المعدل.",
+   "url": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/ea1765a3-dec3-41a0-a32f-a9a700f26d58/1",
+   "urlTitle": "النص في هيئة الخبراء"
+  }
  }
 ]
