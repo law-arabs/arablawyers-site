@@ -201,8 +201,8 @@ def li(it, c):
     lvl = "حكم ابتدائي نهائي" if it["level"] == "first-final" else "حكم مؤيد/معدل استئنافًا"
     via = ' <span class="pv" title="ذكرت المحكمة النظام صراحة قبلها ثم أحالت إليه بعبارة «النظام ذاته»">بإحالة «النظام ذاته»</span>' if c.get("via") == "r" else ""
     op = f'<p class="pop"><b>المنطوق:</b> {E(it["op"])}</p>' if it.get("op") else ""
-    return (f'<li class="pc"><div class="prh"><span class="prt">{lvl}</span> <b>{E(it["court"])} – {E(it["city"])}</b>'
-            f' · رقم {E(it["no"])} · {E(hdate(it["date"]))}{via}</div>'
+    return (f'<li class="pc"><div class="prh"><span class="prt">{lvl}</span> <b>{E(it.get("court") or "")}{(" – " + E(it["city"])) if it.get("city") else ""}</b>'
+            f' · رقم {E(it.get("no") or "")} · {E(hdate(it.get("date") or ""))}{via}</div>'
             f'<blockquote>«{E(c["ex"])}»</blockquote>{op}'
             f'<a class="psrc" href="{E(url(it))}" rel="nofollow noopener" target="_blank">نص الحكم كاملًا في {SRC_NAME} ↗</a></li>')
 
