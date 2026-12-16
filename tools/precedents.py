@@ -183,6 +183,8 @@ def load():
         for it in db["items"]:
             for n, c in it["cites"].items():
                 by.setdefault(int(n), []).append((it, c))
+        for v in by.values():  # قرارات المحكمة العليا أولًا ثم الأحدث
+            v.sort(key=lambda ic: ("العليا" not in (ic[0].get("court") or "")))
         for slug in [db["law"]] + db.get("aliases", []):
             out[slug] = by
     return out
@@ -198,7 +200,11 @@ def url(it):
 
 
 def li(it, c):
-    lvl = "حكم ابتدائي نهائي" if it["level"] == "first-final" else "حكم مؤيد/معدل استئنافًا"
+    court = it.get("court") or ""
+    if "العليا" in court or "الهيئة الدائمة" in court or "الهيئة العامة" in court:
+        lvl = "قرار " + ("الهيئة الدائمة" if "الدائمة" in court else "المحكمة العليا")
+    else:
+        lvl = "حكم ابتدائي نهائي" if it.get("level") == "first-final" else "حكم مؤيد/معدل استئنافًا"
     via = ' <span class="pv" title="ذكرت المحكمة النظام صراحة قبلها ثم أحالت إليه بعبارة «النظام ذاته»">بإحالة «النظام ذاته»</span>' if c.get("via") == "r" else ""
     op = f'<p class="pop"><b>المنطوق:</b> {E(it["op"])}</p>' if it.get("op") else ""
     return (f'<li class="pc"><div class="prh"><span class="prt">{lvl}</span> <b>{E(it.get("court") or "")}{(" – " + E(it["city"])) if it.get("city") else ""}</b>'
