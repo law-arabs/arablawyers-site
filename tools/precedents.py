@@ -60,7 +60,7 @@ def ordinal(s):
 CITE = re.compile(r"(?:الماد[ةه]|المواد)\s*(?:رقم\s*)?([^.؛:\n]{1,70}?)\s*من\s*(النظام (?:ذاته|نفسه|المذكور|ذات[هه])|نظام (?:ذاته|نفسه)|(?:ال)?نظام [^\s،,.؛:()]+(?: [^\s،,.؛:()]+){0,3})")
 
 
-def cited(ex, law_name):
+def cited(ex, law_name, nots=(), decree=None):
     """أرقام مواد law_name المذكورة صراحة في المقتطف (أو بـ«النظام ذاته» بعد تسميته)، بلا أرقام الفقرات."""
     out, last = set(), ""
     for m in CITE.finditer(ex):
@@ -71,8 +71,16 @@ def cited(ex, law_name):
             tgt = last
         else:
             last = tgt
-        if not tgt.startswith(law_name) or re.search(r"\sمن\s|اللائح", f" {grp} "):
+        if not (tgt == law_name or tgt.startswith(law_name + " ")) or re.search(r"\sمن\s|اللائح", f" {grp} "):
             continue
+        rest = tgt[len(law_name):].split()
+        if rest and rest[0] in nots:
+            continue
+        if decree and not re.match(r"النظام|نظام (ذاته|نفسه)", m.group(2)):
+            after = ex[m.end():m.end() + 90].translate(AR)
+            dm = re.search(r"م\s*/\s*(\d+)", after)
+            if dm and "م/" + dm.group(1) != decree and not re.search("المعدل|تعديل", after[:dm.start()]):
+                continue
         g = re.sub(r"(\d+)\s*/\s*\d+", r"\1", grp.translate(AR))  # (317/1) = المادة 317 الفقرة 1
         nums = [int(x) for x in re.findall(r"\d+", g)]
         if not nums:
@@ -103,11 +111,7 @@ def hdate(h):
         return h
 
 
-def do_import(files, slug, name, maxn):
-    DIR.mkdir(parents=True, exist_ok=True)
-    f = DIR / f"{slug}.json"
-    db = json.loads(f.read_text(encoding="utf-8")) if f.exists() else {"law": slug, "name": name, "source": SRC_NAME, "items": []}
-    have = {x["no"]: x for x in db["items"]}
+def read_raw(files):
     raw = []
     for fn in files:
         t = Path(fn).read_text(encoding="utf-8")
@@ -120,13 +124,29 @@ def do_import(files, slug, name, maxn):
                 pass
         for part in re.findall(r"@@BEGIN@@(.*?)@@END@@", t, re.S) or [t]:
             raw += json.loads(part)
+    return raw
+
+
+def do_import(files, slug, name, maxn, raw=None, aliases=(), min_date="", nots=(), decree=None):
+    DIR.mkdir(parents=True, exist_ok=True)
+    f = DIR / f"{slug}.json"
+    db = json.loads(f.read_text(encoding="utf-8")) if f.exists() else {"law": slug, "name": name, "source": SRC_NAME, "items": []}
+    if aliases:
+        db["aliases"] = list(aliases)
+    have = {x["no"]: x for x in db["items"]}
+    raw = read_raw(files) if raw is None else raw
     kept = dropped = 0
     for r in raw:
         cites = {}
-        for n, v in r["arts"].items():
+        if min_date and r["hd"] < min_date:
+            continue
+        for key, v in r["arts"].items():
+            lname, _, n = key.rpartition("::")
+            if lname and lname != name:
+                continue
             ex = clean(v["ex"])
             n = int(n)
-            if n < 1 or n > maxn or n not in cited(ex, name):
+            if n < 1 or n > maxn or n not in cited(ex, name, nots, decree):
                 dropped += 1
                 continue
             cites[str(n)] = {"ex": trim(ex, n), "via": v.get("h", "x"), "part": v.get("k", "f")}
@@ -143,6 +163,8 @@ def do_import(files, slug, name, maxn):
         have[r["no"]] = it
         kept += sum(1 for _ in cites)
     db["items"] = sorted(have.values(), key=lambda x: x["date"], reverse=True)
+    if not db["items"]:
+        return
     f.write_text(json.dumps(db, ensure_ascii=False, indent=1), encoding="utf-8")
     print(f"{f.name}: {len(db['items'])} حكمًا، أُضيف {kept} ربطًا، واستُبعد {dropped} لعدم تأكد الربط")
 
@@ -154,6 +176,8 @@ def load():
     if not DIR.exists():
         return out
     for f in sorted(DIR.glob("*.json")):
+        if f.name == "laws.json":
+            continue
         db = json.loads(f.read_text(encoding="utf-8"))
         by = {}
         for it in db["items"]:
@@ -188,7 +212,7 @@ NOTE = (f'<p class="pnote">مصدر الأحكام: <a href="{SRC_URL}" rel="nof
         'الحكم يُطبّق المادة على وقائعه، ولا يُغني عن الرجوع إلى نصه الكامل.</p>')
 
 
-def render_law(items, n, more_url=None, top=3):
+def render_law(items, n, more_url=None, top=1):
     if not items:
         return ""
     lst = "".join(li(it, c) for it, c in items[:top])
@@ -197,15 +221,24 @@ def render_law(items, n, more_url=None, top=3):
             f'<ul class="plist">{lst}</ul>{more}{NOTE}</details>')
 
 
-def render_madda(items, n):
+def render_madda(items, n, top=25):
     if not items:
         return ""
-    return (f'<h2 id="prec">أحكام قضائية استندت إلى المادة ({n})</h2><ul class="plist">{"".join(li(it, c) for it, c in items)}</ul>{NOTE}')
+    more = (f'<p class="pmore">ويُعرض هنا أحدث {top} حكمًا من {len(items)}. ابحث عن غيرها في '
+            f'<a href="{SRC_URL}" rel="nofollow noopener" target="_blank">{SRC_NAME}</a> بعبارة «المادة ({n})» واسم النظام.</p>') if len(items) > top else ""
+    return (f'<h2 id="prec">أحكام قضائية استندت إلى المادة ({n}) <small>({len(items)})</small></h2>'
+            f'<ul class="plist">{"".join(li(it, c) for it, c in items[:top])}</ul>{more}{NOTE}')
 
 
 if __name__ == "__main__":
     a = sys.argv[1:]
-    if a and a[0] == "import":
+    if a and a[0] == "import-multi":
+        cfg = json.loads((DIR / "laws.json").read_text(encoding="utf-8"))
+        raw = read_raw(a[1:])
+        for name, c in cfg.items():
+            if name != "_":
+                do_import(None, c["slugs"][0], name, c["max"], raw, c["slugs"][1:], c.get("minDate", ""), c.get("not", ()), c.get("decree"))
+    elif a and a[0] == "import":
         files = [x for x in a[1:] if not x.startswith("--") and a[a.index(x) - 1] not in ("--law", "--name", "--max")]
         opt = lambda k, d=None: a[a.index(k) + 1] if k in a else d
         do_import(files, opt("--law"), opt("--name"), int(opt("--max", "2000")))
