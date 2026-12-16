@@ -1,7 +1,13 @@
+/* أدوات المادة تُجمع في شريط واحد داخل رأس البطاقة */
+function tools(a) {
+  var t = a.querySelector('.atools'); if (t) return t;
+  var hd = a.querySelector('.ahd') || a; t = document.createElement('div'); t.className = 'atools'; hd.appendChild(t); return t;
+}
 /* صفحة النظام: البحث في النص، والانتقال إلى رقم المادة، ونسخ رابط المادة — كبسولات قانونية */
 (function () {
   'use strict';
   var law = document.querySelector('.law'); if (!law) return;
+  document.documentElement.classList.add('js');
   var arts = Array.prototype.slice.call(law.querySelectorAll('.law-art')), heads = law.querySelectorAll('h2,.chap');
   var q = document.getElementById('lq'), n = document.getElementById('ln'), cnt = document.getElementById('lcnt');
   var norm = function (s) { return (s || '').replace(/[ً-ْـ]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي'); };
@@ -46,7 +52,7 @@
     if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(url).then(ok, function () { prompt('انسخ الرابط:', url); });
     else prompt('انسخ الرابط:', url);
   });
-  arts.forEach(function (a) { var h = a.querySelector('.ah'); if (h) { var b = document.createElement('button'); b.type = 'button'; b.className = 'cpa'; b.textContent = 'نسخ الرابط'; h.appendChild(b); } });
+  arts.forEach(function (a) { var h = tools(a); if (h) { var b = document.createElement('button'); b.type = 'button'; b.className = 'cpa'; b.textContent = 'نسخ الرابط'; h.appendChild(b); } });
 })();
 
 /* الطباعة: النظام كاملًا، أو مادة واحدة مع اسم النظام وتعديلاتها ومصدرها */
@@ -124,7 +130,7 @@
   }
   // زر طباعة لكل مادة
   Array.prototype.forEach.call(law.querySelectorAll('.law-art'), function (a) {
-    var h = a.querySelector('.ah'); if (!h) return;
+    var h = tools(a);
     var b = document.createElement('button'); b.type = 'button'; b.className = 'pra'; b.title = 'طباعة هذه المادة'; b.innerHTML = ico + ' طباعة';
     h.appendChild(b);
   });
@@ -138,5 +144,64 @@
     var on = law.classList.toggle('orig');
     b.setAttribute('aria-pressed', on ? 'true' : 'false');
     b.textContent = on ? 'عرض النص المحدَّث بعد التعديلات' : 'عرض النص الأصلي قبل التعديلات';
+  });
+})();
+
+// بطاقة المادة: تبويبات «التعديلات السابقة، أحكام قضائية، مواد مرتبطة، حاشية» بعدّادات، ونسخ النص، والمشاركة
+(function () {
+  'use strict';
+  var law = document.querySelector('.law'); if (!law) return;
+  var arts = law.querySelectorAll('.law-art');
+  var IC = { hist: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/>', prec: '<path d="M12 3v18M5 21h14M7 7h10M7 7l-3 7a3 3 0 0 0 6 0zM17 7l-3 7a3 3 0 0 0 6 0z"/>',
+             rel: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>', note: '<path d="M4 4h16v12H8l-4 4z"/>' };
+  function svg(k) { return '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">' + (IC[k] || '') + '</svg>'; }
+  Array.prototype.forEach.call(arts, function (a, ai) {
+    var rel = a.querySelector('.arel'); if (!rel) return;
+    var ps = Array.prototype.slice.call(rel.querySelectorAll('.ap')); if (!ps.length) return;
+    var bar = document.createElement('div'); bar.className = 'atabs'; bar.setAttribute('role', 'tablist');
+    ps.forEach(function (p, i) {
+      var t = p.querySelector('.apt'), b = document.createElement('button'), id = 'ap' + ai + '_' + i;
+      p.id = id; p.setAttribute('role', 'tabpanel');
+      b.type = 'button'; b.className = 'atab t-' + p.dataset.k; b.setAttribute('role', 'tab'); b.setAttribute('aria-controls', id); b.setAttribute('aria-expanded', 'false');
+      b.innerHTML = svg(p.dataset.k) + t.innerHTML;
+      b.addEventListener('click', function () {
+        var open = b.getAttribute('aria-expanded') === 'true';
+        Array.prototype.forEach.call(bar.children, function (x) { x.setAttribute('aria-expanded', 'false'); });
+        ps.forEach(function (x) { x.classList.remove('on'); });
+        if (!open) { b.setAttribute('aria-expanded', 'true'); p.classList.add('on'); }
+        rel.classList.toggle('open', !open);
+      });
+      bar.appendChild(b);
+    });
+    rel.insertBefore(bar, rel.firstChild);
+  });
+  // نسخ النص الساري للمادة مع اسمها ورابطها
+  var h1 = document.querySelector('main h1'), lname = h1 ? h1.textContent.trim() : '';
+  Array.prototype.forEach.call(arts, function (a) {
+    var t = tools(a);
+    var c = document.createElement('button'); c.type = 'button'; c.className = 'cpt'; c.textContent = 'نسخ النص'; t.insertBefore(c, t.firstChild);
+    if (navigator.share) { var s = document.createElement('button'); s.type = 'button'; s.className = 'shr'; s.textContent = 'مشاركة'; t.appendChild(s); }
+    if (a.dataset.madda) { var m = document.createElement('a'); m.className = 'amd'; m.href = a.dataset.madda; m.textContent = 'صفحة المادة'; t.appendChild(m); }
+  });
+  function txt(a) {
+    var lab = (a.querySelector('.ah a') || {}).textContent || '';
+    var b = law.classList.contains('orig') ? (a.querySelector('.v-org') || a.querySelector('.abody')) : (a.querySelector('.v-cur') || a.querySelector('.abody'));
+    var am = a.querySelector(':scope > .notes.amend');
+    return lab + ' من ' + lname + '\n' + (b ? b.innerText.trim() : '') + (am ? '\n\n' + am.innerText.trim() : '') + '\n\n' + location.origin + location.pathname + '#' + a.id;
+  }
+  law.addEventListener('click', function (e) {
+    var b = e.target.closest('.cpt,.shr'); if (!b) return;
+    var a = b.closest('.law-art'), s = txt(a);
+    if (b.classList.contains('shr')) { navigator.share({ title: lname, text: s }).catch(function () {}); return; }
+    var ok = function () { b.textContent = 'نُسخ ✓'; setTimeout(function () { b.textContent = 'نسخ النص'; }, 1500); };
+    if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(s).then(ok, function () { prompt('انسخ النص:', s); });
+    else prompt('انسخ النص:', s);
+  });
+  // الإحالة إلى مادة أخرى: انتقال مع وميض
+  law.addEventListener('click', function (e) {
+    var x = e.target.closest('a.xr,.rlist a'); if (!x) return;
+    var el = document.getElementById(x.getAttribute('href').slice(1)); if (!el) return;
+    e.preventDefault(); history.pushState(null, '', '#' + el.id); el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    el.classList.add('flash'); setTimeout(function () { el.classList.remove('flash'); }, 1600);
   });
 })();
