@@ -203,7 +203,15 @@ def _url(uid):
     return BASE + uid, int(uid)
 
 
-def import_id(uid, quiet=False, rules=False):
+def first_seq(arts):
+    """إذا اكتمل تسلسل 1..k ثم بدأ الترقيم من 1 مجددًا (جدول مقارنة أو ملحق بعد النص)، يُكتفى بالتسلسل الأول."""
+    for i in range(3, len(arts)):
+        if arts[i]["n"] == 1 and [a["n"] for a in arts[:i]] == list(range(1, i + 1)):
+            return arts[:i]
+    return arts
+
+
+def import_id(uid, quiet=False, rules=False, first=False, anytitle=False):
     idx = json.loads(INDEX.read_text(encoding="utf-8"))
     url, lid = _url(uid)
     if any(str(L["id"]) == str(lid) or L.get("sourceUrl") == url for L in idx):
@@ -212,9 +220,11 @@ def import_id(uid, quiet=False, rules=False):
     title, dates, body = page_meta(s)
     if not title or not body:
         return "لا يوجد نص"
-    if not re.match(r"^(نظام|النظام|اللائحة|لائحة|تنظيم)\b", title) and not (rules and re.match(r"^(القواعد|قواعد)\b", title)):
+    if not anytitle and not re.match(r"^(نظام|النظام|اللائحة|لائحة|تنظيم)\b", title) and not (rules and re.match(r"^(القواعد|قواعد)\b", title)):
         return f"ليس نظامًا أو لائحة: {title}"
     secs, chaps, arts = parse(lines_of(body))
+    if first:
+        arts = first_seq(arts)
     err = validate(arts)
     if err:
         return f"رُفض ({title}): {err}"
@@ -251,7 +261,7 @@ def auto(n, budget=80):
 if __name__ == "__main__":
     a = sys.argv[1:]
     if a[:1] == ["--id"]:
-        print(import_id(a[1], rules="--rules" in a))
+        print(import_id(a[1], rules="--rules" in a, first="--first-seq" in a, anytitle="--any-title" in a))
     elif a[:1] == ["--auto"]:
         print("imported", auto(int(a[1]) if len(a) > 1 else 2, int(a[2]) if len(a) > 2 else 80))
     else:
