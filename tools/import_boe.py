@@ -23,11 +23,36 @@ def fix_marks(s):
     return re.sub("([ً-ِ])ّ", "ّ\\1", s)
 
 
+ADV = {"أول": "الأول", "ثاني": "الثاني", "ثان": "الثاني", "ثالث": "الثالث", "رابع": "الرابع", "خامس": "الخامس", "سادس": "السادس",
+       "سابع": "السابع", "ثامن": "الثامن", "تاسع": "التاسع", "عاشر": "العاشر", "حادي": "الحادي"}
+
+
+def item_num(raw):
+    """«أولاً: العنوان» أو «البند الثالث» ← (الرقم، اللفظ كما ورد، العنوان)."""
+    r = raw.strip().strip("()").strip()
+    m = re.match(r"^(البند\s+[^:：\-–]+?)\s*(?:[:：\-–]\s*(.*))?$", r)
+    if m:
+        n = ordinal(m.group(1)[5:].strip())
+        return (n, m.group(1).strip(), (m.group(2) or "").strip() or None) if n else None
+    m = re.match(r"^((?:ال)?(حادي|ثاني|ثالث|رابع|خامس|سادس|سابع|ثامن|تاسع)(?:اً|ًا|ا)?(\s+عشر))\s*(?:[:：\-–]\s*(.*))?$", r) or \
+        re.match(r"^(([^\s:：\-–]+?)(?:اً|ًا|ا)(\s+عشر)?)\s*(?:[:：\-–]\s*(.*))?$", r)
+    if m and m.group(2) in ADV:
+        n = ordinal(ADV[m.group(2)] + (" عشر" if m.group(3) else ""))
+        return (n, m.group(1), (m.group(4) or "").strip() or None) if n else None
+    return None
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("file"); ap.add_argument("guid"); ap.add_argument("full")
     ap.add_argument("--id", type=int); ap.add_argument("--folder", default=""); ap.add_argument("--kind", default="")
     ap.add_argument("--status", default="")
+    ap.add_argument("--any-order", action="store_true", help="يقبل ورود المواد بغير ترتيبها في صفحة الهيئة بشرط أن تكون أرقامها 1..ن كاملة بلا تكرار ولا نقص، ويحفظ ترتيب الهيئة")
+    ap.add_argument("--empty-noted", action="store_true", help="يقبل مادة بلا نص إذا أوردت الهيئة تحتها حاشية (إلغاء أو تعديل)")
+    ap.add_argument("--items", action="store_true", help="وثائق مرقمة بـ«أولاً، ثانياً...» أو «البند الأول...» بدل المواد: يُحفظ اللفظ كما ورد عنوانًا للبند")
+    ap.add_argument("--fix-structure", action="store_true", help="عنوان باب/فصل ورد في المصدر بصفة مادة يُعامل عنوانًا، و«المرفقات/الجدول...» بصفة مادة بداية للملاحق، و«الماة» خطأ طباعي لـ«المادة» في العنوان فقط")
+    ap.add_argument("--from", dest="from_h", help="عنوان @H يبدأ عنده الجزء المطلوب من صفحة تجمع أكثر من وثيقة (مع --title و--id)")
+    ap.add_argument("--dup-added", action="store_true", help="يقبل رقم مادة مكررًا إذا كان نص المكررة يبدأ بأنها أُضيفت لاحقًا (كما في نظام العمل)")
     ap.add_argument("--title"); ap.add_argument("--dry", action="store_true")
     ap.add_argument("--annex-from", help="عنوان @H تبدأ عنده الجداول والملاحق: يُتحقق من البصمة على النص كاملًا ثم يُستبعد ما بعده ويُحال إلى النص الرسمي")
     a = ap.parse_args()
@@ -37,8 +62,26 @@ def main():
     if h != a.full:
         sys.exit(f"البصمة لا تطابق: {h} != {a.full}")
     L = raw.split("\n")
+    if a.from_h:
+        L = [x for x in L if x[:3] in ("@T|", "@D|")] + L[L.index("@H|" + a.from_h):]
     if a.annex_from:
         L = L[:L.index("@H|" + a.annex_from)]
+    if a.fix_structure:
+        for i, l in enumerate(L):
+            r = l[3:].strip()
+            if l.startswith("@A|") and re.match(r"^(المرفقات|الملاحق|الجداول|الجدول|جدول|الملحق|ملحق)\b", r):
+                if any(x.startswith("@A|") for x in L[:i]):
+                    L, a.annex_from = L[:i], r
+                    break
+                L[i], a.annex_from = "", r  # قائمة مرفقات في رأس الصفحة قبل المواد: لا تُعرض، ويُحال إلى النص الرسمي
+                continue
+            if l == "@A|0" and not any(x.startswith("@A|") for x in L[:i]):
+                L[i] = ""  # ديباجة قرار الإصدار وسمتها الهيئة «0»: لا تُعرض مادةً
+                continue
+            if l.startswith("@A|") and re.match(r"^\(?\s*(الفصل|الباب|القسم|الفرع)\b", r) and not re.search(r"\b(ال)?مادة\b", r):
+                L[i] = "@H|" + r
+            elif l.startswith("@A|الماة "):
+                L[i] = "@A|المادة " + l[8:]
     title = a.title or next(l[3:] for l in L if l.startswith("@T|"))
     decree = next((l[3:] for l in L if l.startswith("@D|")), "")
     if decree.strip() == title.strip():
@@ -79,6 +122,10 @@ def main():
                     secs.append(t); cs = len(secs) - 1; cc = None
                 l = "@A|" + mh.group(2)
             raw = l[3:].strip()
+            it = item_num(raw) if a.items else None
+            if it:
+                arts.append({"n": it[0], "bis": None, "t": it[2], "lab": it[1], "lines": [], "notes": [], "s": cs, "c": cc})
+                continue
             mp = re.match(r"^\(\s*((?:ال)?مادة\s+[^()]+?)\s*\)$", raw)
             if mp:  # «( المادة العاشرة مكرر )»
                 l = "@A|" + mp.group(1)
@@ -92,7 +139,7 @@ def main():
             if mr:  # إعادة ترقيم في المصدر: «(المادة ... حالياً) (المادة ... سابقاً)»
                 # يُرتَّب بالرقم السابق لأن المصدر يسرده في موضعه القديم، ويُعرض الرقم الحالي عنوانًا
                 prev = re.match(r"^\(\s*(المادة\s+.+?)\s+سابق[اًّ]*\s*\)$", mr.group(2))
-                l = "@A|" + (prev.group(1) + ": (" + mr.group(1) + " حالياً)" if prev else mr.group(1) + ": " + mr.group(2))
+                l = "@A|" + (prev.group(1) + ": وهي حالياً " + mr.group(1) if prev else mr.group(1) + ": " + mr.group(2))
             h = re.sub(r"^(?:ال)?مادة\s*(?:رقم\s*)?", "", l[3:].strip().strip('"“”').strip()).strip().rstrip(".-–ـ :：").strip().strip("()").strip()
             bis = None
             atitle = None
@@ -118,11 +165,25 @@ def main():
             continue
         elif arts:
             arts[-1]["lines"].append(l)
-    nums = [x["n"] for x in arts if not x["bis"]]
-    if nums != list(range(1, len(nums) + 1)):
+    if a.dup_added:
+        seen = set()
+        for x in arts:
+            if x["bis"]:
+                continue
+            first = next((ln for ln in x["lines"] if ln.strip()), "")
+            if x["n"] in seen and re.match(r"^[-–\s]*(أُ?ضيفت|اُضيفت|أضيفت|إضافة مادة)", first):
+                x["dup"] = True
+                x["t"] = x.get("t") or "مادة مضافة بتعديل لاحق"
+            seen.add(x["n"])
+    if len(arts) < 3:
+        sys.exit(f"عدد المواد أقل من 3: {len(arts)}")
+    nums = [x["n"] for x in arts if not x["bis"] and not x.get("dup")]
+    if a.any_order and sorted(nums) == list(range(1, len(nums) + 1)):
+        pass
+    elif nums != list(range(1, len(nums) + 1)):
         bad = next(i for i, n in enumerate(nums, 1) if n != i)
         sys.exit(f"تسلسل المواد غير سليم عند {bad}: {nums[max(0, bad - 3):bad + 2]}")
-    if any(not x["lines"] for x in arts):
+    if any(not x["lines"] and not (a.empty_noted and x["notes"]) for x in arts):
         sys.exit("مادة بلا نص: " + str([x["n"] for x in arts if not x["lines"]][:5]))
     idx = json.loads(INDEX.read_text(encoding="utf-8"))
     url = f"https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/{a.guid}/1"
@@ -133,8 +194,8 @@ def main():
     S = [{"id": lid * 1000 + i, "lawId": lid, "sectionNumber": i + 1, "titleAr": t, "titleEn": None, "sortOrder": i} for i, t in enumerate(secs)]
     C = [{"id": lid * 1000 + 500 + i, "sectionId": (lid * 1000 + s) if s is not None else None, "lawId": lid, "chapterNumber": i + 1,
           "titleAr": t, "titleEn": None, "sortOrder": i} for i, (t, s) in enumerate(chaps)]
-    A = [{"id": lid * 10000 + x["n"] + (5000 if x["bis"] else 0), "lawId": lid, "sectionId": (lid * 1000 + x["s"]) if x["s"] is not None else None,
-          "chapterId": (lid * 1000 + 500 + x["c"]) if x["c"] is not None else None, "articleNumber": x["n"], "articleTitleAr": x.get("t"), **({"bis": x["bis"]} if x["bis"] else {}),
+    A = [{"id": lid * 10000 + x["n"] + (5000 if x["bis"] else 0) + (8000 if x.get("dup") else 0), **({"dup": True} if x.get("dup") else {}), "lawId": lid, "sectionId": (lid * 1000 + x["s"]) if x["s"] is not None else None,
+          "chapterId": (lid * 1000 + 500 + x["c"]) if x["c"] is not None else None, "articleNumber": x["n"], "articleTitleAr": x.get("t"), **({"bis": x["bis"]} if x["bis"] else {}), **({"label": x["lab"]} if x.get("lab") else {}),
           "articleTitleEn": None, "contentAr": "\n".join(x["lines"]), "notesAr": None,
           **({"amendAr": "\n".join(x["notes"])} if x["notes"] else {})} for x in arts]
     slug = re.sub(r"\s+", "_", re.sub(r"[^\w\s؀-ۿ]", "", title)).strip("_")

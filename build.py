@@ -796,12 +796,15 @@ def main():
             if x.get("amendAr"):
                 notes += f'<div class="notes amend"><b>تعديل لاحق (كما أوردته هيئة الخبراء):</b><br>{para(x["amendAr"])}</div>'
             hl = last + 1
-            aid, alab = (f"a{n}m", f"المادة ({n} {E(x['bis'])})") if x.get("bis") else (f"a{n}", f"المادة ({n})")
-            out.append(f'<section class="law-art" id="{aid}"><h{hl} class="ah"><a href="#{aid}">{alab}</a>{t}</h{hl}><p>{para(x["contentAr"])}</p>{notes}</section>')
+            aid, alab = (f"a{n}m", f"المادة ({n} {E(x['bis'])})") if x.get("bis") else ((f"a{n}x", f"المادة ({n})") if x.get("dup") else (f"a{n}", f"المادة ({n})"))
+            if x.get("label"):
+                alab = E(x["label"])
+            out.append(f'<section class="law-art" id="{aid}"><h{hl} class="ah"><a href="#{aid}">{alab}</a>{t}</h{hl}><p>{para(x["contentAr"]) if (x.get("contentAr") or "").strip() else "<i>لا يورد موقع هيئة الخبراء نصًا لهذه المادة، وانظر الحاشية أدناه.</i>"}</p>{notes}</section>')
         path = f"/saudi-laws/{L['slug']}"
         cr, crld = crumbs([("الرئيسية", "/"), ("الأنظمة السعودية", "/saudi-laws/"), (title, None)])
         desc = L.get("seoDescription") or L.get("descriptionAr") or f"نص {title} مرتبًا بالأبواب والمواد."
         lcta = {"نظام_العمل_ولائحته_التنفيذية": '<a class="toolcta" href="/tools/end-of-service">حاسبة نهاية الخدمة: احسب مكافأتك وكل مستحقاتك وفق هذا النظام ←</a>',
+                "نظام_العمل": '<a class="toolcta" href="/tools/end-of-service">حاسبة نهاية الخدمة: احسب مكافأتك وكل مستحقاتك وفق هذا النظام ←</a>',
                 "نظام_الأحوال_الشخصية": '<a class="toolcta" href="/tools/mawarith">حاسبة المواريث: احسب نصيب كل وارث وفق أحكام الميراث في هذا النظام ←</a>'}.get(L["slug"], "")
         if "الإفلاس" in L["slug"]:
             lcta = '<a class="toolcta" href="/bankruptcy/">دليل الإفلاس: الإجراءات السبعة وحقوق المدين والدائن، وأداة اختيار الإجراء المناسب ←</a>'
