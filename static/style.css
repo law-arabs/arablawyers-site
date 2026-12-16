@@ -899,6 +899,44 @@ mark{background:#F7E3A8;color:inherit;border-radius:3px;padding:0 2px}
 .ahist .h-orig{background:#f7f4ee;padding:8px;border-radius:8px}
 .notes.amend small{color:#7a5a2a}
 @media print{.ahist{display:none}.law.orig .v-org{display:block}}
+
+/* بطاقة المادة (v4): رأس بالباب والفصل والحالة والأدوات، والنص الساري، وتبويبات ذات صلة */
+.law-art{padding:14px 20px 12px;border-radius:16px;box-shadow:0 1px 0 rgba(10,23,48,.03)}
+.ahd{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin-bottom:6px}
+.achips{flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px;margin-bottom:2px}
+.achips span{font-size:11.5px;color:#4b5873;background:#F1F4F9;border:1px solid #E3E8F0;border-radius:999px;padding:1px 10px;line-height:1.9}
+.law-art .ah{margin:0;font-size:1.12rem;font-weight:800;flex:1 1 auto}
+.atools{display:flex;flex-wrap:wrap;gap:4px;margin-inline-start:auto}
+.atools button,.atools a{font:inherit;font-size:12px;line-height:1.6;cursor:pointer;padding:2px 10px;border-radius:999px;border:1px solid var(--line);background:#fff;color:#4b5873;text-decoration:none;margin:0}
+.atools button:hover,.atools a:hover{background:var(--navy);color:var(--gold2);border-color:var(--navy)}
+.atools .pra{border-color:#e0c98f;color:#6b5a2e}
+.abadge{background:#FFF4D6;color:#8a5a00;border:1px solid #F0D58C}
+.abody p{margin:.3em 0;line-height:2.05;font-size:1.02rem}
+a.xr{color:inherit;text-decoration:none;border-bottom:1.5px dotted #C9A24D;background:linear-gradient(transparent 62%,rgba(201,162,77,.16) 0)}
+a.xr:hover{color:var(--navy);background:rgba(201,162,77,.22)}
+.arel{margin-top:10px;border-top:1px dashed var(--line);padding-top:8px}
+.js .arel .ap{display:none}
+.js .arel .ap.on{display:block;background:#F7F9FC;border:1px solid #E3E8F0;border-radius:12px;padding:10px 14px;margin-top:8px;animation:apin .18s ease}
+@keyframes apin{from{opacity:0;transform:translateY(-3px)}to{opacity:1;transform:none}}
+.js .arel .apt{display:none}
+.arel .apt{font-size:14px;margin:8px 0 4px;color:var(--navy)}
+.atabs{display:flex;flex-wrap:wrap;gap:6px}
+.atab{display:inline-flex;align-items:center;gap:6px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;padding:4px 12px;border-radius:999px;border:1px solid #E3E8F0;background:#F7F9FC;color:#33415c;transition:.15s}
+.atab span{display:inline-block;min-width:20px;text-align:center;border-radius:999px;background:#E3E8F0;color:#33415c;font-size:11.5px;padding:0 6px}
+.atab:hover{border-color:#C9A24D}
+.atab[aria-expanded=true]{background:var(--navy);border-color:var(--navy);color:#fff}
+.atab[aria-expanded=true] span{background:#C9A24D;color:#fff}
+.atab.t-hist{background:#FFF8E6;border-color:#F0D58C;color:#7a5200}
+.atab.t-prec span{background:#C9A24D;color:#fff}
+.rlist{list-style:none;margin:0;padding:0}
+.rlist li{padding:6px 0;border-bottom:1px solid #E9EDF3;line-height:1.8}.rlist li:last-child{border:0}
+.rlist a{font-weight:800}.rlist small{color:#8a6a1f;margin-inline-start:6px;font-size:11.5px}
+.rlist span{display:block;color:#56627a;font-size:13.5px}
+.ap .h-orig{background:#fff;border:1px solid #E3E8F0;padding:8px 10px;border-radius:10px}
+.ap .notes.amend{margin:8px 0}
+.ap .plist{margin:4px 0}
+@media(max-width:640px){.law-art{padding:12px 14px}.atools{margin-inline-start:0;flex-basis:100%}.atab{font-size:12.5px;padding:4px 10px}}
+@media print{.arel,.atools{display:none!important}.achips span{border:0;background:none;padding:0 6px 0 0}}
 /* الحساب والتسجيل */
 .tbtns .acct{display:inline-flex;align-items:center;height:34px;padding:0 12px;border-radius:999px;font-weight:700;font-size:13px;text-decoration:none;color:#E3E8F1;border:1px solid rgba(201,162,77,.45)}
 .tbtns .acct:hover{background:rgba(255,255,255,.08);color:var(--gold2)}

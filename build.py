@@ -465,6 +465,48 @@ def para(t):
     return "<br>".join(E(x.strip()) for x in (t or "").strip().split("\n") if x.strip())
 
 
+_XR_HEAD = re.compile(r"الماد[ةه]\s+")
+_XR_EXT = re.compile(r"\s*(?:،\s*)?(?:من|في|ب)\s*(?:نظام|لائحة|اللائحة|قانون|الاتفاقي|القرار|المرسوم|الأمر|القواعد|الضوابط)")
+
+
+def xref(h, valid, self_n, ordinal):
+    """يحوّل الإحالة داخل نص المادة إلى مادة أخرى في النظام نفسه («المادة (84)»، «المادة الرابعة والثمانين») رابطًا لموضعها.
+    تُترك الإحالة إذا تلاها اسم نظام أو لائحة أخرى. يعيد (النص، أرقام المواد المحال إليها)."""
+    out, pos, tg = [], 0, set()
+    for m in _XR_HEAD.finditer(h):
+        if m.start() < pos:
+            continue
+        i = m.end(); rest = h[i:i + 140]
+        mm = re.match(r"\(\s*(\d{1,3})\s*\)|(\d{1,3})(?!\d)", rest)
+        if mm:
+            num, ln = int(mm.group(1) or mm.group(2)), mm.end()
+        else:
+            par = rest.startswith("(")
+            inner = rest[1:].lstrip() if par else rest
+            off = len(rest) - len(inner)
+            ws = re.match(r"[^\s()<>،.؛:,]+(?:\s+[^\s()<>،.؛:,]+){0,5}", inner)
+            if not ws:
+                continue
+            ws = ws.group(0).split(); num = None
+            for k in range(len(ws), 0, -1):
+                v = ordinal(" ".join(ws[:k]))
+                if v:
+                    num = v; ln = off + re.match(r"[^\s()<>،.؛:,]+(?:\s+[^\s()<>،.؛:,]+){%d}" % (k - 1), inner).end(); break
+            if not num:
+                continue
+            if par:
+                cl = re.match(r"\s*\)", rest[ln:])
+                if not cl:
+                    continue
+                ln += cl.end()
+        if num == self_n or num not in valid or _XR_EXT.match(h[i + ln:i + ln + 60]):
+            continue
+        tg.add(num)
+        out.append(h[pos:m.start()]); out.append(f'<a class="xr" href="#{valid[num]}">{h[m.start():i + ln]}</a>'); pos = i + ln
+    out.append(h[pos:])
+    return "".join(out), tg
+
+
 _ART_RE = re.compile(r'(المادة|المادتين|م)\s*\(?\s*([0-9]{1,3})\s*\)?(\s*(?:\([^)]{1,12}\)\s*)?من\s+)')
 
 
@@ -802,6 +844,20 @@ def main():
         cons = {id(x): consolidate(x) for x in arts_l} if L.get("importedFrom") == "boe" else {}
         nmerged = sum(1 for c in cons.values() if c["state"] in ("merged", "repealed"))
         nunmerged = sum(1 for c in cons.values() if c["state"] == "unmerged")
+        valid = {x["articleNumber"]: f'a{x["articleNumber"]}' for x in arts_l
+                 if isinstance(x.get("articleNumber"), int) and not x.get("bis") and not x.get("dup")}
+        xr_out, xr_in = {}, {}
+        for x in arts_l:
+            n0 = x.get("articleNumber")
+            if not isinstance(n0, int) or x.get("bis") or x.get("dup"):
+                continue
+            c0 = cons.get(id(x)) or {}
+            txt = c0.get("cur") if c0.get("state") == "merged" else x.get("contentAr")
+            tg = xref(para(txt), valid, n0, PREC.ordinal)[1]
+            xr_out[n0] = tg
+            for t0 in tg:
+                xr_in.setdefault(t0, set()).add(n0)
+        snip = {x["articleNumber"]: (x.get("contentAr") or "").strip().replace("\n", " ") for x in arts_l if x["articleNumber"] in valid}
         for ai, x in enumerate(arts_l):
             if x.get("sectionId") != cur_s and x.get("sectionId") in secs:
                 cur_s = x["sectionId"]
@@ -816,33 +872,63 @@ def main():
                 last = cl
             n = x["articleNumber"]
             t = f' – {E(x["articleTitleAr"])}' if x.get("articleTitleAr") else ""
-            notes = f'<div class="notes">{para(x["notesAr"])}</div>' if x.get("notesAr") else ""
+            plain = n in valid and not x.get("bis") and not x.get("dup")
+            X = (lambda h: xref(h, valid, n, PREC.ordinal)[0]) if plain else (lambda h: h)
+            panels = []  # (المفتاح، العنوان، العدد، المحتوى)
+            notes = ""
             cs = cons.get(id(x)) or {"state": "orig"}
-            orig_html = para(x["contentAr"]) if (x.get("contentAr") or "").strip() else "<i>لا يورد موقع هيئة الخبراء نصًا لهذه المادة، وانظر الحاشية أدناه.</i>"
+            orig_html = X(para(x["contentAr"])) if (x.get("contentAr") or "").strip() else "<i>لا يورد موقع هيئة الخبراء نصًا لهذه المادة، وانظر الحاشية أدناه.</i>"
             badge = ""
             if cs["state"] in ("merged", "repealed"):
                 hist = "".join(f'<div class="notes amend">{para(ev[1])}</div>' for ev in cs["events"])
                 added = all(ev[2] == "add" for ev in cs["events"])
                 badge = ' <span class="abadge">' + ("ملغاة" if cs["state"] == "repealed" else "مضافة" if added else "معدّلة") + "</span>"
-                cur_html = "<i>أُلغيت هذه المادة، وانظر التعديلات أدناه.</i>" if cs["state"] == "repealed" else para(cs["cur"])
-                body_html = (f'<p class="v-cur">{cur_html}</p><p class="v-org">{orig_html}</p>'
-                             f'<details class="ahist"><summary>{"نص الإضافة كما أوردته الهيئة" if added else "النص الأصلي والتعديلات السابقة"} ({len(cs["events"])})</summary>'
-                             + ("" if added else f'<p class="h-orig"><b>النص الأصلي:</b><br>{orig_html}</p>') + f"{hist}</details>")
+                cur_html = "<i>أُلغيت هذه المادة، وانظر التعديلات السابقة أدناه.</i>" if cs["state"] == "repealed" else X(para(cs["cur"]))
+                body_html = f'<p class="v-cur">{cur_html}</p><p class="v-org">{orig_html}</p>'
+                panels.append(("hist", "نص الإضافة" if added else "التعديلات السابقة", len(cs["events"]),
+                               ("" if added else f'<p class="h-orig"><b>النص الأصلي قبل التعديل:</b><br>{orig_html}</p>') + hist))
             else:
                 body_html = f"<p>{orig_html}</p>"
                 if x.get("amendAr"):
+                    badge = ' <span class="abadge">معدّلة</span>'
                     notes += ('<div class="notes amend"><b>تعديل لم يُدمج في النص أعلاه (كما أوردته هيئة الخبراء)</b>'
                               '<small> — تعديل جزئي (فقرة أو عبارة) لا يُدمج آليًا، فاقرأ المادة مع تعديلها:</small><br>' + para(x["amendAr"]) + "</div>")
             pitems = precs.get(L["slug"], {}).get(n) if isinstance(n, int) else None
+            mk = MADDA_KEYS.get(L["slug"])
             if pitems:
-                mk = MADDA_KEYS.get(L["slug"])
-                notes += PREC.render_law(pitems, n, f"/madda/{mk}/{n}#prec" if mk else None)
+                more = f'/madda/{mk}/{n}#prec' if mk else None
+                lst = "".join(PREC.li(it, c) for it, c in pitems[:3])
+                more_a = f'<a class="pmore" href="{more}">كل الأحكام ({len(pitems)}) في صفحة المادة ←</a>' if more and len(pitems) > 3 else ""
+                panels.append(("prec", "أحكام قضائية", len(pitems), f'<ul class="plist">{lst}</ul>{more_a}{PREC.NOTE}'))
+            if plain:
+                rel = sorted(xr_out.get(n, set()) | xr_in.get(n, set()))
+                if rel:
+                    def _r(m):
+                        k = "تحيل إليها هذه المادة" if m in xr_out.get(n, ()) else "تحيل إلى هذه المادة"
+                        sn = snip.get(m, ""); sn = sn[:110] + "…" if len(sn) > 110 else sn
+                        return f'<li><a href="#a{m}">المادة ({m})</a> <small>{k}</small><span>{E(sn)}</span></li>'
+                    panels.append(("rel", "مواد مرتبطة", len(rel), '<ul class="rlist">' + "".join(_r(m) for m in rel) + "</ul>"))
+            if x.get("notesAr"):
+                panels.append(("note", "حاشية", 0, f'<div class="notes">{para(x["notesAr"])}</div>'))
             hl = last + 1
             aid, alab = (f"a{n}m", f"المادة ({n} {E(x['bis'])})") if x.get("bis") else ((f"a{n}x", f"المادة ({n})") if x.get("dup") else (f"a{n}", f"المادة ({n})"))
             if x.get("label"):
                 alab = E(x["label"])
+            chips = []
+            if x.get("sectionId") in secs:
+                chips.append(secs[x["sectionId"]].get("titleAr") or secs[x["sectionId"]].get("nameAr") or "")
+            if x.get("chapterId") in chs:
+                chips.append(chs[x["chapterId"]].get("titleAr") or chs[x["chapterId"]].get("nameAr") or "")
+            chips_html = ('<div class="achips">' + "".join(f"<span>{E(c)}</span>" for c in chips if c) + "</div>") if any(chips) else ""
+            mlink = f' data-madda="/madda/{mk}/{n}"' if (mk and plain) else ""
+            rel_html = ""
+            if panels:
+                rel_html = '<div class="arel">' + "".join(
+                    f'<section class="ap" data-k="{k}"><h{min(hl + 1, 6)} class="apt">{lab}{f" <span>{c}</span>" if c else ""}</h{min(hl + 1, 6)}><div class="apb">{h}</div></section>'
+                    for k, lab, c, h in panels) + "</div>"
             gcls = " gated" if (AUTH_GATE == "full" or (AUTH_GATE == "partial" and ai >= AUTH_FREE)) else ""
-            out.append(f'<section class="law-art{gcls}" id="{aid}"><h{hl} class="ah"><a href="#{aid}">{alab}</a>{t}{badge}</h{hl}>{body_html}{notes}</section>')
+            out.append(f'<section class="law-art{gcls}" id="{aid}"{mlink}><div class="ahd">{chips_html}<h{hl} class="ah"><a href="#{aid}">{alab}</a>{t}{badge}</h{hl}></div>'
+                       f'<div class="abody">{body_html}</div>{notes}{rel_html}</section>')
         L2, consol_banner = L, ""
         if nmerged or nunmerged:
             L2 = dict(L, textStatus=dict(L.get("textStatus") or {}, text=(

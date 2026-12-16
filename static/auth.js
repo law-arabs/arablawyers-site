@@ -86,7 +86,7 @@
       var id = slug + '#' + a.id, it = items[id];
       var t = $('div', { 'class': 'al-tools' }, '<button type="button" class="sv" aria-pressed="' + (!!it) + '">' + (it ? '★ محفوظة' : '☆ احفظ المادة') + '</button><button type="button" class="nt">✎ ملاحظة</button>' +
         '<div class="al-note"' + (it && it.note ? '' : ' hidden') + '><textarea rows="3" placeholder="ملاحظتك الخاصة على هذه المادة (لا يراها غيرك)">' + esc(it && it.note) + '</textarea><button type="button" class="btn">حفظ الملاحظة</button></div>');
-      h.insertAdjacentElement('afterend', t);
+      (a.querySelector('.ahd') || h).insertAdjacentElement('afterend', t);
       var sv = t.querySelector('.sv'), box = t.querySelector('.al-note'), ta = box.querySelector('textarea');
       var docId = encodeURIComponent(id).replace(/\./g, '%2E');
       var put = function (note) {
