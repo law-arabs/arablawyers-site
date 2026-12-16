@@ -68,24 +68,26 @@
       'طُبع من ' + esc(decodeURI(url)) + ' بتاريخ ' + esc(today) + '.<br>نص منقول للاطلاع والتوعية؛ والمرجع في النص النافذ وتعديلاته هيئة الخبراء بمجلس الوزراء.</p>';
     return [h, f];
   }
-  function doPrint(one) {
+  // one: مادة واحدة، أو مصفوفة مواد (نطاق) مع عنوانها sub
+  function doPrint(one, sub) {
     var q = document.getElementById('lq');
     if (q && q.value) { q.value = ''; q.dispatchEvent(new Event('input')); }
     var hidden = [];
     Array.prototype.forEach.call(law.querySelectorAll('[hidden]'), function (e) { hidden.push(e); e.hidden = false; });
-    var url = location.origin + location.pathname + (one ? '#' + one.id : ''), fr, lab;
-    if (one) {
-      lab = (one.querySelector('.ah a') || {}).textContent || '';
+    var list = one ? (one.length !== undefined ? one : [one]) : null;
+    var url = location.origin + location.pathname + (list ? '#' + list[0].id : ''), fr, lab;
+    if (list) {
+      lab = sub || (list[0].querySelector('.ah a') || {}).textContent || '';
       fr = frame(lab, url);
-      one.classList.add('pr-on'); document.body.classList.add('pr-one');
+      list.forEach(function (e) { e.classList.add('pr-on'); }); document.body.classList.add('pr-one');
     } else {
       fr = frame('', url); document.body.classList.add('pr-law');
     }
     var main = document.querySelector('main'); main.insertBefore(fr[0], main.firstChild); main.appendChild(fr[1]);
-    var t0 = document.title; document.title = one ? title + ' - ' + lab : title;
+    var t0 = document.title; document.title = list ? title + ' - ' + lab : title;
     var done = function () {
       fr[0].remove(); fr[1].remove(); document.title = t0;
-      document.body.classList.remove('pr-one', 'pr-law'); if (one) one.classList.remove('pr-on');
+      document.body.classList.remove('pr-one', 'pr-law'); if (list) list.forEach(function (e) { e.classList.remove('pr-on'); });
       hidden.forEach(function (e) { e.hidden = true; });
       window.removeEventListener('afterprint', done);
     };
@@ -98,7 +100,28 @@
   all.addEventListener('click', function () { doPrint(null); });
   if (bar) bar.appendChild(all);
   var info = document.querySelector('ul.info');
-  if (info) { var top = all.cloneNode(true); top.classList.add('prl-top'); top.addEventListener('click', function () { doPrint(null); }); info.parentNode.insertBefore(top, info.nextSibling); }
+  if (info) {
+    var w = document.createElement('div'); w.className = 'prw';
+    var top = all.cloneNode(true); top.addEventListener('click', function () { doPrint(null); });
+    var r = document.createElement('div'); r.className = 'prr';
+    r.innerHTML = '<span>أو طباعة من المادة</span><input type="number" min="1" inputmode="numeric" aria-label="من المادة"><span>إلى المادة</span><input type="number" min="1" inputmode="numeric" aria-label="إلى المادة"><button type="button">' + ico + ' طباعة المواد</button><small aria-live="polite"></small>';
+    var ins = r.querySelectorAll('input'), msg = r.querySelector('small'), arts = Array.prototype.slice.call(law.querySelectorAll('.law-art'));
+    var go = function () {
+      var x = parseInt(ins[0].value, 10), y = parseInt(ins[1].value, 10) || x;
+      if (!x) { msg.textContent = 'اكتب رقم المادة الأولى.'; ins[0].focus(); return; }
+      if (y < x) { var t = x; x = y; y = t; }
+      var ex = document.getElementById('a' + x), ey = document.getElementById('a' + y);
+      if (!ex || !ey) { msg.textContent = 'المادة (' + (!ex ? x : y) + ') غير موجودة في هذا النظام.'; return; }
+      var i = arts.indexOf(ex), j = arts.lastIndexOf(ey);
+      if (i < 0 || j < i) { msg.textContent = 'تعذّر تحديد النطاق.'; return; }
+      msg.textContent = '';
+      doPrint(arts.slice(i, j + 1), x === y ? 'المادة (' + x + ')' : 'المواد من (' + x + ') إلى (' + y + ')');
+    };
+    r.querySelector('button').addEventListener('click', go);
+    Array.prototype.forEach.call(ins, function (e) { e.addEventListener('keydown', function (k) { if (k.key === 'Enter') go(); }); });
+    w.appendChild(top); w.appendChild(r);
+    info.parentNode.insertBefore(w, info.nextSibling);
+  }
   // زر طباعة لكل مادة
   Array.prototype.forEach.call(law.querySelectorAll('.law-art'), function (a) {
     var h = a.querySelector('.ah'); if (!h) return;
