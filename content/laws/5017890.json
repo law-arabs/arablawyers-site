@@ -1,0 +1,195 @@
+{
+ "law": {
+  "id": 5017890,
+  "slug": "اللائحة_الداخلية_لمجلس_القضاء_الإداري",
+  "titleAr": "اللائحة الداخلية لمجلس القضاء الإداري",
+  "titleEn": null,
+  "descriptionAr": "نص اللائحة الداخلية لمجلس القضاء الإداري كما نُشر في جريدة أم القرى بتاريخ 1442-11-22هـ الموافق 02-07-2021م، مرتبًا بالأبواب والمواد (16 مادة).",
+  "sourceUrl": "https://www.uqn.gov.sa/details?p=17890",
+  "uqnDate": "1442-11-22هـ (02-07-2021م)",
+  "sortOrder": 634,
+  "updatedAt": "2026-12-16T09:53:53Z",
+  "importedFrom": "uqn"
+ },
+ "getSections": [],
+ "getChapters": [],
+ "getArticles": [
+  {
+   "id": 50178900001,
+   "lawId": 5017890,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 1,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "يقصد بالمصطلحات الآتية المعاني المذكورة أمامها:\nالمجلس: مجلس القضاء الإداري.\nالديوان: ديوان المظالم.\nالرئيس: رئيس المجلس.\nالأعضاء: أعضاء المجلس.\nالعضو: أحد أعضاء المجلس.\nالأمين: أمين عام المجلس.\nالأمانة: الأمانة العامة للمجلس.\nالجدول: جدول أعمال الجلسة.",
+   "notesAr": null
+  },
+  {
+   "id": 50178900002,
+   "lawId": 5017890,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 2,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "ينعقد المجلس في الديوان، أو في المكان الذي يحدده الرئيس، كلما دعت الحاجة لانعقاده بناءً على دعوة من الرئيس.",
+   "notesAr": null
+  },
+  {
+   "id": 50178900003,
+   "lawId": 5017890,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 3,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "للعضو أن يطلب عقد جلسة بالمبررات التي يراها، وعلى الرئيس أن يبت في الطلب خلال خمسة أيام عمل من تاريخ تقديمه.",
+   "notesAr": null
+  },
+  {
+   "id": 50178900004,
+   "lawId": 5017890,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 4,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "يجب أن يتضمن الجدول المواضيع التي ستعرض في الجلسة وموعد ومكان عقدها وبعد اعتماده من الرئيس تبلغه الأمانة للأعضاء، على ألا تقل المدة بين التبليغ وموعد الجلسة عن سبعة أيام، وترفق الأمانة مع الجدول مُلخصاً عن كل موضوع وما يتعلق به من قرارات وتقارير ودراسات وتوصيات، إلا ما كان سرياً فتطلعهم عليه.",
+   "notesAr": null
+  },
+  {
+   "id": 50178900005,
+   "lawId": 5017890,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 5,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "في غير الحالات الطارئة، لا يجوز للعضو أن يغيب عن حضور الجلسات أو جزء منها، إلا لعذر يقبله الرئيس.",
+   "notesAr": null
+  },
+  {
+   "id": 50178900006,
+   "lawId": 5017890,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 6,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "يجوز للرئيس من تلقاء نفسه أو بناءً على طلب أحد الأعضاء أن يأذن لمن يراه لحضور الجلسة لتقديم ما لديه من معلومات أو إيضاحات.",
+   "notesAr": null
+  },
+  {
+   "id": 50178900007,
+   "lawId": 5017890,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 7,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "يكون اتخاذ القرارات في الجلسة وفقاً للآتي:\n1- يطرح الرئيس الموضوع للمداولة، ويُوًجَهُ الكلام أثناءها إليه، ولا تجوز المقاطعة إلا منه لغرض إدارة الجلسة.\n2- يصوت المجلس على مشروع القرار بعد انتهاء المداولة بدءاً من الأقل درجة أو أقدمية، ولا يجوز الامتناع عن التصويت.",
+   "notesAr": null
+  },
+  {
+   "id": 50178900008,
+   "lawId": 5017890,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 8,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "يكون التصويت على مشروعات اللوائح والقواعد التنظيمية وما في حكمها وفقاً للآتي:\n1- يطرح الرئيس المشروع للمداولة ثم التصويت.\n2- تناقش الملحوظات المقدمة من الأعضاء على المشروع للوصول إلى اتفاق، فإذا اختلفت الآراء دون الوصول إلى اتفاق فيصوت على محل الملاحظة.\n3- بعد الانتهاء من مناقشة المشروع تعاد صياغته وفق رأي الأغلبية ويصوت عليه كاملاً في الجلسة ذاتها أو جلسة لاحقة عند الاقتضاء.",
+   "notesAr": null
+  },
+  {
+   "id": 50178900009,
+   "lawId": 5017890,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 9,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "مداولات المجلس سرية، ولا يجوز إفشاء شيء منها.",
+   "notesAr": null
+  },
+  {
+   "id": 50178900010,
+   "lawId": 5017890,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 10,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "يُقرر الرئيس انقضاء الجلسة لانتهاء مدتها المحددة، أو بعد استكمال نظر الموضوعات المدرجة على جدولها، أو لأي أمر يراه.",
+   "notesAr": null
+  },
+  {
+   "id": 50178900011,
+   "lawId": 5017890,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 11,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "إذا لم ينظر المجلس موضوعاً مدرجاً في الجدول فيعد مدرجاً في جدول الجلسة التالية، أو يرفع للرئيس لاتخاذ ما يراه.",
+   "notesAr": null
+  },
+  {
+   "id": 50178900012,
+   "lawId": 5017890,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 12,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "تحرر الأمانة محضر الجلسة تحت إشراف الأمين على أن يبين فيه رقم وتاريخ الجلسة، وما عُرض فيها من موضوعات وما اتخذ من قرارات، ووجهة نظر المخالف في القرارات التي تصدر بالأغلبية والجواب عليها عند الاقتضاء، ويوقع المحضر من الرئيس والأعضاء والأمين.",
+   "notesAr": null
+  },
+  {
+   "id": 50178900013,
+   "lawId": 5017890,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 13,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "تبلغ قرارات المجلس من الأمين، إلا إذا كان التبليغ لخارج الديوان فمن الرئيس أو من يفوضه.",
+   "notesAr": null
+  },
+  {
+   "id": 50178900014,
+   "lawId": 5017890,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 14,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "للمجلس أن يؤلف من أعضائه لجنة أو أكثر لدراسة ما يراه من المواضيع المعروضة على المجلس.",
+   "notesAr": null
+  },
+  {
+   "id": 50178900015,
+   "lawId": 5017890,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 15,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "تحفظ في الأمانة قرارات المجلس ومحاضره وما يتعلق بها من معلومات ووثائق ودراسات.",
+   "notesAr": null
+  },
+  {
+   "id": 50178900016,
+   "lawId": 5017890,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 16,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "فيما لم يرد فيه نص في هذه اللائحة فيرفع للرئيس للبت فيه.",
+   "notesAr": null
+  }
+ ],
+ "getAttachments": []
+}

@@ -1,0 +1,162 @@
+{
+ "law": {
+  "id": 5023144,
+  "slug": "لائحة_التقارير_الطبية_المنصوص_عليها_في_نظام_الأحوال_الشخصية",
+  "titleAr": "لائحة التقارير الطبية المنصوص عليها في نظام الأحوال الشخصية",
+  "titleEn": null,
+  "descriptionAr": "نص لائحة التقارير الطبية المنصوص عليها في نظام الأحوال الشخصية كما نُشر في جريدة أم القرى بتاريخ 1444-12-05هـ الموافق 23-06-2023م، مرتبًا بالأبواب والمواد (13 مادة).",
+  "sourceUrl": "https://www.uqn.gov.sa/details?p=23144",
+  "uqnDate": "1444-12-05هـ (23-06-2023م)",
+  "sortOrder": 684,
+  "updatedAt": "2026-12-16T09:56:12Z",
+  "importedFrom": "uqn"
+ },
+ "getSections": [],
+ "getChapters": [],
+ "getArticles": [
+  {
+   "id": 50231440001,
+   "lawId": 5023144,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 1,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "يقصد بالألفاظ الآتية -أينما وردت في هذه اللائحة- المعاني المبينة أمام كل منها -ما لم يقتضِ السياق غير ذلك-:\nالنظام: نظام الأحوال الشخصية.\nاللائحة: لائحة التقارير الطبية المنصوص عليها في نظام الأحوال الشخصية.\nالطلب: طلب المحكمة من المنشأة الصحية تقريراً طبياً.\nالتقرير: التقرير الطبي الصادر من المنشأة الصحية بناءً على طلب المحكمة، أو المقدم من أحد الأطراف.",
+   "notesAr": null
+  },
+  {
+   "id": 50231440002,
+   "lawId": 5023144,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 2,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "1- يجب أن يتضمن الطلب البيانات الأساسية للأطراف ذوي العلاقة، وموضوعه، وتحديد المطلوب بالنص عليه بألفاظ واضحة ودالة عليه.\n2- يجب أن يكتب التقرير باللغة العربية، وأن يتضمن البيانات الأساسية لمن صدر بحقه، بعد التحقق من شخصيته، وموضوع الطلب، والإفادة المفصلة بألفاظ صريحة وجازمة ودالة على المطلوب.",
+   "notesAr": null
+  },
+  {
+   "id": 50231440003,
+   "lawId": 5023144,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 3,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "يلزم -عند الاقتضاء، وقبل إصدار التقرير- الاطلاع على السجلات الطبية، والتقارير السابقة لدى أي منشأة صحية، وليس لأي منها الامتناع عن تزويد مصدر التقرير بما يلزم لذلك.",
+   "notesAr": null
+  },
+  {
+   "id": 50231440004,
+   "lawId": 5023144,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 4,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "يجب أن يصدر التقرير المتعلق بنقص الأهلية أو فقدها الطارئين، والتقرير المتعلق بمدة أكثر الحمل، من لجنة طبية مختصة مكونة من ثلاثة أطباء استشاريين، وأن يكون بطلب من المحكمة.",
+   "notesAr": null
+  },
+  {
+   "id": 50231440005,
+   "lawId": 5023144,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 5,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "فيما عدا الأحوال الواردة في المادة (الرابعة) من هذه اللائحة، يجب أن يصدر التقرير من طبيبين مختصين.",
+   "notesAr": null
+  },
+  {
+   "id": 50231440006,
+   "lawId": 5023144,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 6,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "للمحكمة -عند الاقتضاء - أو بناءً على طلب أحد الأطراف، وفي أي مرحلة تكون عليها الدعوى- أن تحيل التقرير إلى لجنة مختصة بمراجعة التقارير الطبية لمراجعته لاعتماده، أو بيان ما فيه من قصور أو خطأ، وإعداد تقرير طبي جديد من لجنة أخرى وفق الإجراءات المنصوص عليها في اللائحة.",
+   "notesAr": null
+  },
+  {
+   "id": 50231440007,
+   "lawId": 5023144,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 7,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "فيما لم يرد فيه نص في النظام واللائحة؛ تسري على التقارير الطبية الأحكام الواردة في نظام الإثبات.",
+   "notesAr": null
+  },
+  {
+   "id": 50231440008,
+   "lawId": 5023144,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 8,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "مع مراعاة الأنظمة ذات الصلة، تسري على التقارير الطبية الواردة من خارج المملكة أحكام هذه اللائحة.",
+   "notesAr": null
+  },
+  {
+   "id": 50231440009,
+   "lawId": 5023144,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 9,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "يكون للتقارير الصادرة عبر الأنظمة الإلكترونية المعتمدة، الأحكام المقررة في اللائحة.",
+   "notesAr": null
+  },
+  {
+   "id": 50231440010,
+   "lawId": 5023144,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 10,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "يعد الطلب والتقرير وثيقتين سريّتين تسري عليهما الأنظمة ذات الصلة.",
+   "notesAr": null
+  },
+  {
+   "id": 50231440011,
+   "lawId": 5023144,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 11,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "يشكل وزير الصحة لجنة أو أكثر من اللجان المنصوص عليها في المادتين (الرابعة) و(السادسة) من اللائحة، ويسمي الأطباء المنصوص عليهم في المادة (الخامسة) من اللائحة، ويحدد قرار التشكيل آلية عمل اللجان.",
+   "notesAr": null
+  },
+  {
+   "id": 50231440012,
+   "lawId": 5023144,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 12,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "1- مع مراعاة ما ورد في المادة (الثانية) من هذه اللائحة، تُعَد نماذج الطلبات والتقارير الطبية -الواردة في النظام واللائحة- من لجنة مكونة من وزارتَي العدل والصحة، وتصدر من وزير العدل.\n2- تحدد اللجنة -المشار إليها في الفقرة رقم (1) من هذه المادة- البيانات الأساسية الواردة في المادة (الثانية) من هذه اللائحة، والمدة اللازمة لإصدار التقارير الطبية.",
+   "notesAr": null
+  },
+  {
+   "id": 50231440013,
+   "lawId": 5023144,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 13,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "تنشر اللائحة في الجريدة الرسمية، وتلغي كل ما يتعارض معها من أحكام.",
+   "notesAr": null
+  }
+ ],
+ "getAttachments": []
+}

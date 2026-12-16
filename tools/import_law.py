@@ -171,6 +171,8 @@ def build_law(uid, title, dates, secs, chaps, arts, url=None):
           "articleTitleAr": a["title"], "articleTitleEn": None, "contentAr": "\n".join(a["lines"]), "notesAr": None} for a in arts]
     hij, greg = dates
     slug = re.sub(r"\s+", "_", re.sub(r"[^\w\s؀-ۿ]", "", title)).strip("_")
+    while len(slug.encode()) > 180 and "_" in slug:  # حد طول اسم الملف
+        slug = slug.rsplit("_", 1)[0]
     meta = {"id": lid, "slug": slug, "titleAr": title, "titleEn": None,
             "descriptionAr": f"نص {title} كما نُشر في جريدة أم القرى بتاريخ {hij}هـ الموافق {greg}م، مرتبًا بالأبواب والمواد ({len(A)} مادة).",
             "sourceUrl": url or BASE + str(uid), "uqnDate": f"{hij}هـ ({greg}م)",
@@ -210,7 +212,7 @@ def import_id(uid, quiet=False, rules=False):
     title, dates, body = page_meta(s)
     if not title or not body:
         return "لا يوجد نص"
-    if not re.match(r"^(نظام|اللائحة التنفيذية|لائحة|تنظيم)\b", title) and not (rules and re.match(r"^(القواعد|قواعد)\b", title)):
+    if not re.match(r"^(نظام|النظام|اللائحة|لائحة|تنظيم)\b", title) and not (rules and re.match(r"^(القواعد|قواعد)\b", title)):
         return f"ليس نظامًا أو لائحة: {title}"
     secs, chaps, arts = parse(lines_of(body))
     err = validate(arts)
