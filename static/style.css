@@ -828,3 +828,39 @@ mark{background:#F7E3A8;color:inherit;border-radius:3px;padding:0 2px}
 @media(max-width:640px){.lsug{max-height:60vh}.hero .lsug{right:-6px;left:-6px}}
 .hero{overflow:visible;z-index:3}.hero:before{border-radius:inherit}
 .hero .hsearch{position:relative;z-index:5}
+/* أزرار الطباعة في صفحة النظام */
+.prl,.pra{display:inline-flex;align-items:center;gap:6px;font:inherit;cursor:pointer;border-radius:999px;transition:.15s}
+.prl{font-size:14px;font-weight:700;padding:7px 16px;border:1px solid var(--navy);background:var(--navy);color:var(--gold2)}
+.prl:hover{background:var(--navy3)}
+.prl-top{margin:2px 0 12px}
+.pra{font-size:12px;padding:2px 10px;border:1px solid #e0c98f;background:#fff;color:#6b5a2e;margin-inline-start:8px}
+.pra:hover,.cpa:hover{background:var(--navy);color:var(--gold2);border-color:var(--navy)}
+.cpa+.pra{margin-inline-start:6px}
+.pr-head,.pr-foot{display:none}
+@media print{
+ .prl,.pra,.cpa,.lawbar,.tick,.prog,.toc,.share,.toolcta,.note,.lstat,.info+p,.prl-top{display:none!important}
+ body.pr-law .law-art,body.pr-one .law-art{border:0!important;box-shadow:none!important;padding:4px 0!important;margin:0 0 8px!important;background:none!important}
+ body.pr-law .law-art .ah{break-after:avoid;font-size:14px!important;font-weight:800}
+ body.pr-law .law h2,body.pr-law .law .chap{break-after:avoid;color:#0B1B33!important}
+ body.pr-law .lead{font-size:11px}
+ .pr-head{display:block!important;margin:0 0 14px;break-inside:avoid}
+ .pr-band{display:flex;align-items:center;gap:12px;background:#0A1730!important;color:#fff;padding:10px 16px;border-radius:10px 10px 0 0;border-bottom:3px solid #C9A24D}
+ .pr-band img{width:52px;height:52px;border-radius:50%;background:#fff;padding:2px}
+ .pr-brand{flex:1}.pr-brand b{display:block;font-family:Amiri,serif;font-size:20px;color:#E7C873;line-height:1.3}.pr-brand span{font-size:10.5px;color:#cfd6e4}
+ .pr-url{direction:ltr;font-size:11px;font-weight:700;color:#E7C873;border:1px solid #C9A24D;border-radius:999px;padding:3px 10px}
+ .pr-t{background:#FBF7EC!important;border:1px solid #E8D9AE;border-top:0;border-radius:0 0 10px 10px;padding:8px 16px}
+ .pr-t b{display:block;font-size:16px;color:#0A1730}.pr-t small{display:inline-block;margin-top:3px;font-size:13px;font-weight:700;color:#fff;background:#C9A24D!important;border-radius:999px;padding:1px 12px}
+ .pr-foot{display:block!important;border-top:2px solid #C9A24D;margin-top:16px;padding-top:8px;font-size:9.5px;color:#444;line-height:1.6;break-inside:avoid}
+ .pr-fb{display:flex;align-items:center;gap:6px;margin-bottom:4px}.pr-fb img{width:26px;height:26px}.pr-fb b{color:#0A1730;font-size:12px}.pr-fb span{direction:ltr;color:#8a6d22;font-size:10.5px;margin-inline-start:auto;font-weight:700}
+ .pr-foot p{margin:0;word-break:break-all}
+ body.pr-law .pr-t{display:none}body.pr-law .pr-band{border-radius:10px}
+ body.pr-law main h1{color:#0A1730}
+ body.pr-law .law-art .ah,body.pr-one .law-art .ah{color:#0A1730!important;border-inline-start:4px solid #C9A24D;padding-inline-start:8px}
+ body.pr-law .law-art .ah a,body.pr-one .law-art .ah a{color:#0A1730!important}
+ body.pr-law .law .notes.amend,body.pr-one .law .notes.amend{border-inline-start:3px solid #C9A24D;background:#FBF7EC!important;padding:4px 8px}
+ body.pr-one main>*:not(.law):not(.pr-head):not(.pr-foot){display:none!important}
+ body.pr-one .law>*:not(.pr-on){display:none!important}
+ body.pr-one .law-art.pr-on{font-size:14px;line-height:2}
+ body.pr-one .law-art.pr-on .ah{font-size:16px}
+ .law-art .notes{color:#333!important}
+}
