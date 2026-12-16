@@ -123,6 +123,21 @@ NAV_MENU = [("/", "الرئيسية"), ("/articles/", "الكبسولات"),
 TICKER = ""  # شريط الأخبار أعلى كل صفحة، يُبنى في main()
 
 
+def news_items(arts, n=14):
+    """أحدث المستجدات للعمود الجانبي المتحرك: الكبسولات والأوامر والتعاميم ومشاريع الأنظمة المفتوحة، الأحدث أولًا."""
+    it = [(a["date"], "كبسولة", f"/articles/{enc(a['slug'])}", a["title"]) for a in arts[:8]]
+    for f in (ROOT / "content/orders").glob("*.json"):
+        d = json.loads(f.read_text(encoding="utf-8"))
+        it.append((d.get("greg") or "", d["type"], f"/orders/{d['uid']}", d["title"]))
+    pj = ROOT / "content/projects.json"
+    if pj.exists():
+        for x in json.loads(pj.read_text(encoding="utf-8")).get("projects", []):
+            if (x.get("ends") or "") >= TODAY:
+                it.append((x.get("starts") or x.get("published") or TODAY, "مرئيات", "/law-projects/", f"{x['name']}: الاستطلاع مفتوح حتى {ardate(x['ends'])}"))
+    it.sort(key=lambda x: str(x[0]), reverse=True)
+    return it[:n]
+
+
 def build_ticker(arts):
     """شريط متحرك من أحدث الكبسولات والأوامر والتعاميم ومشاريع الأنظمة المفتوحة للمرئيات (كله من محتوى الموقع)."""
     items = [("كبسولة", f"/articles/{enc(a['slug'])}", a["title"]) for a in arts[:4]]
@@ -1112,6 +1127,22 @@ def main():
               f'<p>{E(_a84t)}</p></a>') if _a84t else ""
     show_b = (f'<a class="gc gc2" href="/saudi-laws/"><span class="gk">⚖ أحكام قضائية تحت المواد</span><b data-n="{n_judg}">{n_judg}</b><small>حكمًا من البوابة القانونية لوزارة العدل مرتبطًا بنص المادة</small></a>') if n_judg else ""
     show_c = (f'<a class="gc gc3" href="/articles/{enc(feat["slug"])}"><span class="gk">✦ أحدث كبسولة</span><p>{E(feat["title"])}</p></a>') if feat else ""
+    _sl = []
+    for i, x in enumerate(arts[:5]):
+        _c = cover(x)
+        _img = pic(_c, f'alt="" width="1200" height="630" {"fetchpriority=\"high\"" if i == 0 else "loading=\"lazy\""}', "(max-width:900px) 100vw, 760px") if _c else '<div class="ph"><span class="ph-i">⚖</span></div>'
+        _sl.append(f'<a class="sl{" on" if i == 0 else ""}" href="/articles/{enc(x["slug"])}" role="group" aria-roledescription="slide" aria-label="{i + 1} من {min(5, len(arts))}">'
+                   f'<div class="sl-img">{_img}</div><div class="sl-tx"><span class="tag">{E(cats.get(x["category"], {}).get("nameAr", ""))}</span>'
+                   f'<h3>{E(x["title"])}</h3><p>{E(x["description"])}</p><span class="sl-m"><time datetime="{x["date"]}">{ardate(x["date"])}</time> · قراءة {rtime(x["body"])}</span>'
+                   f'<span class="more">اقرأ الكبسولة ←</span></div></a>')
+    slides_h = ("".join(_sl) + '<div class="sl-nav"><button type="button" class="sl-p" aria-label="السابق">›</button><div class="sl-dots">'
+                + "".join(f'<button type="button" aria-label="الشريحة {i + 1}"{" class=on" if i == 0 else ""}></button>' for i in range(len(_sl)))
+                + '</div><button type="button" class="sl-n" aria-label="التالي">‹</button></div><span class="sl-bar"><i></i></span>') if _sl else ""
+    _nw = news_items(arts)
+    _one = "".join(f'<a href="{h}"><span class="nk">{E(k)}</span><b>{E(t)}</b><time>{ardate(d) if d else ""}</time></a>' for d, k, h, t in _nw)
+    news_h = (f'<aside class="nws" aria-label="آخر المستجدات"><h2><span class="lv"></span>آخر المستجدات</h2><div class="nws-v"><div class="nws-t"><div class="nws-g">{_one}</div>'
+              f'<div class="nws-g" aria-hidden="true">{_one.replace("<a ", "<a tabindex=\"-1\" ")}</div></div></div>'
+              f'<a class="nws-all" href="/orders/">كل الأوامر والتعاميم ←</a></aside>') if _nw else ""
     home = f"""<section class="hx"><div class="hx-bg" aria-hidden="true"><i class="o1"></i><i class="o2"></i><i class="o3"></i><span class="grid"></span></div>
 <div class="hx-in">
 <div class="hx-txt"><p class="pill"><span class="dot"></span>{OLD_NAME} · توعية قانونية موثّقة</p>
@@ -1125,7 +1156,7 @@ def main():
 </div></section>
 <ul class="stats sx"><li><b data-n="{len(arts)}">{len(arts)}</b><span>كبسولة ومقال</span></li><li><b data-n="{len(laws)}">{len(laws)}</b><span>نظامًا ولائحة</span></li><li><b data-n="{n_arts}">{n_arts}</b><span>مادة نظامية</span></li><li><b data-n="{n_judg}">{n_judg}</b><span>حكمًا قضائيًا مرتبطًا بالمواد</span></li><li><b data-n="{n_orders}">{n_orders}</b><span>أمرًا وقرارًا وتعميمًا</span></li></ul>
 <div class="sec-h"><div><p class="eyebrow">الجديد اليوم</p><h2>أحدث الكبسولات</h2></div><a href="/articles/">كل الكبسولات ←</a></div>
-<div class="magazine">{feat_h}<div class="minis">{side}</div></div>
+<section class="hl"><div class="sld" data-sld aria-roledescription="carousel" aria-label="أحدث الكبسولات">{slides_h}</div>{news_h}</section>
 <div class="grid g3">{''.join(card(a, cats) for a in arts[5:11])}</div>
 <div class="sec-h"><div><p class="eyebrow">تصفّح حسب الموضوع</p><h2>مجالات الكبسولات</h2></div><a href="/categories/">كل التصنيفات ←</a></div>
 <div class="ctiles">{cat_tiles}</div>
