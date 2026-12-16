@@ -42,11 +42,19 @@ def main():
     for l in L:
         if l.startswith("@H|"):
             t = l[3:]
-            if CHAP.match(t):
+            if CHAP.match(t.lstrip("( ")):
                 chaps.append((t, cs)); cc = len(chaps) - 1
             else:
                 secs.append(t); cs = len(secs) - 1; cc = None
         elif l.startswith("@A|"):
+            mh = re.match(r"^(.+?)\s+(المادة\s+.+)$", l[3:])
+            if mh and not l[3:].startswith("المادة") and re.match(r"^\(?\s*(الباب|الفصل|القسم|الفرع)", mh.group(1)):
+                t = mh.group(1)  # عنوان باب أو فصل مدمج مع عنوان المادة في المصدر
+                if CHAP.match(t.lstrip("( ")):
+                    chaps.append((t, cs)); cc = len(chaps) - 1
+                else:
+                    secs.append(t); cs = len(secs) - 1; cc = None
+                l = "@A|" + mh.group(2)
             h = re.sub(r"^المادة\s*", "", l[3:]).strip().strip("()").strip()
             bis = None
             mb = re.match(r"^(.+?)\s*\(?\s*(مكرر(?:ة|اً|ًا)?(?:\s*\S+)?)\s*\)?$", h)
