@@ -12,7 +12,7 @@
   // ---- الحجب: يُطبَّق فورًا ما لم يكن الزائر مسجلًا في هذا المتصفح، ثم يُصحَّح بعد التحقق ----
   var wall = null;
   function lock(on) {
-    if (!gated.length) return;
+    if (!gated.length) { lockTools(on); return; }
     document.documentElement.classList.toggle('al-locked', on);
     if (on && !wall) {
       wall = $('div', { 'class': 'al-wall' }, '<b>أكمل قراءة النظام مجانًا</b><p>سجّل دخولك بحساب Google أو ببريدك الإلكتروني لعرض بقية المواد، وحفظ ما يهمك منها وتدوين ملاحظاتك عليها.</p><button type="button" class="btn">تسجيل الدخول / إنشاء حساب</button>');
@@ -21,6 +21,19 @@
       for (var e = wall.nextElementSibling; e; e = e.nextElementSibling) e.classList.add('al-after');
     }
     if (wall) wall.hidden = !on;
+    lockTools(on);
+  }
+  // ---- حجب الأدوات والحاسبات (form.eos) لغير المسجلين ----
+  var tools = C.tools ? document.querySelectorAll('form.eos') : [], twalls = [];
+  function lockTools(on) {
+    if (!tools.length) return;
+    if (on && !twalls.length) Array.prototype.forEach.call(tools, function (f) {
+      var w = $('div', { 'class': 'al-wall al-twall' }, '<b>استخدم الأداة مجانًا بعد تسجيل الدخول</b><p>سجّل دخولك بحساب Google أو ببريدك الإلكتروني لاستخدام هذه الأداة وبقية الحاسبات والأدوات في الموقع.</p><button type="button" class="btn">تسجيل الدخول / إنشاء حساب</button>');
+      w.querySelector('button').onclick = openModal;
+      f.parentNode.insertBefore(w, f); twalls.push(w);
+    });
+    Array.prototype.forEach.call(tools, function (f) { f.classList.toggle('al-hidden', on); });
+    twalls.forEach(function (w) { w.hidden = !on; });
   }
   lock(!localStorage.getItem(KEY));
 

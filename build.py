@@ -41,7 +41,7 @@ AUTH_CFG = _A.get("firebase") or {}
 AUTH_ON = bool(AUTH_CFG.get("apiKey"))
 AUTH_GATE = (_A.get("gate") or "none") if AUTH_ON else "none"   # none | partial | full
 AUTH_FREE = int(_A.get("free_articles") or 10)
-AUTH_JS = ('<script>window.ALAUTH=' + json.dumps({"firebase": AUTH_CFG, "facebook": bool(_A.get("facebook"))}, ensure_ascii=False) + '</script>'
+AUTH_JS = ('<script>window.ALAUTH=' + json.dumps({"firebase": AUTH_CFG, "facebook": bool(_A.get("facebook")), "tools": bool(_A.get("gate_tools"))}, ensure_ascii=False) + '</script>'
            '<script src="/static/auth.js?v={VER}" defer></script>') if AUTH_ON else ""
 _FOLLOW_ORDER = ("تيليجرام", "يوتيوب", "X", "إنستغرام", "تيك توك", "فيسبوك")
 FOLLOW = ('<aside class="follow"><p><strong>كبسولة قانونية جديدة كل يوم.</strong> تابع «' + BRAND + '» على منصتك المفضلة:</p><div class="fl">'
