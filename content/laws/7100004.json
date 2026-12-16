@@ -1,0 +1,450 @@
+{
+ "law": {
+  "id": 7100004,
+  "slug": "نظام_الضريبة_الانتقائية",
+  "titleAr": "نظام الضريبة الانتقائية",
+  "titleEn": null,
+  "descriptionAr": "نص نظام الضريبة الانتقائية كما في الملف الرسمي المنشور في موقع هيئة الزكاة والضريبة والجمارك، مرتبًا بالمواد (30 مادة).",
+  "sourceUrl": "https://zatca.gov.sa/ar/RulesRegulations/Taxes/Pages/default.aspx",
+  "pdfUrl": "https://zatca.gov.sa/ar/RulesRegulations/Taxes/Documents/Excise%20Goods%20Tax%20Law.pdf",
+  "pdfPublisher": "موقع هيئة الزكاة والضريبة والجمارك",
+  "pdfSha256": "2275b7d89e87a166a493085e0bebc08bf71cdcca27fc0702b6d224af91ee0beb",
+  "importedFrom": "pdf",
+  "boeFolder": "منقولة من ملفات PDF رسمية",
+  "boeKind": "نظام",
+  "sortOrder": 849,
+  "updatedAt": "2026-12-16T21:10:40Z",
+  "boeDecree": "المرسوم الملكي رقم (م/86) وتاريخ 1438/8/27هـ وتعديلاته",
+  "textStatus": {
+   "text": "النص المعروض هو نص الملف الرسمي كما نشرته الجهة (بما فيه من تعديلات أدرجتها في الملف حتى تاريخ نشره)، دون حواشي التعديل.",
+   "url": "https://zatca.gov.sa/ar/RulesRegulations/Taxes/Documents/Excise%20Goods%20Tax%20Law.pdf",
+   "urlTitle": "الملف الرسمي (PDF)"
+  }
+ },
+ "getSections": [],
+ "getChapters": [
+  {
+   "id": 7100004500,
+   "sectionId": null,
+   "lawId": 7100004,
+   "chapterNumber": 1,
+   "titleAr": "الفصل الأول: أحكام تمهيدية",
+   "titleEn": null,
+   "sortOrder": 0
+  },
+  {
+   "id": 7100004501,
+   "sectionId": null,
+   "lawId": 7100004,
+   "chapterNumber": 2,
+   "titleAr": "الفصل الثاني: فرض الضريبة واستحقاقاتها وتعليقها",
+   "titleEn": null,
+   "sortOrder": 1
+  },
+  {
+   "id": 7100004502,
+   "sectionId": null,
+   "lawId": 7100004,
+   "chapterNumber": 3,
+   "titleAr": "الفصل الثالث: التسجيل لأغراض الضريبة",
+   "titleEn": null,
+   "sortOrder": 2
+  },
+  {
+   "id": 7100004503,
+   "sectionId": null,
+   "lawId": 7100004,
+   "chapterNumber": 4,
+   "titleAr": "الفصل الرابع: أحكام الترخيص للمستودع الضريبي",
+   "titleEn": null,
+   "sortOrder": 3
+  },
+  {
+   "id": 7100004504,
+   "sectionId": null,
+   "lawId": 7100004,
+   "chapterNumber": 5,
+   "titleAr": "الفصل الخامس: الإقرار بالضريبة وسدادها",
+   "titleEn": null,
+   "sortOrder": 4
+  },
+  {
+   "id": 7100004505,
+   "sectionId": null,
+   "lawId": 7100004,
+   "chapterNumber": 6,
+   "titleAr": "الفصل السادس: استرداد الضريبة",
+   "titleEn": null,
+   "sortOrder": 5
+  },
+  {
+   "id": 7100004506,
+   "sectionId": null,
+   "lawId": 7100004,
+   "chapterNumber": 7,
+   "titleAr": "الفصل السابع: التفتيش والضبط",
+   "titleEn": null,
+   "sortOrder": 6
+  },
+  {
+   "id": 7100004507,
+   "sectionId": null,
+   "lawId": 7100004,
+   "chapterNumber": 8,
+   "titleAr": "الفصل الثامن: التهرب الضريبي والعقوبات",
+   "titleEn": null,
+   "sortOrder": 7
+  },
+  {
+   "id": 7100004508,
+   "sectionId": null,
+   "lawId": 7100004,
+   "chapterNumber": 9,
+   "titleAr": "الفصل التاسع: إيقاع العقوبات والنظر في المنازعات",
+   "titleEn": null,
+   "sortOrder": 8
+  },
+  {
+   "id": 7100004509,
+   "sectionId": null,
+   "lawId": 7100004,
+   "chapterNumber": 10,
+   "titleAr": "الفصل العاشر: أحكام ختامية",
+   "titleEn": null,
+   "sortOrder": 9
+  }
+ ],
+ "getArticles": [
+  {
+   "id": 71000040001,
+   "lawId": 7100004,
+   "sectionId": null,
+   "chapterId": 7100004500,
+   "articleNumber": 1,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "1- يقصد بالألفاظ والعبارات الآتية -أينما وردت في النظام- المعاني المبينة أمام كل منها، ما لم يقتضِ السياق خلاف ذلك:\nالهيئة: هيئة الزكاة والضريبة والجمارك.\nمجلس الإدارة: مجلس إدارة الهيئة.\nالاتفاقية: الاتفاقية الموحدة للضريبة الانتقائية لدول مجلس التعاون لدول الخليج العربية.\nالنظام: نظام الضريبة الانتقائية.\nالمملكة: إقليم المملكة العربية السعودية، ويشمل ذلك المناطق الواقعة خارج المياه الإقليمية التي تمارس المملكة العربية السعودية على مياهها وقاع بحرها والطبقات الواقعة تحت التربة والموارد الطبيعية حقوق السيادة والولاية بمقتضى نظامها والقانون الدولي.\nالمسجل: الشخص المسجل لدى الهيئة لأغراض الضريبة وفقًا للنظام.\nإنتاج السلع الانتقائية: أي عمل يشمل صناعة السلع الانتقائية في المملكة، أو زراعتها، أو تغيير تركيبتها؛\nبالقدر الذي يترتب عليه فرض الضريبة.\nالفترة الضريبية: المدة التي تحتسب الضريبة المستحقة خلالها.\nاللائحة: اللائحة التنفيذية للنظام.\n2- فيما عدا ما نصت عليه الفقرة (1) من هذه المادة، تكون للألفاظ والعبارات الواردة في النظام المعاني المحددة لها في الاتفاقية.",
+   "notesAr": null
+  },
+  {
+   "id": 71000040002,
+   "lawId": 7100004,
+   "sectionId": null,
+   "chapterId": 7100004500,
+   "articleNumber": 2,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "تفرض الضريبة على السلع الانتقائية؛ وفقًا للأحكام التي تنص عليها الاتفاقية.",
+   "notesAr": null
+  },
+  {
+   "id": 71000040003,
+   "lawId": 7100004,
+   "sectionId": null,
+   "chapterId": 7100004501,
+   "articleNumber": 3,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "يكون طرح السلع الانتقائية للاستهلاك وفقًا للإجراءات التي تحددها اللائحة.",
+   "notesAr": null
+  },
+  {
+   "id": 71000040004,
+   "lawId": 7100004,
+   "sectionId": null,
+   "chapterId": 7100004501,
+   "articleNumber": 4,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "يكون نقل السلع الانتقائية في وضع معلق للضريبة داخل المملكة وفقًا للإجراءات التي تحددها اللائحة.",
+   "notesAr": null
+  },
+  {
+   "id": 71000040005,
+   "lawId": 7100004,
+   "sectionId": null,
+   "chapterId": 7100004501,
+   "articleNumber": 5,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "تحدد اللائحة القواعد الإجرائية المتعلقة بالضريبة في المناطق والأسواق الحرة.",
+   "notesAr": null
+  },
+  {
+   "id": 71000040006,
+   "lawId": 7100004,
+   "sectionId": null,
+   "chapterId": 7100004502,
+   "articleNumber": 6,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "على أي شخص تقديم طلب التسجيل لأغراض الضريبة إلى الهيئة عند رغبته في مزاولة أي من الأنشطة الآتية:\n1. استيراد السلع الانتقائية.\n2. إنتاج السلع الانتقائية.\n3. حيازة السلع الانتقائية تحت وضع معلق للضريبة.\nوعلى الهيئة تسجيله إذا استوفى طلبه الشروط والإجراءات التي تحددها اللائحة.",
+   "notesAr": null
+  },
+  {
+   "id": 71000040007,
+   "lawId": 7100004,
+   "sectionId": null,
+   "chapterId": 7100004502,
+   "articleNumber": 7,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "على المسجل إبلاغ الهيئة -كتابيًا- فور تحقق أي من الحالات التي يمكن أن تؤثر في تسجيله؛ وفقًا لما تحدده اللائحة.",
+   "notesAr": null
+  },
+  {
+   "id": 71000040008,
+   "lawId": 7100004,
+   "sectionId": null,
+   "chapterId": 7100004502,
+   "articleNumber": 8,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "1. تلغي الهيئة التسجيل في أي من الحالتين الآتيتين:\nأ- بناءً على طلب كتابي من المسجل.\nب- إذا لم يزاول المسجل النشاط محل التسجيل خلال المدة التي تحددها اللائحة.\n2. على الهيئة إبلاغ المسجل -كتابيًا-عند إلغاء التسجيل.",
+   "notesAr": null
+  },
+  {
+   "id": 71000040009,
+   "lawId": 7100004,
+   "sectionId": null,
+   "chapterId": 7100004502,
+   "articleNumber": 9,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "إضافة إلى التزامات ومسؤوليات المسجل الأخرى -التي نصت عليها الاتفاقية- يكون المسجل مسؤولًا عما يأتي:\n1- سلامة السلع الانتقائية.\n2- تمكين الهيئة من أداء أدوارها الرقابية.\n3- أي مسؤولية أخرى تحددها اللائحة.",
+   "notesAr": null
+  },
+  {
+   "id": 71000040010,
+   "lawId": 7100004,
+   "sectionId": null,
+   "chapterId": 7100004503,
+   "articleNumber": 10,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "1- يشترط للحصول على الترخيص للمستودع الضريبي أن يكون طالب الترخيص مسجلًا، وأن يستوفي الشروط والإجراءات والمتطلبات التي تحددها اللائحة.\n2- تحدد اللائحة الشروط الواجب توفرها في إدارة المستودع الضريبي التي تمارس أيًا من الأنشطة محل الترخيص.",
+   "notesAr": null
+  },
+  {
+   "id": 71000040011,
+   "lawId": 7100004,
+   "sectionId": null,
+   "chapterId": 7100004503,
+   "articleNumber": 11,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "للهيئة تعديل الترخيص بناءً على طلب كتابي من المرخص له.",
+   "notesAr": null
+  },
+  {
+   "id": 71000040012,
+   "lawId": 7100004,
+   "sectionId": null,
+   "chapterId": 7100004503,
+   "articleNumber": 12,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "تحدد اللائحة مدة الترخيص، وشروط تجديده وإجراءاته.",
+   "notesAr": null
+  },
+  {
+   "id": 71000040013,
+   "lawId": 7100004,
+   "sectionId": null,
+   "chapterId": 7100004503,
+   "articleNumber": 13,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "1- تلغي الهيئة الترخيص في أي من الحالات الآتية:\nأ- بناءً على طلب كتابي من المرخص له.\nب- إذا لم يستخدم المرخص له الترخيص لأغراضه خلال المدة التي تحددها اللائحة.\nج- إذا انقضت الشركة المرخصة لها.\n2- في حالة وفاة المرخص له أو فقد أهليته ينتقل الترخيص إلى خلفه، ويكون ساريًا لمدة ثلاثة أشهر. فإذا رغب الخلف في الاستمرار في نشاط المرخص له؛ فعليه تقديم طلب بذلك إلى الهيئة خلال هذه المدة للبت فيه، فإذا لم يتم ذلك ينتهي الترخيص بانتهاء مهلة الثلاثة أشهر.\n3- على الهيئة - فور إلغاء الترخيص أو انتهائه - إبلاغ المرخص له أو خلفه - كتابيًا - بذلك.\n4- تحدد اللائحة إجراءات التعامل مع السلع الانتقائية المخزنة في المستودع الضريبي بعد إلغاء الترخيص أو انتهائه، وأي إجراء آخر ذي صلة. ويتحمل المرخص له أو خلفه جميع التكاليف المالية المترتبة على ذلك.",
+   "notesAr": null
+  },
+  {
+   "id": 71000040014,
+   "lawId": 7100004,
+   "sectionId": null,
+   "chapterId": 7100004504,
+   "articleNumber": 14,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "1- على المسجل تقديم إقرار ضريبي للهيئة عن الفترة الضريبية التي تحددها اللائحة.\n2- للهيئة استثناء المستوردين من تقديم الإقرار الضريبي؛ وفقًا للشروط والإجراءات التي تحددها اللائحة.",
+   "notesAr": null
+  },
+  {
+   "id": 71000040015,
+   "lawId": 7100004,
+   "sectionId": null,
+   "chapterId": 7100004504,
+   "articleNumber": 15,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "تحدد اللائحة إجراءات تحصيل الضريبة.",
+   "notesAr": null
+  },
+  {
+   "id": 71000040016,
+   "lawId": 7100004,
+   "sectionId": null,
+   "chapterId": 7100004505,
+   "articleNumber": 16,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "تحدد اللائحة شروط استرداد الضريبة وإجراءاته، ومن يكون له الاسترداد عند استحقاقه.",
+   "notesAr": null
+  },
+  {
+   "id": 71000040017,
+   "lawId": 7100004,
+   "sectionId": null,
+   "chapterId": 7100004505,
+   "articleNumber": 17,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "في حال رد مبلغ الضريبة أو الإعفاء منه بشكل كليّ أو جزئي عن طريق الخطأ، فعلى الشخص الذي تسلم ذلك المبلغ أو أعفي منه -من تلقاء نفسه وفور علمه- أن يقوم بسداد مبلغ يساوي ذلك المبلغ إلى الهيئة.",
+   "notesAr": null
+  },
+  {
+   "id": 71000040018,
+   "lawId": 7100004,
+   "sectionId": null,
+   "chapterId": 7100004506,
+   "articleNumber": 18,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "يتولى موظفون -يصدر بتسميتهم قرار من مجلس الإدارة- الرقابة والتفتيش وضبط مخالفات أحكام النظام، ولهم دخول المستودعات الضريبية أو المتاجر أو غيرها من الصلاحيات اللازمة لأداء مهماتهم، ويكونون تحت مسؤولية الهيئة وإشرافها. وتحدد اللائحة إجراءات قيامهم بأعمالهم.",
+   "notesAr": null
+  },
+  {
+   "id": 71000040019,
+   "lawId": 7100004,
+   "sectionId": null,
+   "chapterId": 7100004507,
+   "articleNumber": 19,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "إضافة إلى حالات التهرب الضريبي التي حددتها الاتفاقية، تُعَد ممارسة أي من الأنشطة المنصوص عليها في المادة (السادسة) من النظام دون تسجيل؛ تهربًا ضريبيًا.",
+   "notesAr": null
+  },
+  {
+   "id": 71000040020,
+   "lawId": 7100004,
+   "sectionId": null,
+   "chapterId": 7100004507,
+   "articleNumber": 20,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "يعاقب على أي من حالات التهرب الضريبي بغرامة لا تقل عن قيمة الضريبة المستحقة ولا تزيد على ثلاثة أمثال قيمة السلع الانتقائية محل التهرب.",
+   "notesAr": null
+  },
+  {
+   "id": 71000040021,
+   "lawId": 7100004,
+   "sectionId": null,
+   "chapterId": 7100004507,
+   "articleNumber": 21,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "يعاقب كل من يخالف حكم الفقرة (1) من المادة (الرابعة عشرة) من النظام بغرامة لا تقل عن (5%)، ولا تزيد على (25%) من قيمة الضريبة التي كان يتعين الإقرار بها.",
+   "notesAr": null
+  },
+  {
+   "id": 71000040022,
+   "lawId": 7100004,
+   "sectionId": null,
+   "chapterId": 7100004507,
+   "articleNumber": 22,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "يعاقب كل من لم يسدد الضريبة المستحقة خلال المدة التي تحددها اللائحة بغرامة تعادل (5%) من قيمة الضريبة غير المسددة؛ عن كل شهر أو جزء منه لم تسدد عنه الضريبة.",
+   "notesAr": null
+  },
+  {
+   "id": 71000040023,
+   "lawId": 7100004,
+   "sectionId": null,
+   "chapterId": 7100004507,
+   "articleNumber": 23,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "يعاقب بغرامة لا تزيد على (50,000) خمسين ألف ريال، كل من:\n1- منع أو أعاق موظفي الهيئة عن أداء واجباتهم الوظيفية.\n2- لم يلتزم بتقديم المعلومات التي تطلبها الهيئة.\n3- خالف أي حكم آخر من أحكام النظام أو اللائحة.",
+   "notesAr": null
+  },
+  {
+   "id": 71000040024,
+   "lawId": 7100004,
+   "sectionId": null,
+   "chapterId": 7100004507,
+   "articleNumber": 24,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "لا يخل إيقاع أي من العقوبات المنصوص عليها في النظام باستيفاء الضريبة المستحقة.",
+   "notesAr": null
+  },
+  {
+   "id": 71000040025,
+   "lawId": 7100004,
+   "sectionId": null,
+   "chapterId": 7100004507,
+   "articleNumber": 25,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "في حال تكرار المخالفة نفسها خلال ثلاث سنوات من تاريخ صيرورة قرار العقوبة السابقة نهائيًا، تجوز مضاعفة الغرامة المقررة في حق المخالف بموجب ذلك القرار، أو تعليق الترخيص لمدة لا تزيد على ستة أشهر.",
+   "notesAr": null
+  },
+  {
+   "id": 71000040026,
+   "lawId": 7100004,
+   "sectionId": null,
+   "chapterId": 7100004508,
+   "articleNumber": 26,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "1- تتولى الهيئة إيقاع العقوبات المنصوص عليها في النظام وفقًا لتصنيف للمخالفات وتحديد للعقوبات يضعه مجلس الإدارة ويراعى فيه التناسب بين المخالفة والعقوبة.\n2- يكون إيقاع العقوبة بقرار من محافظ الهيئة، أو من يفوضه مجلس الإدارة بذلك.\n3- يجوز تضمين القرار الصادر بالعقوبة النص على نشر منطوقه على نفقة المخالف في صحيفة محلية تصدر في مقر إقامته، فإن لم تكن في مقره صحيفة ففي أقرب منطقة إليه، أو نشره في أي وسيلة أخرى مناسبة، وذلك بحسب نوع المخالفة المرتكبة وجسامتها وآثارها، وبعد اكتساب القرار الصفة القطعية.",
+   "notesAr": null
+  },
+  {
+   "id": 71000040027,
+   "lawId": 7100004,
+   "sectionId": null,
+   "chapterId": 7100004508,
+   "articleNumber": 27,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "يجوز لمن صدر في شأنه قرار من الهيئة الاعتراض عليه وفقًا لما تقضي به قواعد عمل لجان الفصل في المخالفات والمنازعات الضريبية.",
+   "notesAr": null
+  },
+  {
+   "id": 71000040028,
+   "lawId": 7100004,
+   "sectionId": null,
+   "chapterId": 7100004509,
+   "articleNumber": 28,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "لمجلس الإدارة منح مكافأة مالية لكل من يسهم -من غير موظفي الهيئة- في الكشف عن مخالفات النظام واللائحة. وتحدد اللائحة مقدار المكافأة وشروط منحها وضوابطه.\n(1) عُدلت هذه المادة بموجب المرسوم الملكي رقم (م/ 113) وتاريخ 1438/11/02هـ..\n(2) عُدلت هذه المادة بموجب المراسيم الملكية رقم (م/ 113) وتاريخ 1438/11/02هـ ورقم (م/52) وتاريخ 1441/04/28هـ.",
+   "notesAr": null
+  },
+  {
+   "id": 71000040029,
+   "lawId": 7100004,
+   "sectionId": null,
+   "chapterId": 7100004509,
+   "articleNumber": 29,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "يُصدر مجلس الإدارة اللائحة خلال خمسة عشر يومًا من تاريخ صدور النظام، ويعمل بها بعد نفاذه، ويُصدر كذلك القرارات والتعليمات اللازمة لتنفيذ أحكام النظام واللائحة.",
+   "notesAr": null
+  },
+  {
+   "id": 71000040030,
+   "lawId": 7100004,
+   "sectionId": null,
+   "chapterId": 7100004509,
+   "articleNumber": 30,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "يعمل بالنظام اعتبارًا من اليوم التالي لمضي خمسة عشر يومًا من تاريخ نشره في الجريدة الرسمية.",
+   "notesAr": null
+  }
+ ],
+ "getAttachments": []
+}

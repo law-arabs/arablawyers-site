@@ -13031,5 +13031,246 @@
    "url": "https://laws.moj.gov.sa/ar/legislation/cdVNBap_GPi_zJD9y-FanQ",
    "urlTitle": "النص في البوابة القانونية"
   }
+ },
+ {
+  "id": 7100002,
+  "slug": "اللائحة_التنفيذية_لنظام_ضريبة_الدخل",
+  "titleAr": "اللائحة التنفيذية لنظام ضريبة الدخل",
+  "titleEn": null,
+  "descriptionAr": "نص اللائحة التنفيذية لنظام ضريبة الدخل كما في الملف الرسمي المنشور في موقع هيئة الزكاة والضريبة والجمارك، مرتبًا بالمواد (74 مادة).",
+  "sourceUrl": "https://zatca.gov.sa/ar/RulesRegulations/Taxes/Pages/default.aspx",
+  "pdfUrl": "https://zatca.gov.sa/ar/HelpCenter/guidelines/Documents/%D8%A7%D9%84%D9%84%D8%A7%D8%A6%D8%AD%D8%A9%20%D8%A7%D9%84%D8%AA%D9%86%D9%81%D9%8A%D8%B0%D9%8A%D8%A9%20%D9%84%D9%86%D8%B8%D8%A7%D9%85%20%D8%B6%D8%B1%D9%8A%D8%A8%D8%A9%20%D8%A7%D9%84%D8%AF%D8%AE%D9%84.pdf",
+  "pdfPublisher": "موقع هيئة الزكاة والضريبة والجمارك",
+  "pdfSha256": "2be2bd053a3679d64e1add8c597cea77b820295f57211812df0fab5b740071f9",
+  "importedFrom": "pdf",
+  "boeFolder": "منقولة من ملفات PDF رسمية",
+  "boeKind": "لائحة",
+  "sortOrder": 847,
+  "updatedAt": "2026-12-16T21:09:25Z",
+  "boeDecree": "قرار وزير المالية رقم (1535) وتاريخ 1425/06/11هـ وتعديلاته",
+  "textStatus": {
+   "text": "النص المعروض هو نص الملف الرسمي كما نشرته الجهة (بما فيه من تعديلات أدرجتها في الملف حتى تاريخ نشره)، دون حواشي التعديل.",
+   "url": "https://zatca.gov.sa/ar/HelpCenter/guidelines/Documents/%D8%A7%D9%84%D9%84%D8%A7%D8%A6%D8%AD%D8%A9%20%D8%A7%D9%84%D8%AA%D9%86%D9%81%D9%8A%D8%B0%D9%8A%D8%A9%20%D9%84%D9%86%D8%B8%D8%A7%D9%85%20%D8%B6%D8%B1%D9%8A%D8%A8%D8%A9%20%D8%A7%D9%84%D8%AF%D8%AE%D9%84.pdf",
+   "urlTitle": "الملف الرسمي (PDF)"
+  }
+ },
+ {
+  "id": 7100003,
+  "slug": "اللائحة_التنفيذية_لنظام_ضريبة_التصرفات_العقارية",
+  "titleAr": "اللائحة التنفيذية لنظام ضريبة التصرفات العقارية",
+  "titleEn": null,
+  "descriptionAr": "نص اللائحة التنفيذية لنظام ضريبة التصرفات العقارية كما في الملف الرسمي المنشور في موقع هيئة الزكاة والضريبة والجمارك، مرتبًا بالمواد (15 مادة).",
+  "sourceUrl": "https://zatca.gov.sa/ar/RulesRegulations/Taxes/Pages/default.aspx",
+  "pdfUrl": "https://zatca.gov.sa/ar/RulesRegulations/Taxes/Documents/New%20Rett%20Regulation.pdf",
+  "pdfPublisher": "موقع هيئة الزكاة والضريبة والجمارك",
+  "pdfSha256": "d00518d7c8c7c17ea23418c01b273b370ae15d4e03b26b56716e0541f50e4df8",
+  "importedFrom": "pdf",
+  "boeFolder": "منقولة من ملفات PDF رسمية",
+  "boeKind": "لائحة",
+  "sortOrder": 848,
+  "updatedAt": "2026-12-16T21:10:23Z",
+  "boeDecree": "قرار مجلس إدارة الهيئة رقم (25-03-01) وتاريخ 1446/09/24هـ",
+  "textStatus": {
+   "text": "النص المعروض هو نص الملف الرسمي كما نشرته الجهة (بما فيه من تعديلات أدرجتها في الملف حتى تاريخ نشره)، دون حواشي التعديل.",
+   "url": "https://zatca.gov.sa/ar/RulesRegulations/Taxes/Documents/New%20Rett%20Regulation.pdf",
+   "urlTitle": "الملف الرسمي (PDF)"
+  }
+ },
+ {
+  "id": 7100004,
+  "slug": "نظام_الضريبة_الانتقائية",
+  "titleAr": "نظام الضريبة الانتقائية",
+  "titleEn": null,
+  "descriptionAr": "نص نظام الضريبة الانتقائية كما في الملف الرسمي المنشور في موقع هيئة الزكاة والضريبة والجمارك، مرتبًا بالمواد (30 مادة).",
+  "sourceUrl": "https://zatca.gov.sa/ar/RulesRegulations/Taxes/Pages/default.aspx",
+  "pdfUrl": "https://zatca.gov.sa/ar/RulesRegulations/Taxes/Documents/Excise%20Goods%20Tax%20Law.pdf",
+  "pdfPublisher": "موقع هيئة الزكاة والضريبة والجمارك",
+  "pdfSha256": "2275b7d89e87a166a493085e0bebc08bf71cdcca27fc0702b6d224af91ee0beb",
+  "importedFrom": "pdf",
+  "boeFolder": "منقولة من ملفات PDF رسمية",
+  "boeKind": "نظام",
+  "sortOrder": 849,
+  "updatedAt": "2026-12-16T21:10:40Z",
+  "boeDecree": "المرسوم الملكي رقم (م/86) وتاريخ 1438/8/27هـ وتعديلاته",
+  "textStatus": {
+   "text": "النص المعروض هو نص الملف الرسمي كما نشرته الجهة (بما فيه من تعديلات أدرجتها في الملف حتى تاريخ نشره)، دون حواشي التعديل.",
+   "url": "https://zatca.gov.sa/ar/RulesRegulations/Taxes/Documents/Excise%20Goods%20Tax%20Law.pdf",
+   "urlTitle": "الملف الرسمي (PDF)"
+  }
+ },
+ {
+  "id": 7100006,
+  "slug": "لائحة_الفوترة_الإلكترونية",
+  "titleAr": "لائحة الفوترة الإلكترونية",
+  "titleEn": null,
+  "descriptionAr": "نص لائحة الفوترة الإلكترونية كما في الملف الرسمي المنشور في موقع هيئة الزكاة والضريبة والجمارك، مرتبًا بالمواد (7 مواد).",
+  "sourceUrl": "https://zatca.gov.sa/ar/RulesRegulations/Taxes/Pages/default.aspx",
+  "pdfUrl": "https://zatca.gov.sa/ar/E-Invoicing/Introduction/LawsAndRegulations/Documents/E-invoicing-Regulations.pdf",
+  "pdfPublisher": "موقع هيئة الزكاة والضريبة والجمارك",
+  "pdfSha256": "aa62800dc6fa5c152e298649730e21ce12766f667011f989ca8c4e312127d7a1",
+  "importedFrom": "pdf",
+  "boeFolder": "منقولة من ملفات PDF رسمية",
+  "boeKind": "لائحة",
+  "sortOrder": 850,
+  "updatedAt": "2026-12-16T21:13:10Z",
+  "boeDecree": "قرار مجلس إدارة الهيئة رقم (2-6-20) وتاريخ 4 ربيع الثاني 1442هـ",
+  "textStatus": {
+   "text": "النص المعروض هو نص الملف الرسمي كما نشرته الجهة (بما فيه من تعديلات أدرجتها في الملف حتى تاريخ نشره)، دون حواشي التعديل.",
+   "url": "https://zatca.gov.sa/ar/E-Invoicing/Introduction/LawsAndRegulations/Documents/E-invoicing-Regulations.pdf",
+   "urlTitle": "الملف الرسمي (PDF)"
+  }
+ },
+ {
+  "id": 7100007,
+  "slug": "ضوابط_بقاء_المركبات_المسجلة_في_إحدى_دول_مجلس_التعاون_لدول_الخليج_العربية_في_المملكة_العربية",
+  "titleAr": "ضوابط بقاء المركبات المسجلة في إحدى دول مجلس التعاون لدول الخليج العربية في المملكة العربية السعودية",
+  "titleEn": null,
+  "descriptionAr": "نص ضوابط بقاء المركبات المسجلة في إحدى دول مجلس التعاون لدول الخليج العربية في المملكة العربية السعودية كما في الملف الرسمي المنشور في موقع هيئة الزكاة والضريبة والجمارك، مرتبًا بالمواد (7 مواد).",
+  "sourceUrl": "https://zatca.gov.sa/ar/RulesRegulations/Taxes/Pages/default.aspx",
+  "pdfUrl": "https://zatca.gov.sa/ar/RulesRegulations/Taxes/Documents/GCC-Registered-Vehicle-Stay-Rules-in-Saudi-Arabia.pdf",
+  "pdfPublisher": "موقع هيئة الزكاة والضريبة والجمارك",
+  "pdfSha256": "dd5cf9441b883e7b7e3f279e08c05da289db76d9275924d958a121c3e15a85ed",
+  "importedFrom": "pdf",
+  "boeFolder": "منقولة من ملفات PDF رسمية",
+  "boeKind": "لائحة",
+  "sortOrder": 851,
+  "updatedAt": "2026-12-16T21:13:15Z",
+  "textStatus": {
+   "text": "النص المعروض هو نص الملف الرسمي كما نشرته الجهة (بما فيه من تعديلات أدرجتها في الملف حتى تاريخ نشره)، دون حواشي التعديل.",
+   "url": "https://zatca.gov.sa/ar/RulesRegulations/Taxes/Documents/GCC-Registered-Vehicle-Stay-Rules-in-Saudi-Arabia.pdf",
+   "urlTitle": "الملف الرسمي (PDF)"
+  }
+ },
+ {
+  "id": 7100008,
+  "slug": "ضوابط_الإفصاح_الطوعي_للتجاوز_عن_المخالفات_الجمركية",
+  "titleAr": "ضوابط الإفصاح الطوعي للتجاوز عن المخالفات الجمركية",
+  "titleEn": null,
+  "descriptionAr": "نص ضوابط الإفصاح الطوعي للتجاوز عن المخالفات الجمركية كما في الملف الرسمي المنشور في موقع هيئة الزكاة والضريبة والجمارك، مرتبًا بالمواد (6 مواد).",
+  "sourceUrl": "https://zatca.gov.sa/ar/RulesRegulations/Taxes/Pages/default.aspx",
+  "pdfUrl": "https://zatca.gov.sa/ar/RulesRegulations/Taxes/Documents/Voluntary_disclosure_of_customs_violations.pdf",
+  "pdfPublisher": "موقع هيئة الزكاة والضريبة والجمارك",
+  "pdfSha256": "3ddfb50a2ae8807c3f9c4072994ac1e6b66656717014ff29a39ab344f69bd1ca",
+  "importedFrom": "pdf",
+  "boeFolder": "منقولة من ملفات PDF رسمية",
+  "boeKind": "لائحة",
+  "sortOrder": 852,
+  "updatedAt": "2026-12-16T21:13:28Z",
+  "textStatus": {
+   "text": "النص المعروض هو نص الملف الرسمي كما نشرته الجهة (بما فيه من تعديلات أدرجتها في الملف حتى تاريخ نشره)، دون حواشي التعديل.",
+   "url": "https://zatca.gov.sa/ar/RulesRegulations/Taxes/Documents/Voluntary_disclosure_of_customs_violations.pdf",
+   "urlTitle": "الملف الرسمي (PDF)"
+  }
+ },
+ {
+  "id": 7100009,
+  "slug": "قواعد_البيع_بالمزاد_العلني_الجمارك",
+  "titleAr": "قواعد البيع بالمزاد العلني (الجمارك)",
+  "titleEn": null,
+  "descriptionAr": "نص قواعد البيع بالمزاد العلني (الجمارك) كما في الملف الرسمي المنشور في موقع هيئة الزكاة والضريبة والجمارك، مرتبًا بالمواد (18 مادة).",
+  "sourceUrl": "https://zatca.gov.sa/ar/RulesRegulations/Taxes/Pages/default.aspx",
+  "pdfUrl": "https://zatca.gov.sa/ar/RulesRegulations/Taxes/Documents/Public%20Auctions%20Rules.pdf",
+  "pdfPublisher": "موقع هيئة الزكاة والضريبة والجمارك",
+  "pdfSha256": "4d0d6a8d47075f7f23705ffd1e09dec02b2308bcabb409386b3f11017ceedb53",
+  "importedFrom": "pdf",
+  "boeFolder": "منقولة من ملفات PDF رسمية",
+  "boeKind": "لائحة",
+  "sortOrder": 853,
+  "updatedAt": "2026-12-16T21:13:48Z",
+  "boeDecree": "قرار مجلس إدارة هيئة الزكاة والضريبة والجمارك رقم (24-3-9) وتاريخ 1445/11/11هـ",
+  "textStatus": {
+   "text": "النص المعروض هو نص الملف الرسمي كما نشرته الجهة (بما فيه من تعديلات أدرجتها في الملف حتى تاريخ نشره)، دون حواشي التعديل.",
+   "url": "https://zatca.gov.sa/ar/RulesRegulations/Taxes/Documents/Public%20Auctions%20Rules.pdf",
+   "urlTitle": "الملف الرسمي (PDF)"
+  }
+ },
+ {
+  "id": 7100010,
+  "slug": "وثيقة_المقابلات_المالية_للخدمات_الجمركية",
+  "titleAr": "وثيقة المقابلات المالية للخدمات الجمركية",
+  "titleEn": null,
+  "descriptionAr": "نص وثيقة المقابلات المالية للخدمات الجمركية كما في الملف الرسمي المنشور في موقع هيئة الزكاة والضريبة والجمارك، مرتبًا بالمواد (7 مواد).",
+  "sourceUrl": "https://zatca.gov.sa/ar/RulesRegulations/Taxes/Pages/default.aspx",
+  "pdfUrl": "https://zatca.gov.sa/ar/RulesRegulations/Taxes/Documents/The%20Fees%20Rules%20on%20Customs%20Services.pdf",
+  "pdfPublisher": "موقع هيئة الزكاة والضريبة والجمارك",
+  "pdfSha256": "3924662bacd3a1faf40659b5c50a5322714969e6b0fb34d95e0590d3280a92db",
+  "importedFrom": "pdf",
+  "boeFolder": "منقولة من ملفات PDF رسمية",
+  "boeKind": "لائحة",
+  "sortOrder": 854,
+  "updatedAt": "2026-12-16T21:14:02Z",
+  "boeDecree": "قرار مجلس إدارة الهيئة رقم (24-03-03) وتاريخ 1445/10/18هـ",
+  "textStatus": {
+   "text": "النص المعروض هو نص الملف الرسمي كما نشرته الجهة (بما فيه من تعديلات أدرجتها في الملف حتى تاريخ نشره)، دون حواشي التعديل.",
+   "url": "https://zatca.gov.sa/ar/RulesRegulations/Taxes/Documents/The%20Fees%20Rules%20on%20Customs%20Services.pdf",
+   "urlTitle": "الملف الرسمي (PDF)"
+  }
+ },
+ {
+  "id": 7100011,
+  "slug": "لائحة_المكافآت_التشجيعية_للمبلغين",
+  "titleAr": "لائحة المكافآت التشجيعية للمبلغين",
+  "titleEn": null,
+  "descriptionAr": "نص لائحة المكافآت التشجيعية للمبلغين كما في الملف الرسمي المنشور في موقع هيئة الزكاة والضريبة والجمارك، مرتبًا بالمواد (9 مواد).",
+  "sourceUrl": "https://zatca.gov.sa/ar/RulesRegulations/Taxes/Pages/default.aspx",
+  "pdfUrl": "https://zatca.gov.sa/ar/RulesRegulations/Taxes/Documents/%D9%85%D9%83%D8%A7%D9%81%D8%A3%D8%A9%20%D8%A7%D9%84%D9%85%D8%A8%D9%84%D8%BA%D9%8A%D9%86.pdf",
+  "pdfPublisher": "موقع هيئة الزكاة والضريبة والجمارك",
+  "pdfSha256": "045f5967251b9b81be68d72cae9856b6dfb88b69d13518d8e081cc1fb2a5eada",
+  "importedFrom": "pdf",
+  "boeFolder": "منقولة من ملفات PDF رسمية",
+  "boeKind": "لائحة",
+  "sortOrder": 855,
+  "updatedAt": "2026-12-16T21:14:16Z",
+  "boeDecree": "قرار مجلس إدارة الهيئة رقم (19-06-19) وتاريخ 26 ربيع الثاني 1441هـ وتعديله",
+  "textStatus": {
+   "text": "النص المعروض هو نص الملف الرسمي كما نشرته الجهة (بما فيه من تعديلات أدرجتها في الملف حتى تاريخ نشره)، دون حواشي التعديل.",
+   "url": "https://zatca.gov.sa/ar/RulesRegulations/Taxes/Documents/%D9%85%D9%83%D8%A7%D9%81%D8%A3%D8%A9%20%D8%A7%D9%84%D9%85%D8%A8%D9%84%D8%BA%D9%8A%D9%86.pdf",
+   "urlTitle": "الملف الرسمي (PDF)"
+  }
+ },
+ {
+  "id": 7100001,
+  "slug": "اللائحة_التنفيذية_لنظام_ضريبة_القيمة_المضافة",
+  "titleAr": "اللائحة التنفيذية لنظام ضريبة القيمة المضافة",
+  "titleEn": null,
+  "descriptionAr": "نص اللائحة التنفيذية لنظام ضريبة القيمة المضافة كما في الملف الرسمي المنشور في موقع هيئة الزكاة والضريبة والجمارك، مرتبًا بالمواد (82 مادة).",
+  "sourceUrl": "https://zatca.gov.sa/ar/RulesRegulations/Taxes/Pages/VATImplementingRegulations.aspx",
+  "pdfUrl": "https://zatca.gov.sa/ar/RulesRegulations/Taxes/Documents/Implmenting%20Regulations%20of%20the%20VAT%20Law.pdf",
+  "pdfPublisher": "موقع هيئة الزكاة والضريبة والجمارك",
+  "pdfSha256": "6edf0cb12d4b0736fd534f1e68074a19e6cce49cc8354c706aac6a27f22dc5d8",
+  "importedFrom": "pdf",
+  "boeFolder": "منقولة من ملفات PDF رسمية",
+  "boeKind": "لائحة",
+  "sortOrder": 856,
+  "updatedAt": "2026-12-16T21:22:01Z",
+  "boeDecree": "قرار مجلس إدارة الهيئة العامة للزكاة والدخل رقم (3839) وتاريخ 14 ذو الحجة 1438هـ وتعديلاته",
+  "hasAnnex": true,
+  "textStatus": {
+   "text": "النص المعروض هو نص الملف الرسمي كما نشرته الجهة (بما فيه من تعديلات أدرجتها في الملف حتى تاريخ نشره)، دون حواشي التعديل.",
+   "url": "https://zatca.gov.sa/ar/RulesRegulations/Taxes/Documents/Implmenting%20Regulations%20of%20the%20VAT%20Law.pdf",
+   "urlTitle": "الملف الرسمي (PDF)"
+  }
+ },
+ {
+  "id": 7100005,
+  "slug": "اللائحة_التنفيذية_لنظام_الضريبة_الانتقائية",
+  "titleAr": "اللائحة التنفيذية لنظام الضريبة الانتقائية",
+  "titleEn": null,
+  "descriptionAr": "نص اللائحة التنفيذية لنظام الضريبة الانتقائية كما في الملف الرسمي المنشور في موقع هيئة الزكاة والضريبة والجمارك، مرتبًا بالمواد (67 مادة).",
+  "sourceUrl": "https://zatca.gov.sa/ar/RulesRegulations/Taxes/Pages/default.aspx",
+  "pdfUrl": "https://zatca.gov.sa/ar/RulesRegulations/Taxes/Documents/Regulations-of-Excise-Tax.pdf",
+  "pdfPublisher": "موقع هيئة الزكاة والضريبة والجمارك",
+  "pdfSha256": "1a0f4ce6bf5419f58f8a4a39f718367019b8ff64bafae8ac377f416caaf3b397",
+  "importedFrom": "pdf",
+  "boeFolder": "منقولة من ملفات PDF رسمية",
+  "boeKind": "لائحة",
+  "sortOrder": 857,
+  "updatedAt": "2026-12-16T21:23:38Z",
+  "boeDecree": "قرار مجلس إدارة الهيئة العامة للزكاة والدخل رقم (17-1-9) وتاريخ 13 رمضان 1438هـ وتعديلاته",
+  "textStatus": {
+   "text": "النص المعروض هو نص الملف الرسمي كما نشرته الجهة (بما فيه من تعديلات أدرجتها في الملف حتى تاريخ نشره)، دون حواشي التعديل.",
+   "url": "https://zatca.gov.sa/ar/RulesRegulations/Taxes/Documents/Regulations-of-Excise-Tax.pdf",
+   "urlTitle": "الملف الرسمي (PDF)"
+  }
  }
 ]
