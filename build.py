@@ -52,7 +52,7 @@ YEAR = datetime.date.today().year
 TODAY = datetime.date.today().isoformat()
 # إحصاءات الزيارات: Cloudflare Web Analytics (بلا ملفات ارتباط)، حساب المالك، أُعدّ 15 ديسمبر 2026
 CF_BEACON = '<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon=\'{"token": "99dda48d87cf45c1a0d54f5f9b76bb68"}\'></script>'
-VER = __import__("hashlib").md5(b"".join((ROOT / "static" / f).read_bytes() for f in sorted(["style.css", "report.css", "eos.js", "mawarith.js", "mawarith-engine.js", "calc-tools.js", "bk.js", "law.js", "tpl.js"]) if (ROOT / "static" / f).exists())).hexdigest()[:8]
+VER = __import__("hashlib").md5(b"".join((ROOT / "static" / f).read_bytes() for f in sorted(["style.css", "report.css", "eos.js", "mawarith.js", "mawarith-engine.js", "calc-tools.js", "bk.js", "law.js", "tpl.js", "lib.js"]) if (ROOT / "static" / f).exists())).hexdigest()[:8]
 AR_MONTHS = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"]
 urls = []
 images = {}
@@ -320,11 +320,40 @@ def ardate(d):
         return d
 
 
+BOE_FOLDERS = ["الأنظمة الأساسية", "الإعلام والثقافة والنشر", "الأمن الداخلي والأحوال المدنية والأنظمة الجنائية", "التجارة والاقتصاد والاستثمار",
+               "التشريفات والمراسم والسلك الدبلوماسي", "التعليم والعلوم", "الحج والشؤون الإسلامية", "الخدمات البلدية والتخطيط والتطوير الحضري",
+               "الخدمة العسكرية", "الخدمة المدنية", "الزراعة والمياه والثروات الحية", "السلطة القضائية وحقوق الإنسان", "السياحة والآثار",
+               "الشباب والرياضة", "الصحة", "الطاقة والصناعة والتعدين", "العمل والرعاية الاجتماعية", "المال والرقابة", "المواصلات والاتصالات"]
+KIND_LABEL = {"أساسي": "أنظمة أساسية", "نظام": "أنظمة", "لائحة": "لوائح وما في حكمها", "تنظيم": "تنظيمات"}
+KIND_KEY = {"أساسي": "b", "نظام": "n", "لائحة": "l", "تنظيم": "t"}
+_FOLD_KW = [("السلطة القضائية وحقوق الإنسان", "قضا|مرافعات|محاكم|محاماة|تحكيم|تنفيذ|توثيق|ديوان المظالم|أحوال شخصية|معاملات المدنية|اعتراض"),
+            ("الأمن الداخلي والأحوال المدنية والأنظمة الجنائية", "جزائي|جرائم|مكافحة|عقوبات|مخدرات|أمن|إثبات|بيانات الشخصية|مرور"),
+            ("العمل والرعاية الاجتماعية", "عمل|عمال|تأمينات|تعاونيات|أوقاف|جمعيات|الضمان"),
+            ("التجارة والاقتصاد والاستثمار", "شركات|تجار|إفلاس|منافس|مستهلك|استثمار|براءات|علامات|سجل"),
+            ("الخدمات البلدية والتخطيط والتطوير الحضري", "عقار|بلدي|تخطيط|وساطة|إسكان|نزع ملكية"),
+            ("السياحة والآثار", "سياح|ضيافة|آثار|تراث"), ("المواصلات والاتصالات", "نقل|طرق|بحري|طيران|اتصالات|بريد"),
+            ("التعليم والعلوم", "تعليم|جامع|مناهج"), ("الصحة", "صح|طب|دواء|غذاء"), ("المال والرقابة", "زكاة|ضريب|إيرادات|ميزانية|مال|رقابة"),
+            ("الإعلام والثقافة والنشر", "إعلام|مطبوعات|نشر|مؤلف|إيداع|ثقاف"), ("الخدمة المدنية", "خدمة المدنية|وظيف|موظف"),
+            ("الزراعة والمياه والثروات الحية", "زراع|مياه|نبات|بيئ|صيد"), ("الطاقة والصناعة والتعدين", "طاقة|كهرباء|صناع|تعدين|بترول")]
+
+
+def law_kind(t):
+    return "لائحة" if re.match(r"^(اللائحة|لائحة|القواعد|قواعد)", t) else "تنظيم" if t.startswith("تنظيم") else "نظام"
+
+
+def guess_folder(t):
+    """للأنظمة المنقولة آليًا من أم القرى دون مجلد: أقرب مجال من مجالات هيئة الخبراء بحسب العنوان."""
+    return next((f for f, kw in _FOLD_KW if re.search(kw, t)), "مجالات أخرى")
+
+
 def law_status(L):
     """بطاقة «حالة النص» في صفحة النظام: المصدر وتاريخ النسخة وما يُعرف من تعديلات."""
     uqn = L.get("importedFrom") == "uqn"
     rows = []
-    if uqn:
+    if L.get("importedFrom") == "boe":
+        rows.append(f'<li><b>المصدر:</b> <a href="{E(L["sourceUrl"])}" rel="nofollow noopener" target="_blank">هيئة الخبراء بمجلس الوزراء</a>، منقول كما هو، ومطابق للأصل ببصمة رقمية لكل مادة'
+                    + (f' ({E(L["boeDecree"])})' if L.get("boeDecree") else "") + ".</li>")
+    elif uqn:
         src = f'<a href="{E(L["sourceUrl"])}" rel="nofollow noopener" target="_blank">جريدة أم القرى</a>' if L.get("sourceUrl") else "جريدة أم القرى"
         rows.append(f"<li><b>المصدر:</b> {src}، منقول آليًا كما نُشر دون تعديل" + (f" (النشر: {E(L['uqnDate'])})" if L.get("uqnDate") else "") + ".</li>")
     else:
@@ -552,7 +581,7 @@ def main():
                                "تصنيفات المقالات القانونية: القانون المدني، نظام العمل، القانون الجنائي.", jsonld=[crld]))
 
     # ---------- الأنظمة ----------
-    lcard_list = []
+    lcard_list, lfold = [], {}
     for d in laws:
         L = d["meta"]
         title = law_title(L["titleAr"])
@@ -579,6 +608,8 @@ def main():
             n = x["articleNumber"]
             t = f' – {E(x["articleTitleAr"])}' if x.get("articleTitleAr") else ""
             notes = f'<div class="notes">{para(x["notesAr"])}</div>' if x.get("notesAr") else ""
+            if x.get("amendAr"):
+                notes += f'<div class="notes amend"><b>تعديل لاحق (كما أوردته هيئة الخبراء):</b><br>{para(x["amendAr"])}</div>'
             hl = last + 1
             out.append(f'<section class="law-art" id="a{n}"><h{hl} class="ah"><a href="#a{n}">المادة ({n})</a>{t}</h{hl}><p>{para(x["contentAr"])}</p>{notes}</section>')
         path = f"/saudi-laws/{L['slug']}"
@@ -602,13 +633,29 @@ def main():
         ld = {"@context": "https://schema.org", "@type": "Legislation", "name": title, "legislationJurisdiction": "SA",
               "inLanguage": "ar", **({"legislationIdentifier": L["decreeNumber"]} if L.get("decreeNumber") else {})}
         write(path, page(path, L.get("seoTitle") or title, body, desc, jsonld=[ld, crld]), (L.get("updatedAt") or "")[:10] or None)
-        lcard_list.append(f'<a class="card law-c" href="{enc(path)}"><span class="ph-i">§</span><h3>{E(title)}</h3><p>{E((L.get("descriptionAr") or "")[:160])}</p><span class="tag">{len(arts_l)} مادة</span></a>')
+        kind = L.get("boeKind") or law_kind(title)
+        lcard_list.append(f'<a class="card law-c" data-k="{KIND_KEY[kind]}" data-t="{E(title)}" href="{enc(path)}"><span class="ph-i">§</span><h3>{E(title)}</h3><p>{E((L.get("descriptionAr") or "")[:160])}</p><span class="tag">{len(arts_l)} مادة</span> <span class="tag kt">{KIND_LABEL[kind]}</span></a>')
+        lfold.setdefault(L.get("boeFolder") or guess_folder(title), []).append(lcard_list[-1])
     lcards = "".join(reversed(lcard_list))
     lcards_home = "".join(list(reversed(lcard_list))[:6])
     cr, crld = crumbs([("الرئيسية", "/"), ("الأنظمة السعودية", None)])
-    write("/saudi-laws/", page("/saudi-laws/", "مكتبة الأنظمة السعودية",
-                               f'{cr}<h1>مكتبة الأنظمة السعودية</h1><p class="lead">نصوص أنظمة سعودية مرتبة بالأبواب والمواد للاطلاع السريع.</p><div class="grid">{lcards}</div>',
-                               "نصوص الأنظمة السعودية مرتبة بالمواد: نظام العمل، نظام الإثبات، نظام المرافعات الشرعية، نظام الإفلاس، نظام الأحوال الشخصية.",
+    kc = {k: sum(1 for d in laws if (d["meta"].get("boeKind") or law_kind(law_title(d["meta"]["titleAr"]))) == k) for k in KIND_LABEL}
+    ktabs = f'<button type="button" class="chip on" data-k="">الكل ({len(laws)})</button>' + "".join(
+        f'<button type="button" class="chip" data-k="{KIND_KEY[k]}">{KIND_LABEL[k]} ({n})</button>' for k, n in kc.items() if n)
+    fsecs, ftoc = [], []
+    for i, f in enumerate([f for f in BOE_FOLDERS if f in lfold] + [f for f in lfold if f not in BOE_FOLDERS]):
+        cards_f = lfold[f]
+        ftoc.append(f'<a class="chip" href="#f{i}">{E(f)} <small>{len(cards_f)}</small></a>')
+        fsecs.append(f'<section class="lfold" id="f{i}"><h2>{E(f)} <small>({len(cards_f)})</small></h2><div class="grid">{"".join(reversed(cards_f))}</div></section>')
+    write("/saudi-laws/", page("/saudi-laws/", "مكتبة الأنظمة السعودية مصنفة كتصنيف هيئة الخبراء",
+                               f"""{cr}<h1>مكتبة الأنظمة السعودية</h1><p class="lead">{len(laws)} نظامًا ولائحة مرتبة بالأبواب والمواد، ومقسمة على مجالات التصنيف المعتمد في موقع هيئة الخبراء بمجلس الوزراء، ونوع الوثيقة: أنظمة، ولوائح وما في حكمها، وتنظيمات.</p>
+<div class="libbar" role="search"><input id="lf" type="search" placeholder="ابحث باسم النظام أو اللائحة" aria-label="بحث في أسماء الأنظمة"><div class="ktabs" role="group" aria-label="نوع الوثيقة">{ktabs}</div></div>
+<details class="toc ftoc" open><summary>المجالات ({len(fsecs)})</summary><div class="chips">{"".join(ftoc)}</div></details>
+<p id="lfc" class="meta" aria-live="polite"></p>
+{"".join(fsecs)}
+<p class="note">التصنيف مأخوذ من موقع <a href="https://laws.boe.gov.sa/BoeLaws/Laws/Folders" rel="nofollow noopener" target="_blank">هيئة الخبراء بمجلس الوزراء</a>، وتُصنف اللائحة في مجال نظامها.</p>
+<script src="/static/lib.js?v={VER}" defer></script>""",
+                               "مكتبة الأنظمة السعودية مقسمة على مجالات هيئة الخبراء: القضاء وحقوق الإنسان، التجارة والاستثمار، العمل، الأمن الداخلي، البلديات والعقار، مع اللوائح والتنظيمات.",
                                jsonld=[crld]))
 
     # ---------- الصفحات ----------

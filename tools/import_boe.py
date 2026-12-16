@@ -1,0 +1,100 @@
+#!/usr/bin/env python3
+"""ينقل نص نظام من موقع هيئة الخبراء بمجلس الوزراء (laws.boe.gov.sa) إلى مكتبة الأنظمة.
+
+موقع الهيئة لا يُفتح من بيئة البناء، فيُستخرج النص في المتصفح بسكربت ثابت (tools/boe_extract.js)
+إلى صيغة سطرية:  @T|العنوان  @D|أداة الإصدار  @H|عنوان باب/فصل  @A|المادة ...  ثم سطور النص  و@N|تعديلات المادة.
+ثم يُطابَق الملف المحفوظ ببصمة SHA-256 التي حسبها المتصفح على النص الأصلي، ولا يُقبل النقل إلا بتطابقها.
+
+الاستخدام:
+  python3 tools/import_boe.py FILE.txt GUID FULLHASH16 [--id N] [--folder "اسم مجلد الهيئة"] [--kind نظام|لائحة|تنظيم|أساسي]
+"""
+import argparse, datetime, hashlib, json, re, sys, unicodedata
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from import_law import ordinal, INDEX, LAWS  # noqa: E402
+
+SEC = re.compile(r"^(الباب|القسم|باب)\b")
+CHAP = re.compile(r"^(الفصل|الفرع)\b")
+
+
+def fix_marks(s):
+    # الهيئة تكتب الشدة قبل الحركة (ـّـَ)، وبعض أدوات النسخ تعيد ترتيبها؛ نعيدها إلى ترتيب المصدر
+    return re.sub("([ً-ِ])ّ", "ّ\\1", s)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("file"); ap.add_argument("guid"); ap.add_argument("full")
+    ap.add_argument("--id", type=int); ap.add_argument("--folder", default=""); ap.add_argument("--kind", default="")
+    ap.add_argument("--title"); ap.add_argument("--dry", action="store_true")
+    a = ap.parse_args()
+    raw = fix_marks(Path(a.file).read_text(encoding="utf-8")).rstrip("\n")
+    Path(a.file).write_text(raw + "\n", encoding="utf-8")
+    h = hashlib.sha256(raw.encode()).hexdigest()[:16]
+    if h != a.full:
+        sys.exit(f"البصمة لا تطابق: {h} != {a.full}")
+    L = raw.split("\n")
+    title = a.title or next(l[3:] for l in L if l.startswith("@T|"))
+    decree = next((l[3:] for l in L if l.startswith("@D|")), "")
+    secs, chaps, arts = [], [], []
+    cs = cc = None
+    for l in L:
+        if l.startswith("@H|"):
+            t = l[3:]
+            if CHAP.match(t):
+                chaps.append((t, cs)); cc = len(chaps) - 1
+            else:
+                secs.append(t); cs = len(secs) - 1; cc = None
+        elif l.startswith("@A|"):
+            m = re.match(r"المادة\s+(.+)$", l[3:])
+            n = ordinal(m.group(1)) if m else None
+            if not n:
+                sys.exit(f"تعذر قراءة رقم المادة: {l}")
+            arts.append({"n": n, "lines": [], "notes": [], "s": cs, "c": cc})
+        elif l.startswith("@N|"):
+            arts[-1]["notes"].append(l[3:])
+        elif l[:3] in ("@T|", "@D|"):
+            continue
+        elif arts:
+            arts[-1]["lines"].append(l)
+    nums = [x["n"] for x in arts]
+    if nums != list(range(1, len(nums) + 1)):
+        bad = next(i for i, n in enumerate(nums, 1) if n != i)
+        sys.exit(f"تسلسل المواد غير سليم عند {bad}: {nums[max(0, bad - 3):bad + 2]}")
+    if any(not x["lines"] for x in arts):
+        sys.exit("مادة بلا نص: " + str([x["n"] for x in arts if not x["lines"]][:5]))
+    idx = json.loads(INDEX.read_text(encoding="utf-8"))
+    url = f"https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/{a.guid}/1"
+    old = next((x for x in idx if x.get("sourceUrl") == url), None)
+    lid = a.id or (old and old["id"]) or max([x["id"] for x in idx if 6000000 <= x["id"] < 7000000] + [6000000]) + 1
+    now = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    namend = sum(1 for x in arts if x["notes"])
+    S = [{"id": lid * 1000 + i, "lawId": lid, "sectionNumber": i + 1, "titleAr": t, "titleEn": None, "sortOrder": i} for i, t in enumerate(secs)]
+    C = [{"id": lid * 1000 + 500 + i, "sectionId": (lid * 1000 + s) if s is not None else None, "lawId": lid, "chapterNumber": i + 1,
+          "titleAr": t, "titleEn": None, "sortOrder": i} for i, (t, s) in enumerate(chaps)]
+    A = [{"id": lid * 10000 + x["n"], "lawId": lid, "sectionId": (lid * 1000 + x["s"]) if x["s"] is not None else None,
+          "chapterId": (lid * 1000 + 500 + x["c"]) if x["c"] is not None else None, "articleNumber": x["n"], "articleTitleAr": None,
+          "articleTitleEn": None, "contentAr": "\n".join(x["lines"]), "notesAr": None,
+          **({"amendAr": "\n".join(x["notes"])} if x["notes"] else {})} for x in arts]
+    slug = re.sub(r"\s+", "_", re.sub(r"[^\w\s؀-ۿ]", "", title)).strip("_")
+    dnote = f" الصادر بـ{decree}" if decree else ""
+    meta = {"id": lid, "slug": slug, "titleAr": title, "titleEn": None,
+            "descriptionAr": f"نص {title}{dnote}، منقولًا من موقع هيئة الخبراء بمجلس الوزراء مرتبًا بالأبواب والمواد ({len(A)} مادة)"
+                             + (f"، مع التعديلات اللاحقة على {namend} مادة كما أوردتها الهيئة" if namend else "") + ".",
+            "sourceUrl": url, "boeDecree": decree, "sortOrder": (old or {}).get("sortOrder", 100 + len(idx)), "updatedAt": now,
+            "importedFrom": "boe", "boeFolder": a.folder or (old or {}).get("boeFolder", ""), "boeKind": a.kind or (old or {}).get("boeKind", ""),
+            "textStatus": {"text": (f"النص المعروض هو النص الأصلي كما في موقع هيئة الخبراء، وتحت كل مادة معدلة ({namend} مادة) نص تعديلها كما أوردته الهيئة؛ والعبرة بالنص المعدل."
+                                    if namend else "النص المعروض منقول كما هو في موقع هيئة الخبراء، ولم تُثبت الهيئة عليه تعديلات حتى تاريخ النقل."),
+                           "url": url, "urlTitle": "النص في هيئة الخبراء"}}
+    print(title, lid, len(A), "مادة،", len(S), "باب،", len(C), "فصل، تعديلات:", namend)
+    if a.dry:
+        return
+    (LAWS / f"{lid}.json").write_text(json.dumps({"law": meta, "getSections": S, "getChapters": C, "getArticles": A, "getAttachments": []},
+                                                 ensure_ascii=False, indent=1), encoding="utf-8")
+    idx = [x for x in idx if x["id"] != lid] + [meta]
+    INDEX.write_text(json.dumps(idx, ensure_ascii=False, indent=1), encoding="utf-8")
+
+
+if __name__ == "__main__":
+    main()

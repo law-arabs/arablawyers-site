@@ -434,3 +434,9 @@ mark.lq{background:#ffe8a3;padding:0 2px;border-radius:3px}
 .tp-from{margin-top:26px!important;padding-top:6px;border-top:1px solid #eee;font-family:Cairo,sans-serif;font-size:11px;color:#666}
 @media(max-width:860px){.tpl{grid-template-columns:1fr}.tp-letter{position:static;padding:22px 18px;font-size:16px}}
 .tp-form label.ck{display:flex;justify-content:flex-start;gap:8px;align-items:center;align-self:auto}.tp-form .ck input{width:auto;flex:none;margin:0}
+.libbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:14px 0}.libbar #lf{flex:1 1 260px;padding:10px 14px;border:1px solid #cfd6e2;border-radius:10px;font:inherit}
+.ktabs{display:flex;flex-wrap:wrap;gap:6px}.ktabs .chip{cursor:pointer;font-family:inherit;border:1px solid #cfd6e2;background:#fff}.ktabs .chip.on{background:var(--navy,#0b1b33);color:#fff;border-color:transparent}
+.ftoc .chips{margin:8px 0 0}.ftoc .chip small{opacity:.7}
+.lfold{margin:26px 0 8px;scroll-margin-top:90px}.lfold h2{border-bottom:2px solid var(--gold);padding-bottom:6px}.lfold h2 small{font-size:.65em;color:#566072}
+.law-c .kt{background:#eef1f6;color:#33415a}
+.notes.amend{border-right:3px solid #b5651d;background:#fff6ec}

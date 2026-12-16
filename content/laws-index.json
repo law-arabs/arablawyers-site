@@ -31,7 +31,9 @@
   "isFeatured": false,
   "viewCount": 44,
   "createdAt": "2026-01-26T07:29:43.000Z",
-  "updatedAt": "2026-12-11T19:46:53.000Z"
+  "updatedAt": "2026-12-11T19:46:53.000Z",
+  "boeFolder": "الأمن الداخلي والأحوال المدنية والأنظمة الجنائية",
+  "boeKind": "نظام"
  },
  {
   "id": 450002,
@@ -70,7 +72,9 @@
    "text": "يتضمن النص المعروض تعديلات نظام العمل المنشورة في جريدة أم القرى بتاريخ 23 أغسطس 2024م (1446هـ).",
    "url": "https://www.uqn.gov.sa/details?p=25379",
    "urlTitle": "نص التعديلات في أم القرى"
-  }
+  },
+  "boeFolder": "العمل والرعاية الاجتماعية",
+  "boeKind": "نظام"
  },
  {
   "id": 480001,
@@ -104,7 +108,9 @@
   "isFeatured": false,
   "viewCount": 22,
   "createdAt": "2026-01-27T06:03:17.000Z",
-  "updatedAt": "2026-11-17T12:33:31.000Z"
+  "updatedAt": "2026-11-17T12:33:31.000Z",
+  "boeFolder": "السلطة القضائية وحقوق الإنسان",
+  "boeKind": "نظام"
  },
  {
   "id": 510001,
@@ -138,7 +144,9 @@
   "isFeatured": false,
   "viewCount": 43,
   "createdAt": "2026-01-27T12:15:23.000Z",
-  "updatedAt": "2026-12-12T08:05:16.000Z"
+  "updatedAt": "2026-12-12T08:05:16.000Z",
+  "boeFolder": "الأمن الداخلي والأحوال المدنية والأنظمة الجنائية",
+  "boeKind": "نظام"
  },
  {
   "id": 540001,
@@ -172,7 +180,9 @@
   "isFeatured": false,
   "viewCount": 36,
   "createdAt": "2026-01-27T13:52:20.000Z",
-  "updatedAt": "2026-12-11T12:22:25.000Z"
+  "updatedAt": "2026-12-11T12:22:25.000Z",
+  "boeFolder": "التجارة والاقتصاد والاستثمار",
+  "boeKind": "نظام"
  },
  {
   "id": 600001,
@@ -206,7 +216,9 @@
   "isFeatured": false,
   "viewCount": 33,
   "createdAt": "2026-02-08T06:30:31.000Z",
-  "updatedAt": "2026-12-05T05:51:40.000Z"
+  "updatedAt": "2026-12-05T05:51:40.000Z",
+  "boeFolder": "السلطة القضائية وحقوق الإنسان",
+  "boeKind": "نظام"
  },
  {
   "id": 4002491,
@@ -218,7 +230,9 @@
   "uqnDate": "1448-6-17هـ (27-11-2026م)",
   "sortOrder": 106,
   "updatedAt": "2026-12-13T11:42:34Z",
-  "importedFrom": "uqn"
+  "importedFrom": "uqn",
+  "boeFolder": "التجارة والاقتصاد والاستثمار",
+  "boeKind": "نظام"
  },
  {
   "id": 4002594,
@@ -230,7 +244,9 @@
   "uqnDate": "1448-7-02هـ (11-12-2026م)",
   "sortOrder": 107,
   "updatedAt": "2026-12-13T11:43:15Z",
-  "importedFrom": "uqn"
+  "importedFrom": "uqn",
+  "boeFolder": "العمل والرعاية الاجتماعية",
+  "boeKind": "لائحة"
  },
  {
   "id": 4002590,
@@ -242,7 +258,9 @@
   "uqnDate": "1448-7-02هـ (11-12-2026م)",
   "sortOrder": 108,
   "updatedAt": "2026-12-13T11:43:24Z",
-  "importedFrom": "uqn"
+  "importedFrom": "uqn",
+  "boeFolder": "الإعلام والثقافة والنشر",
+  "boeKind": "لائحة"
  },
  {
   "id": 4002573,
@@ -254,7 +272,9 @@
   "uqnDate": "1448-6-24هـ (04-12-2026م)",
   "sortOrder": 109,
   "updatedAt": "2026-12-13T11:53:15Z",
-  "importedFrom": "uqn"
+  "importedFrom": "uqn",
+  "boeFolder": "التجارة والاقتصاد والاستثمار",
+  "boeKind": "لائحة"
  },
  {
   "id": 4002569,
@@ -266,7 +286,9 @@
   "uqnDate": "1448-6-24هـ (04-12-2026م)",
   "sortOrder": 110,
   "updatedAt": "2026-12-13T11:53:27Z",
-  "importedFrom": "uqn"
+  "importedFrom": "uqn",
+  "boeFolder": "التعليم والعلوم",
+  "boeKind": "تنظيم"
  },
  {
   "id": 4002507,
@@ -278,7 +300,9 @@
   "uqnDate": "1448-6-17هـ (27-11-2026م)",
   "sortOrder": 111,
   "updatedAt": "2026-12-13T11:55:40Z",
-  "importedFrom": "uqn"
+  "importedFrom": "uqn",
+  "boeFolder": "السلطة القضائية وحقوق الإنسان",
+  "boeKind": "لائحة"
  },
  {
   "id": 4002502,
@@ -290,7 +314,9 @@
   "uqnDate": "1448-6-17هـ (27-11-2026م)",
   "sortOrder": 112,
   "updatedAt": "2026-12-13T11:55:50Z",
-  "importedFrom": "uqn"
+  "importedFrom": "uqn",
+  "boeFolder": "التجارة والاقتصاد والاستثمار",
+  "boeKind": "نظام"
  },
  {
   "id": 4002501,
@@ -302,7 +328,9 @@
   "uqnDate": "1448-6-17هـ (27-11-2026م)",
   "sortOrder": 113,
   "updatedAt": "2026-12-13T11:55:53Z",
-  "importedFrom": "uqn"
+  "importedFrom": "uqn",
+  "boeFolder": "التجارة والاقتصاد والاستثمار",
+  "boeKind": "نظام"
  },
  {
   "id": 4002500,
@@ -314,7 +342,9 @@
   "uqnDate": "1448-6-17هـ (27-11-2026م)",
   "sortOrder": 114,
   "updatedAt": "2026-12-13T11:55:55Z",
-  "importedFrom": "uqn"
+  "importedFrom": "uqn",
+  "boeFolder": "الزراعة والمياه والثروات الحية",
+  "boeKind": "نظام"
  },
  {
   "id": 4002498,
@@ -326,7 +356,9 @@
   "uqnDate": "1448-6-17هـ (27-11-2026م)",
   "sortOrder": 115,
   "updatedAt": "2026-12-13T11:55:59Z",
-  "importedFrom": "uqn"
+  "importedFrom": "uqn",
+  "boeFolder": "التجارة والاقتصاد والاستثمار",
+  "boeKind": "نظام"
  },
  {
   "id": 4002495,
@@ -338,7 +370,9 @@
   "uqnDate": "1448-6-17هـ (27-11-2026م)",
   "sortOrder": 116,
   "updatedAt": "2026-12-13T11:56:06Z",
-  "importedFrom": "uqn"
+  "importedFrom": "uqn",
+  "boeFolder": "الخدمات البلدية والتخطيط والتطوير الحضري",
+  "boeKind": "تنظيم"
  },
  {
   "id": 4002380,
@@ -350,7 +384,9 @@
   "uqnDate": "1448-6-03هـ (13-11-2026م)",
   "sortOrder": 117,
   "updatedAt": "2026-12-13T12:00:05Z",
-  "importedFrom": "uqn"
+  "importedFrom": "uqn",
+  "boeFolder": "التجارة والاقتصاد والاستثمار",
+  "boeKind": "نظام"
  },
  {
   "id": 4002330,
@@ -362,7 +398,9 @@
   "uqnDate": "1448-5-26هـ (06-11-2026م)",
   "sortOrder": 118,
   "updatedAt": "2026-12-13T12:01:57Z",
-  "importedFrom": "uqn"
+  "importedFrom": "uqn",
+  "boeFolder": "المواصلات والاتصالات",
+  "boeKind": "لائحة"
  },
  {
   "id": 4002158,
@@ -374,7 +412,9 @@
   "uqnDate": "1448-5-12هـ (23-10-2026م)",
   "sortOrder": 119,
   "updatedAt": "2026-12-13T12:16:56Z",
-  "importedFrom": "uqn"
+  "importedFrom": "uqn",
+  "boeFolder": "السلطة القضائية وحقوق الإنسان",
+  "boeKind": "لائحة"
  },
  {
   "id": 4002095,
@@ -386,7 +426,9 @@
   "uqnDate": "1448-5-05هـ (16-10-2026م)",
   "sortOrder": 120,
   "updatedAt": "2026-12-13T12:19:10Z",
-  "importedFrom": "uqn"
+  "importedFrom": "uqn",
+  "boeFolder": "التعليم والعلوم",
+  "boeKind": "تنظيم"
  },
  {
   "id": 4001990,
@@ -398,7 +440,9 @@
   "uqnDate": "1448-4-21هـ (02-10-2026م)",
   "sortOrder": 121,
   "updatedAt": "2026-12-13T12:24:32Z",
-  "importedFrom": "uqn"
+  "importedFrom": "uqn",
+  "boeFolder": "العمل والرعاية الاجتماعية",
+  "boeKind": "لائحة"
  },
  {
   "id": 4001869,
@@ -410,7 +454,9 @@
   "uqnDate": "1448-4-07هـ (18-09-2026م)",
   "sortOrder": 122,
   "updatedAt": "2026-12-13T12:27:48Z",
-  "importedFrom": "uqn"
+  "importedFrom": "uqn",
+  "boeFolder": "العمل والرعاية الاجتماعية",
+  "boeKind": "نظام"
  },
  {
   "id": 4001762,
@@ -422,7 +468,9 @@
   "uqnDate": "1448-3-22هـ (04-09-2026م)",
   "sortOrder": 123,
   "updatedAt": "2026-12-13T12:27:50Z",
-  "importedFrom": "uqn"
+  "importedFrom": "uqn",
+  "boeFolder": "التجارة والاقتصاد والاستثمار",
+  "boeKind": "نظام"
  },
  {
   "id": 4001570,
@@ -434,7 +482,9 @@
   "uqnDate": "1448-2-24هـ (07-08-2026م)",
   "sortOrder": 124,
   "updatedAt": "2026-12-13T12:27:52Z",
-  "importedFrom": "uqn"
+  "importedFrom": "uqn",
+  "boeFolder": "المال والرقابة",
+  "boeKind": "نظام"
  },
  {
   "id": 4001465,
@@ -446,7 +496,9 @@
   "uqnDate": "1448-2-10هـ (24-07-2026م)",
   "sortOrder": 125,
   "updatedAt": "2026-12-13T12:27:55Z",
-  "importedFrom": "uqn"
+  "importedFrom": "uqn",
+  "boeFolder": "التعليم والعلوم",
+  "boeKind": "نظام"
  },
  {
   "id": 4001450,
@@ -458,7 +510,9 @@
   "uqnDate": "1448-2-10هـ (24-07-2026م)",
   "sortOrder": 126,
   "updatedAt": "2026-12-13T12:27:59Z",
-  "importedFrom": "uqn"
+  "importedFrom": "uqn",
+  "boeFolder": "السلطة القضائية وحقوق الإنسان",
+  "boeKind": "لائحة"
  },
  {
   "id": 4001669,
@@ -470,7 +524,9 @@
   "uqnDate": "1448-3-08هـ (21-08-2026م)",
   "sortOrder": 127,
   "updatedAt": "2026-12-13T12:28:02Z",
-  "importedFrom": "uqn"
+  "importedFrom": "uqn",
+  "boeFolder": "المواصلات والاتصالات",
+  "boeKind": "تنظيم"
  },
  {
   "id": 4001829,
@@ -483,7 +539,9 @@
   "sortOrder": 128,
   "updatedAt": "2026-12-13T12:28:29Z",
   "importedFrom": "uqn",
-  "hasAnnex": true
+  "hasAnnex": true,
+  "boeFolder": "السياحة والآثار",
+  "boeKind": "لائحة"
  },
  {
   "id": 5018304,
@@ -495,7 +553,9 @@
   "uqnDate": "1443-2-10هـ (17-09-2021م)",
   "sortOrder": 129,
   "updatedAt": "2026-12-13T12:48:55Z",
-  "importedFrom": "uqn"
+  "importedFrom": "uqn",
+  "boeFolder": "السلطة القضائية وحقوق الإنسان",
+  "boeKind": "نظام"
  },
  {
   "id": 5017528,
@@ -507,7 +567,9 @@
   "uqnDate": "1442-9-18هـ (30-04-2021م)",
   "sortOrder": 131,
   "updatedAt": "2026-12-13T12:49:19Z",
-  "importedFrom": "uqn"
+  "importedFrom": "uqn",
+  "boeFolder": "الأمن الداخلي والأحوال المدنية والأنظمة الجنائية",
+  "boeKind": "نظام"
  },
  {
   "id": 5018244,
@@ -519,7 +581,9 @@
   "uqnDate": "1443-2-03هـ (10-09-2021م)",
   "sortOrder": 132,
   "updatedAt": "2026-12-13T12:49:22Z",
-  "importedFrom": "uqn"
+  "importedFrom": "uqn",
+  "boeFolder": "السلطة القضائية وحقوق الإنسان",
+  "boeKind": "نظام"
  },
  {
   "id": 5024614,
@@ -531,7 +595,9 @@
   "uqnDate": "1445-8-20هـ (01-03-2024م)",
   "sortOrder": 133,
   "updatedAt": "2026-12-13T12:49:24Z",
-  "importedFrom": "uqn"
+  "importedFrom": "uqn",
+  "boeFolder": "الأمن الداخلي والأحوال المدنية والأنظمة الجنائية",
+  "boeKind": "نظام"
  },
  {
   "id": 5027461,
@@ -543,7 +609,9 @@
   "uqnDate": "1447-3-27هـ (19-09-2025م)",
   "sortOrder": 134,
   "updatedAt": "2026-12-13T12:49:27Z",
-  "importedFrom": "uqn"
+  "importedFrom": "uqn",
+  "boeFolder": "الخدمات البلدية والتخطيط والتطوير الحضري",
+  "boeKind": "نظام"
  },
  {
   "id": 5019434,
@@ -555,7 +623,9 @@
   "uqnDate": "1443-10-12هـ (13-05-2022م)",
   "sortOrder": 135,
   "updatedAt": "2026-12-13T12:49:29Z",
-  "importedFrom": "uqn"
+  "importedFrom": "uqn",
+  "boeFolder": "الخدمات البلدية والتخطيط والتطوير الحضري",
+  "boeKind": "نظام"
  },
  {
   "id": 5019752,
@@ -567,7 +637,9 @@
   "uqnDate": "1443-12-23هـ (22-07-2022م)",
   "sortOrder": 136,
   "updatedAt": "2026-12-13T12:49:31Z",
-  "importedFrom": "uqn"
+  "importedFrom": "uqn",
+  "boeFolder": "الخدمات البلدية والتخطيط والتطوير الحضري",
+  "boeKind": "نظام"
  },
  {
   "id": 5024327,
@@ -579,7 +651,9 @@
   "uqnDate": "1445-6-23هـ (05-01-2024م)",
   "sortOrder": 137,
   "updatedAt": "2026-12-13T12:49:34Z",
-  "importedFrom": "uqn"
+  "importedFrom": "uqn",
+  "boeFolder": "الخدمات البلدية والتخطيط والتطوير الحضري",
+  "boeKind": "نظام"
  },
  {
   "id": 5018347,
@@ -597,7 +671,9 @@
     "title": "تعديلات نظام حماية البيانات الشخصية",
     "url": "https://www.uqn.gov.sa/details?p=21670"
    }
-  ]
+  ],
+  "boeFolder": "الأمن الداخلي والأحوال المدنية والأنظمة الجنائية",
+  "boeKind": "نظام"
  },
  {
   "id": 5026565,
@@ -609,7 +685,9 @@
   "uqnDate": "1446-4-01هـ (04-10-2024م)",
   "sortOrder": 139,
   "updatedAt": "2026-12-13T12:49:39Z",
-  "importedFrom": "uqn"
+  "importedFrom": "uqn",
+  "boeFolder": "التجارة والاقتصاد والاستثمار",
+  "boeKind": "نظام"
  },
  {
   "id": 5018319,
@@ -621,7 +699,9 @@
   "uqnDate": "1443-2-17هـ (24-09-2021م)",
   "sortOrder": 140,
   "updatedAt": "2026-12-13T12:49:41Z",
-  "importedFrom": "uqn"
+  "importedFrom": "uqn",
+  "boeFolder": "الخدمة المدنية",
+  "boeKind": "نظام"
  },
  {
   "id": 4000299,
@@ -633,7 +713,9 @@
   "uqnDate": "1447-8-25هـ (13-02-2026م)",
   "sortOrder": 141,
   "updatedAt": "2026-12-13T12:49:44Z",
-  "importedFrom": "uqn"
+  "importedFrom": "uqn",
+  "boeFolder": "الإعلام والثقافة والنشر",
+  "boeKind": "نظام"
  },
  {
   "id": 5025239,
@@ -645,7 +727,9 @@
   "uqnDate": "1445-12-29هـ (05-07-2024م)",
   "sortOrder": 142,
   "updatedAt": "2026-12-13T12:49:46Z",
-  "importedFrom": "uqn"
+  "importedFrom": "uqn",
+  "boeFolder": "العمل والرعاية الاجتماعية",
+  "boeKind": "نظام"
  },
  {
   "id": 5027293,
@@ -657,7 +741,9 @@
   "uqnDate": "1447-1-30هـ (25-07-2025م)",
   "sortOrder": 143,
   "updatedAt": "2026-12-13T12:49:49Z",
-  "importedFrom": "uqn"
+  "importedFrom": "uqn",
+  "boeFolder": "الخدمات البلدية والتخطيط والتطوير الحضري",
+  "boeKind": "نظام"
  },
  {
   "id": 5019697,
@@ -669,7 +755,9 @@
   "uqnDate": "1443-12-05هـ (04-07-2022م)",
   "sortOrder": 144,
   "updatedAt": "2026-12-13T12:50:15Z",
-  "importedFrom": "uqn"
+  "importedFrom": "uqn",
+  "boeFolder": "التجارة والاقتصاد والاستثمار",
+  "boeKind": "نظام"
  },
  {
   "id": 5023125,
@@ -681,7 +769,9 @@
   "uqnDate": "1444-12-01هـ (19-06-2023م)",
   "sortOrder": 144,
   "updatedAt": "2026-12-13T12:51:12Z",
-  "importedFrom": "uqn"
+  "importedFrom": "uqn",
+  "boeFolder": "السلطة القضائية وحقوق الإنسان",
+  "boeKind": "نظام"
  },
  {
   "id": 4000869,
@@ -693,7 +783,9 @@
   "uqnDate": "1447-11-14هـ (01-05-2026م)",
   "sortOrder": 145,
   "updatedAt": "2026-12-13T13:09:39Z",
-  "importedFrom": "uqn"
+  "importedFrom": "uqn",
+  "boeFolder": "السلطة القضائية وحقوق الإنسان",
+  "boeKind": "نظام"
  },
  {
   "id": 5026765,
@@ -705,7 +797,9 @@
   "uqnDate": "1446-5-13هـ (15-11-2024م)",
   "sortOrder": 146,
   "updatedAt": "2026-12-14T05:20:28Z",
-  "importedFrom": "uqn"
+  "importedFrom": "uqn",
+  "boeFolder": "السلطة القضائية وحقوق الإنسان",
+  "boeKind": "لائحة"
  },
  {
   "id": 5023463,
@@ -717,7 +811,9 @@
   "uqnDate": "1445-1-24هـ (11-08-2023م)",
   "sortOrder": 147,
   "updatedAt": "2026-12-14T05:20:32Z",
-  "importedFrom": "uqn"
+  "importedFrom": "uqn",
+  "boeFolder": "السلطة القضائية وحقوق الإنسان",
+  "boeKind": "لائحة"
  },
  {
   "id": 4001822,
@@ -730,7 +826,9 @@
   "sortOrder": 148,
   "updatedAt": "2026-12-15T05:15:51Z",
   "importedFrom": "uqn",
-  "hasAnnex": true
+  "hasAnnex": true,
+  "boeFolder": "السياحة والآثار",
+  "boeKind": "لائحة"
  },
  {
   "id": 4001819,
@@ -743,7 +841,9 @@
   "sortOrder": 149,
   "updatedAt": "2026-12-15T05:15:58Z",
   "importedFrom": "uqn",
-  "hasAnnex": true
+  "hasAnnex": true,
+  "boeFolder": "السياحة والآثار",
+  "boeKind": "لائحة"
  },
  {
   "id": 5019139,
@@ -755,7 +855,9 @@
   "uqnDate": "1443-8-15هـ (18-03-2022م)",
   "sortOrder": 150,
   "updatedAt": "2026-12-15T09:18:07Z",
-  "importedFrom": "uqn"
+  "importedFrom": "uqn",
+  "boeFolder": "السلطة القضائية وحقوق الإنسان",
+  "boeKind": "نظام"
  },
  {
   "id": 5017401,
@@ -767,7 +869,9 @@
   "uqnDate": "1442-5-24هـ (08-01-2021م)",
   "sortOrder": 151,
   "updatedAt": "2026-12-15T11:18:21Z",
-  "importedFrom": "uqn"
+  "importedFrom": "uqn",
+  "boeFolder": "التجارة والاقتصاد والاستثمار",
+  "boeKind": "لائحة"
  },
  {
   "id": 5017399,
@@ -779,7 +883,9 @@
   "uqnDate": "1442-5-24هـ (08-01-2021م)",
   "sortOrder": 152,
   "updatedAt": "2026-12-15T11:18:35Z",
-  "importedFrom": "uqn"
+  "importedFrom": "uqn",
+  "boeFolder": "التجارة والاقتصاد والاستثمار",
+  "boeKind": "لائحة"
  },
  {
   "id": 5021056,
@@ -791,7 +897,9 @@
   "uqnDate": "1444-5-22هـ (16-12-2022م)",
   "sortOrder": 153,
   "updatedAt": "2026-12-15T11:18:37Z",
-  "importedFrom": "uqn"
+  "importedFrom": "uqn",
+  "boeFolder": "التجارة والاقتصاد والاستثمار",
+  "boeKind": "لائحة"
  },
  {
   "id": 4001816,
@@ -804,7 +912,9 @@
   "sortOrder": 154,
   "updatedAt": "2026-12-16T05:15:42Z",
   "importedFrom": "uqn",
-  "hasAnnex": true
+  "hasAnnex": true,
+  "boeFolder": "السياحة والآثار",
+  "boeKind": "لائحة"
  },
  {
   "id": 4001775,
@@ -816,6 +926,27 @@
   "uqnDate": "1448-3-22هـ (04-09-2026م)",
   "sortOrder": 155,
   "updatedAt": "2026-12-16T05:17:05Z",
-  "importedFrom": "uqn"
+  "importedFrom": "uqn",
+  "boeFolder": "المواصلات والاتصالات",
+  "boeKind": "لائحة"
+ },
+ {
+  "id": 6000001,
+  "slug": "نظام_التحكيم",
+  "titleAr": "نظام التحكيم",
+  "titleEn": null,
+  "descriptionAr": "نص نظام التحكيم الصادر بـمرسوم ملكي رقم م / 34 بتاريخ 24 / 5 / 1433، منقولًا من موقع هيئة الخبراء بمجلس الوزراء مرتبًا بالأبواب والمواد (58 مادة)، مع التعديلات اللاحقة على 3 مادة كما أوردتها الهيئة.",
+  "sourceUrl": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/5535039e-13da-43f6-8f53-a9a700f26485/1",
+  "boeDecree": "مرسوم ملكي رقم م / 34 بتاريخ 24 / 5 / 1433",
+  "sortOrder": 156,
+  "updatedAt": "2026-12-16T06:35:13Z",
+  "importedFrom": "boe",
+  "boeFolder": "السلطة القضائية وحقوق الإنسان",
+  "boeKind": "نظام",
+  "textStatus": {
+   "text": "النص المعروض هو النص الأصلي كما في موقع هيئة الخبراء، وتحت كل مادة معدلة (3 مادة) نص تعديلها كما أوردته الهيئة؛ والعبرة بالنص المعدل.",
+   "url": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/5535039e-13da-43f6-8f53-a9a700f26485/1",
+   "urlTitle": "النص في هيئة الخبراء"
+  }
  }
 ]
