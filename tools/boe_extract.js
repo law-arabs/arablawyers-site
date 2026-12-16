@@ -16,7 +16,7 @@ for(const e of document.querySelectorAll('h2,h3,h4,.article_item')){if(e.closest
  if(e.classList.contains('article_item')){started=true;continue}
  const it=e.parentElement&&e.parentElement.classList.contains('article_item')?e.parentElement:null;
  if(it){const own=[...it.children].filter(k=>k.tagName==='H3');if(e!==own[own.length-1]){out.push('@H|'+T(e));continue}
-  out.push('@A|'+T(e).replace(/[:：]\s*$/,''));const hc=[...it.children].find(k=>k.classList.contains('HTMLContainer'));if(hc)out.push(...N(hc.innerText));
+  out.push('@A|'+T(e).replace(/\s*[:：]\s*$/,'').trim());const hc=[...it.children].find(k=>k.classList.contains('HTMLContainer'));if(hc)out.push(...N(hc.innerText));
   [...it.querySelectorAll('.popup-list .HTMLContainer')].filter(pl=>pl.closest('.article_item')===it).forEach(pl=>N(pl.innerText).forEach(l=>out.push('@N|'+l)));
  } else if(started||/^\(?(الباب|الفصل|القسم)/.test(T(e))){if(!started&&e===document.querySelector('h3.center'))continue;const t=T(e);if(t&&started)out.push('@H|'+t);else if(t)out.push('@H|'+t)}}
 const txt=out.join('\n').replace(/([ً-ِ])ّ/g,'ّ$1');

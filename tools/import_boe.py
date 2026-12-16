@@ -40,8 +40,13 @@ def main():
         L = L[:L.index("@H|" + a.annex_from)]
     title = a.title or next(l[3:] for l in L if l.startswith("@T|"))
     decree = next((l[3:] for l in L if l.startswith("@D|")), "")
+    if decree.strip() == title.strip():
+        decree = ""  # الهيئة تعرض أحيانًا اسم النظام مكان أداة الإصدار
     secs, chaps, arts = [], [], []
     cs = cc = None
+    HS = [l[3:].lstrip("( ") for l in L if l.startswith("@H|")]
+    TOP = ("باب" if any(re.match(r"^(الباب|القسم)\b", h) for h in HS) else
+           "فصل" if any(re.match(r"^الفصل\b", h) for h in HS) and any(not re.match(r"^الفصل\b", h) for h in HS) else None)
     for l in L:
         if l.startswith("@H|"):
             t = l[3:]
@@ -52,7 +57,13 @@ def main():
                 ct = mm.group(2).strip()
                 if ct.startswith("(") and ct.endswith(")"): ct = ct[1:-1].strip()
                 chaps.append((ct, cs)); cc = len(chaps) - 1
-            elif CHAP.match(t.lstrip("( ")) or (secs and not re.match(r"^(الباب|القسم)\b", t.lstrip("( "))):
+            elif TOP == "فصل":
+                # لا أبواب: الفصل أعلى مستوى، وما دونه (أولاً، ثانياً...) عناوين فرعية تحته
+                if re.match(r"^الفصل\b", t.lstrip("( ")):
+                    secs.append(t); cs = len(secs) - 1; cc = None
+                else:
+                    chaps.append((t, cs)); cc = len(chaps) - 1
+            elif CHAP.match(t.lstrip("( ")) or (any(re.match(r"^(الباب|القسم)\b", x.lstrip("( ")) for x in secs) and not re.match(r"^(الباب|القسم)\b", t.lstrip("( "))):
                 # الفصل والفرع، وما دون الباب من عناوين (أولاً، أ - ...) حين يكون للنظام أبواب
                 chaps.append((t, cs)); cc = len(chaps) - 1
             else:
@@ -66,15 +77,25 @@ def main():
                 else:
                     secs.append(t); cs = len(secs) - 1; cc = None
                 l = "@A|" + mh.group(2)
-            h = re.sub(r"^المادة\s*", "", l[3:].strip().strip('"“”').strip()).strip().strip("()").strip()
+            h = re.sub(r"^المادة\s*(?:رقم\s*)?", "", l[3:].strip().strip('"“”').strip()).strip().rstrip(".").strip().strip("()").strip()
             bis = None
+            atitle = None
+            mt = re.match(r"^([^:：]+?)\s*[:：]\s*(.+)$", h)
+            if mt and not ordinal(h):
+                h, atitle = mt.group(1).strip().strip("()").strip(), mt.group(2).strip()
             mb = re.match(r"^(.+?)\s*\(?\s*(مكرر(?:ة|اً|ًا)?(?:\s*\S+)?)\s*\)?$", h)
             if mb and "مكرر" in mb.group(2):
                 h, bis = mb.group(1).strip().rstrip("-ـ– ").strip().strip("()").strip(), mb.group(2)
             n = ordinal(h)
+            if not n and not atitle:
+                w = h.split()
+                for k in range(len(w) - 1, 0, -1):
+                    if ordinal(" ".join(w[:k])):
+                        n, atitle = ordinal(" ".join(w[:k])), " ".join(w[k:]).strip(" -–:")
+                        break
             if not n:
                 sys.exit(f"تعذر قراءة رقم المادة: {l}")
-            arts.append({"n": n, "bis": bis, "lines": [], "notes": [], "s": cs, "c": cc})
+            arts.append({"n": n, "bis": bis, "t": atitle, "lines": [], "notes": [], "s": cs, "c": cc})
         elif l.startswith("@N|"):
             arts[-1]["notes"].append(l[3:])
         elif l[:3] in ("@T|", "@D|"):
@@ -97,7 +118,7 @@ def main():
     C = [{"id": lid * 1000 + 500 + i, "sectionId": (lid * 1000 + s) if s is not None else None, "lawId": lid, "chapterNumber": i + 1,
           "titleAr": t, "titleEn": None, "sortOrder": i} for i, (t, s) in enumerate(chaps)]
     A = [{"id": lid * 10000 + x["n"] + (5000 if x["bis"] else 0), "lawId": lid, "sectionId": (lid * 1000 + x["s"]) if x["s"] is not None else None,
-          "chapterId": (lid * 1000 + 500 + x["c"]) if x["c"] is not None else None, "articleNumber": x["n"], "articleTitleAr": None, **({"bis": x["bis"]} if x["bis"] else {}),
+          "chapterId": (lid * 1000 + 500 + x["c"]) if x["c"] is not None else None, "articleNumber": x["n"], "articleTitleAr": x.get("t"), **({"bis": x["bis"]} if x["bis"] else {}),
           "articleTitleEn": None, "contentAr": "\n".join(x["lines"]), "notesAr": None,
           **({"amendAr": "\n".join(x["notes"])} if x["notes"] else {})} for x in arts]
     slug = re.sub(r"\s+", "_", re.sub(r"[^\w\s؀-ۿ]", "", title)).strip("_")
