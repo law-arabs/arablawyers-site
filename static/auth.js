@@ -213,9 +213,39 @@
     if (u && pendingCalc) { var pc = pendingCalc; pendingCalc = null; setTimeout(function () { pc.click(); }, 0); }
     onHeader(u);
     undecorate();
+    ownerGate(u);
     if (!u) { account(); return; }
-    db.collection('users').doc(u.uid).set({ name: u.displayName || '', email: u.email || '', provider: (u.providerData[0] || {}).providerId || '', last: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true }).catch(function () {});
-    col().get().then(function (s) { s.forEach(function (d) { var x = d.data(); items[x.law + '#' + x.aid] = x; }); }).catch(function () {}).then(function () { decorate(); account(); });
+    var prof = { name: u.displayName || '', email: u.email || '', provider: (u.providerData[0] || {}).providerId || '', last: firebase.firestore.FieldValue.serverTimestamp() };
+    if (u.metadata && u.metadata.creationTime) prof.since = new Date(u.metadata.creationTime);
+    db.collection('users').doc(u.uid).set(prof, { merge: true }).catch(function () {});
+    col().get().then(function (s) { s.forEach(function (d) { var x = d.data(); items[x.law + '#' + x.aid] = x; }); db.collection('users').doc(u.uid).set({ saved: s.size }, { merge: true }).catch(function () {}); }).catch(function () {}).then(function () { decorate(); account(); });
+  }
+
+  // ---- وضع المالك: بريد موثق تطابق بصمته SHA-256 إحدى بصمات owners في content/auth.json ----
+  var OK = 'al_owner', ownerOn = false;
+  function sha256(t) {
+    if (!window.crypto || !crypto.subtle || !window.TextEncoder) return Promise.resolve('');
+    return crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)).then(function (b) { return Array.prototype.map.call(new Uint8Array(b), function (x) { return ('0' + x.toString(16)).slice(-2); }).join(''); });
+  }
+  function ownerGate(u) {
+    var box = document.getElementById('al-owner');
+    var deny = function () {
+      ownerOn = false; document.documentElement.classList.remove('al-owner');
+      if (window.ALOWNER && ALOWNER.off) ALOWNER.off();
+      if (!box) return;
+      box.innerHTML = '<section class="acc-card ow-deny"><h2>لوحة تحكم المالك</h2><p>' + (u ? 'هذا الحساب ليس من حسابات مالك الموقع.' : 'هذه الصفحة خاصة بمالك الموقع. سجّل الدخول بحساب المالك.') + '</p>' +
+        (u ? '<button type="button" class="btn ghost">تسجيل الخروج</button>' : '<button type="button" class="btn">تسجيل الدخول</button>') + '</section>';
+      box.querySelector('button').onclick = function () { if (u) auth.signOut(); else openModal('دخول المالك'); };
+      if (u && u.email) sha256(u.email.trim().toLowerCase()).then(function (h) { if (h) box.querySelector('section').insertAdjacentHTML('beforeend', '<p class="ow-mu">إن كان هذا حسابك الآخر فأضف بصمته إلى حسابات المالك' + (u.emailVerified ? '' : ' (ويلزم أولًا تأكيد البريد)') + ':<br><code dir="ltr" style="word-break:break-all">' + h + '</code></p>'); });
+    };
+    if (!u || !u.email || !u.emailVerified || !(C.owners || []).length) { if (u) localStorage.removeItem(OK); return deny(); }
+    sha256(u.email.trim().toLowerCase()).then(function (h) {
+      if (!h || (C.owners || []).indexOf(h) < 0) { localStorage.removeItem(OK); return deny(); }
+      ownerOn = true; localStorage.setItem(OK, '1'); document.documentElement.classList.add('al-owner');
+      var go = function () { window.ALOWNER.init({ user: u, auth: auth, db: db, firebase: firebase, hash: h, cfg: C }); };
+      if (window.ALOWNER) return go();
+      var s = document.createElement('script'); s.src = '/static/owner.js?v=' + (C.ver || ''); s.onload = go; document.head.appendChild(s);
+    });
   }
 
   function load(src) { return new Promise(function (ok, no) { var s = document.createElement('script'); s.src = base + src; s.onload = ok; s.onerror = no; document.head.appendChild(s); }); }

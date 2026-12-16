@@ -4,7 +4,7 @@
 الاستخدام: python3 build.py
 إضافة مقال جديد: أنشئ ملفًا في content/articles/<slug>.md بالرأس نفسه المستخدم في بقية المقالات.
 """
-import html, json, re, shutil, datetime
+import html, json, os, re, shutil, datetime
 from pathlib import Path
 from urllib.parse import quote, unquote
 import markdown
@@ -41,7 +41,7 @@ AUTH_CFG = _A.get("firebase") or {}
 AUTH_ON = bool(AUTH_CFG.get("apiKey"))
 AUTH_GATE = (_A.get("gate") or "none") if AUTH_ON else "none"   # none | partial | full
 AUTH_FREE = int(_A.get("free_articles") or 10)
-AUTH_JS = ('<script>window.ALAUTH=' + json.dumps({"firebase": AUTH_CFG, "facebook": bool(_A.get("facebook")), "tools": bool(_A.get("gate_tools"))}, ensure_ascii=False) + '</script>'
+AUTH_JS = ('<script>window.ALAUTH=' + json.dumps({"firebase": AUTH_CFG, "facebook": bool(_A.get("facebook")), "tools": bool(_A.get("gate_tools")), "owners": _A.get("owners") or [], "ver": "{VER}"}, ensure_ascii=False) + '</script>'
            '<script src="/static/auth.js?v={VER}" defer></script>') if AUTH_ON else ""
 _FOLLOW_ORDER = ("تيليجرام", "يوتيوب", "X", "إنستغرام", "تيك توك", "فيسبوك")
 FOLLOW = ('<aside class="follow"><p><strong>كبسولة قانونية جديدة كل يوم.</strong> تابع «' + BRAND + '» على منصتك المفضلة:</p><div class="fl">'
@@ -63,8 +63,11 @@ MIN_CAT = 3  # أقل عدد مقالات ليُفهرس التصنيف ويظه
 YEAR = datetime.date.today().year
 TODAY = datetime.date.today().isoformat()
 # إحصاءات الزيارات: Cloudflare Web Analytics (بلا ملفات ارتباط)، حساب المالك، أُعدّ 15 ديسمبر 2026
-CF_BEACON = '<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon=\'{"token": "99dda48d87cf45c1a0d54f5f9b76bb68"}\'></script>'
-VER = __import__("hashlib").md5(b"".join((ROOT / "static" / f).read_bytes() for f in sorted(["style.css", "report.css", "eos.js", "mawarith.js", "mawarith-engine.js", "calc-tools.js", "bk.js", "law.js", "tpl.js", "lib.js", "orders.js", "projects.js", "lsearch.js", "auth.js"]) if (ROOT / "static" / f).exists())).hexdigest()[:8]
+# إحصاءات Cloudflare: لا تُحمَّل في متصفح المالك (al_owner) حتى لا تُحتسب زياراته، إلا إذا اختار احتسابها (al_owner_track)
+CF_BEACON = ("<script>(function(){try{if(localStorage.getItem('al_owner')&&!localStorage.getItem('al_owner_track'))return}catch(e){}"
+             "var s=document.createElement('script');s.defer=true;s.src='https://static.cloudflareinsights.com/beacon.min.js';"
+             "s.setAttribute('data-cf-beacon','{\"token\": \"99dda48d87cf45c1a0d54f5f9b76bb68\"}');document.head.appendChild(s)})()</script>")
+VER = __import__("hashlib").md5(b"".join((ROOT / "static" / f).read_bytes() for f in sorted(["style.css", "report.css", "eos.js", "mawarith.js", "mawarith-engine.js", "calc-tools.js", "bk.js", "law.js", "tpl.js", "lib.js", "orders.js", "projects.js", "lsearch.js", "auth.js", "owner.js"]) if (ROOT / "static" / f).exists())).hexdigest()[:8]
 AR_MONTHS = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"]
 urls = []
 images = {}
@@ -719,6 +722,41 @@ def build_bog_principles():
                                    jsonld=[crld]))
 
 
+def owner_stats(arts, cats, laws, precs):
+    """بيانات لوحة المالك (/data/owner-stats.json): إحصاءات المحتوى العام فقط، ولا بيانات مستخدمين فيها."""
+    def cnt(p):
+        return sum(1 for _ in (OUT / p).rglob("*.html")) if (OUT / p).exists() else 0
+    def jlen(f, key=None):
+        try:
+            d = json.loads((ROOT / f).read_text(encoding="utf-8"))
+            d = d.get(key, d) if (key and isinstance(d, dict)) else d
+            return len(d)
+        except Exception:
+            return 0
+    rows = []
+    for a in arts:
+        ap = ROOT / "static/img/covers" / f"{a['slug']}.jpg"
+        rows.append({"s": a["slug"], "t": a.get("title", ""), "d": a.get("date", ""), "c": a.get("category", ""),
+                     "cn": cats.get(a.get("category"), {}).get("nameAr", a.get("category", "")),
+                     "j": a.get("jurisdiction") or "sa", "cover": ap.exists(), "img": bool(a.get("image")),
+                     "video": bool(a.get("video")), "laws": bool(a.get("laws")),
+                     "w": len(re.findall(r"\S+", a.get("body", ""))), "desc": len(a.get("description", "")), "tl": len(a.get("title", ""))})
+    np = sum(len(v) for d in precs.values() for v in d.values()) if isinstance(precs, dict) else 0
+    nj = len({(j[0] or {}).get("no") for d in precs.values() for v in d.values() for j in v if isinstance(j, (list, tuple)) and isinstance(j[0], dict)}) if isinstance(precs, dict) else 0
+    data = {"built": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"),
+            "sha": os.environ.get("GITHUB_SHA", "")[:7], "run": os.environ.get("GITHUB_RUN_ID", ""),
+            "pages": len(urls), "articles": rows,
+            "laws": len(laws), "law_articles": sum(len(d["getArticles"]) for d in laws if isinstance(d.get("getArticles"), list)),
+            "laws_recent": [{"s": d["meta"]["slug"], "t": law_title(d["meta"]["titleAr"]), "u": (d["meta"].get("updatedAt") or "")[:10]}
+                            for d in sorted(laws, key=lambda d: d["meta"].get("updatedAt") or "", reverse=True)[:8]],
+            "orders": sum(1 for _ in (ROOT / "content/orders").glob("*.json")),
+            "projects": jlen("content/projects.json", "projects"), "bog": jlen("content/bog-principles.json", "items"),
+            "prec_refs": np, "prec_rulings": nj, "madda": cnt("madda"),
+            "auth": {k: _A.get(k) for k in ("gate", "free_articles", "facebook", "gate_tools")}}
+    (OUT / "data").mkdir(exist_ok=True)
+    (OUT / "data/owner-stats.json").write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+
+
 def main():
     if OUT.exists():
         shutil.rmtree(OUT)
@@ -1144,6 +1182,10 @@ def main():
         write("/account", page("/account", "حسابي", '<h1>حسابي</h1><div id="al-account" class="al-account"><p>جارٍ التحميل…</p></div>',
                                "المواد التي حفظتها وملاحظاتك في مكتبة الأنظمة.", index=False))
         urls[:] = [u for u in urls if u[0] != "/account"]
+    if AUTH_ON:
+        write("/owner", page("/owner", "لوحة تحكم المالك", '<div id="al-owner" class="ow"><p>جارٍ التحقق من الحساب…</p></div>',
+                             "لوحة تحكم مالك الموقع.", index=False, wide=True))
+        urls[:] = [u for u in urls if u[0] != "/owner"]
     for key, title in (("privacy", "سياسة الخصوصية"), ("disclaimer", "إخلاء المسؤولية")):
         secs = "".join(f"<h2>{E(h)}</h2><p>{E(t)}</p>" for h, t in legal[key])
         write(f"/{key}", page(f"/{key}", title, f"<h1>{title}</h1>{secs}", legal[key][1][1][:160]))
@@ -1969,6 +2011,8 @@ fetch('/search-index.json').then(function(r){return r.json();}).then(function(d)
     build_projects()
     build_bog_principles()
 
+    if AUTH_ON:
+        owner_stats(arts, cats, laws, precs)
     # ---------- sitemap و robots ----------
     sm = ['<?xml version="1.0" encoding="UTF-8"?>',
           '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">']
@@ -1977,7 +2021,7 @@ fetch('/search-index.json').then(function(r){return r.json();}).then(function(d)
            + "</url>" for p, lm in urls]
     sm.append("</urlset>")
     (OUT / "sitemap.xml").write_text("\n".join(sm) + "\n", encoding="utf-8")
-    (OUT / "robots.txt").write_text(f"User-agent: *\nAllow: /\n\nSitemap: {SITE}/sitemap.xml\n", encoding="utf-8")
+    (OUT / "robots.txt").write_text(f"User-agent: *\nAllow: /\nDisallow: /owner\nDisallow: /admin/\n\nSitemap: {SITE}/sitemap.xml\n", encoding="utf-8")
     print(f"built {len(urls)} pages: {len(arts)} articles, {len(laws)} laws")
 
 
