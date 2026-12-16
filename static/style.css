@@ -937,3 +937,26 @@ a.xr:hover{color:var(--navy);background:rgba(201,162,77,.22)}
 .ap .plist{margin:4px 0}
 @media(max-width:640px){.law-art{padding:12px 14px}.atools{margin-inline-start:0;flex-basis:100%}.atab{font-size:12.5px;padding:4px 10px}}
 @media print{.arel,.atools{display:none!important}.achips span{border:0;background:none;padding:0 6px 0 0}}
+/* الحساب والتسجيل */
+.tbtns .acct{display:inline-flex;align-items:center;height:34px;padding:0 12px;border-radius:999px;font-weight:700;font-size:13px;text-decoration:none;color:#E3E8F1;border:1px solid rgba(201,162,77,.45)}
+.tbtns .acct:hover{background:rgba(255,255,255,.08);color:var(--gold2)}
+.al-locked .law-art.gated,.al-locked .al-after{display:none}
+.al-wall{margin:24px 0;padding:22px;border-radius:14px;background:linear-gradient(180deg,#fff8e8,#fff);border:1px solid rgba(201,162,77,.55);text-align:center}
+.al-wall b{display:block;font-size:20px;color:var(--navy);margin-bottom:6px}.al-wall p{margin:0 0 14px}
+.al-modal{border:0;border-radius:16px;padding:24px;width:min(420px,92vw);box-shadow:0 20px 60px rgba(0,0,0,.35)}
+.al-modal::backdrop{background:rgba(11,27,51,.55)}
+.al-modal h2{margin:0 0 16px;font-size:20px}.al-modal .x{position:absolute;top:8px;left:12px}.al-modal .x button{background:none;border:0;font-size:26px;cursor:pointer}
+.al-modal .al-p{display:block;width:100%;margin:0 0 10px;padding:11px;border-radius:10px;border:1px solid #d6dbe4;background:#fff;font:inherit;font-weight:700;cursor:pointer}
+.al-modal .al-p.f{background:#1877F2;color:#fff;border-color:#1877F2}
+.al-modal .or{text-align:center;color:#6b7689;margin:8px 0}
+.al-modal input{display:block;width:100%;box-sizing:border-box;margin:0 0 10px;padding:10px;border:1px solid #d6dbe4;border-radius:10px;font:inherit}
+.al-modal .row{display:flex;gap:8px}.al-modal .row .btn{flex:1}.al-modal .fp{display:inline-block;margin-top:8px;font-size:14px}
+.al-modal .msg{color:#b3261e;min-height:1em;margin:10px 0 0}.al-modal .pp{font-size:13px;color:#6b7689;margin:10px 0 0}
+.al-tools{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 8px}
+.al-tools>button{font:inherit;font-size:13px;padding:3px 10px;border-radius:999px;border:1px solid rgba(201,162,77,.6);background:#fff;cursor:pointer}
+.al-tools .sv[aria-pressed=true]{background:#fff3d6}
+.al-note{flex-basis:100%}.al-note textarea{width:100%;box-sizing:border-box;padding:8px;border-radius:10px;border:1px solid #d6dbe4;font:inherit}
+.al-list{padding:0;list-style:none}.al-list li{padding:12px 0;border-bottom:1px solid #e6e9ef}.al-list p{margin:6px 0 0;color:#3d4658}
+button.btn{border:0;cursor:pointer;font-family:inherit}
+.tbtns .acct{gap:6px}.tbtns .acct.in{color:var(--gold2)}
+@media (max-width:1180px){.tbtns .acct{display:none}}
