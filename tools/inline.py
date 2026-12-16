@@ -12,6 +12,8 @@ from covers import meta, b64, theme_for, CATS, FONTS, CUTS, ROOT  # noqa: E402
 from bgthemes import bg_svg, THEMES as BG_THEMES, P as ICON_PATHS  # noqa: E402
 
 OUT = ROOT / "static/img/inline"
+import base64 as _b64
+LOGO = _b64.b64encode((ROOT / "static/img/logo-300.png").read_bytes()).decode()  # شعار الموقع بدل الصورة الشخصية (قرار المالك 16 ديسمبر 2026)
 SKIP_SECTIONS = ("أسئلة شائعة", "السند النظامي")
 TIP_SECTIONS = ("نصائح", "إرشادات", "ماذا تفعل")
 
@@ -106,10 +108,10 @@ li{{display:flex;gap:16px;align-items:{"center" if numbered else "flex-start"};b
 li b{{display:block;font-size:{26 if not numbered else 0}px;color:#F0D795;line-height:1.35}}
 li p{{margin:{4 if not numbered else 0}px 0 0;font-size:{21 if not numbered else 25}px;line-height:1.55;color:#E8ECF4;font-weight:600}}
 .who{{position:absolute;left:44px;top:40px;z-index:6;display:flex;align-items:center;gap:12px;direction:rtl}}
-.who img{{width:76px;height:76px;border-radius:50%;object-fit:cover;object-position:top;background:#1C3A6B;border:3px solid #C9A24D}}
+.who img{{width:76px;height:76px;border-radius:50%;object-fit:cover;background:#0A1730;border:2px solid #C9A24D}}
 .who span{{font-size:18px;color:#E6C87F;font-weight:800;line-height:1.3}}.who small{{display:block;color:#C8D1E2;font-weight:600;font-size:14px}}
 </style>{bg_svg(th, 1200, H)}<div class="frame"></div>
-<div class="who"><span>{name}<small>كبسولات قانونية</small></span><img src="data:image/png;base64,{cut}"></div>
+<div class="who"><span>{name}<small>كبسولات قانونية</small></span><img src="data:image/png;base64,{LOGO}"></div>
 <div class="wrap"><div class="kick">{html.escape(CATS.get(a.get('category'), ''))}</div><h1 class="gold">{ttl}</h1>
 <p class="sub">{html.escape(a['title'])}</p><ul>{items}</ul></div><div class="brand">arablawyers.xyz</div></body></html>"""
 
