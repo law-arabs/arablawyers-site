@@ -464,6 +464,9 @@ def law_status(L):
     elif uqn:
         src = f'<a href="{E(L["sourceUrl"])}" rel="nofollow noopener" target="_blank">جريدة أم القرى</a>' if L.get("sourceUrl") else "جريدة أم القرى"
         rows.append(f"<li><b>المصدر:</b> {src}، منقول آليًا كما نُشر دون تعديل" + (f" (النشر: {E(L['uqnDate'])})" if L.get("uqnDate") else "") + ".</li>")
+    elif L.get("importedFrom") == "moj":
+        rows.append(f'<li><b>المصدر:</b> <a href="{E(L["sourceUrl"])}" rel="nofollow noopener" target="_blank">البوابة القانونية لوزارة العدل</a>، منقول كما تنشره البوابة'
+                    + (f' ({E(L["mojIssuance"])}' + (f' بتاريخ {E(L["mojIssueDate"])}' if L.get("mojIssueDate") else "") + ")" if L.get("mojIssuance") else "") + ".</li>")
     else:
         rows.append("<li><b>المصدر:</b> نسخة من أرشيف الموقع.</li>")
     if L.get("updatedAt"):
@@ -944,8 +947,8 @@ def main():
         cons = {id(x): consolidate(x) for x in arts_l} if L.get("importedFrom") == "boe" else {}
         nmerged = sum(1 for c in cons.values() if c["state"] in ("merged", "repealed"))
         nunmerged = sum(1 for c in cons.values() if c["state"] == "unmerged")
-        valid = {x["articleNumber"]: f'a{x["articleNumber"]}' for x in arts_l
-                 if isinstance(x.get("articleNumber"), int) and not x.get("bis") and not x.get("dup")}
+        valid = {} if L.get("seqNumbers") else {x["articleNumber"]: f'a{x["articleNumber"]}' for x in arts_l
+                 if isinstance(x.get("articleNumber"), int) and not x.get("bis") and not x.get("dup")}  # seqNumbers: أرقام تسلسلية لا أرقام مواد، فلا إحالات آلية
         xr_out, xr_in = {}, {}
         for x in arts_l:
             n0 = x.get("articleNumber")
