@@ -114,30 +114,104 @@
   function undecorate() { Array.prototype.forEach.call(document.querySelectorAll('.al-tools'), function (t) { t.remove(); }); }
 
   // ---- صفحة «حسابي» ----
+  // آخر الأنظمة التي تصفحها الزائر تُحفظ في متصفحه فقط (لا تُرسل لأي خادم)
+  var RK = 'al_recent';
+  function recent() { try { return JSON.parse(localStorage.getItem(RK) || '[]'); } catch (e) { return []; } }
+  if (law && slug) {
+    try {
+      var rt = ((document.querySelector('h1') || {}).textContent || '').trim();
+      var rl = recent().filter(function (r) { return r.s !== slug; }); rl.unshift({ s: slug, t: rt, at: Date.now() });
+      localStorage.setItem(RK, JSON.stringify(rl.slice(0, 8)));
+    } catch (e) {}
+  }
+  var PROV = { 'google.com': 'Google', 'facebook.com': 'فيسبوك', 'password': 'البريد الإلكتروني' };
+  var QUICK = [['/saudi-laws/', '📚', 'مكتبة الأنظمة'], ['/tools/end-of-service', '💼', 'الحاسبة العمالية'], ['/tools/mawarith', '⚖', 'حاسبة المواريث'],
+    ['/templates/', '📝', 'النماذج الإرشادية'], ['/bankruptcy/', '🏛', 'دليل الإفلاس'], ['/articles/', '💡', 'الكبسولات']];
+  function fmtDate(v) { try { var d = v && v.toDate ? v.toDate() : (v ? new Date(v) : null); return d ? d.toLocaleDateString('ar-SA-u-ca-gregory', { year: 'numeric', month: 'long', day: 'numeric' }) : ''; } catch (e) { return ''; } }
+  function lawUrl(s) { return '/saudi-laws/' + encodeURIComponent(s); }
+  function recentHtml() {
+    var r = recent(); if (!r.length) return '';
+    return '<section class="acc-card"><h2>آخر ما تصفحته</h2><ul class="acc-recent">' + r.map(function (x) {
+      return '<li><a href="' + lawUrl(x.s) + '">' + esc(x.t || x.s) + '</a><small>' + esc(fmtDate(x.at)) + '</small></li>'; }).join('') + '</ul></section>';
+  }
+  function quickHtml() {
+    return '<section class="acc-card"><h2>اختصارات</h2><div class="acc-quick">' + QUICK.map(function (q) {
+      return '<a href="' + q[0] + '"><span>' + q[1] + '</span>' + q[2] + '</a>'; }).join('') + '</div></section>';
+  }
   function account() {
     var box = document.getElementById('al-account'); if (!box) return;
-    if (!user) { box.innerHTML = '<p>سجّل دخولك لعرض المواد التي حفظتها وملاحظاتك.</p><button type="button" class="btn">تسجيل الدخول / إنشاء حساب</button>'; box.querySelector('button').onclick = openModal; return; }
+    if (!user) {
+      box.innerHTML = '<section class="acc-hero"><h2>حساب مجاني يفتح لك المكتبة كاملة</h2><ul class="acc-ben">' +
+        '<li><b>📚 نصوص الأنظمة كاملة</b>كل مواد الأنظمة واللوائح دون حدّ.</li>' +
+        '<li><b>🧮 نتائج الحاسبات</b>الحاسبة العمالية والمواريث وحاسبات الإفلاس.</li>' +
+        '<li><b>★ مفضلتك</b>احفظ المواد التي تهمك وارجع إليها من أي جهاز.</li>' +
+        '<li><b>✎ ملاحظاتك الخاصة</b>دوّن ملاحظتك على أي مادة، ولا يراها غيرك.</li></ul>' +
+        '<button type="button" class="btn">تسجيل الدخول / إنشاء حساب</button><p class="acc-small">الدخول بحساب Google أو ببريدك الإلكتروني. اطلع على <a href="/privacy">سياسة الخصوصية</a>.</p></section>' +
+        recentHtml() + quickHtml();
+      box.querySelector('.acc-hero button').onclick = function () { openModal(); }; return;
+    }
     var list = Object.keys(items).map(function (k) { return items[k]; });
-    var rows = list.length ? list.map(function (d) {
-      return '<li><a href="/saudi-laws/' + encodeURIComponent(d.law) + '#' + esc(d.aid) + '"><b>' + esc(d.label) + '</b> — ' + esc(d.title) + '</a>' + (d.note ? '<p>' + esc(d.note).replace(/\n/g, '<br>') + '</p>' : '') + '</li>';
-    }).join('') : '<li>لم تحفظ أي مادة بعد. افتح أي نظام من <a href="/saudi-laws/">مكتبة الأنظمة</a> واضغط «احفظ المادة».</li>';
-    box.innerHTML = '<p class="who">مرحبًا ' + esc(user.displayName || user.email || '') + '</p><h2>المواد المحفوظة وملاحظاتك (' + list.length + ')</h2><ul class="al-list">' + rows + '</ul>' +
-      '<p class="row"><button type="button" class="btn ghost out">تسجيل الخروج</button> <button type="button" class="btn ghost del">حذف حسابي وبياناتي</button></p>';
+    var notes = list.filter(function (d) { return d.note; }).length;
+    var laws = {}; list.forEach(function (d) { (laws[d.law] = laws[d.law] || { t: d.title, a: [] }).a.push(d); });
+    var lawKeys = Object.keys(laws);
+    var pid = (user.providerData[0] || {}).providerId || '';
+    var name = user.displayName || (user.email || '').split('@')[0];
+    var av = user.photoURL ? '<img src="' + esc(user.photoURL) + '" alt="" referrerpolicy="no-referrer">' : '<span>' + esc((name || '؟').trim().charAt(0)) + '</span>';
+    var verify = (pid === 'password' && !user.emailVerified) ? '<p class="acc-warn">لم يُؤكَّد بريدك بعد. <button type="button" class="lnk vr">أعد إرسال رسالة التأكيد</button></p>' : '';
+    var groups = lawKeys.length ? lawKeys.map(function (k) {
+      var g = laws[k];
+      g.a.sort(function (x, y) { return (parseInt(String(x.aid).replace(/\D/g, ''), 10) || 0) - (parseInt(String(y.aid).replace(/\D/g, ''), 10) || 0); });
+      return '<details class="acc-law" open data-q="' + esc((g.t + ' ' + g.a.map(function (d) { return d.label + ' ' + (d.note || ''); }).join(' ')).toLowerCase()) + '"><summary><a href="' + lawUrl(k) + '">' + esc(g.t) + '</a><em>' + g.a.length + '</em></summary><ul>' +
+        g.a.map(function (d) {
+          return '<li data-id="' + esc(d.law + '#' + d.aid) + '"><div class="h"><a href="' + lawUrl(d.law) + '#' + esc(d.aid) + '">' + esc(d.label) + '</a>' +
+            '<span class="ops"><button type="button" class="lnk en">' + (d.note ? 'تعديل الملاحظة' : 'إضافة ملاحظة') + '</button><button type="button" class="lnk rm">إزالة</button></span></div>' +
+            (d.note ? '<p class="nt">' + esc(d.note).replace(/\n/g, '<br>') + '</p>' : '') +
+            '<div class="ed" hidden><textarea rows="3">' + esc(d.note) + '</textarea><button type="button" class="btn sm">حفظ</button></div></li>';
+        }).join('') + '</ul></details>';
+    }).join('') : '<p class="acc-empty">لم تحفظ أي مادة بعد. افتح أي نظام من <a href="/saudi-laws/">مكتبة الأنظمة</a> واضغط «☆ احفظ المادة» أسفل عنوانها.</p>';
+    box.innerHTML =
+      '<section class="acc-prof"><div class="av">' + av + '</div><div class="who"><b>' + esc(name) + '</b><small>' + esc(user.email || '') + '</small>' +
+      '<small>الدخول عبر ' + esc(PROV[pid] || pid) + (user.metadata && user.metadata.creationTime ? ' · عضو منذ ' + esc(fmtDate(user.metadata.creationTime)) : '') + '</small></div>' +
+      '<button type="button" class="btn ghost out">تسجيل الخروج</button></section>' + verify +
+      '<div class="acc-stats"><div><b>' + list.length + '</b>مادة محفوظة</div><div><b>' + notes + '</b>ملاحظة</div><div><b>' + lawKeys.length + '</b>نظامًا</div></div>' +
+      '<section class="acc-card"><div class="acc-hd"><h2>المواد المحفوظة وملاحظاتك</h2>' + (list.length > 3 ? '<input type="search" class="acc-q" placeholder="ابحث في محفوظاتك…" aria-label="ابحث في محفوظاتك">' : '') + '</div>' + groups + '</section>' +
+      recentHtml() + quickHtml() +
+      '<section class="acc-card"><h2>إعدادات الحساب</h2><div class="acc-set">' +
+      '<label>الاسم الظاهر<span><input type="text" class="nm" maxlength="60" value="' + esc(user.displayName || '') + '"><button type="button" class="btn sm sn">حفظ</button></span></label>' +
+      (pid === 'password' ? '<p><button type="button" class="lnk pw">تغيير كلمة المرور</button> (نرسل رابط التغيير إلى بريدك)</p>' : '') +
+      '<p><button type="button" class="lnk ex">تنزيل نسخة من بياناتي</button> (ملف JSON بمحفوظاتك وملاحظاتك)</p>' +
+      '<p><button type="button" class="lnk danger del">حذف حسابي وبياناتي نهائيًا</button></p><p class="acc-msg" aria-live="polite"></p></div></section>';
+    var amsg = box.querySelector('.acc-msg'), say = function (t) { amsg.textContent = t; };
     box.querySelector('.out').onclick = function () { auth.signOut(); };
+    var vr = box.querySelector('.vr'); if (vr) vr.onclick = function () { user.sendEmailVerification().then(function () { vr.parentNode.textContent = 'أرسلنا رسالة التأكيد إلى بريدك.'; }).catch(function () { vr.parentNode.textContent = 'تعذر الإرسال الآن، حاول لاحقًا.'; }); };
+    var q = box.querySelector('.acc-q'); if (q) q.oninput = function () { var v = q.value.trim().toLowerCase(); Array.prototype.forEach.call(box.querySelectorAll('.acc-law'), function (d) { d.hidden = v && d.getAttribute('data-q').indexOf(v) < 0; }); };
+    Array.prototype.forEach.call(box.querySelectorAll('.acc-law li'), function (li) {
+      var id = li.getAttribute('data-id'), d = items[id], docId = encodeURIComponent(id).replace(/\./g, '%2E'), ed = li.querySelector('.ed');
+      li.querySelector('.en').onclick = function () { ed.hidden = !ed.hidden; if (!ed.hidden) ed.querySelector('textarea').focus(); };
+      ed.querySelector('.btn').onclick = function () { var n = ed.querySelector('textarea').value; col().doc(docId).update({ note: n }).then(function () { d.note = n; account(); }).catch(function () { say('تعذر حفظ الملاحظة.'); }); };
+      li.querySelector('.rm').onclick = function () { col().doc(docId).delete().then(function () { delete items[id]; account(); }).catch(function () { say('تعذرت الإزالة.'); }); };
+    });
+    box.querySelector('.sn').onclick = function () { var n = box.querySelector('.nm').value.trim(); user.updateProfile({ displayName: n }).then(function () { db.collection('users').doc(user.uid).set({ name: n }, { merge: true }).catch(function () {}); onHeader(user); account(); }).catch(function () { say('تعذر حفظ الاسم.'); }); };
+    var pw = box.querySelector('.pw'); if (pw) pw.onclick = function () { auth.sendPasswordResetEmail(user.email).then(function () { say('أرسلنا رابط تغيير كلمة المرور إلى بريدك.'); }).catch(function () { say('تعذر الإرسال الآن.'); }); };
+    box.querySelector('.ex').onclick = function () {
+      var data = { name: user.displayName || '', email: user.email || '', provider: pid, exported: new Date().toISOString(), items: list.map(function (d) { return { law: d.law, title: d.title, article: d.label, anchor: d.aid, note: d.note || '' }; }) };
+      var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' })); a.download = 'arablawyers-my-data.json'; document.body.appendChild(a); a.click(); a.remove();
+    };
     box.querySelector('.del').onclick = function () {
       if (!window.confirm('سيُحذف حسابك وكل ما حفظته نهائيًا. هل تريد المتابعة؟')) return;
       col().get().then(function (s) { var b = db.batch(); s.forEach(function (d) { b.delete(d.ref); }); b.delete(db.collection('users').doc(user.uid)); return b.commit(); })
         .then(function () { return user.delete(); })
-        .catch(function (e) { window.alert(e && e.code === 'auth/requires-recent-login' ? 'لأسباب أمنية سجّل الخروج ثم الدخول مجددًا، ثم أعد الحذف.' : 'تعذر الحذف، حاول مرة أخرى.'); });
+        .catch(function (e) { say(e && e.code === 'auth/requires-recent-login' ? 'لأسباب أمنية سجّل الخروج ثم الدخول مجددًا، ثم أعد الحذف.' : 'تعذر الحذف، حاول مرة أخرى.'); });
     };
   }
+  function onHeader(u) { Array.prototype.forEach.call(hbs, function (hb) { var sp = hb.querySelector(':scope > span'); if (sp) sp.textContent = u ? 'حسابي' : 'دخول'; hb.classList.toggle('in', !!u); hb.title = u ? (u.displayName || u.email || '') : 'تسجيل الدخول'; }); }
 
   function onUser(u) {
     user = u; items = {};
     if (u) localStorage.setItem(KEY, '1'); else localStorage.removeItem(KEY);
     lock(!u);
     if (u && pendingCalc) { var pc = pendingCalc; pendingCalc = null; setTimeout(function () { pc.click(); }, 0); }
-    Array.prototype.forEach.call(hbs, function (hb) { var sp = hb.querySelector(':scope > span'); if (sp) sp.textContent = u ? 'حسابي' : 'دخول'; hb.classList.toggle('in', !!u); hb.title = u ? (u.displayName || u.email || '') : 'تسجيل الدخول'; });
+    onHeader(u);
     undecorate();
     if (!u) { account(); return; }
     db.collection('users').doc(u.uid).set({ name: u.displayName || '', email: u.email || '', provider: (u.providerData[0] || {}).providerId || '', last: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true }).catch(function () {});
