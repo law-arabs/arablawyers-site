@@ -27,6 +27,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("file"); ap.add_argument("guid"); ap.add_argument("full")
     ap.add_argument("--id", type=int); ap.add_argument("--folder", default=""); ap.add_argument("--kind", default="")
+    ap.add_argument("--status", default="")
     ap.add_argument("--title"); ap.add_argument("--dry", action="store_true")
     ap.add_argument("--annex-from", help="عنوان @H تبدأ عنده الجداول والملاحق: يُتحقق من البصمة على النص كاملًا ثم يُستبعد ما بعده ويُحال إلى النص الرسمي")
     a = ap.parse_args()
@@ -127,7 +128,7 @@ def main():
             "descriptionAr": f"نص {title}{dnote}، منقولًا من موقع هيئة الخبراء بمجلس الوزراء مرتبًا بالأبواب والمواد ({len(A)} مادة)"
                              + (f"، مع التعديلات اللاحقة على {namend} مادة كما أوردتها الهيئة" if namend else "") + ".",
             "sourceUrl": url, "boeDecree": decree, "sortOrder": (old or {}).get("sortOrder", 100 + len(idx)), "updatedAt": now,
-            "importedFrom": "boe", **({"hasAnnex": True} if a.annex_from else {}), "boeFolder": a.folder or (old or {}).get("boeFolder", ""), "boeKind": a.kind or (old or {}).get("boeKind", ""),
+            "importedFrom": "boe", **({"boeStatus": a.status} if a.status else {}), **({"hasAnnex": True} if a.annex_from else {}), "boeFolder": a.folder or (old or {}).get("boeFolder", ""), "boeKind": a.kind or (old or {}).get("boeKind", ""),
             "textStatus": {"text": (f"النص المعروض هو النص الأصلي كما في موقع هيئة الخبراء، وتحت كل مادة معدلة ({namend} مادة) نص تعديلها كما أوردته الهيئة؛ والعبرة بالنص المعدل."
                                     if namend else "النص المعروض منقول كما هو في موقع هيئة الخبراء، ولم تُثبت الهيئة عليه تعديلات حتى تاريخ النقل."),
                            "url": url, "urlTitle": "النص في هيئة الخبراء"}}
