@@ -34,6 +34,15 @@ WHATSAPP = _S.get("whatsapp") or "https://wa.me/966507863882"
 SOCIAL = [(n, _S[k]) for n, k in (("فيسبوك", "facebook"), ("X", "x"), ("إنستغرام", "instagram"), ("يوتيوب", "youtube"), ("تيك توك", "tiktok"), ("تيليجرام", "telegram"), ("لينكدإن", "linkedin")) if _S.get(k)]
 DISCLAIMER = _S.get("disclaimer") or "المحتوى للتوعية القانونية العامة، ولا يُعد استشارة قانونية في حالة بعينها، ولا يغني عن مراجعة النص النظامي الرسمي."
 E = html.escape
+# الحساب والتسجيل: يُفعَّل بإدخال إعداد تطبيق الويب من Firebase في content/auth.json (firebase.apiKey ...)
+_AF = Path(__file__).parent / "content/auth.json"
+_A = json.loads(_AF.read_text(encoding="utf-8")) if _AF.exists() else {}
+AUTH_CFG = _A.get("firebase") or {}
+AUTH_ON = bool(AUTH_CFG.get("apiKey"))
+AUTH_GATE = (_A.get("gate") or "none") if AUTH_ON else "none"   # none | partial | full
+AUTH_FREE = int(_A.get("free_articles") or 10)
+AUTH_JS = ('<script>window.ALAUTH=' + json.dumps({"firebase": AUTH_CFG}, ensure_ascii=False) + '</script>'
+           '<script src="/static/auth.js?v={VER}" defer></script>') if AUTH_ON else ""
 _FOLLOW_ORDER = ("تيليجرام", "يوتيوب", "X", "إنستغرام", "تيك توك", "فيسبوك")
 FOLLOW = ('<aside class="follow"><p><strong>كبسولة قانونية جديدة كل يوم.</strong> تابع «' + BRAND + '» على منصتك المفضلة:</p><div class="fl">'
           + "".join(f'<a href="{u}" rel="noopener" target="_blank">{n}</a>' for k in _FOLLOW_ORDER for n, u in SOCIAL if n == k)
@@ -55,7 +64,7 @@ YEAR = datetime.date.today().year
 TODAY = datetime.date.today().isoformat()
 # إحصاءات الزيارات: Cloudflare Web Analytics (بلا ملفات ارتباط)، حساب المالك، أُعدّ 15 ديسمبر 2026
 CF_BEACON = '<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon=\'{"token": "99dda48d87cf45c1a0d54f5f9b76bb68"}\'></script>'
-VER = __import__("hashlib").md5(b"".join((ROOT / "static" / f).read_bytes() for f in sorted(["style.css", "report.css", "eos.js", "mawarith.js", "mawarith-engine.js", "calc-tools.js", "bk.js", "law.js", "tpl.js", "lib.js", "orders.js", "projects.js", "lsearch.js"]) if (ROOT / "static" / f).exists())).hexdigest()[:8]
+VER = __import__("hashlib").md5(b"".join((ROOT / "static" / f).read_bytes() for f in sorted(["style.css", "report.css", "eos.js", "mawarith.js", "mawarith-engine.js", "calc-tools.js", "bk.js", "law.js", "tpl.js", "lib.js", "orders.js", "projects.js", "lsearch.js", "auth.js"]) if (ROOT / "static" / f).exists())).hexdigest()[:8]
 AR_MONTHS = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"]
 urls = []
 images = {}
@@ -166,6 +175,8 @@ def page(path, title, body, description=DESC, image=None, jsonld=None, og_type="
         else:
             navh += f'<a href="{enc(h)}"{cur(h)}>{E(n)}</a>'
     navh += f'<a class="cta" href="/contact"{cur("/contact")}>تواصل</a>'
+    if AUTH_ON:  # «حسابي» داخل قائمة المكتبة النظامية (لا يضيف عرضًا إلى الرأس)
+        navh = navh.replace('<small>نصوص الأنظمة واللوائح بالمواد</small></a>', '<small>نصوص الأنظمة واللوائح بالمواد</small></a><a class="acct" href="/account" rel="nofollow"><b>حسابي</b><small>دخول، والمواد المحفوظة وملاحظاتك</small></a>', 1)
     soc = "".join(f'<a href="{u}" rel="noopener" target="_blank">{E(n)}</a>' for n, u in SOCIAL)
     secs = "".join(f'<li><a href="{enc(h)}">{E(n)}</a></li>' for h, n in NAV[1:5] + NAV[7:])
     robots = "index,follow,max-image-preview:large" if index else "noindex,follow"
@@ -209,7 +220,7 @@ def page(path, title, body, description=DESC, image=None, jsonld=None, og_type="
 <input type="checkbox" id="mnav" class="mnav-t" aria-label="القائمة"><label for="mnav" class="mnav-b" aria-hidden="true"><i></i><i></i><i></i></label>
 <nav class="mainnav" aria-label="القائمة الرئيسية">{navh}</nav>
 <div class="tbtns"><a class="srch" href="/search" aria-label="بحث" title="بحث"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg></a>
-<a class="lang" id="langbtn" href="https://arablawyers-xyz.translate.goog{enc(path)}?_x_tr_sl=ar&amp;_x_tr_tl=en&amp;_x_tr_hl=en" hreflang="en" lang="en" rel="nofollow">EN</a></div>
+{'<a class="acct" href="/account" rel="nofollow" aria-label="الحساب"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg><span>دخول</span></a>' if AUTH_ON else ''}<a class="lang" id="langbtn" href="https://arablawyers-xyz.translate.goog{enc(path)}?_x_tr_sl=ar&amp;_x_tr_tl=en&amp;_x_tr_hl=en" hreflang="en" lang="en" rel="nofollow">EN</a></div>
 </div></header>
 <main id="main" class="wrap{' wide' if wide else ''}">
 {body}
@@ -230,6 +241,7 @@ def page(path, title, body, description=DESC, image=None, jsonld=None, og_type="
 {UI_JS}
 {LANG_JS}
 {SHARE_JS}
+{AUTH_JS.replace("{VER}", VER)}
 {CF_BEACON}
 </body>
 </html>
@@ -790,7 +802,7 @@ def main():
         cons = {id(x): consolidate(x) for x in arts_l} if L.get("importedFrom") == "boe" else {}
         nmerged = sum(1 for c in cons.values() if c["state"] in ("merged", "repealed"))
         nunmerged = sum(1 for c in cons.values() if c["state"] == "unmerged")
-        for x in arts_l:
+        for ai, x in enumerate(arts_l):
             if x.get("sectionId") != cur_s and x.get("sectionId") in secs:
                 cur_s = x["sectionId"]
                 st = secs[cur_s].get("titleAr") or secs[cur_s].get("nameAr") or ""
@@ -829,7 +841,8 @@ def main():
             aid, alab = (f"a{n}m", f"المادة ({n} {E(x['bis'])})") if x.get("bis") else ((f"a{n}x", f"المادة ({n})") if x.get("dup") else (f"a{n}", f"المادة ({n})"))
             if x.get("label"):
                 alab = E(x["label"])
-            out.append(f'<section class="law-art" id="{aid}"><h{hl} class="ah"><a href="#{aid}">{alab}</a>{t}{badge}</h{hl}>{body_html}{notes}</section>')
+            gcls = " gated" if (AUTH_GATE == "full" or (AUTH_GATE == "partial" and ai >= AUTH_FREE)) else ""
+            out.append(f'<section class="law-art{gcls}" id="{aid}"><h{hl} class="ah"><a href="#{aid}">{alab}</a>{t}{badge}</h{hl}>{body_html}{notes}</section>')
         L2, consol_banner = L, ""
         if nmerged or nunmerged:
             L2 = dict(L, textStatus=dict(L.get("textStatus") or {}, text=(
@@ -856,11 +869,13 @@ def main():
 {law_status(L2)}{consol_banner}
 {('<details class="toc" open><summary>فهرس الأبواب</summary><ol>' + ''.join(toc) + '</ol></details>') if toc else ''}
 <div class="lawbar" role="search"><input id="lq" type="search" placeholder="ابحث في نص النظام" aria-label="بحث في نص النظام"><span class="lgo"><input id="ln" type="number" min="1" inputmode="numeric" placeholder="المادة" aria-label="رقم المادة"><button type="button" id="lgo">اذهب</button></span><small id="lcnt" aria-live="polite"></small></div>
-<div class="law">{''.join(out)}</div>
+<div class="law" data-law="{E(L['slug'])}">{''.join(out)}</div>
 <script src="/static/law.js?v={VER}" defer></script>
 {share(SITE + "/saudi-laws/" + enc(L['slug']), title, "شارك هذا النظام:")}"""
         ld = {"@context": "https://schema.org", "@type": "Legislation", "name": title, "legislationJurisdiction": "SA",
               "inLanguage": "ar", **({"legislationIdentifier": L["decreeNumber"]} if L.get("decreeNumber") else {})}
+        if AUTH_GATE != "none" and (AUTH_GATE == "full" or len(arts_l) > AUTH_FREE):
+            ld.update({"isAccessibleForFree": False, "hasPart": {"@type": "WebPageElement", "isAccessibleForFree": False, "cssSelector": ".gated"}})
         write(path, page(path, L.get("seoTitle") or title, body, desc, jsonld=[ld, crld]), (L.get("updatedAt") or "")[:10] or None)
         kind = L.get("boeKind") or law_kind(title)
         lcard_list.append(f'<a class="card law-c" data-k="{KIND_KEY[kind]}" data-t="{E(title)}" href="{enc(path)}"><span class="ph-i">§</span><h3>{E(title)}</h3><p>{E((L.get("descriptionAr") or "")[:160])}</p><span class="tags"><span class="tag">{len(arts_l)} مادة</span><span class="tag kt">{KIND_LABEL[kind]}</span></span></a>')
@@ -1000,6 +1015,13 @@ def main():
     write("/contact", page("/contact", "تواصل معنا", contact, f"تواصل مع {NAME} عبر واتساب أو منصات التواصل."))
 
     legal = json.loads((ROOT / "content/legal.json").read_text(encoding="utf-8"))
+    if AUTH_ON and legal.get("privacy_auth"):
+        legal["privacy"] = [s for s in legal["privacy"] if s[0] not in {h for h, _ in legal["privacy_auth"]}]
+        legal["privacy"][1:1] = legal["privacy_auth"]
+    if AUTH_ON:
+        write("/account", page("/account", "حسابي", '<h1>حسابي</h1><div id="al-account" class="al-account"><p>جارٍ التحميل…</p></div>',
+                               "المواد التي حفظتها وملاحظاتك في مكتبة الأنظمة.", index=False))
+        urls[:] = [u for u in urls if u[0] != "/account"]
     for key, title in (("privacy", "سياسة الخصوصية"), ("disclaimer", "إخلاء المسؤولية")):
         secs = "".join(f"<h2>{E(h)}</h2><p>{E(t)}</p>" for h, t in legal[key])
         write(f"/{key}", page(f"/{key}", title, f"<h1>{title}</h1>{secs}", legal[key][1][1][:160]))
