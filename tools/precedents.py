@@ -1,0 +1,213 @@
+#!/usr/bin/env python3
+"""السوابق القضائية تحت مواد الأنظمة — كبسولات قانونية.
+
+المصدر الوحيد: البوابة القانونية لوزارة العدل (laws.moj.gov.sa)، الأحكام المنشورة رسميًا بنصوصها.
+لا يُنقل شيء من منصات تجارية.
+
+الجمع يتم من متصفح المالك (الصفحة نفسها تستدعي واجهة البوابة العامة):
+  tools/moj_harvest.js  يجمع الأحكام ويستخرج المواد التي استندت إليها «أسباب الحكم» فقط
+  (لا أقوال الخصوم)، ويعرض الناتج JSON بين @@BEGIN@@ و@@END@@.
+
+ثم:
+  python3 tools/precedents.py import <ملف_الناتج...> --law نظام_المعاملات_المدنية --name "نظام المعاملات المدنية"
+ينظّف النص، ويتحقق آليًا من أن كل مقتطف يذكر رقم المادة فعلًا، ويستبعد غير المؤكد،
+ثم يدمج في content/precedents/<slug>.json (إعادة التشغيل آمنة: المفتاح رقم الحكم).
+
+build.py يستدعي load() وrender_*() لعرض الأحكام تحت كل مادة وفي صفحة /madda/.
+"""
+import html, json, re, sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+DIR = ROOT / "content/precedents"
+SRC_NAME = "البوابة القانونية لوزارة العدل"
+SRC_URL = "https://laws.moj.gov.sa/ar/JudicialDecisionsList/0"
+E = html.escape
+
+AR = str.maketrans("٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹", "01234567890123456789")
+HMONTHS = ["محرم", "صفر", "ربيع الأول", "ربيع الآخر", "جمادى الأولى", "جمادى الآخرة", "رجب", "شعبان", "رمضان", "شوال", "ذو القعدة", "ذو الحجة"]
+
+
+def clean(s):
+    s = html.unescape(s or "")
+    s = re.sub(r"<[^>]+>", " ", s)
+    return re.sub(r"\s+", " ", s).strip()
+
+
+def ordinal(s):
+    s = re.sub(r"[()\[\]«»\"]", " ", s)
+    s = re.sub("[أإآ]", "ا", s).replace("ة", "ه").replace("ى", "ي")
+    U = {"الاول": 1, "الاولي": 1, "الحادي": 1, "الحاديه": 1, "الثاني": 2, "الثانيه": 2, "الثالث": 3, "الثالثه": 3, "الرابع": 4, "الرابعه": 4,
+         "الخامس": 5, "الخامسه": 5, "السادس": 6, "السادسه": 6, "السابع": 7, "السابعه": 7, "الثامن": 8, "الثامنه": 8, "التاسع": 9, "التاسعه": 9,
+         "العاشر": 10, "العاشره": 10}
+    T = {"العشرون": 20, "العشرين": 20, "الثلاثون": 30, "الثلاثين": 30, "الاربعون": 40, "الاربعين": 40, "الخمسون": 50, "الخمسين": 50,
+         "الستون": 60, "الستين": 60, "السبعون": 70, "السبعين": 70, "الثمانون": 80, "الثمانين": 80, "التسعون": 90, "التسعين": 90}
+    H = {"المائه": 100, "المئه": 100, "مائه": 100, "مئه": 100, "المائتين": 200, "المئتين": 200, "الثلاثمائه": 300, "الاربعمائه": 400,
+         "الخمسمائه": 500, "الستمائه": 600, "السبعمائه": 700, "الثمانمائه": 800, "التسعمائه": 900}
+    v, anyw = 0, False
+    for w in s.split():
+        if w.startswith("وال"):
+            w = w[1:]
+        if w in U: v += U[w]; anyw = True
+        elif w in T: v += T[w]; anyw = True
+        elif w in ("عشر", "عشره"): v += 10; anyw = True
+        elif w in H: v += H[w]; anyw = True
+        elif w == "بعد": pass
+        else: return None
+    return v if anyw else None
+
+
+CITE = re.compile(r"(?:الماد[ةه]|المواد)\s*(?:رقم\s*)?([^.؛:\n]{1,70}?)\s*من\s*(النظام (?:ذاته|نفسه|المذكور|ذات[هه])|نظام (?:ذاته|نفسه)|(?:ال)?نظام [^\s،,.؛:()]+(?: [^\s،,.؛:()]+){0,3})")
+
+
+def cited(ex, law_name):
+    """أرقام مواد law_name المذكورة صراحة في المقتطف (أو بـ«النظام ذاته» بعد تسميته)، بلا أرقام الفقرات."""
+    out, last = set(), ""
+    for m in CITE.finditer(ex):
+        grp, tgt = m.group(1), re.sub(r"^النظام ", "نظام ", m.group(2))
+        if re.match(r"نظام (ذاته|نفسه|المذكور|ذات)", tgt):
+            if not last:
+                continue
+            tgt = last
+        else:
+            last = tgt
+        if not tgt.startswith(law_name) or re.search(r"\sمن\s|اللائح", f" {grp} "):
+            continue
+        g = re.sub(r"(\d+)\s*/\s*\d+", r"\1", grp.translate(AR))  # (317/1) = المادة 317 الفقرة 1
+        nums = [int(x) for x in re.findall(r"\d+", g)]
+        if not nums:
+            o = ordinal(grp)
+            nums = [o] if o else []
+        out.update(nums)
+    return out
+
+
+def trim(ex, n):
+    """يبدأ المقتطف من أول الجملة التي فيها الاستناد، ويقف عند نهاية جملة قريبة."""
+    i = ex.find("الماد")
+    cut = max(ex.rfind(c, 0, max(i, 0)) for c in ("،", ".", "؛", ":"))
+    s = ex[cut + 1:] if 0 <= cut < i else ex
+    s = s.strip(" ،.؛")
+    if len(s) > 300:
+        s = s[:300].rsplit(" ", 1)[0] + "…"
+    elif not s.endswith((".", "»", "\"")):
+        s += "…"
+    return s
+
+
+def hdate(h):
+    try:
+        y, m, d = (int(x) for x in h.split("-"))
+        return f"{d} {HMONTHS[m - 1]} {y}هـ"
+    except Exception:
+        return h
+
+
+def do_import(files, slug, name, maxn):
+    DIR.mkdir(parents=True, exist_ok=True)
+    f = DIR / f"{slug}.json"
+    db = json.loads(f.read_text(encoding="utf-8")) if f.exists() else {"law": slug, "name": name, "source": SRC_NAME, "items": []}
+    have = {x["no"]: x for x in db["items"]}
+    raw = []
+    for fn in files:
+        t = Path(fn).read_text(encoding="utf-8")
+        if t.lstrip().startswith("["):
+            try:
+                j = json.loads(t)
+                if j and isinstance(j[0], dict) and "type" in j[0]:
+                    t = "".join(x.get("text", "") for x in j)
+            except Exception:
+                pass
+        for part in re.findall(r"@@BEGIN@@(.*?)@@END@@", t, re.S) or [t]:
+            raw += json.loads(part)
+    kept = dropped = 0
+    for r in raw:
+        cites = {}
+        for n, v in r["arts"].items():
+            ex = clean(v["ex"])
+            n = int(n)
+            if n < 1 or n > maxn or n not in cited(ex, name):
+                dropped += 1
+                continue
+            cites[str(n)] = {"ex": trim(ex, n), "via": v.get("h", "x"), "part": v.get("k", "f")}
+        if not cites:
+            continue
+        op = clean(r.get("op", ""))
+        op = re.sub(r"\s*،?\s*(وصلى الله|وبالله التوفيق|والله الموفق).*$", "", op)
+        if len(op) > 240:
+            op = op[:240].rsplit(" ", 1)[0] + "…"
+        it = {"no": r["no"], "id": r["id"], "date": r["hd"], "court": r["court"], "city": r["city"],
+              "level": "first-final" if not r.get("ap") else "appeal", "op": op, "cites": cites}
+        if r.get("ap"):
+            it["appeal"] = {k: r["ap"].get(k) for k in ("no", "hd", "court", "city")}
+        have[r["no"]] = it
+        kept += sum(1 for _ in cites)
+    db["items"] = sorted(have.values(), key=lambda x: x["date"], reverse=True)
+    f.write_text(json.dumps(db, ensure_ascii=False, indent=1), encoding="utf-8")
+    print(f"{f.name}: {len(db['items'])} حكمًا، أُضيف {kept} ربطًا، واستُبعد {dropped} لعدم تأكد الربط")
+
+
+# ---------- العرض (يستدعيه build.py) ----------
+def load():
+    """{slug: {المادة: [عناصر]}}"""
+    out = {}
+    if not DIR.exists():
+        return out
+    for f in sorted(DIR.glob("*.json")):
+        db = json.loads(f.read_text(encoding="utf-8"))
+        by = {}
+        for it in db["items"]:
+            for n, c in it["cites"].items():
+                by.setdefault(int(n), []).append((it, c))
+        for slug in [db["law"]] + db.get("aliases", []):
+            out[slug] = by
+    return out
+
+
+def count_phrase(k):
+    w = "حكم قضائي منشور استند إليها" if k == 1 else ("حكمان قضائيان منشوران استندا إليها" if k == 2 else (f"{k} أحكام قضائية منشورة استندت إليها" if k <= 10 else f"{k} حكمًا قضائيًا منشورًا استندت إليها"))
+    return "و" + w
+
+
+def url(it):
+    return f"https://laws.moj.gov.sa/ar/JudicialDecisionsList/1/{it['id']}"
+
+
+def li(it, c):
+    lvl = "حكم ابتدائي نهائي" if it["level"] == "first-final" else "حكم مؤيد/معدل استئنافًا"
+    via = ' <span class="pv" title="ذكرت المحكمة النظام صراحة قبلها ثم أحالت إليه بعبارة «النظام ذاته»">بإحالة «النظام ذاته»</span>' if c.get("via") == "r" else ""
+    op = f'<p class="pop"><b>المنطوق:</b> {E(it["op"])}</p>' if it.get("op") else ""
+    return (f'<li class="pc"><div class="prh"><span class="prt">{lvl}</span> <b>{E(it["court"])} – {E(it["city"])}</b>'
+            f' · رقم {E(it["no"])} · {E(hdate(it["date"]))}{via}</div>'
+            f'<blockquote>«{E(c["ex"])}»</blockquote>{op}'
+            f'<a class="psrc" href="{E(url(it))}" rel="nofollow noopener" target="_blank">نص الحكم كاملًا في {SRC_NAME} ↗</a></li>')
+
+
+NOTE = (f'<p class="pnote">مصدر الأحكام: <a href="{SRC_URL}" rel="nofollow noopener" target="_blank">{SRC_NAME}</a> (منشورة رسميًا مع حجب أسماء الأطراف). '
+        'الربط بالمادة آلي من «أسباب الحكم» نفسها، ولا يُعرض إلا ما ذكرت فيه المحكمة رقم المادة واسم النظام صراحة. '
+        'الحكم يُطبّق المادة على وقائعه، ولا يُغني عن الرجوع إلى نصه الكامل.</p>')
+
+
+def render_law(items, n, more_url=None, top=3):
+    if not items:
+        return ""
+    lst = "".join(li(it, c) for it, c in items[:top])
+    more = f'<a class="pmore" href="{more_url}">كل الأحكام ({len(items)}) في صفحة المادة ←</a>' if more_url and len(items) > top else ""
+    return (f'<details class="prec"><summary>⚖ أحكام قضائية استندت إلى المادة ({n}) <span>{len(items)}</span></summary>'
+            f'<ul class="plist">{lst}</ul>{more}{NOTE}</details>')
+
+
+def render_madda(items, n):
+    if not items:
+        return ""
+    return (f'<h2 id="prec">أحكام قضائية استندت إلى المادة ({n})</h2><ul class="plist">{"".join(li(it, c) for it, c in items)}</ul>{NOTE}')
+
+
+if __name__ == "__main__":
+    a = sys.argv[1:]
+    if a and a[0] == "import":
+        files = [x for x in a[1:] if not x.startswith("--") and a[a.index(x) - 1] not in ("--law", "--name", "--max")]
+        opt = lambda k, d=None: a[a.index(k) + 1] if k in a else d
+        do_import(files, opt("--law"), opt("--name"), int(opt("--max", "2000")))
+    else:
+        print(__doc__)
