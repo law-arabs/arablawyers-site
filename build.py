@@ -131,6 +131,10 @@ def page(path, title, body, description=DESC, image=None, jsonld=None, og_type="
 <meta property="og:image" content="{img}">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:site" content="@ArabLawyersCom">
+<meta name="twitter:title" content="{E(t)}">
+<meta name="twitter:description" content="{E(description)}">
+<meta name="twitter:image" content="{img}">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 {extra_head}<link rel="icon" href="/static/img/favicon.png">
 <link rel="apple-touch-icon" href="/static/img/apple-touch-icon.png">
 <link rel="preload" href="/static/fonts/cairo-arabic-400-normal.woff2" as="font" type="font/woff2" crossorigin>
