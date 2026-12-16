@@ -885,3 +885,17 @@ mark{background:#F7E3A8;color:inherit;border-radius:3px;padding:0 2px}
 .pmore{display:inline-block;margin:2px 0 6px;font-weight:700;font-size:14px}
 .pnote{font-size:12.5px;color:var(--muted);margin:6px 0 0}
 @media print{.prec{display:none}}
+/* النص المحدَّث والصيغ السابقة */
+.consol{margin:14px 0;padding:12px 14px;border:1px solid #e0c98f;border-radius:14px;background:#fffaf0}
+.consol p{margin:0 0 8px;font-size:.95rem}
+.vtog{font:inherit;cursor:pointer;padding:7px 14px;border-radius:10px;border:1px solid #0b1b33;background:#0b1b33;color:#fff}
+.vtog[aria-pressed=true]{background:#fff;color:#0b1b33}
+.abadge{display:inline-block;margin-inline-start:8px;padding:1px 9px;border-radius:999px;font-size:.75rem;font-weight:600;background:#f3e6c4;color:#6b4e12;vertical-align:middle}
+.law .v-org{display:none}
+.law.orig .v-org{display:block}
+.law.orig .v-cur,.law.orig .abadge{display:none}
+.ahist{margin:6px 0 4px;border:1px dashed #d8c08a;border-radius:10px;padding:4px 10px;background:#fffdf8}
+.ahist>summary{cursor:pointer;color:#6b4e12;font-size:.9rem;padding:4px 0}
+.ahist .h-orig{background:#f7f4ee;padding:8px;border-radius:8px}
+.notes.amend small{color:#7a5a2a}
+@media print{.ahist{display:none}.law.orig .v-org{display:block}}

@@ -9,6 +9,9 @@ from pathlib import Path
 from urllib.parse import quote, unquote
 import markdown
 import yaml
+import sys as _sys
+_sys.path.insert(0, str(Path(__file__).resolve().parent / "tools"))
+from consolidate import consolidate  # noqa: E402
 
 ROOT = Path(__file__).parent
 OUT = ROOT / "_site"
@@ -782,6 +785,9 @@ def main():
         src = f'<p><a href="{E(L["sourceUrl"])}" rel="nofollow noopener" target="_blank">النص الرسمي</a></p>' if L.get("sourceUrl") else ""
         toc, out, cur_s, cur_c = [], [], None, None
         last = 1  # مستوى آخر عنوان هيكلي، ليبقى ترتيب العناوين متسلسلًا
+        cons = {id(x): consolidate(x) for x in arts_l} if L.get("importedFrom") == "boe" else {}
+        nmerged = sum(1 for c in cons.values() if c["state"] in ("merged", "repealed"))
+        nunmerged = sum(1 for c in cons.values() if c["state"] == "unmerged")
         for x in arts_l:
             if x.get("sectionId") != cur_s and x.get("sectionId") in secs:
                 cur_s = x["sectionId"]
@@ -797,8 +803,22 @@ def main():
             n = x["articleNumber"]
             t = f' – {E(x["articleTitleAr"])}' if x.get("articleTitleAr") else ""
             notes = f'<div class="notes">{para(x["notesAr"])}</div>' if x.get("notesAr") else ""
-            if x.get("amendAr"):
-                notes += f'<div class="notes amend"><b>تعديل لاحق (كما أوردته هيئة الخبراء):</b><br>{para(x["amendAr"])}</div>'
+            cs = cons.get(id(x)) or {"state": "orig"}
+            orig_html = para(x["contentAr"]) if (x.get("contentAr") or "").strip() else "<i>لا يورد موقع هيئة الخبراء نصًا لهذه المادة، وانظر الحاشية أدناه.</i>"
+            badge = ""
+            if cs["state"] in ("merged", "repealed"):
+                hist = "".join(f'<div class="notes amend">{para(ev[1])}</div>' for ev in cs["events"])
+                added = all(ev[2] == "add" for ev in cs["events"])
+                badge = ' <span class="abadge">' + ("ملغاة" if cs["state"] == "repealed" else "مضافة" if added else "معدّلة") + "</span>"
+                cur_html = "<i>أُلغيت هذه المادة، وانظر التعديلات أدناه.</i>" if cs["state"] == "repealed" else para(cs["cur"])
+                body_html = (f'<p class="v-cur">{cur_html}</p><p class="v-org">{orig_html}</p>'
+                             f'<details class="ahist"><summary>{"نص الإضافة كما أوردته الهيئة" if added else "النص الأصلي والتعديلات السابقة"} ({len(cs["events"])})</summary>'
+                             + ("" if added else f'<p class="h-orig"><b>النص الأصلي:</b><br>{orig_html}</p>') + f"{hist}</details>")
+            else:
+                body_html = f"<p>{orig_html}</p>"
+                if x.get("amendAr"):
+                    notes += ('<div class="notes amend"><b>تعديل لم يُدمج في النص أعلاه (كما أوردته هيئة الخبراء)</b>'
+                              '<small> — تعديل جزئي (فقرة أو عبارة) لا يُدمج آليًا، فاقرأ المادة مع تعديلها:</small><br>' + para(x["amendAr"]) + "</div>")
             pitems = precs.get(L["slug"], {}).get(n) if isinstance(n, int) else None
             if pitems:
                 mk = MADDA_KEYS.get(L["slug"])
@@ -807,7 +827,17 @@ def main():
             aid, alab = (f"a{n}m", f"المادة ({n} {E(x['bis'])})") if x.get("bis") else ((f"a{n}x", f"المادة ({n})") if x.get("dup") else (f"a{n}", f"المادة ({n})"))
             if x.get("label"):
                 alab = E(x["label"])
-            out.append(f'<section class="law-art" id="{aid}"><h{hl} class="ah"><a href="#{aid}">{alab}</a>{t}</h{hl}><p>{para(x["contentAr"]) if (x.get("contentAr") or "").strip() else "<i>لا يورد موقع هيئة الخبراء نصًا لهذه المادة، وانظر الحاشية أدناه.</i>"}</p>{notes}</section>')
+            out.append(f'<section class="law-art" id="{aid}"><h{hl} class="ah"><a href="#{aid}">{alab}</a>{t}{badge}</h{hl}>{body_html}{notes}</section>')
+        L2, consol_banner = L, ""
+        if nmerged or nunmerged:
+            L2 = dict(L, textStatus=dict(L.get("textStatus") or {}, text=(
+                f"النص المعروض صيغة موحدة غير رسمية: دُمج فيه آليًا ما أوردته الهيئة نصًا بديلًا كاملًا لمادة أو إلغاءً لها ({nmerged} مادة)، "
+                f"وبقيت التعديلات الجزئية ظاهرة تحت موادها دون دمج ({nunmerged} مادة). والعبرة بالنص المنشور في الجريدة الرسمية."), url=L.get("sourceUrl"), urlTitle="النص في هيئة الخبراء"))
+            if nmerged:
+                consol_banner = ('<div class="consol"><p><b>النص المحدَّث (صيغة موحدة غير رسمية).</b> تُعرض كل مادة بآخر صيغة لها بعد تعديلاتها، '
+                                 'وتحت المادة المعدلة زر لنصها الأصلي وتعديلاتها السابقة بتواريخها وأدواتها. ما كان تعديلًا جزئيًا لفقرة أو عبارة يبقى ظاهرًا تحت مادته دون دمج. '
+                                 'والمرجع النص المنشور في الجريدة الرسمية.</p>'
+                                 '<button type="button" class="vtog" aria-pressed="false">عرض النص الأصلي قبل التعديلات</button></div>')
         path = f"/saudi-laws/{L['slug']}"
         cr, crld = crumbs([("الرئيسية", "/"), ("الأنظمة السعودية", "/saudi-laws/"), (title, None)])
         desc = L.get("seoDescription") or L.get("descriptionAr") or f"نص {title} مرتبًا بالأبواب والمواد."
@@ -821,7 +851,7 @@ def main():
 {share(SITE + "/saudi-laws/" + enc(L['slug']), title, "شارك هذا النظام:")}
 {('<p class="note"><b>تعديلات لاحقة منشورة:</b> ' + '، '.join('<a href="' + E(a['url']) + '" rel="nofollow noopener" target="_blank">' + E(a['title']) + '</a>' for a in L['amendments']) + '. النص أدناه هو نص الإصدار الأول قبل هذه التعديلات.</p>') if L.get('amendments') else ''}
 {'<p class="note">يتضمن النص الرسمي جداول أو ملاحق لا تُعرض هنا، ويُرجع إليها في <a href="' + E(L['sourceUrl']) + '" rel="nofollow noopener" target="_blank">النص الرسمي</a>.</p>' if L.get('hasAnnex') else ''}
-{law_status(L)}
+{law_status(L2)}{consol_banner}
 {('<details class="toc" open><summary>فهرس الأبواب</summary><ol>' + ''.join(toc) + '</ol></details>') if toc else ''}
 <div class="lawbar" role="search"><input id="lq" type="search" placeholder="ابحث في نص النظام" aria-label="بحث في نص النظام"><span class="lgo"><input id="ln" type="number" min="1" inputmode="numeric" placeholder="المادة" aria-label="رقم المادة"><button type="button" id="lgo">اذهب</button></span><small id="lcnt" aria-live="polite"></small></div>
 <div class="law">{''.join(out)}</div>

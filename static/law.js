@@ -130,3 +130,13 @@
   });
   law.addEventListener('click', function (e) { var b = e.target.closest('.pra'); if (b) doPrint(b.closest('.law-art')); });
 })();
+// النص المحدَّث / النص الأصلي قبل التعديلات
+(function () {
+  var b = document.querySelector('.vtog'), law = document.querySelector('.law');
+  if (!b || !law) return;
+  b.addEventListener('click', function () {
+    var on = law.classList.toggle('orig');
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    b.textContent = on ? 'عرض النص المحدَّث بعد التعديلات' : 'عرض النص الأصلي قبل التعديلات';
+  });
+})();
