@@ -6638,6 +6638,22 @@
    }
   },
   {
+   "no": "4430725236",
+   "id": "xdGtYJEqkylOexJ_948-bl8Bx4e1-gEYATn6SEiwfXfroZNNnXX7rbPfkk2Kx6Xk",
+   "date": "1444-09-04",
+   "court": "المحكمة التجارية",
+   "city": "جدة",
+   "level": "first-final",
+   "op": "حكمت الدائرة بإثبات المسؤولية التضامنية للمدعى عليه: (...) هوية رقم، (...)، مع شركة (...) التجارية المحدودة، ذات السجل التجاري رقم (...)، في المبلغ الصادر به الصك رقم (٤٣",
+   "cites": {
+    "152": {
+     "ex": "مخالفاً بذلك ما ورد في الفقرة رقم (٢) من المادة (١٥٢) من نظام الشركات والتي نصت على أنه: ((..٢- يكون مديرو الشركة مسؤولين شخصياً وبالتضامن عن التزامات الشركة عند عدم وضع عبارة (ذات مسؤولية محدودة) أو عدم بيان مقدار رأس المال إلى جان…",
+     "via": "x",
+     "part": "f"
+    }
+   }
+  },
+  {
    "no": "4430934649",
    "id": "gF0LYvvUqyZqzat3h06oSgb4dCZWYRHmu_UhdWnRZscK5EVDUThvJxnW2GZK6rpI",
    "date": "1444-09-03",
@@ -8024,8 +8040,8 @@
   },
   {
    "no": "4430459680",
-   "id": "HCdf9QxJvXPuCUVNG2oDqV1Y0cxrkIpN1Rlwu3z5VRviah0ducqBNCkdBd1Bz5Az",
-   "date": "1444-06-28",
+   "id": "IN8mGfmUaRG4EChai74B6syCaQdjdfbe_ihVJ_z4DlJ6f5v1_rrf7rC9uLxlwMfM",
+   "date": "1444-06-29",
    "court": "المحكمة التجارية",
    "city": "أبها",
    "level": "first-final",
