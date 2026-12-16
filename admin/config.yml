@@ -99,6 +99,33 @@ collections:
           - { name: telegram, label: "تيليجرام", widget: string }
           - { name: linkedin, label: "لينكدإن", widget: string }
           - { name: disclaimer, label: "إخلاء المسؤولية أسفل كل صفحة", widget: text }
+      - name: auth
+        label: الحساب والتسجيل
+        file: content/auth.json
+        fields:
+          - { name: _note, label: "ملاحظة", widget: hidden }
+          - name: gate
+            label: "حجب نصوص الأنظمة"
+            widget: select
+            options:
+              - { label: "النص مفتوح كله", value: none }
+              - { label: "أول المواد مكشوفة ثم يُطلب الدخول", value: partial }
+              - { label: "كل المواد بعد الدخول", value: full }
+          - { name: free_articles, label: "عدد المواد المكشوفة قبل طلب الدخول", widget: number, value_type: int, min: 1 }
+          - { name: gate_tools, label: "نتيجة الحاسبات والأدوات بعد الدخول", widget: boolean }
+          - { name: facebook, label: "إظهار الدخول بفيسبوك للزوار (بعد نشر تطبيق Meta)", widget: boolean }
+          - name: firebase
+            label: "إعداد Firebase (لا تغيّره)"
+            widget: object
+            collapsed: true
+            fields:
+              - { name: apiKey, label: apiKey, widget: string }
+              - { name: authDomain, label: authDomain, widget: string }
+              - { name: projectId, label: projectId, widget: string }
+              - { name: storageBucket, label: storageBucket, widget: string, required: false }
+              - { name: messagingSenderId, label: messagingSenderId, widget: string, required: false }
+              - { name: appId, label: appId, widget: string }
+          - { name: owners, label: "بصمات حسابات المالك (لا تغيّرها إلا بإضافة بصمة)", widget: list, field: { name: h, label: "بصمة", widget: string } }
       - name: categories
         label: التصنيفات
         file: content/categories.json

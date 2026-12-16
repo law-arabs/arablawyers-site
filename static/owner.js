@@ -1,0 +1,246 @@
+/* وضع المالك ولوحة تحكمه (/owner) — يُحمَّل من auth.js فقط بعد التحقق من أن الحساب من حسابات المالك (owners في content/auth.json).
+   البيانات: /data/owner-stats.json (إحصاءات المحتوى العام عند كل بناء)، وFirestore users/{uid} (بطاقات الحسابات، بقواعد تسمح للمالك وحده)،
+   وواجهة GitHub العامة (آخر عمليات النشر والتعديلات). لا مفاتيح ولا أسرار في هذا الملف. — كبسولات قانونية */
+(function () {
+  'use strict';
+  var REPO = 'law-arabs/arablawyers-site', CMS = '/admin/#/collections/';
+  var LINKS = [
+    ['المحتوى والنشر', [
+      ['/admin/', 'لوحة تحرير المحتوى (CMS)', 'المقالات والإعدادات والتصنيفات؛ كل حفظ يُنشر خلال دقيقتين'],
+      [CMS + 'articles/new', 'إضافة مقال جديد', 'يُفتح نموذج المقال في لوحة التحرير'],
+      [CMS + 'settings/entries/site', 'إعدادات الموقع', 'الوصف، النص الترحيبي، روابط المنصات وواتساب'],
+      [CMS + 'settings/entries/auth', 'إعدادات الحساب والتسجيل', 'حجب المواد، عدد المواد المكشوفة، فيسبوك، الأدوات'],
+      ['https://github.com/' + REPO + '/actions', 'عمليات النشر (GitHub Actions)', 'حالة كل نشر، وإعادة التشغيل يدويًا'],
+      ['https://github.com/' + REPO, 'مستودع الموقع', 'الملفات والسجل الكامل للتعديلات']]],
+    ['الزوار والبحث', [
+      ['https://dash.cloudflare.com/?to=/:account/web-analytics', 'إحصاءات الزوار (Cloudflare)', 'الزيارات والصفحات والدول والمصادر'],
+      ['https://search.google.com/search-console?resource_id=sc-domain:arablawyers.xyz', 'Google Search Console', 'كلمات البحث والظهور والفهرسة'],
+      ['https://www.bing.com/webmasters', 'Bing Webmaster', 'الفهرسة في Bing'],
+      ['https://pagespeed.web.dev/analysis?url=https%3A%2F%2Farablawyers.xyz%2F', 'سرعة الموقع (PageSpeed)', 'أداء الصفحة الرئيسية على الجوال والحاسوب']]],
+    ['الحسابات والتسجيل', [
+      ['https://console.firebase.google.com/project/arablawyers-site/authentication/users', 'مستخدمو Firebase', 'الحسابات المسجلة وتعطيلها أو حذفها'],
+      ['https://console.firebase.google.com/project/arablawyers-site/firestore', 'قاعدة البيانات (Firestore)', 'البيانات والقواعد'],
+      ['https://developers.facebook.com/apps/1949813799717588/', 'تطبيق Meta «كبسولات قانونية»', 'الدخول بفيسبوك ونشر التطبيق']]],
+    ['المنصات', [
+      ['https://platform.postiz.com/', 'Postiz', 'جدولة النشر على المنصات'],
+      ['https://www.facebook.com/ArabLawyersCom/', 'صفحة فيسبوك', ''], ['https://x.com/ArabLawyersCom', 'X', ''],
+      ['https://www.instagram.com/arablawyerscom/', 'إنستغرام', ''], ['https://studio.youtube.com/', 'YouTube Studio', 'قناة @arablawyerscom'],
+      ['https://www.tiktok.com/@arablawyerscom', 'تيك توك', ''], ['https://www.linkedin.com/in/mohamed-abdelfattah-law/', 'لينكدإن', '']]]
+  ];
+  var PROV = { 'google.com': 'Google', 'facebook.com': 'فيسبوك', 'password': 'البريد' };
+  var GATE = { none: 'النص مفتوح كله', partial: 'أول المواد مكشوفة ثم يُطلب الدخول', full: 'كل المواد بعد الدخول' };
+  var ctx = null, stats = null, users = null, usersErr = '', gh = { runs: null, commits: null };
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+  var num = function (n) { return (n || 0).toLocaleString('ar-SA-u-nu-latn'); };
+  var toDate = function (v) { return v && v.toDate ? v.toDate() : (v ? new Date(v) : null); };
+  var fmt = function (v, t) { var d = toDate(v); if (!d || isNaN(d)) return '—'; return d.toLocaleString('ar-SA-u-ca-gregory-nu-latn', t ? { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' } : { year: 'numeric', month: 'short', day: 'numeric' }); };
+  var ago = function (v) {
+    var d = toDate(v); if (!d || isNaN(d)) return '—'; var s = (Date.now() - d) / 1000;
+    if (s < 3600) return 'قبل ' + Math.max(1, Math.round(s / 60)) + ' دقيقة'; if (s < 86400) return 'قبل ' + Math.round(s / 3600) + ' ساعة';
+    return 'قبل ' + Math.round(s / 86400) + ' يوم';
+  };
+  var days = function (d) { return (Date.now() - new Date(d)) / 864e5; };
+  var pref = function (k, v) { try { if (v === undefined) return localStorage.getItem(k); if (v) localStorage.setItem(k, '1'); else localStorage.removeItem(k); } catch (e) { return null; } };
+
+  // ---------- شريط المالك في كل الصفحات ----------
+  var bar = null;
+  function editHref() {
+    var m = location.pathname.match(/^\/articles\/([a-z0-9-]+?)(?:\.html)?\/?$/);
+    if (m) return [CMS + 'articles/entries/' + m[1], 'تحرير هذا المقال'];
+    if (location.pathname === '/' || location.pathname === '/about' || location.pathname === '/contact') return [CMS + 'settings/entries/site', 'تحرير إعدادات الموقع'];
+    return null;
+  }
+  function drawBar() {
+    if (bar || pref('al_owner_hidebar')) return;
+    var e = editHref();
+    bar = document.createElement('div'); bar.className = 'ow-bar'; bar.setAttribute('dir', 'rtl');
+    bar.innerHTML = '<button type="button" class="ow-t" aria-expanded="false" title="وضع المالك">👑 <span>المالك</span></button><div class="ow-m" hidden>' +
+      '<p class="ow-who">' + esc(ctx.user.displayName || ctx.user.email) + '<small>وضع المالك مفعّل' + (pref('al_owner_track') ? '' : ' · زياراتك لا تُحتسب') + '</small></p>' +
+      (location.pathname !== '/owner' ? '<a href="/owner">📊 لوحة التحكم</a>' : '') +
+      (e ? '<a href="' + e[0] + '">✎ ' + e[1] + '</a>' : '') +
+      '<a href="' + CMS + 'articles/new">＋ مقال جديد</a><a href="/admin/">🗂 لوحة تحرير المحتوى</a>' +
+      '<a href="https://dash.cloudflare.com/?to=/:account/web-analytics" target="_blank" rel="noopener">📈 إحصاءات الزوار</a>' +
+      '<a href="https://github.com/' + REPO + '/actions" target="_blank" rel="noopener">🚀 حالة النشر</a>' +
+      '<p class="ow-art" hidden></p>' +
+      '<button type="button" class="lnk ow-h">إخفاء الشريط (يُعاد من لوحة التحكم)</button></div>';
+    document.body.appendChild(bar);
+    var t = bar.querySelector('.ow-t'), m = bar.querySelector('.ow-m');
+    t.onclick = function () { m.hidden = !m.hidden; t.setAttribute('aria-expanded', String(!m.hidden)); };
+    bar.querySelector('.ow-h').onclick = function () { pref('al_owner_hidebar', 1); bar.remove(); bar = null; };
+    // حالة المقال الحالي: ما ينقصه
+    var am = location.pathname.match(/^\/articles\/([a-z0-9-]+?)(?:\.html)?\/?$/);
+    if (am) loadStats().then(function () {
+      var a = (stats.articles || []).filter(function (x) { return x.s === am[1]; })[0]; if (!a || !bar) return;
+      var miss = artGaps(a), p = bar.querySelector('.ow-art');
+      p.innerHTML = miss.length ? '<b>ينقص هذا المقال:</b> ' + miss.join('، ') : '<b>✓ المقال مكتمل العناصر</b>';
+      p.hidden = false;
+    });
+  }
+  function artGaps(a) {
+    var g = [];
+    if (!a.cover) g.push('الغلاف'); if (!a.video) g.push('ريل يوتيوب');
+    if (!a.laws && a.j !== 'eg') g.push('ربط الأنظمة'); if (a.tl > 65) g.push('العنوان أطول من 65'); if (!a.desc || a.desc > 160) g.push('الوصف');
+    if (a.w < 300) g.push('النص قصير'); return g;
+  }
+
+  // ---------- مصادر البيانات ----------
+  var stP = null;
+  function loadStats() { return stP || (stP = fetch('/data/owner-stats.json', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (d) { stats = d; }).catch(function () { stats = { articles: [] }; })); }
+  function loadUsers() {
+    return ctx.db.collection('users').orderBy('last', 'desc').limit(2000).get().then(function (s) {
+      users = []; s.forEach(function (d) { var x = d.data(); x.uid = d.id; users.push(x); }); usersErr = '';
+    }).catch(function (e) { users = []; usersErr = (e && e.code) === 'permission-denied' ? 'perm' : 'err'; });
+  }
+  function loadGH() {
+    var j = function (u) { return fetch('https://api.github.com/repos/' + REPO + u, { headers: { Accept: 'application/vnd.github+json' } }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }); };
+    return Promise.all([j('/actions/runs?per_page=10'), j('/commits?per_page=12')]).then(function (r) { gh.runs = r[0] && r[0].workflow_runs || []; gh.commits = r[1] || []; });
+  }
+
+  // ---------- لوحة التحكم ----------
+  var TABS = [['ov', 'نظرة عامة'], ['ct', 'المحتوى'], ['us', 'المستخدمون'], ['dp', 'النشر'], ['st', 'الإعدادات'], ['ln', 'روابط الإدارة']];
+  var tab = (location.hash || '').replace('#', '') || 'ov';
+  function dash() {
+    var box = document.getElementById('al-owner'); if (!box) return;
+    box.innerHTML = '<div class="ow-head"><div><p class="kicker">لوحة تحكم المالك</p><h1>أهلًا ' + esc((ctx.user.displayName || '').split(' ')[0] || 'بك') + '</h1>' +
+      '<p class="ow-sub">كل ما يخص الموقع في مكان واحد. هذه الصفحة لا تظهر لغيرك ولا تُفهرس.</p></div>' +
+      '<div class="ow-acts"><a class="btn" href="' + CMS + 'articles/new">＋ مقال جديد</a><a class="btn ghost" href="/admin/">لوحة التحرير</a><button type="button" class="btn ghost ow-rf">تحديث</button></div></div>' +
+      '<nav class="ow-tabs" role="tablist">' + TABS.map(function (t) { return '<button type="button" role="tab" data-t="' + t[0] + '" aria-selected="' + (t[0] === tab) + '">' + t[1] + '</button>'; }).join('') + '</nav>' +
+      '<div class="ow-body"><p>جارٍ تحميل البيانات…</p></div>';
+    Array.prototype.forEach.call(box.querySelectorAll('.ow-tabs button'), function (b) {
+      b.onclick = function () { tab = b.getAttribute('data-t'); history.replaceState(null, '', '#' + tab); Array.prototype.forEach.call(box.querySelectorAll('.ow-tabs button'), function (x) { x.setAttribute('aria-selected', String(x === b)); }); render(); };
+    });
+    box.querySelector('.ow-rf').onclick = function () { stP = null; users = null; Promise.all([loadStats(), loadUsers(), loadGH()]).then(render); };
+    Promise.all([loadStats(), loadUsers(), loadGH()]).then(render);
+  }
+  function kpi(v, l, s) { return '<div class="ow-k"><b>' + v + '</b><span>' + l + '</span>' + (s ? '<small>' + s + '</small>' : '') + '</div>'; }
+  function bars(rows) {
+    var mx = Math.max.apply(null, rows.map(function (r) { return r[1]; }).concat([1]));
+    return '<div class="ow-bars">' + rows.map(function (r) { return '<div class="ow-br"><span>' + esc(r[0]) + '</span><i style="--w:' + (r[1] / mx * 100).toFixed(1) + '%"></i><b>' + num(r[1]) + '</b></div>'; }).join('') + '</div>';
+  }
+  function cols(rows, n) {
+    var mx = Math.max.apply(null, rows.map(function (r) { return r[1]; }).concat([1]));
+    return '<div class="ow-cols" style="--n:' + n + '">' + rows.map(function (r) { return '<div title="' + esc(r[0] + ': ' + r[1]) + '"><i style="--h:' + (r[1] / mx * 100).toFixed(1) + '%"></i><small>' + esc(r[2] || '') + '</small></div>'; }).join('') + '</div>';
+  }
+  function series(list, key, n) {
+    var out = [];
+    for (var i = n - 1; i >= 0; i--) {
+      var d = new Date(Date.now() - i * 864e5), k = d.toISOString().slice(0, 10);
+      out.push([k, list.filter(function (x) { var v = key(x); return v && v.slice(0, 10) === k; }).length, i % 7 === 0 ? (d.getDate() + '/' + (d.getMonth() + 1)) : '']);
+    }
+    return out;
+  }
+  function iso(v) { var d = toDate(v); return d && !isNaN(d) ? new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString() : ''; }
+  function card(h, body, extra) { return '<section class="acc-card ow-c"' + (extra || '') + '><h2>' + h + '</h2>' + body + '</section>'; }
+  function runBadge(r) {
+    var st = r.status !== 'completed' ? ['⏳', 'جارٍ', 'run'] : r.conclusion === 'success' ? ['✓', 'نجح', 'ok'] : r.conclusion === 'cancelled' ? ['–', 'أُلغي', 'mu'] : ['✕', 'فشل', 'bad'];
+    return '<span class="ow-b ' + st[2] + '">' + st[0] + ' ' + st[1] + '</span>';
+  }
+
+  function render() {
+    var box = document.querySelector('#al-owner .ow-body'); if (!box) return;
+    var A = (stats && stats.articles) || [], U = users || [];
+    if (tab === 'ov') {
+      var a7 = A.filter(function (a) { return days(a.d) <= 7; }).length, a30 = A.filter(function (a) { return days(a.d) <= 30; }).length;
+      var u7 = U.filter(function (u) { return u.since && days(toDate(u.since)) <= 7; }).length, act7 = U.filter(function (u) { return u.last && days(toDate(u.last)) <= 7; }).length;
+      var last = gh.runs && gh.runs[0], gaps = A.filter(function (a) { return artGaps(a).filter(function (g) { return g !== 'ريل يوتيوب'; }).length; }).length;
+      var alerts = [];
+      if (usersErr === 'perm') alerts.push('قواعد Firestore المنشورة لا تسمح بعد بقراءة الحسابات؛ انشر firestore.rules من وحدة تحكم Firebase.');
+      if (last && last.status === 'completed' && last.conclusion === 'failure') alerts.push('آخر عملية نشر فشلت: <a href="' + esc(last.html_url) + '" target="_blank" rel="noopener">افتح التفاصيل</a>.');
+      if (A.length && days(A[0].d) > 1.5) alerts.push('لم يُنشر مقال جديد منذ ' + esc(A[0].d) + '.');
+      if (gaps) alerts.push(num(gaps) + ' مقالًا ينقصها عنصر أساسي (غلاف، ربط بالأنظمة، طول العنوان أو الوصف، قِصر النص). راجع تبويب «المحتوى».');
+      if (stats && stats.auth && !stats.auth.facebook) alerts.push('الدخول بفيسبوك ما زال مخفيًا عن الزوار حتى يُنشر تطبيق Meta (facebook: false).');
+      box.innerHTML =
+        (alerts.length ? '<div class="ow-alerts">' + alerts.map(function (t) { return '<p>⚠ ' + t + '</p>'; }).join('') + '</div>' : '<div class="ow-alerts ok"><p>✓ لا تنبيهات: الموقع يعمل والنشر سليم.</p></div>') +
+        '<div class="ow-kpis">' +
+        kpi(num(A.length), 'مقالًا', num(a7) + ' هذا الأسبوع · ' + num(a30) + ' خلال 30 يومًا') +
+        kpi(usersErr ? '—' : num(U.length), 'مستخدمًا مسجلًا', usersErr ? 'تعذرت القراءة' : num(u7) + ' جديد · ' + num(act7) + ' نشط هذا الأسبوع') +
+        kpi(num(stats && stats.laws), 'نظامًا ولائحة', num(stats && stats.law_articles) + ' مادة') +
+        kpi(num(stats && stats.orders), 'أمرًا وتعميمًا', num(stats && stats.projects) + ' مشروع نظام') +
+        kpi(num(stats && stats.prec_rulings), 'حكمًا قضائيًا', num(stats && stats.prec_refs) + ' استنادًا إلى المواد') +
+        kpi(num(stats && stats.madda), 'صفحة مادة مستقلة', num(stats && stats.bog) + ' مبدأ للإدارية العليا') +
+        kpi(num(stats && stats.pages), 'صفحة في خريطة الموقع', '') +
+        kpi(last ? runBadge(last) : '—', 'آخر نشر', last ? ago(last.updated_at) : '') +
+        '</div>' +
+        '<div class="ow-grid">' +
+        card('المقالات المنشورة (آخر 60 يومًا)', cols(series(A, function (a) { return a.d; }, 60), 60)) +
+        card('التسجيلات الجديدة (آخر 60 يومًا)', usersErr ? '<p class="ow-mu">غير متاحة.</p>' : cols(series(U, function (u) { return iso(u.since); }, 60), 60)) +
+        '</div><div class="ow-grid">' +
+        card('أحدث المقالات', '<ul class="ow-list">' + A.slice(0, 8).map(function (a) { return '<li><a href="/articles/' + a.s + '">' + esc(a.t) + '</a><small>' + esc(a.d) + ' · <a href="' + CMS + 'articles/entries/' + a.s + '">تحرير</a></small></li>'; }).join('') + '</ul>') +
+        card('آخر المسجلين', usersErr ? '<p class="ow-mu">غير متاحة.</p>' : '<ul class="ow-list">' + U.slice().sort(function (x, y) { return (toDate(y.since) || 0) - (toDate(x.since) || 0); }).slice(0, 8).map(function (u) { return '<li><span>' + esc(u.name || (u.email || '').split('@')[0] || '—') + '</span><small>' + esc(PROV[u.provider] || u.provider || '') + ' · ' + esc(fmt(u.since)) + '</small></li>'; }).join('') + '</ul>') +
+        '</div>';
+    } else if (tab === 'ct') {
+      var byCat = {}; A.forEach(function (a) { byCat[a.cn] = (byCat[a.cn] || 0) + 1; });
+      var eg = A.filter(function (a) { return a.j === 'eg'; }).length;
+      var cnt = function (f) { return A.filter(f).length; };
+      box.innerHTML = '<div class="ow-kpis">' + kpi(num(A.length), 'مقالًا', num(A.length - eg) + ' سعودي · ' + num(eg) + ' مصري') +
+        kpi(num(cnt(function (a) { return a.video; })), 'مقالًا فيه ريل', num(A.length - cnt(function (a) { return a.video; })) + ' بلا ريل') +
+        kpi(num(cnt(function (a) { return a.laws; })), 'مقالًا مربوطًا بالمكتبة', '') +
+        kpi(num(Math.round(A.reduce(function (s, a) { return s + a.w; }, 0) / (A.length || 1))), 'كلمة متوسط المقال', '') + '</div>' +
+        '<div class="ow-grid">' + card('المقالات حسب التصنيف', bars(Object.keys(byCat).map(function (k) { return [k, byCat[k]]; }).sort(function (x, y) { return y[1] - x[1]; }))) +
+        card('آخر الأنظمة المضافة أو المحدثة', '<ul class="ow-list">' + ((stats && stats.laws_recent) || []).map(function (l) { return '<li><a href="/saudi-laws/' + encodeURIComponent(l.s) + '">' + esc(l.t) + '</a><small>' + esc(l.u) + '</small></li>'; }).join('') + '</ul>') + '</div>' +
+        card('كل المقالات', '<div class="ow-tools"><input type="search" class="ow-q" placeholder="ابحث في العناوين…" aria-label="بحث"><label><input type="checkbox" class="ow-gp"> الناقصة فقط</label></div>' +
+          '<div class="ow-tw"><table class="ow-t"><thead><tr><th>المقال</th><th>التاريخ</th><th>التصنيف</th><th>الكلمات</th><th>ما ينقصه</th><th></th></tr></thead><tbody>' +
+          A.map(function (a) {
+            var g = artGaps(a);
+            return '<tr data-q="' + esc((a.t + ' ' + a.s).toLowerCase()) + '" data-g="' + g.length + '"><td><a href="/articles/' + a.s + '">' + esc(a.t) + '</a>' + (a.j === 'eg' ? ' <span class="ow-b mu">مصري</span>' : '') + '</td><td>' + esc(a.d) + '</td><td>' + esc(a.cn) + '</td><td>' + num(a.w) + '</td>' +
+              '<td>' + (g.length ? '<span class="ow-gap">' + g.join('، ') + '</span>' : '<span class="ow-b ok">✓ مكتمل</span>') + '</td><td><a href="' + CMS + 'articles/entries/' + a.s + '">تحرير</a></td></tr>';
+          }).join('') + '</tbody></table></div>');
+      var q = box.querySelector('.ow-q'), gp = box.querySelector('.ow-gp');
+      var f = function () { var v = q.value.trim().toLowerCase(); Array.prototype.forEach.call(box.querySelectorAll('.ow-t tbody tr'), function (r) { r.hidden = (v && r.getAttribute('data-q').indexOf(v) < 0) || (gp.checked && r.getAttribute('data-g') === '0'); }); };
+      q.oninput = f; gp.onchange = f;
+    } else if (tab === 'us') {
+      if (usersErr) {
+        box.innerHTML = card('المستخدمون', usersErr === 'perm' ? '<p>قاعدة البيانات ترفض القراءة: يلزم نشر القواعد الجديدة (firestore.rules) من <a href="https://console.firebase.google.com/project/arablawyers-site/firestore/rules" target="_blank" rel="noopener">وحدة تحكم Firebase</a>.</p>' : '<p>تعذر تحميل المستخدمين الآن.</p>');
+        return;
+      }
+      var pv = {}; U.forEach(function (u) { var k = PROV[u.provider] || u.provider || 'غير معروف'; pv[k] = (pv[k] || 0) + 1; });
+      var n7 = U.filter(function (u) { return u.since && days(toDate(u.since)) <= 7; }).length, n30 = U.filter(function (u) { return u.since && days(toDate(u.since)) <= 30; }).length;
+      var a1 = U.filter(function (u) { return u.last && days(toDate(u.last)) <= 1; }).length, a7b = U.filter(function (u) { return u.last && days(toDate(u.last)) <= 7; }).length;
+      var sv = U.reduce(function (s, u) { return s + (u.saved || 0); }, 0);
+      box.innerHTML = '<div class="ow-kpis">' + kpi(num(U.length), 'مستخدمًا', num(n7) + ' هذا الأسبوع · ' + num(n30) + ' خلال 30 يومًا') + kpi(num(a1), 'نشط اليوم', num(a7b) + ' نشط هذا الأسبوع') +
+        kpi(num(sv), 'مادة محفوظة', 'إجمالي محفوظات المستخدمين') + '</div>' +
+        '<div class="ow-grid">' + card('وسيلة الدخول', bars(Object.keys(pv).map(function (k) { return [k, pv[k]]; }))) + card('التسجيلات (آخر 60 يومًا)', cols(series(U, function (u) { return iso(u.since); }, 60), 60)) + '</div>' +
+        card('كل الحسابات', '<div class="ow-tools"><input type="search" class="ow-q" placeholder="ابحث بالاسم أو البريد…" aria-label="بحث"><button type="button" class="btn sm ow-csv">تنزيل CSV</button></div>' +
+          '<div class="ow-tw"><table class="ow-t"><thead><tr><th>الاسم</th><th>البريد</th><th>الدخول عبر</th><th>التسجيل</th><th>آخر دخول</th><th>محفوظات</th></tr></thead><tbody>' +
+          U.map(function (u) {
+            return '<tr data-q="' + esc(((u.name || '') + ' ' + (u.email || '')).toLowerCase()) + '"><td>' + esc(u.name || '—') + '</td><td dir="ltr">' + esc(u.email || '—') + '</td><td>' + esc(PROV[u.provider] || u.provider || '—') + '</td><td>' + esc(fmt(u.since)) + '</td><td title="' + esc(fmt(u.last, 1)) + '">' + esc(ago(u.last)) + '</td><td>' + num(u.saved) + '</td></tr>';
+          }).join('') + '</tbody></table></div><p class="ow-mu">لا تظهر هنا المواد المحفوظة ولا الملاحظات الخاصة للمستخدمين؛ فهي لأصحابها وحدهم. ولتعطيل حساب أو حذفه: <a href="https://console.firebase.google.com/project/arablawyers-site/authentication/users" target="_blank" rel="noopener">مستخدمو Firebase</a>.</p>');
+      var uq = box.querySelector('.ow-q'); uq.oninput = function () { var v = uq.value.trim().toLowerCase(); Array.prototype.forEach.call(box.querySelectorAll('.ow-t tbody tr'), function (r) { r.hidden = v && r.getAttribute('data-q').indexOf(v) < 0; }); };
+      box.querySelector('.ow-csv').onclick = function () {
+        var c = function (v) { return '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"'; };
+        var rows = [['name', 'email', 'provider', 'registered', 'last_login', 'saved']].concat(U.map(function (u) { return [u.name, u.email, u.provider, iso(u.since).slice(0, 10), iso(u.last).slice(0, 16), u.saved || 0]; }));
+        var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + rows.map(function (r) { return r.map(c).join(','); }).join('\n')], { type: 'text/csv' }));
+        a.download = 'arablawyers-users-' + new Date().toISOString().slice(0, 10) + '.csv'; document.body.appendChild(a); a.click(); a.remove();
+      };
+    } else if (tab === 'dp') {
+      box.innerHTML = '<div class="ow-kpis">' + kpi(stats && stats.built ? ago(stats.built) : '—', 'آخر بناء للموقع', stats ? esc(fmt(stats.built, 1)) + (stats.sha ? ' · ' + esc(stats.sha) : '') : '') + '</div>' +
+        '<div class="ow-grid">' +
+        card('عمليات النشر الأخيرة', gh.runs && gh.runs.length ? '<ul class="ow-list">' + gh.runs.map(function (r) { return '<li><span>' + runBadge(r) + ' <a href="' + esc(r.html_url) + '" target="_blank" rel="noopener">' + esc((r.display_title || r.name || '').slice(0, 80)) + '</a></span><small>' + esc(ago(r.created_at)) + '</small></li>'; }).join('') + '</ul>' : '<p class="ow-mu">تعذر الوصول إلى GitHub الآن.</p>') +
+        card('آخر التعديلات على الموقع', gh.commits && gh.commits.length ? '<ul class="ow-list">' + gh.commits.map(function (c) { return '<li><a href="' + esc(c.html_url) + '" target="_blank" rel="noopener">' + esc((c.commit.message || '').split('\n')[0].slice(0, 90)) + '</a><small>' + esc(ago(c.commit.author && c.commit.author.date)) + '</small></li>'; }).join('') + '</ul>' : '<p class="ow-mu">تعذر الوصول إلى GitHub الآن.</p>') +
+        '</div>' + card('إعادة النشر يدويًا', '<p>كل حفظ في لوحة التحرير يُنشر تلقائيًا خلال دقيقتين. ولإعادة بناء الموقع دون تعديل: افتح <a href="https://github.com/' + REPO + '/actions/workflows/pages.yml" target="_blank" rel="noopener">سير عمل النشر</a> واضغط «Run workflow».</p>');
+    } else if (tab === 'st') {
+      var au = (stats && stats.auth) || {}, h = ctx.hash;
+      box.innerHTML = '<div class="ow-grid">' +
+        card('الحساب والتسجيل في الموقع', '<dl class="ow-dl"><dt>حجب نصوص الأنظمة</dt><dd>' + esc(GATE[au.gate] || au.gate || '—') + (au.gate === 'partial' ? ' (أول ' + num(au.free_articles) + ' مواد)' : '') + '</dd>' +
+          '<dt>الحاسبات والأدوات</dt><dd>' + (au.gate_tools ? 'النتيجة بعد الدخول' : 'مفتوحة') + '</dd><dt>الدخول بفيسبوك</dt><dd>' + (au.facebook ? 'ظاهر للزوار' : 'مخفي (للاختبار: ?fbtest=1)') + '</dd></dl>' +
+          '<a class="btn sm" href="' + CMS + 'settings/entries/auth">تعديل هذه الإعدادات</a>') +
+        card('هذا الجهاز', '<label class="ow-sw"><input type="checkbox" class="ow-trk"' + (pref('al_owner_track') ? '' : ' checked') + '> لا تحتسب زياراتي من هذا المتصفح في إحصاءات الزوار</label>' +
+          '<label class="ow-sw"><input type="checkbox" class="ow-bar-s"' + (pref('al_owner_hidebar') ? '' : ' checked') + '> أظهر شريط المالك 👑 في صفحات الموقع</label><p class="ow-mu ow-saved" aria-live="polite"></p>') +
+        '</div>' +
+        card('حسابات المالك', '<p>أنت داخل الآن بحساب <b dir="ltr">' + esc(ctx.user.email) + '</b> (' + esc(PROV[(ctx.user.providerData[0] || {}).providerId] || '') + ').</p>' +
+          '<p>يُعرف المالك ببصمة مشفّرة لبريده لا بالبريد نفسه، فلا يظهر بريدك في ملفات الموقع العامة. ولإضافة حساب آخر لك (بريد آخر أو حساب فيسبوك ببريد موثق): ادخل به وافتح هذه الصفحة فتظهر بصمته، ثم تُضاف إلى owners في content/auth.json وإلى firestore.rules.</p>' +
+          '<p class="ow-mu">بصمة هذا الحساب: <code dir="ltr">' + esc(h.slice(0, 16)) + '…</code></p>');
+      box.querySelector('.ow-trk').onchange = function () { pref('al_owner_track', !this.checked); box.querySelector('.ow-saved').textContent = 'حُفظ. يسري من الصفحة التالية.'; };
+      box.querySelector('.ow-bar-s').onchange = function () { pref('al_owner_hidebar', !this.checked); if (this.checked) drawBar(); else if (bar) { bar.remove(); bar = null; } box.querySelector('.ow-saved').textContent = 'حُفظ.'; };
+    } else if (tab === 'ln') {
+      box.innerHTML = LINKS.map(function (g) {
+        return card(g[0], '<div class="ow-links">' + g[1].map(function (l) { var ext = /^https?:/.test(l[0]); return '<a href="' + esc(l[0]) + '"' + (ext ? ' target="_blank" rel="noopener"' : '') + '><b>' + esc(l[1]) + '</b>' + (l[2] ? '<small>' + esc(l[2]) + '</small>' : '') + '</a>'; }).join('') + '</div>');
+      }).join('');
+    }
+  }
+
+  window.ALOWNER = {
+    init: function (c) { ctx = c; drawBar(); dash(); },
+    off: function () { if (bar) { bar.remove(); bar = null; } }
+  };
+})();
