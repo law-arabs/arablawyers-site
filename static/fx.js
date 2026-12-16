@@ -2,10 +2,38 @@
 (function () {
   'use strict';
   var d = document, root = d.documentElement;
-  var still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var still = false; // الحركة مطلوبة من المالك صراحة
   // ظل الرأس عند التمرير
   var top = d.querySelector('.top');
   if (top) { var sc = function () { top.classList.toggle('scrolled', scrollY > 8); }; addEventListener('scroll', sc, { passive: true }); sc(); }
+
+  // شرائح أحدث الكبسولات: تقليب تلقائي كل 6 ثوانٍ، ويتوقف عند المرور، ويدعم السحب على الجوال
+  Array.prototype.forEach.call(d.querySelectorAll('[data-sld]'), function (box) {
+    var sl = box.querySelectorAll('.sl'), dots = box.querySelectorAll('.sl-dots button'), bar = box.querySelector('.sl-bar i');
+    if (sl.length < 2) return;
+    var i = 0, T = 6000, tm = null, hold = false;
+    box.style.setProperty('--sl-d', T / 1000 + 's');
+    function go(k) {
+      sl[i].classList.remove('on'); if (dots[i]) dots[i].classList.remove('on');
+      i = (k + sl.length) % sl.length;
+      sl[i].classList.add('on'); if (dots[i]) dots[i].classList.add('on');
+      box.classList.remove('run'); void box.offsetWidth; box.classList.add('run');
+      plan();
+    }
+    function plan() { clearTimeout(tm); tm = setTimeout(function () { if (hold || d.hidden) { plan(); return; } go(i + 1); }, T); }
+    box.addEventListener('mouseenter', function () { hold = true; });
+    box.addEventListener('mouseleave', function () { hold = false; plan(); });
+    Array.prototype.forEach.call(dots, function (b, k) { b.addEventListener('click', function (e) { e.preventDefault(); go(k); }); });
+    var nx = box.querySelector('.sl-n'), pv = box.querySelector('.sl-p');
+    if (nx) nx.addEventListener('click', function (e) { e.preventDefault(); go(i + 1); });
+    if (pv) pv.addEventListener('click', function (e) { e.preventDefault(); go(i - 1); });
+    var x0 = null;
+    box.addEventListener('touchstart', function (e) { x0 = e.touches[0].clientX; }, { passive: true });
+    box.addEventListener('touchend', function (e) { if (x0 === null) return; var dx = e.changedTouches[0].clientX - x0; x0 = null; if (Math.abs(dx) > 40) go(i + (dx > 0 ? 1 : -1)); });
+    box.classList.add('run'); plan();
+  });
+  // عمود المستجدات: سرعة ثابتة مهما طال المحتوى
+  Array.prototype.forEach.call(d.querySelectorAll('.nws-t'), function (t) { var h = t.scrollHeight / 2; t.style.setProperty('--nws-d', Math.max(25, h / 28) + 's'); });
   // عدّادات الأرقام
   function fmt(n) { return Math.round(n).toLocaleString('en-US'); }
   function count(el) {
