@@ -52,7 +52,7 @@ YEAR = datetime.date.today().year
 TODAY = datetime.date.today().isoformat()
 # إحصاءات الزيارات: Cloudflare Web Analytics (بلا ملفات ارتباط)، حساب المالك، أُعدّ 15 ديسمبر 2026
 CF_BEACON = '<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon=\'{"token": "99dda48d87cf45c1a0d54f5f9b76bb68"}\'></script>'
-VER = __import__("hashlib").md5(b"".join((ROOT / "static" / f).read_bytes() for f in sorted(["style.css", "report.css", "eos.js", "mawarith.js", "mawarith-engine.js", "calc-tools.js", "bk.js", "law.js", "tpl.js", "lib.js", "orders.js", "projects.js"]) if (ROOT / "static" / f).exists())).hexdigest()[:8]
+VER = __import__("hashlib").md5(b"".join((ROOT / "static" / f).read_bytes() for f in sorted(["style.css", "report.css", "eos.js", "mawarith.js", "mawarith-engine.js", "calc-tools.js", "bk.js", "law.js", "tpl.js", "lib.js", "orders.js", "projects.js", "lsearch.js"]) if (ROOT / "static" / f).exists())).hexdigest()[:8]
 AR_MONTHS = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"]
 urls = []
 images = {}
@@ -835,15 +835,19 @@ def main():
         fsecs.append(f'<section class="lfold" id="f{i}"><h2>{E(f)} <small>({len(cards_f)})</small></h2><div class="grid">{"".join(reversed(cards_f))}</div></section>')
     write("/saudi-laws/", page("/saudi-laws/", "مكتبة الأنظمة السعودية مصنفة كتصنيف هيئة الخبراء",
                                f"""{cr}<h1>مكتبة الأنظمة السعودية</h1><p class="lead">{len(laws)} نظامًا ولائحة مرتبة بالأبواب والمواد، ومقسمة على مجالات التصنيف المعتمد في موقع هيئة الخبراء بمجلس الوزراء، ونوع الوثيقة: أنظمة، ولوائح وما في حكمها، وتنظيمات.</p>
-<div class="libbar" role="search"><input id="lf" type="search" placeholder="ابحث باسم النظام أو اللائحة" aria-label="بحث في أسماء الأنظمة"><div class="ktabs" role="group" aria-label="نوع الوثيقة">{ktabs}</div></div>
+<div class="libbar" role="search"><input id="lf" type="search" data-ls placeholder="ابحث باسم النظام أو بكلمات من نص المادة" aria-label="بحث في الأنظمة"><div class="ktabs" role="group" aria-label="نوع الوثيقة">{ktabs}</div></div>
 <p class="hero-tools"><a href="/orders/">📜 الأوامر الملكية والمراسيم والقرارات والتعاميم</a><a href="/law-projects/">📝 مشاريع الأنظمة المطروحة لأخذ المرئيات</a></p>
 <details class="toc ftoc" open><summary>المجالات ({len(fsecs)})</summary><div class="chips">{"".join(ftoc)}</div></details>
 <p id="lfc" class="meta" aria-live="polite"></p>
 {"".join(fsecs)}
 <p class="note">التصنيف مأخوذ من موقع <a href="https://laws.boe.gov.sa/BoeLaws/Laws/Folders" rel="nofollow noopener" target="_blank">هيئة الخبراء بمجلس الوزراء</a>، وتُصنف اللائحة في مجال نظامها.</p>
-<script src="/static/lib.js?v={VER}" defer></script>""",
+<script src="/static/lib.js?v={VER}" defer></script><script src="/static/lsearch.js?v={VER}" defer></script>""",
                                "مكتبة الأنظمة السعودية مقسمة على مجالات هيئة الخبراء: القضاء وحقوق الإنسان، التجارة والاستثمار، العمل، الأمن الداخلي، البلديات والعقار، مع اللوائح والتنظيمات.",
                                jsonld=[crld]))
+
+    import importlib.util as _iu
+    _sp = _iu.spec_from_file_location("lawsearch", ROOT / "tools/lawsearch.py"); _ls = _iu.module_from_spec(_sp); _sp.loader.exec_module(_ls)
+    _ls.build(laws, OUT, law_title, law_kind)
 
     # ---------- الصفحات ----------
     soc_list = "".join(f'<li><a href="{u}" rel="noopener" target="_blank">{E(n)}</a></li>' for n, u in SOCIAL)
@@ -882,7 +886,8 @@ def main():
     home = f"""<section class="hero"><div class="hero-in">
 <div class="hero-txt"><p class="kicker"><span></span>{OLD_NAME} · توعية قانونية موثّقة</p><h1>{BRAND}</h1>
 <p class="hero-p">{E(HERO)}</p>
-<form class="hsearch" action="/search" role="search"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input type="search" name="q" placeholder="ابحث عن موضوع: الاستقالة، التعويض، الإيجار..." aria-label="بحث"><button>بحث</button></form>
+<form class="hsearch" action="/search" role="search"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input type="search" name="q" data-ls placeholder="ابحث في الأنظمة والكبسولات: فسخ العقد، نظام العمل 77..." aria-label="بحث"><button>بحث</button></form>
+<script src="/static/lsearch.js?v={VER}" defer></script>
 <p class="hero-tools"><span>الأكثر طلبًا:</span><a href="/tools/mawarith">حاسبة المواريث</a><a href="/tools/end-of-service">الحاسبة العمالية</a><a href="/bankruptcy/">دليل الإفلاس</a><a href="/saudi-laws/">مكتبة الأنظمة</a></p>
 </div>
 <figure class="hero-fig"><img src="{AUTHOR_IMG2}" alt="{AUTHOR_FULL}، {AUTHOR_TITLE}" width="340" height="340" fetchpriority="high">
@@ -1651,18 +1656,32 @@ def main():
           "حاسبات قانونية مجانية وفق الأنظمة السعودية: حاسبة المواريث الشرعية، والحاسبة العمالية، وحاسبات الإفلاس للتوزيع وتصويت الدائنين وتجهيز المطالبة.",
           None, [crumbs([("الرئيسية", "/"), ("الحاسبات", None)])[1]]))
     search = r"""<h1>البحث في الموقع</h1>
-<form class="hsearch big" role="search" onsubmit="return false"><input id="q" type="search" name="q" placeholder="اكتب كلمة: عقد، عمل، تعويض، تنفيذ..." aria-label="بحث" autofocus></form>
-<p id="cnt" class="meta"></p><div id="res" class="grid"></div>
+<p class="lead">ابحث باسم النظام أو اللائحة، أو بكلمات من نص المادة، أو اكتب اسم النظام ورقم المادة (مثل: نظام العمل 77). البحث لا يتأثر بالهمزات والتاء المربوطة والتشكيل.</p>
+<form class="hsearch big" role="search" onsubmit="return false"><input id="q" type="search" name="q" data-ls placeholder="مثال: فسخ العقد، نظام العمل 77، التعويض عن الضرر" aria-label="بحث" autofocus></form>
+<div id="sdir"></div>
+<div class="stabs" role="tablist"><button type="button" class="chip on" data-t="law">في نصوص الأنظمة <small id="c1"></small></button><button type="button" class="chip" data-t="lawn">أسماء الأنظمة <small id="c3"></small></button><button type="button" class="chip" data-t="site">الكبسولات والصفحات <small id="c2"></small></button></div>
+<div id="r-law" class="sres"></div><div id="r-lawn" class="sres" hidden></div><div id="r-site" class="grid" hidden></div>
+<p id="more-w" hidden><button type="button" class="btn ghost" id="more">عرض مزيد من المواد</button></p>
+<script src="/static/lsearch.js?v=VERX" defer></script>
 <script>
-(function(){var q=document.getElementById('q'),res=document.getElementById('res'),cnt=document.getElementById('cnt'),D=[];
-function n(s){return (s||'').replace(/[\u064B-\u0652\u0640]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').toLowerCase();}
-function esc(s){var d=document.createElement('div');d.textContent=s;return d.innerHTML;}
-function run(){var v=n(q.value.trim());if(!v){res.innerHTML='';cnt.textContent='';return;}var w=v.split(/\s+/);
-var r=D.filter(function(x){var h=n(x.t+' '+x.d+' '+x.c);return w.every(function(k){return h.indexOf(k)>-1;});});
-cnt.textContent=r.length+' نتيجة';res.innerHTML=r.map(function(x){return '<a class="card" href="'+x.u+'"><div class="cb"><span class="tag">'+esc(x.c)+'</span><h3>'+esc(x.t)+'</h3><p>'+esc(x.d)+'</p></div></a>';}).join('');}
-fetch('/search-index.json').then(function(r){return r.json();}).then(function(d){D=d;var p=new URLSearchParams(location.search).get('q');if(p){q.value=p;}run();});
-q.addEventListener('input',run);})();
-</script>"""
+document.addEventListener('DOMContentLoaded',function(){var S=window.LawSearch,q=document.getElementById('q'),D=[],R=null,shown=0,seq=0,tab='law';
+var rl=document.getElementById('r-law'),rn=document.getElementById('r-lawn'),rs=document.getElementById('r-site'),mw=document.getElementById('more-w'),dir=document.getElementById('sdir');
+function n(s){return (s||'').replace(/[ً-ْـ]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').toLowerCase();}
+function site(v){var w=n(v).split(/\s+/).filter(Boolean);if(!w.length)return[];return D.filter(function(x){var h=n(x.t+' '+x.d+' '+x.c);return w.every(function(k){return h.indexOf(k)>-1;});});}
+function more(){var ids=R.ids.slice(shown,shown+20);shown+=ids.length;S.rows(ids,R.ts).then(function(rows){rl.insertAdjacentHTML('beforeend',rows.map(function(x){return '<a class="sr" href="'+S.url(x.L,x.a)+'"><span class="sr-h"><b>المادة ('+S.esc(x.lab)+')</b> · '+S.esc(x.L[1])+(x.title?' · '+S.esc(x.title):'')+'</span><span class="sr-t">'+S.snip(x.body,R.ts,260)+'</span></a>';}).join(''));mw.hidden=shown>=R.ids.length||tab!=='law';});}
+function run(){var v=q.value.trim(),my=++seq;history.replaceState(null,'',v?'?q='+encodeURIComponent(v):location.pathname);
+rl.innerHTML='';rn.innerHTML='';dir.innerHTML='';shown=0;mw.hidden=true;
+var st=site(v);document.getElementById('c2').textContent=v?'('+st.length+')':'';
+rs.innerHTML=st.map(function(x){return '<a class="card" href="'+x.u+'"><div class="cb"><span class="tag">'+S.esc(x.c)+'</span><h3>'+S.esc(x.t)+'</h3><p>'+S.esc(x.d)+'</p></div></a>';}).join('')||(v?'<p class="lnone">لا نتائج في الكبسولات والصفحات.</p>':'');
+if(n(v).length<2){document.getElementById('c1').textContent='';document.getElementById('c3').textContent='';return;}
+S.direct(v).then(function(d){if(my===seq&&d)dir.innerHTML='<a class="toolcta" href="'+S.url(d.L,d.a)+'">انتقل إلى المادة ('+S.esc(d.n)+') من '+S.esc(d.L[1])+' ←</a>';});
+S.laws(v).then(function(ls){if(my!==seq)return;document.getElementById('c3').textContent='('+ls.length+')';S.meta().then(function(M){rn.innerHTML=ls.map(function(i){var L=M.laws[i];return '<a class="sr" href="'+S.url(L)+'"><span class="sr-h"><b>'+S.esc(S.KIND[L[2]]||L[2])+'</b> · '+L[4]+' مادة</span><span class="sr-t">'+S.mark(L[1],S.toks(v))+'</span></a>';}).join('')||'<p class="lnone">لا يطابق اسمُ نظام هذا البحث؛ راجع نتائج النصوص.</p>';});});
+S.search(v).then(function(r){if(my!==seq)return;R=r;if(r.partial)rl.innerHTML='<p class="note">لا توجد مادة تجمع كل الكلمات؛ هذه أقرب النتائج (تجمع أغلبها).</p>';document.getElementById('c1').textContent='('+r.ids.length.toLocaleString('ar')+')';if(!r.ids.length){rl.innerHTML='<p class="lnone">لا توجد مادة تحتوي كل هذه الكلمات. جرّب كلمات أقل أو صيغة أخرى للكلمة.</p>';return;}more();});}
+[].forEach.call(document.querySelectorAll('.stabs .chip'),function(b){b.addEventListener('click',function(){tab=b.dataset.t;[].forEach.call(document.querySelectorAll('.stabs .chip'),function(x){x.classList.toggle('on',x===b);});rl.hidden=tab!=='law';rn.hidden=tab!=='lawn';rs.hidden=tab!=='site';mw.hidden=tab!=='law'||!R||shown>=R.ids.length;});});
+document.getElementById('more').addEventListener('click',more);
+var t;q.addEventListener('input',function(){clearTimeout(t);t=setTimeout(run,350);});
+fetch('/search-index.json').then(function(r){return r.json();}).then(function(d){D=d;var p=new URLSearchParams(location.search).get('q');if(p){q.value=p;}run();});});
+</script>""".replace("VERX", VER)
     (OUT / "search.html").write_text(page("/search", "البحث", search, "ابحث في كبسولات قانونية ومكتبة الأنظمة السعودية.", index=False), encoding="utf-8")
 
     (OUT / "404.html").write_text(page("/404", "الصفحة غير موجودة",
