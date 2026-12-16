@@ -104,6 +104,33 @@ NAV_MENU = [("/", "الرئيسية"), ("/articles/", "الكبسولات"),
             ("/categories/", "التصنيفات"), ("/about", "المستشار")]
 
 
+TICKER = ""  # شريط الأخبار أعلى كل صفحة، يُبنى في main()
+
+
+def build_ticker(arts):
+    """شريط متحرك من أحدث الكبسولات والأوامر والتعاميم ومشاريع الأنظمة المفتوحة للمرئيات (كله من محتوى الموقع)."""
+    items = [("كبسولة", f"/articles/{enc(a['slug'])}", a["title"]) for a in arts[:4]]
+    od = []
+    for f in (ROOT / "content/orders").glob("*.json"):
+        d = json.loads(f.read_text(encoding="utf-8"))
+        od.append((d.get("greg") or "", d["uid"], d["type"], d["title"]))
+    od.sort(reverse=True)
+    items += [(t, f"/orders/{u}", ti) for _, u, t, ti in od[:4]]
+    pj = ROOT / "content/projects.json"
+    if pj.exists():
+        pr = [x for x in json.loads(pj.read_text(encoding="utf-8")).get("projects", []) if (x.get("ends") or "") >= TODAY]
+        pr.sort(key=lambda x: x["ends"])
+        items += [("مرئيات", "/law-projects/", f"{x['name']}: الاستطلاع مفتوح حتى {ardate(x['ends'])}") for x in pr[:3]]
+    if not items:
+        return ""
+    # ترتيب متداخل حتى لا تتوالى عناصر النوع الواحد
+    mixed = [x for grp in __import__("itertools").zip_longest(items[:4], items[4:8], items[8:]) for x in grp if x]
+    one = "".join(f'<a href="{h}"><i>{E(k)}</i>{E(t)}</a>' for k, h, t in mixed)
+    dup = one.replace("<a ", '<a tabindex="-1" ')
+    return (f'<div class="tick" role="region" aria-label="آخر المستجدات"><div class="wrap tk"><b class="tk-l"><span></span>آخر المستجدات</b>'
+            f'<div class="tk-v"><div class="tk-t"><div class="tk-g">{one}</div><div class="tk-g" aria-hidden="true">{dup}</div></div></div></div></div>')
+
+
 def clip(t, n=158):
     """يختصر الوصف عند آخر علامة ترقيم أو كلمة قبل الحد الذي يعرضه محرك البحث."""
     t = " ".join(str(t or "").split())
@@ -173,6 +200,7 @@ def page(path, title, body, description=DESC, image=None, jsonld=None, og_type="
 <body>
 <a class="skip" href="#main">تخطَّ إلى المحتوى</a>
 <div class="prog" aria-hidden="true"><i></i></div>
+{TICKER}
 <header class="top"><div class="wrap bar">
 <a class="brand" href="/"><img src="/static/img/logo-104.png" alt="" width="44" height="44"><span>{BRAND}<small>{OLD_NAME}</small></span></a>
 <input type="checkbox" id="mnav" class="mnav-t" aria-label="القائمة"><label for="mnav" class="mnav-b" aria-hidden="true"><i></i><i></i><i></i></label>
@@ -611,6 +639,8 @@ def main():
     cats_all = json.loads((ROOT / "content/categories.json").read_text(encoding="utf-8"))
     cats = {c["slug"]: c for c in cats_all if c.get("isActive") and c["slug"] not in ("civil", "criminal")}
     arts = sorted((read_md(f) for f in (ROOT / "content/articles").glob("*.md")), key=lambda a: a["date"], reverse=True)
+    global TICKER
+    TICKER = build_ticker(arts)
     laws = []
     for L in json.loads((ROOT / "content/laws-index.json").read_text(encoding="utf-8")):
         d = json.loads((ROOT / f"content/laws/{L['id']}.json").read_text(encoding="utf-8"))
