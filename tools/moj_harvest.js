@@ -60,10 +60,11 @@
     window.__st.with++;
   };
   window.__run = async function (jobs, conc) {
-    window.__st.busy = true;
-    for (const [term, pages] of jobs) for (let p = 1; p <= pages; p++) {
-      let m = null; for (let t = 0; t < 3 && !m; t++) { try { m = await list(term, p) } catch (e) { await sl(3000) } }
-      window.__st.lists++; if (!m || !m.judgementsCollection.length) break;
+    window.__st.busy = true; window.__st.skipped = window.__st.skipped || [];
+    for (const [term, pages, start] of jobs) for (let p = start || 1; p <= pages; p++) {
+      let m = null; for (let t = 0; t < 5 && !m; t++) { try { m = await list(term, p) } catch (e) { await sl(5000 * (t + 1)) } }
+      window.__st.lists++; if (!m) { window.__st.skipped.push(term + ' p' + p); continue }  // تعذر جلب الصفحة: تُسجَّل ويُكمل
+      if (!m.judgementsCollection.length) break;
       const ids = m.judgementsCollection.map(j => j.id).filter(id => !window.__seen[id]);
       for (let i = 0; i < ids.length; i += conc) await Promise.all(ids.slice(i, i + conc).map(one));
       window.__st.cur = term + ' p' + p }
@@ -73,6 +74,6 @@
     for (const w of W) { const s = JSON.stringify(w).length; if (sz + s > 44000 && cur.length) { ch.push(cur); cur = []; sz = 0 } cur.push(w); sz += s }
     if (cur.length) ch.push(cur); window.__chunks = ch; return ch.length };
   window.__show = function (k) { let pre = document.getElementById('dump');
-    if (!pre) { const m = document.querySelector('main'); m.innerHTML = ''; pre = document.createElement('pre'); pre.id = 'dump'; m.appendChild(pre) }
+    if (!pre) { const m = document.querySelector('main') || document.body; m.innerHTML = ''; pre = document.createElement('pre'); pre.id = 'dump'; m.appendChild(pre) }
     pre.textContent = '@@BEGIN@@' + JSON.stringify(window.__chunks[k] || []) + '@@END@@'; return k };
 })();
