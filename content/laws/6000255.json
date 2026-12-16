@@ -1,0 +1,247 @@
+{
+ "law": {
+  "id": 6000255,
+  "slug": "نظام_مكافحة_التدخين",
+  "titleAr": "نظام مكافحة التدخين",
+  "titleEn": null,
+  "descriptionAr": "نص نظام مكافحة التدخين الصادر بـمرسوم ملكي رقم م / 56 بتاريخ 28 / 7 / 1436، منقولًا من موقع هيئة الخبراء بمجلس الوزراء مرتبًا بالأبواب والمواد (20 مادة).",
+  "sourceUrl": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/93b6f7f3-1083-46e7-b30e-a9a700f291b0/1",
+  "boeDecree": "مرسوم ملكي رقم م / 56 بتاريخ 28 / 7 / 1436",
+  "sortOrder": 403,
+  "updatedAt": "2026-12-16T09:45:18Z",
+  "importedFrom": "boe",
+  "boeStatus": "ساري",
+  "boeFolder": "الصحة",
+  "boeKind": "نظام",
+  "textStatus": {
+   "text": "النص المعروض منقول كما هو في موقع هيئة الخبراء، ولم تُثبت الهيئة عليه تعديلات حتى تاريخ النقل.",
+   "url": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/93b6f7f3-1083-46e7-b30e-a9a700f291b0/1",
+   "urlTitle": "النص في هيئة الخبراء"
+  }
+ },
+ "getSections": [],
+ "getChapters": [],
+ "getArticles": [
+  {
+   "id": 60002550001,
+   "lawId": 6000255,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 1,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "يهدف هذا النظام إلى مكافحة التدخين، باتخاذ جميع الإجراءات والخطوات اللازمة على مستوى الدولة والمجتمع والأفراد ؛ سعياً إلى الحد من عادة التدخين بجميع أنواعه عند الأفراد، وفي مراحل العمر المختلفة .",
+   "notesAr": null
+  },
+  {
+   "id": 60002550002,
+   "lawId": 6000255,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 2,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "يقصد بالتدخين تعاطي التبغ ومشتقاته، ويشمل ذلك السجائر والسيجار والجراك والتنباك والمعسل وأي منتج يدخل التبغ في مكوناته، سواء تم ذلك عن طريق السجائر أو السيجار أو الغليون أو النشوق أو الشيشة أو المضغ أو التخزين أو أي طريقة أخرى .",
+   "notesAr": null
+  },
+  {
+   "id": 60002550003,
+   "lawId": 6000255,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 3,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "تحظر زراعة أو تصنيع التبغ ومشتقاته في المملكة.",
+   "notesAr": null
+  },
+  {
+   "id": 60002550004,
+   "lawId": 6000255,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 4,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "تزاد الرسوم على التبغ ومشتقاته، بقرار من مجلس الوزراء.",
+   "notesAr": null
+  },
+  {
+   "id": 60002550005,
+   "lawId": 6000255,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 5,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "يجب أن يكون موضحاً على علبة التبغ ومشتقاته البيانات الإيضاحية والتحذيرية التي تحددها اللائحة التنفيذية.",
+   "notesAr": null
+  },
+  {
+   "id": 60002550006,
+   "lawId": 6000255,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 6,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "لا يفسح للتبغ ومشتقاته بشكل نهائي إلا بعد تحليل عينات منه في المختبرات التي تحددها اللائحة التنفيذية، للتأكد من مطابقتها للمواصفات التي تعدها الجهة المختصة بالتنسيق مع وزارة الصحة .",
+   "notesAr": null
+  },
+  {
+   "id": 60002550007,
+   "lawId": 6000255,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 7,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "يمنع التدخين في الأماكن الآتية:\n1 - الأماكن والساحات المحيطة بالمساجد.\n2 - الوزارات والمصالح الحكومية والمؤسسات والهيئات العامة وفروعها، والجهات العامة الأخرى في الدولة.\n3 - المؤسسات التعليمية والصحية والرياضية والثقافية، والاجتماعية والخيرية.\n4 - الأماكن المخصصة للعمل في الشركات والمؤسسات والهيئات والمصانع والبنوك وما في حكمها.\n5 - وسائل النقل العامة برية أو جوية أو بحرية، وفق ما تحدده اللائحة التنفيذية.\n6 - أماكن تصنيع الطعام والمواد الغذائية والمشروبات وتجهيزها وتعبئتها.\n7 - مواقع إنتاج البترول ومشتقاته ونقله وتوزيعه وتكريره ومحطات توزيع الوقود والغاز وبيعهما.\n8 - المستودعات والمصاعد ودورات المياه.\n9 - الأماكن العامة التي لم ترد في الفقرات السابقة، على أنه في حالة إيجاد مواقع للمدخنين في الأماكن التي تصنف ضمن هذه الفقرة، فيجب على الشخص المسؤول عنها مراعاة أن تكون معزولة وفي أضيق الحدود، ولا يدخلها من يقل عمره عن ثمانية عشر عاماً. وتحدد اللائحة التنفيذية معايير تطبيق هذه الفقرة.",
+   "notesAr": null
+  },
+  {
+   "id": 60002550008,
+   "lawId": 6000255,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 8,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "للحد من بيع التبغ ومشتقاته يراعى ما يأتي :\n1 - ألَّا يباع إلا داخل عبوة مغلقة تحتوي على العدد أو الكمية التي تحددها اللائحة التنفيذية.\n2 - ألَّا يباع بآلات البيع الذاتي.\n3 - ألا يباع داخل وسائل النقل العامة.\n4 - ألَّا يباع لمن تقل أعمارهم عن ثمانية عشر عاماً.\n5 - ألا تسجل براءات الاختراع المتعلقة به.\n6 - ألَّا يخفض سعره، وألَّا يقدم على شكل عينات مجانية أو هدايا.\n7 - عدم استيراد أو بيع أو تقديم منتجات تحمل دعايةً للتبغ ومشتقاته.\n8 - وضع ملصق في مكان البيع يحوي تحذيراً صحياً بمضار التدخين.",
+   "notesAr": null
+  },
+  {
+   "id": 60002550009,
+   "lawId": 6000255,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 9,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "يمنع استيراد وبيع ألعاب الأطفال والحلوى المصنعة على هيئة سجائر أو أي أداة من وسائل التدخين .",
+   "notesAr": null
+  },
+  {
+   "id": 60002550010,
+   "lawId": 6000255,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 10,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "1 - يمنع الإعلان والترويج للتبغ ومشتقاته بأي وسيلة من وسائل الإعلان أو الإعلام السعودية.\n2 - تحذف مشاهد تعاطي التبغ ومشتقاته من الأفلام والمسلسلات والبرامج والمطبوعات التي تعرض في السعودية، وكل ما يشجع على التدخين.",
+   "notesAr": null
+  },
+  {
+   "id": 60002550011,
+   "lawId": 6000255,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 11,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "على كل الجهات الحكومية المسؤولة عن الشؤون الإسلامية، والتعليم، والإعلام، والرياضة، والصحة، والشؤون الاجتماعية، عمل برامج توعية لمكافحة التدخين بشكل مستمر وبطريقة فعالة ومبتكرة، وحث القطاع الأهلي للمشاركة في هذه البرامج.",
+   "notesAr": null
+  },
+  {
+   "id": 60002550012,
+   "lawId": 6000255,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 12,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "تتولى الوزارات والمصالح الحكومية والمؤسسات والهيئات العامة وفروعها، والجهات العامة الأخرى في الدولة، والمؤسسات التعليمية والصحية والرياضية والثقافية والاجتماعية والخيرية، ومؤسسات ومنشآت القطاع الخاص وفروعها؛ مسؤولية ضبط وتحرير المخالفات وإيقاع الغرامات.",
+   "notesAr": null
+  },
+  {
+   "id": 60002550013,
+   "lawId": 6000255,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 13,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "يعاقب كل مخالف لأحكام المادة (الثالثة) من هذا النظام بغرامة مالية مقدارها (20.000) عشرون ألف ريال مع إزالة المخالفة على حسابه.",
+   "notesAr": null
+  },
+  {
+   "id": 60002550014,
+   "lawId": 6000255,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 14,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "يعاقب كل من يتعاطى التدخين مخالفاً أحكام المادة (السابعة) من هذا النظام بغرامة مالية مقدارها (200) مائتا ريال.",
+   "notesAr": null
+  },
+  {
+   "id": 60002550015,
+   "lawId": 6000255,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 15,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "فيما لم يرد في شأنه نص خاص بالعقوبة، يعاقب كل من يرتكب أي مخالفة لأي حكم من أحكام هذا النظام بغرامة لا تتجاوز (5000) خمسة آلاف ريال، وتضاعف العقوبة في حالة العَوْد.",
+   "notesAr": null
+  },
+  {
+   "id": 60002550016,
+   "lawId": 6000255,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 16,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "يجوز لمن صدرت ضده عقوبة من العقوبات المنصوص عليها في هذا النظام، التظلم أمام الجهة المختصة، خلال المدة النظامية المقررة.",
+   "notesAr": null
+  },
+  {
+   "id": 60002550017,
+   "lawId": 6000255,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 17,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "لا تخل العقوبات المنصوص عليها في هذا النظام بأي عقوبة أشد ينص عليها نظام آخر .",
+   "notesAr": null
+  },
+  {
+   "id": 60002550018,
+   "lawId": 6000255,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 18,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "تخصص جميع الغرامات المحصلة بموجب أحكام هذا النظام لدعم جهود التوعية وتشجيع الجمعيات الأهلية على مكافحة التدخين ونشرها على مستوى المملكة.\nوينشأ لهذا الغرض حساب بنكي يصرف منه بحسب التعليمات التي يصدرها وزير الصحة.",
+   "notesAr": null
+  },
+  {
+   "id": 60002550019,
+   "lawId": 6000255,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 19,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "يصدر وزير الصحة اللائحة التنفيذية لهذا النظام بالتنسيق مع الجهات المعنية، خلال ستة أشهر من تاريخ نشره.",
+   "notesAr": null
+  },
+  {
+   "id": 60002550020,
+   "lawId": 6000255,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 20,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "يعمل بهذا النظام بعد سنة من تاريخ نشره في الجريدة الرسمية.",
+   "notesAr": null
+  }
+ ],
+ "getAttachments": []
+}
