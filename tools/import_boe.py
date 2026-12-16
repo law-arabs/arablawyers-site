@@ -135,6 +135,8 @@ def main():
           "articleTitleEn": None, "contentAr": "\n".join(x["lines"]), "notesAr": None,
           **({"amendAr": "\n".join(x["notes"])} if x["notes"] else {})} for x in arts]
     slug = re.sub(r"\s+", "_", re.sub(r"[^\w\s؀-ۿ]", "", title)).strip("_")
+    while len(slug.encode()) > 180 and "_" in slug:  # حد طول اسم الملف
+        slug = slug.rsplit("_", 1)[0]
     dnote = f" الصادر بـ{decree}" if decree else ""
     meta = {"id": lid, "slug": slug, "titleAr": title, "titleEn": None,
             "descriptionAr": f"نص {title}{dnote}، منقولًا من موقع هيئة الخبراء بمجلس الوزراء مرتبًا بالأبواب والمواد ({len(A)} مادة)"
