@@ -52,7 +52,8 @@ def main():
                 ct = mm.group(2).strip()
                 if ct.startswith("(") and ct.endswith(")"): ct = ct[1:-1].strip()
                 chaps.append((ct, cs)); cc = len(chaps) - 1
-            elif CHAP.match(t.lstrip("( ")):
+            elif CHAP.match(t.lstrip("( ")) or (secs and not re.match(r"^(الباب|القسم)\b", t.lstrip("( "))):
+                # الفصل والفرع، وما دون الباب من عناوين (أولاً، أ - ...) حين يكون للنظام أبواب
                 chaps.append((t, cs)); cc = len(chaps) - 1
             else:
                 secs.append(t); cs = len(secs) - 1; cc = None

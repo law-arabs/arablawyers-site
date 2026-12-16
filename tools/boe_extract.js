@@ -1,8 +1,11 @@
 // يُشغَّل في صفحة نظام على laws.boe.gov.sa (javascript_tool): يستخرج النص بصيغة import_boe.py
 // (@T العنوان، @D أداة الإصدار، @H باب/فصل، @A المادة، ثم سطور النص، و@N تعديلات المادة)
 // ويحسب البصمة window.__full، ثم يعرض النص وحده في الصفحة ليُقرأ بـ get_page_text.
+// window.__crumb مسار التصنيف في الهيئة (المجال)، والنص يُعرض أجزاءً (window.__show(k)) لا يتجاوز كل منها 47 ألف حرف، يليها @@END وحشو
+// يجعل مخرجات get_page_text تُحفظ ملفًا، فتُجمع الأجزاء بـ tools/boe_take.py دون نسخ يدوي.
 // يتحمل تداخل عناصر article_item في HTML الهيئة، ويرقّم عناصر ol كما تُعرض.
-(async()=>{document.querySelectorAll('.article_item ol').forEach(o=>{if(o.closest('.popup-list'))return;const st=+(o.getAttribute('start')||1);[...o.children].forEach((li,i)=>{if(li.tagName==='LI')li.insertBefore(document.createTextNode((st+i)+'. '),li.firstChild)})});
+(async()=>{const bt=document.body.innerText;const ci=bt.lastIndexOf('الوثائق النظامية');window.__crumb=ci<0?'-':bt.slice(ci,ci+90).replace(/\s+/g,' ');
+document.querySelectorAll('.article_item ol').forEach(o=>{if(o.closest('.popup-list'))return;const st=+(o.getAttribute('start')||1);[...o.children].forEach((li,i)=>{if(li.tagName==='LI')li.insertBefore(document.createTextNode((st+i)+'. '),li.firstChild)})});
 const N=s=>s.split('\n').map(l=>l.replace(/[\s ]+/g,' ').trim()).filter(Boolean);const T=e=>e.textContent.trim().replace(/\s+/g,' ');
 const out=['@T|'+T(document.querySelector('h3.center'))];const first=document.querySelector('.article_item');
 const h4=first.parentElement.querySelector('h4');if(h4)out.push('@D|'+T(h4));let started=false;
@@ -20,4 +23,5 @@ const txt=out.join('\n').replace(/([ً-ِ])ّ/g,'ّ$1');
 const H=async s=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s)))].map(b=>b.toString(16).padStart(2,'0')).join('');
 const L=txt.split('\n'),B=[];let cur=null;for(const l of L){if(l.startsWith('@A|')){cur=[l];B.push(cur)}else if(/^@[HTD]\|/.test(l))cur=null;else if(cur)cur.push(l)}
 const hs=[];for(const b of B)hs.push((await H(b.join('\n'))).slice(0,6));window.__hs=hs;window.__full=(await H(txt)).slice(0,16);window.__txt=txt;
-document.body.innerHTML='';const pre=document.createElement('pre');pre.textContent=txt;document.body.appendChild(pre)})()
+const ch=[];let s=0;while(s<txt.length){let e=s+47000;if(e>=txt.length)e=txt.length;else{e=txt.lastIndexOf('\n@A|',e)+1;if(e<=s)e=s+47000}ch.push(txt.slice(s,e));s=e}window.__ch=ch;
+window.__show=k=>{document.body.innerHTML='';const pre=document.createElement('pre');pre.textContent=ch[k]+'\n@@END\n'+'حشو نص للتعبئة فقط\n'.repeat(2600);document.body.appendChild(pre);return ch.length};window.__show(0)})()
