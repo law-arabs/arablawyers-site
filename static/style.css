@@ -440,3 +440,26 @@ mark.lq{background:#ffe8a3;padding:0 2px;border-radius:3px}
 .lfold{margin:26px 0 8px;scroll-margin-top:90px}.lfold h2{border-bottom:2px solid var(--gold);padding-bottom:6px}.lfold h2 small{font-size:.65em;color:#566072}
 .law-c .kt{background:#eef1f6;color:#33415a}
 .notes.amend{border-right:3px solid #b5651d;background:#fff6ec}
+/* الأوامر والتعاميم */
+.ofilt{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px;margin:14px 0}
+.ofilt .ktabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.ofilt .chip.on{background:var(--navy);color:var(--gold2);border-color:var(--navy)}
+.orow{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+.orow label{display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:700;color:var(--navy)}
+.orow input,.orow select{font:inherit;font-weight:400;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:#fff}
+.olist{list-style:none;padding:0;margin:0}
+.olist li{padding:12px 0;border-bottom:1px solid var(--line)}
+.olist li a{text-decoration:none;color:var(--navy)}
+.olist li a:hover b{color:var(--gold)}
+.olist .om{display:block;color:var(--muted);font-size:14px;margin-top:3px}
+.otab{border-collapse:collapse;width:100%;margin:12px 0 18px;font-size:15px}
+.otab th,.otab td{border:1px solid var(--line);padding:7px 10px;text-align:right;vertical-align:top}
+.otab th{background:#faf6ec;width:32%;color:var(--navy)}
+.obody{line-height:2}
+.obody table{border-collapse:collapse;width:100%;margin:10px 0;font-size:14px;display:block;overflow-x:auto}
+.obody td,.obody th{border:1px solid var(--line);padding:5px 8px}
+.pjl h3{margin:.1em 0 .2em;font-size:18px;color:var(--navy)}
+.pjl .pl{font-size:14px}
+.pst{display:inline-block;padding:1px 10px;border-radius:999px;font-size:13px;font-weight:700;background:#eef0f4;color:#566072}
+.pst.open{background:#e5f5ea;color:#176b35}
+.pst.closed{background:#f3eee4;color:#7a6a4a}

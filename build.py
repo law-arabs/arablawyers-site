@@ -52,7 +52,7 @@ YEAR = datetime.date.today().year
 TODAY = datetime.date.today().isoformat()
 # إحصاءات الزيارات: Cloudflare Web Analytics (بلا ملفات ارتباط)، حساب المالك، أُعدّ 15 ديسمبر 2026
 CF_BEACON = '<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon=\'{"token": "99dda48d87cf45c1a0d54f5f9b76bb68"}\'></script>'
-VER = __import__("hashlib").md5(b"".join((ROOT / "static" / f).read_bytes() for f in sorted(["style.css", "report.css", "eos.js", "mawarith.js", "mawarith-engine.js", "calc-tools.js", "bk.js", "law.js", "tpl.js", "lib.js"]) if (ROOT / "static" / f).exists())).hexdigest()[:8]
+VER = __import__("hashlib").md5(b"".join((ROOT / "static" / f).read_bytes() for f in sorted(["style.css", "report.css", "eos.js", "mawarith.js", "mawarith-engine.js", "calc-tools.js", "bk.js", "law.js", "tpl.js", "lib.js", "orders.js", "projects.js"]) if (ROOT / "static" / f).exists())).hexdigest()[:8]
 AR_MONTHS = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"]
 urls = []
 images = {}
@@ -82,7 +82,7 @@ else{b.href='https://arablawyers-xyz.translate.goog'+location.pathname+'?_x_tr_s
 </script>"""
 
 
-NAV = [("/", "الرئيسية"), ("/articles/", "الكبسولات"), ("/saudi-laws/", "الأنظمة السعودية"),
+NAV = [("/", "الرئيسية"), ("/articles/", "الكبسولات"), ("/saudi-laws/", "الأنظمة السعودية"), ("/orders/", "الأوامر والتعاميم"), ("/law-projects/", "مشاريع الأنظمة"),
        ("/tools/", "الحاسبات"), ("/bankruptcy/", "الإفلاس"), ("/categories/", "التصنيفات"), ("/about", "المستشار"), ("/contact", "تواصل")]
 
 
@@ -451,6 +451,118 @@ function cp(){(navigator.clipboard?navigator.clipboard.writeText(u):Promise.reje
 if(b.classList.contains('s-app')&&navigator.share){navigator.share({title:t,text:t,url:u}).catch(function(){});}else{cp();}});</script>"""
 
 
+# ---------- الأوامر والتعاميم (من جريدة أم القرى) ----------
+ORDER_TYPES = ["أمر ملكي", "مرسوم ملكي", "أمر سامي", "قرار مجلس الوزراء", "قرار وزاري", "قرار مجالس وهيئات", "تعميم"]
+
+
+def hdate(h):
+    p = (h or "").split("-")
+    return f"{int(p[2])}/{int(p[1])}/{p[0]}هـ" if len(p) == 3 and all(x.isdigit() for x in p) else ""
+
+
+def build_orders():
+    files = sorted((ROOT / "content" / "orders").glob("*.json"))
+    if not files:
+        return
+    D = [json.loads(f.read_text(encoding="utf-8")) for f in files]
+    D.sort(key=lambda d: (d.get("greg") or "", d["uid"]), reverse=True)
+    idx = []
+    for d in D:
+        path = f"/orders/{d['uid']}"
+        idx.append({"u": d["uid"], "t": d["type"], "n": d["number"], "d": d["docDate"], "i": d["issuer"], "p": d["topics"],
+                    "h": d["hijri"], "g": d["greg"], "s": d["title"], "f": d["file"]})
+        cr, crld = crumbs([("الرئيسية", "/"), ("الأوامر والتعاميم", "/orders/"), (d["type"], None)])
+        rows = [("نوع المستند", d["type"]), ("رقم المستند", d["number"]), ("تاريخ المستند", (d["docDate"] + "هـ") if d["docDate"] else ""),
+                ("الجهة المصدرة", d["issuer"]), ("الموضوع", "، ".join(d["topics"])),
+                ("تاريخ النشر في أم القرى", " ".join(x for x in (hdate(d["hijri"]), f"({d['greg']}م)" if d.get("greg") else "") if x)),
+                ("نوع الملف", d["file"])]
+        meta = "".join(f"<tr><th>{E(k)}</th><td>{E(v)}</td></tr>" for k, v in rows if v)
+        sub = f'<p class="lead">{E(d["uqnTitle"])}</p>' if d["uqnTitle"] != d["title"] else ""
+        ld = {"@context": "https://schema.org", "@type": "Legislation", "name": d["title"], "legislationType": d["type"],
+              "legislationJurisdiction": "SA", "inLanguage": "ar", "isBasedOn": d["url"],
+              **({"legislationIdentifier": d["number"]} if d["number"] else {}), **({"datePublished": d["greg"]} if d.get("greg") else {}),
+              **({"legislationPassedBy": {"@type": "Organization", "name": d["issuer"]}} if d["issuer"] else {})}
+        body = f"""{cr}<article class="order"><h1>{E(d["title"])}</h1>{sub}
+<table class="otab">{meta}</table>
+<div class="obody">{d["body"]}</div>
+<p class="note"><b>المصدر:</b> <a href="{E(d["url"])}" rel="noopener" target="_blank">جريدة أم القرى (الجريدة الرسمية)</a>. النص منقول كما نُشر فيها، وقد يكون عُدّل أو أُلغي لاحقًا؛ فارجع إلى <a href="https://laws.boe.gov.sa" rel="nofollow noopener" target="_blank">هيئة الخبراء بمجلس الوزراء</a> للنص النافذ.</p>
+<p><a class="toolcta" href="/orders/">تصفح كل الأوامر والتعاميم حسب النوع والجهة والموضوع ←</a></p></article>"""
+        write(path, page(path, d["title"][:90], body, f"{d['type']}{(' رقم ' + d['number']) if d['number'] else ''}: {d['title']}، كما نُشر في جريدة أم القرى.",
+                         jsonld=[ld, crld], og_type="article"), d.get("greg") or None)
+    (OUT / "orders").mkdir(parents=True, exist_ok=True)
+    (OUT / "orders" / "index.json").write_text(json.dumps(idx, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    tc = {t: sum(1 for d in D if d["type"] == t) for t in ORDER_TYPES}
+    chips = '<button type="button" class="chip on" data-t="" aria-pressed="true">الكل (' + str(len(D)) + ')</button>' + "".join(
+        f'<button type="button" class="chip" data-t="{E(t)}" aria-pressed="false">{E(t)} ({n})</button>' for t, n in tc.items() if n)
+    issuers = sorted({d["issuer"] for d in D if d["issuer"]})
+    tops = sorted({t for d in D for t in d["topics"]})
+    years = sorted({d["hijri"][:4] for d in D if d["hijri"][:4].isdigit()}, reverse=True)
+    first = "".join(f'<li><a href="/orders/{d["uid"]}"><b>{E(d["title"])}</b></a><span class="om">{E(d["type"])}{(" رقم " + E(d["number"])) if d["number"] else ""} · {E(d["issuer"])} · {hdate(d["hijri"])}</span></li>' for d in D[:40])
+    cr, crld = crumbs([("الرئيسية", "/"), ("الأوامر والتعاميم", None)])
+    body = f"""{cr}<h1>الأوامر والتعاميم والقرارات</h1>
+<p class="lead">{len(D):,} مستندًا من الأوامر الملكية والمراسيم والأوامر السامية وقرارات مجلس الوزراء والقرارات الوزارية وقرارات المجالس والهيئات والتعاميم، بنصوصها كما نُشرت في جريدة أم القرى، مع رابط كل مستند في مصدره الرسمي.</p>
+<div class="ofilt" role="search">
+<div class="ktabs" role="group" aria-label="النوع">{chips}</div>
+<div class="orow">
+<label>بحث في العنوان<input id="oq" type="search" placeholder="مثال: نظام المحاماة"></label>
+<label>المصدر (الجهة)<input id="oi" list="oil" placeholder="ابحث باسم الجهة"><datalist id="oil">{"".join(f'<option value="{E(x)}">' for x in issuers)}</datalist></label>
+<label>الموضوع الرئيسي<select id="op"><option value="">كل الموضوعات</option>{"".join(f'<option>{E(t)}</option>' for t in tops)}</select></label>
+<label>رقم المستند<input id="on" inputmode="text" placeholder="مثال: م/151"></label>
+<label>سنة النشر<select id="oy"><option value="">كل السنوات</option>{"".join(f'<option value="{y}">{y}هـ</option>' for y in years)}</select></label>
+<label>نوع الملف<select id="of"><option value="">الكل</option><option>نص</option><option>نص وجداول</option></select></label>
+</div><p id="oc" class="meta" aria-live="polite"></p></div>
+<ol id="ol" class="olist">{first}</ol>
+<p><button type="button" id="om" class="btn" hidden>عرض المزيد</button></p>
+<p class="note">المصدر: <a href="https://www.uqn.gov.sa/decisions" rel="noopener" target="_blank">جريدة أم القرى</a>، قسم القرارات والأنظمة (المنشور منذ 1442هـ). يُصنَّف الموضوع والجهة آليًا من عنوان المستند ومطلعه، والعبرة بنص المستند. والتعاميم المنشورة هنا هي ما نشرته الجريدة الرسمية؛ وتعاميم الجهات القضائية تُراجع في مواقعها الرسمية. والنص النافذ بعد التعديلات يُراجع في هيئة الخبراء بمجلس الوزراء.</p>
+<script src="/static/orders.js?v={VER}" defer></script>"""
+    write("/orders/", page("/orders/", "الأوامر الملكية والمراسيم والقرارات والتعاميم", body,
+                           "الأوامر الملكية والمراسيم وقرارات مجلس الوزراء والقرارات الوزارية والتعاميم بنصوصها من جريدة أم القرى، مع تصفية بالنوع والجهة والموضوع ورقم المستند.",
+                           jsonld=[crld]))
+
+
+def build_projects():
+    f = ROOT / "content" / "projects.json"
+    if not f.exists():
+        return
+    P = json.loads(f.read_text(encoding="utf-8"))["projects"]
+    P.sort(key=lambda p: (p["greg"], p["ends"] or ""), reverse=True)
+
+    def status(p):
+        return "open" if p["ends"] and p["ends"] >= TODAY else ("closed" if p["ends"] else "unknown")
+
+    def ar_d(d):
+        try:
+            y, m, dd = map(int, d.split("-"))
+            return f"{dd} {AR_MONTHS[m - 1]} {y}م"
+        except Exception:
+            return ""
+    LBL = {"open": "مفتوح للمرئيات", "closed": "انتهى الاستطلاع", "unknown": "موعد الانتهاء غير مذكور"}
+    items = []
+    for i, p in enumerate(P):
+        st = status(p)
+        items.append(f"""<li class="pj" data-s="{st}" data-e="{E(p['ends'])}" data-q="{E(p['name'] + ' ' + p['entity'])}" data-i="{E(p['entity'])}">
+<h3>{E(p['name'])}</h3>
+<p class="om">{('<b>' + E(p['entity']) + '</b> · ') if p['entity'] else ''}طُرح بحسب تقرير أم القرى المنشور {ar_d(p['greg'])}{(' · ينتهي الاستطلاع ' + ar_d(p['ends'])) if p['ends'] else ''} · <span class="pst {st}">{LBL[st]}</span></p>
+{('<p><b>الهدف كما ورد في التقرير:</b> ' + E(p['aim']) + '.</p>') if p['aim'] else ''}
+<p class="pl"><a href="{E(p['report'])}" rel="noopener" target="_blank">التقرير في جريدة أم القرى</a> · <a href="https://istitlaa.ncc.gov.sa/" rel="noopener" target="_blank">إبداء المرئيات في منصة استطلاع</a></p></li>""")
+    n_open = sum(1 for p in P if status(p) == "open")
+    ents = sorted({p["entity"] for p in P if p["entity"]})
+    cr, crld = crumbs([("الرئيسية", "/"), ("مشاريع الأنظمة واللوائح", None)])
+    body = f"""{cr}<h1>مشاريع الأنظمة واللوائح المطروحة لأخذ المرئيات</h1>
+<p class="lead">مشروعات الأنظمة واللوائح والقواعد التي طرحتها الجهات الحكومية في منصة «استطلاع» لأخذ مرئيات العموم قبل إقرارها، كما أعلنتها جريدة أم القرى في تقاريرها، مع الجهة وهدف المشروع وموعد انتهاء الاستطلاع. المفتوح منها الآن: <b id="pno">{n_open}</b>.</p>
+<div class="ofilt" role="search">
+<div class="ktabs" role="group" aria-label="الحالة"><button type="button" class="chip on" data-s="" aria-pressed="true">الكل ({len(P)})</button><button type="button" class="chip" data-s="open" aria-pressed="false">مفتوح للمرئيات</button><button type="button" class="chip" data-s="closed" aria-pressed="false">انتهى الاستطلاع</button></div>
+<div class="orow"><label>بحث في اسم المشروع<input id="pq" type="search" placeholder="مثال: نظام الاتصالات"></label>
+<label>الجهة<input id="pi" list="pil" placeholder="ابحث باسم الجهة"><datalist id="pil">{"".join(f'<option value="{E(x)}">' for x in ents)}</datalist></label></div>
+<p id="pc" class="meta" aria-live="polite"></p></div>
+<ol id="pjl" class="olist pjl">{"".join(items)}</ol>
+<p class="note">المصدر: تقارير <a href="https://www.uqn.gov.sa/news/reports" rel="noopener" target="_blank">جريدة أم القرى</a> عن المشروعات المطروحة في <a href="https://istitlaa.ncc.gov.sa/" rel="noopener" target="_blank">منصة استطلاع</a>. تذكر التقارير أبرز المشروعات المطروحة في كل أسبوع لا جميعها، وقد يُمدَّد الاستطلاع أو يُغلق؛ فالعبرة بما في منصة استطلاع. والمشروع لا يُعمل به قبل إقراره ونشره.</p>
+<script src="/static/projects.js?v={VER}" defer></script>"""
+    write("/law-projects/", page("/law-projects/", "مشاريع الأنظمة واللوائح المطروحة لأخذ المرئيات (استطلاع)", body,
+                                 "مشروعات الأنظمة واللوائح المطروحة في منصة استطلاع لأخذ المرئيات قبل إقرارها، مع الجهة والهدف وموعد انتهاء الاستطلاع، كما أعلنتها جريدة أم القرى.",
+                                 jsonld=[crld]))
+
+
 def main():
     if OUT.exists():
         shutil.rmtree(OUT)
@@ -651,6 +763,7 @@ def main():
     write("/saudi-laws/", page("/saudi-laws/", "مكتبة الأنظمة السعودية مصنفة كتصنيف هيئة الخبراء",
                                f"""{cr}<h1>مكتبة الأنظمة السعودية</h1><p class="lead">{len(laws)} نظامًا ولائحة مرتبة بالأبواب والمواد، ومقسمة على مجالات التصنيف المعتمد في موقع هيئة الخبراء بمجلس الوزراء، ونوع الوثيقة: أنظمة، ولوائح وما في حكمها، وتنظيمات.</p>
 <div class="libbar" role="search"><input id="lf" type="search" placeholder="ابحث باسم النظام أو اللائحة" aria-label="بحث في أسماء الأنظمة"><div class="ktabs" role="group" aria-label="نوع الوثيقة">{ktabs}</div></div>
+<p class="hero-tools"><a href="/orders/">📜 الأوامر الملكية والمراسيم والقرارات والتعاميم</a><a href="/law-projects/">📝 مشاريع الأنظمة المطروحة لأخذ المرئيات</a></p>
 <details class="toc ftoc" open><summary>المجالات ({len(fsecs)})</summary><div class="chips">{"".join(ftoc)}</div></details>
 <p id="lfc" class="meta" aria-live="polite"></p>
 {"".join(fsecs)}
@@ -1535,6 +1648,9 @@ q.addEventListener('input',run);})();
             if s2 == slug:
                 h = h.replace(f'<a href="#a{n}">المادة ({n})</a>', f'<a href="#a{n}">المادة ({n})</a><a class="mpg" href="{mp}">شرحها وروابطها</a>', 1)
         f.write_text(h, encoding="utf-8")
+
+    build_orders()
+    build_projects()
 
     # ---------- sitemap و robots ----------
     sm = ['<?xml version="1.0" encoding="UTF-8"?>',
