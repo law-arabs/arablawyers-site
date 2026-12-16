@@ -960,3 +960,4 @@ a.xr:hover{color:var(--navy);background:rgba(201,162,77,.22)}
 button.btn{border:0;cursor:pointer;font-family:inherit}
 .tbtns .acct{gap:6px}.tbtns .acct.in{color:var(--gold2)}
 @media (max-width:1180px){.tbtns .acct{display:none}}
+.al-hidden{display:none!important}.al-wall[hidden]{display:none}
