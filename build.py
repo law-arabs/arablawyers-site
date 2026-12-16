@@ -422,6 +422,10 @@ BOE_FOLDERS = ["الأنظمة الأساسية", "الإعلام والثقاف
                "التشريفات والمراسم والسلك الدبلوماسي", "التعليم والعلوم", "الحج والشؤون الإسلامية", "الخدمات البلدية والتخطيط والتطوير الحضري",
                "الخدمة العسكرية", "الخدمة المدنية", "الزراعة والمياه والثروات الحية", "السلطة القضائية وحقوق الإنسان", "السياحة والآثار",
                "الشباب والرياضة", "الصحة", "الطاقة والصناعة والتعدين", "العمل والرعاية الاجتماعية", "المال والرقابة", "المواصلات والاتصالات"]
+PDF_FOLDER = "منقولة من ملفات PDF رسمية"
+PDF_FOLDER_NOTE = ("أنظمة ولوائح وقواعد لا يتاح نصها الرسمي إلا ملفًا (PDF)، كاللوائح التنفيذية والقواعد المنشورة في موقع هيئة الزكاة والضريبة والجمارك، والأنظمة والقوانين الموحدة لدول مجلس التعاون. "
+                   "نُقل نصها آليًا من طبقة النص في الملف الرسمي وطوبقت كل مادة مع الأصل، وفي صفحة كل وثيقة رابط ملفها الرسمي. "
+                   "والعبرة في التطبيق داخل المملكة بأداة اعتمادها وما يصدر بشأنها من تعديلات.")
 KIND_LABEL = {"أساسي": "أنظمة أساسية", "نظام": "أنظمة", "لائحة": "لوائح وما في حكمها", "تنظيم": "تنظيمات"}
 KIND_KEY = {"أساسي": "b", "نظام": "n", "لائحة": "l", "تنظيم": "t"}
 _FOLD_KW = [("السلطة القضائية وحقوق الإنسان", "قضا|مرافعات|محاكم|محاماة|تحكيم|تنفيذ|توثيق|ديوان المظالم|أحوال شخصية|معاملات المدنية|اعتراض"),
@@ -451,6 +455,12 @@ def law_status(L):
     if L.get("importedFrom") == "boe":
         rows.append(f'<li><b>المصدر:</b> <a href="{E(L["sourceUrl"])}" rel="nofollow noopener" target="_blank">هيئة الخبراء بمجلس الوزراء</a>، منقول كما هو، ومطابق للأصل ببصمة رقمية لكل مادة'
                     + (f' ({E(L["boeDecree"])})' if L.get("boeDecree") else "") + ".</li>")
+    elif L.get("importedFrom") == "pdf":
+        rows.append(f'<li><b>المصدر:</b> منقول من <a href="{E(L["pdfUrl"])}" rel="nofollow noopener" target="_blank">الملف الرسمي (PDF)</a> المنشور في '
+                    f'<a href="{E(L["sourceUrl"])}" rel="nofollow noopener" target="_blank">{E(L.get("pdfPublisher") or "موقع الجهة المصدرة")}</a>'
+                    + (f' ({E(L["boeDecree"])})' if L.get("boeDecree") else "") + '، باستخراج آلي لطبقة النص في الملف ثم مطابقة كل مادة مع الأصل؛ ولا يُعدَّل فيه حرف.</li>')
+        if L.get("pdfNote"):
+            rows.append(f"<li><b>ملاحظة:</b> {E(L['pdfNote'])}</li>")
     elif uqn:
         src = f'<a href="{E(L["sourceUrl"])}" rel="nofollow noopener" target="_blank">جريدة أم القرى</a>' if L.get("sourceUrl") else "جريدة أم القرى"
         rows.append(f"<li><b>المصدر:</b> {src}، منقول آليًا كما نُشر دون تعديل" + (f" (النشر: {E(L['uqnDate'])})" if L.get("uqnDate") else "") + ".</li>")
@@ -1063,14 +1073,15 @@ def main():
     ktabs = f'<button type="button" class="chip on" data-k="">الكل ({len(laws)})</button>' + "".join(
         f'<button type="button" class="chip" data-k="{KIND_KEY[k]}">{KIND_LABEL[k]} ({n})</button>' for k, n in kc.items() if n)
     fsecs, ftoc = [], []
-    for i, f in enumerate([f for f in BOE_FOLDERS if f in lfold] + [f for f in lfold if f not in BOE_FOLDERS]):
+    for i, f in enumerate([f for f in BOE_FOLDERS if f in lfold] + [f for f in lfold if f not in BOE_FOLDERS and f != PDF_FOLDER] + ([PDF_FOLDER] if PDF_FOLDER in lfold else [])):
         cards_f = lfold[f]
-        ftoc.append(f'<a class="chip" href="#f{i}">{E(f)} <small>{len(cards_f)}</small></a>')
-        fsecs.append(f'<section class="lfold" id="f{i}"><h2>{E(f)} <small>({len(cards_f)})</small></h2><div class="grid">{"".join(reversed(cards_f))}</div></section>')
+        ftoc.append(f'<a class="chip" href="#{"pdf" if f == PDF_FOLDER else "f" + str(i)}">{E(f)} <small>{len(cards_f)}</small></a>')
+        fsecs.append(f'<section class="lfold" id="{"pdf" if f == PDF_FOLDER else "f" + str(i)}"><h2>{E(f)} <small>({len(cards_f)})</small></h2>'
+                     + (f'<p class="note">{PDF_FOLDER_NOTE}</p>' if f == PDF_FOLDER else "") + f'<div class="grid">{"".join(reversed(cards_f))}</div></section>')
     write("/saudi-laws/", page("/saudi-laws/", "مكتبة الأنظمة السعودية مصنفة كتصنيف هيئة الخبراء",
                                f"""{cr}<h1>مكتبة الأنظمة السعودية</h1><p class="lead">{len(laws)} نظامًا ولائحة مرتبة بالأبواب والمواد، ومقسمة على مجالات التصنيف المعتمد في موقع هيئة الخبراء بمجلس الوزراء، ونوع الوثيقة: أنظمة، ولوائح وما في حكمها، وتنظيمات.</p>
 <div class="libbar" role="search"><input id="lf" type="search" data-ls placeholder="ابحث باسم النظام أو بكلمات من نص المادة" aria-label="بحث في الأنظمة"><div class="ktabs" role="group" aria-label="نوع الوثيقة">{ktabs}</div></div>
-<p class="hero-tools"><a href="/orders/">📜 الأوامر الملكية والمراسيم والقرارات والتعاميم</a><a href="/law-projects/">📝 مشاريع الأنظمة المطروحة لأخذ المرئيات</a><a href="/bog-principles/">⚖️ مبادئ المحكمة الإدارية العليا</a></p>
+<p class="hero-tools"><a href="/orders/">📜 الأوامر الملكية والمراسيم والقرارات والتعاميم</a><a href="/law-projects/">📝 مشاريع الأنظمة المطروحة لأخذ المرئيات</a><a href="/bog-principles/">⚖️ مبادئ المحكمة الإدارية العليا</a>{'<a href="#pdf">📄 ' + PDF_FOLDER + '</a>' if PDF_FOLDER in lfold else ''}</p>
 <details class="toc ftoc" open><summary>المجالات ({len(fsecs)})</summary><div class="chips">{"".join(ftoc)}</div></details>
 <p id="lfc" class="meta" aria-live="polite"></p>
 {"".join(fsecs)}
