@@ -45,7 +45,7 @@
       modal = $('dialog', { 'class': 'al-modal', 'dir': 'rtl' },
         '<form method="dialog" class="x"><button aria-label="إغلاق">×</button></form><h2>الدخول إلى حسابك</h2>' +
         '<button type="button" class="al-p g" data-p="google">المتابعة بحساب Google</button>' +
-        (C.facebook ? '<button type="button" class="al-p f" data-p="facebook">المتابعة بحساب فيسبوك</button>' : '') +
+        ((C.facebook || /[?&]fbtest=1/.test(location.search)) ? '<button type="button" class="al-p f" data-p="facebook">المتابعة بحساب فيسبوك</button>' : '') +
         '<p class="or">أو بالبريد الإلكتروني</p><form class="al-em"><input type="email" required placeholder="البريد الإلكتروني" autocomplete="email">' +
         '<input type="password" required minlength="8" placeholder="كلمة المرور (8 أحرف فأكثر)" autocomplete="current-password">' +
         '<div class="row"><button type="submit" class="btn" data-m="in">دخول</button><button type="submit" class="btn ghost" data-m="up">إنشاء حساب</button></div>' +
