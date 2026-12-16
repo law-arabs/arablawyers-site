@@ -653,7 +653,9 @@ def main():
     import importlib.util as _iu0
     _sp0 = _iu0.spec_from_file_location("precedents", ROOT / "tools/precedents.py"); PREC = _iu0.module_from_spec(_sp0); _sp0.loader.exec_module(PREC)
     precs = PREC.load()  # {slug: {المادة: [(حكم, موضع الاستناد)]}}
-    MADDA_KEYS = {"نظام_العمل_ولائحته_التنفيذية": "labor", "نظام_الأحوال_الشخصية": "personal-status", "نظام_المعاملات_المدنية": "civil-transactions", "نظام_الإفلاس_ولائحته_التنفيذية": "bankruptcy"}
+    MADDA_KEYS = {"نظام_العمل_ولائحته_التنفيذية": "labor", "نظام_الأحوال_الشخصية": "personal-status", "نظام_المعاملات_المدنية": "civil-transactions", "نظام_الإفلاس_ولائحته_التنفيذية": "bankruptcy",
+                  "نظام_الإثبات": "evidence", "نظام_المحاكم_التجارية": "commercial-courts", "نظام_الشركات": "companies", "نظام_المرافعات_الشرعية": "civil-procedure",
+                  "نظام_المحاماة": "lawyers", "نظام_التحكيم": "arbitration"}  # يطابق MADDA أدناه
     lawmap, lawpage, lawnums = {}, {}, {}
     for d in laws:
         nums = {int(x["articleNumber"]) for x in (d["getArticles"] if isinstance(d["getArticles"], list) else []) if str(x.get("articleNumber", "")).isdigit()}
@@ -1745,7 +1747,14 @@ fetch('/search-index.json').then(function(r){return r.json();}).then(function(d)
     MADDA = {"نظام_العمل_ولائحته_التنفيذية": ("labor", "نظام العمل السعودي", 1, '<a class="toolcta" href="/tools/end-of-service">الحاسبة العمالية: احسب مكافأة نهاية الخدمة وكل مستحقاتك ←</a>'),
              "نظام_الأحوال_الشخصية": ("personal-status", "نظام الأحوال الشخصية السعودي", 1, '<a class="toolcta" href="/tools/mawarith">حاسبة المواريث: احسب نصيب كل وارث ←</a>'),
              "نظام_المعاملات_المدنية": ("civil-transactions", "نظام المعاملات المدنية السعودي", 1, ""),
-             "نظام_الإفلاس_ولائحته_التنفيذية": ("bankruptcy", "نظام الإفلاس السعودي", 4, '<a class="toolcta" href="/bankruptcy/">دليل الإفلاس: الإجراءات السبعة وأداة اختيار الإجراء المناسب ←</a>')}
+             "نظام_الإفلاس_ولائحته_التنفيذية": ("bankruptcy", "نظام الإفلاس السعودي", 4, '<a class="toolcta" href="/bankruptcy/">دليل الإفلاس: الإجراءات السبعة وأداة اختيار الإجراء المناسب ←</a>'),
+             # أنظمة تُنشأ لها صفحات مواد لأن لها أحكامًا قضائية منشورة (content/precedents)
+             "نظام_الإثبات": ("evidence", "نظام الإثبات السعودي", 99, ""),
+             "نظام_المحاكم_التجارية": ("commercial-courts", "نظام المحاكم التجارية السعودي", 99, ""),
+             "نظام_الشركات": ("companies", "نظام الشركات السعودي", 99, ""),
+             "نظام_المرافعات_الشرعية": ("civil-procedure", "نظام المرافعات الشرعية السعودي", 99, ""),
+             "نظام_المحاماة": ("lawyers", "نظام المحاماة السعودي", 99, ""),
+             "نظام_التحكيم": ("arbitration", "نظام التحكيم السعودي", 99, "")}
     cites = {}
     for f in OUT.rglob("*.html"):
         rel = f.relative_to(OUT).as_posix()
