@@ -28,6 +28,7 @@ def main():
     ap.add_argument("file"); ap.add_argument("guid"); ap.add_argument("full")
     ap.add_argument("--id", type=int); ap.add_argument("--folder", default=""); ap.add_argument("--kind", default="")
     ap.add_argument("--title"); ap.add_argument("--dry", action="store_true")
+    ap.add_argument("--annex-from", help="عنوان @H تبدأ عنده الجداول والملاحق: يُتحقق من البصمة على النص كاملًا ثم يُستبعد ما بعده ويُحال إلى النص الرسمي")
     a = ap.parse_args()
     raw = fix_marks(Path(a.file).read_text(encoding="utf-8")).rstrip("\n")
     Path(a.file).write_text(raw + "\n", encoding="utf-8")
@@ -35,6 +36,8 @@ def main():
     if h != a.full:
         sys.exit(f"البصمة لا تطابق: {h} != {a.full}")
     L = raw.split("\n")
+    if a.annex_from:
+        L = L[:L.index("@H|" + a.annex_from)]
     title = a.title or next(l[3:] for l in L if l.startswith("@T|"))
     decree = next((l[3:] for l in L if l.startswith("@D|")), "")
     secs, chaps, arts = [], [], []
@@ -42,7 +45,14 @@ def main():
     for l in L:
         if l.startswith("@H|"):
             t = l[3:]
-            if CHAP.match(t.lstrip("( ")):
+            # باب وفصله الأول في عنوان واحد في المصدر: «الباب الثاني: ... الفصل الأول: ...»
+            mm = re.match(r"^(\(?\s*الباب\b.+?)\s+(\(?\s*الفصل\b.+)$", t)
+            if mm:
+                secs.append(mm.group(1)); cs = len(secs) - 1
+                ct = mm.group(2).strip()
+                if ct.startswith("(") and ct.endswith(")"): ct = ct[1:-1].strip()
+                chaps.append((ct, cs)); cc = len(chaps) - 1
+            elif CHAP.match(t.lstrip("( ")):
                 chaps.append((t, cs)); cc = len(chaps) - 1
             else:
                 secs.append(t); cs = len(secs) - 1; cc = None
@@ -55,11 +65,11 @@ def main():
                 else:
                     secs.append(t); cs = len(secs) - 1; cc = None
                 l = "@A|" + mh.group(2)
-            h = re.sub(r"^المادة\s*", "", l[3:]).strip().strip("()").strip()
+            h = re.sub(r"^المادة\s*", "", l[3:].strip().strip('"“”').strip()).strip().strip("()").strip()
             bis = None
             mb = re.match(r"^(.+?)\s*\(?\s*(مكرر(?:ة|اً|ًا)?(?:\s*\S+)?)\s*\)?$", h)
             if mb and "مكرر" in mb.group(2):
-                h, bis = mb.group(1).strip().strip("()").strip(), mb.group(2)
+                h, bis = mb.group(1).strip().rstrip("-ـ– ").strip().strip("()").strip(), mb.group(2)
             n = ordinal(h)
             if not n:
                 sys.exit(f"تعذر قراءة رقم المادة: {l}")
@@ -95,7 +105,7 @@ def main():
             "descriptionAr": f"نص {title}{dnote}، منقولًا من موقع هيئة الخبراء بمجلس الوزراء مرتبًا بالأبواب والمواد ({len(A)} مادة)"
                              + (f"، مع التعديلات اللاحقة على {namend} مادة كما أوردتها الهيئة" if namend else "") + ".",
             "sourceUrl": url, "boeDecree": decree, "sortOrder": (old or {}).get("sortOrder", 100 + len(idx)), "updatedAt": now,
-            "importedFrom": "boe", "boeFolder": a.folder or (old or {}).get("boeFolder", ""), "boeKind": a.kind or (old or {}).get("boeKind", ""),
+            "importedFrom": "boe", **({"hasAnnex": True} if a.annex_from else {}), "boeFolder": a.folder or (old or {}).get("boeFolder", ""), "boeKind": a.kind or (old or {}).get("boeKind", ""),
             "textStatus": {"text": (f"النص المعروض هو النص الأصلي كما في موقع هيئة الخبراء، وتحت كل مادة معدلة ({namend} مادة) نص تعديلها كما أوردته الهيئة؛ والعبرة بالنص المعدل."
                                     if namend else "النص المعروض منقول كما هو في موقع هيئة الخبراء، ولم تُثبت الهيئة عليه تعديلات حتى تاريخ النقل."),
                            "url": url, "urlTitle": "النص في هيئة الخبراء"}}
