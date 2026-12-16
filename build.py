@@ -647,6 +647,10 @@ def main():
         d["meta"] = L
         laws.append(d)
     laws.sort(key=lambda d: d["meta"].get("sortOrder") or 0)
+    import importlib.util as _iu0
+    _sp0 = _iu0.spec_from_file_location("precedents", ROOT / "tools/precedents.py"); PREC = _iu0.module_from_spec(_sp0); _sp0.loader.exec_module(PREC)
+    precs = PREC.load()  # {slug: {المادة: [(حكم, موضع الاستناد)]}}
+    MADDA_KEYS = {"نظام_العمل_ولائحته_التنفيذية": "labor", "نظام_الأحوال_الشخصية": "personal-status", "نظام_المعاملات_المدنية": "civil-transactions", "نظام_الإفلاس_ولائحته_التنفيذية": "bankruptcy"}
     lawmap, lawpage, lawnums = {}, {}, {}
     for d in laws:
         nums = {int(x["articleNumber"]) for x in (d["getArticles"] if isinstance(d["getArticles"], list) else []) if str(x.get("articleNumber", "")).isdigit()}
@@ -795,6 +799,10 @@ def main():
             notes = f'<div class="notes">{para(x["notesAr"])}</div>' if x.get("notesAr") else ""
             if x.get("amendAr"):
                 notes += f'<div class="notes amend"><b>تعديل لاحق (كما أوردته هيئة الخبراء):</b><br>{para(x["amendAr"])}</div>'
+            pitems = precs.get(L["slug"], {}).get(n) if isinstance(n, int) else None
+            if pitems:
+                mk = MADDA_KEYS.get(L["slug"])
+                notes += PREC.render_law(pitems, n, f"/madda/{mk}/{n}#prec" if mk else None)
             hl = last + 1
             aid, alab = (f"a{n}m", f"المادة ({n} {E(x['bis'])})") if x.get("bis") else ((f"a{n}x", f"المادة ({n})") if x.get("dup") else (f"a{n}", f"المادة ({n})"))
             if x.get("label"):
@@ -1730,7 +1738,8 @@ fetch('/search-index.json').then(function(r){return r.json();}).then(function(d)
             continue
         key, short, mincite, cta = MADDA[L["slug"]]
         arts_l = {x["articleNumber"]: x for x in (d["getArticles"] if isinstance(d["getArticles"], list) else [])}
-        nums = sorted(n for n in arts_l if len(cites.get((L["slug"], n), {})) >= mincite)
+        lprec = precs.get(L["slug"], {})
+        nums = sorted(n for n in arts_l if len(cites.get((L["slug"], n), {})) >= mincite or lprec.get(n))
         lawp = f"/saudi-laws/{L['slug']}"
         ltitle = law_title(L["titleAr"])
         for i, n in enumerate(nums):
@@ -1739,8 +1748,9 @@ fetch('/search-index.json').then(function(r){return r.json();}).then(function(d)
             madda_links[(L["slug"], n)] = path
             t = f' – {E(x["articleTitleAr"])}' if x.get("articleTitleAr") else ""
             notes = f'<h2>ما يتصل بها من اللائحة التنفيذية</h2><div class="notes">{para(x["notesAr"])}</div>' if x.get("notesAr") else ""
-            refs = cites[(L["slug"], n)]
+            refs = cites.get((L["slug"], n), {})
             refl = "".join(f'<li><a href="{enc(u)}">{E(nm)}</a></li>' for u, nm in sorted(refs.items(), key=lambda kv: kv[1]))
+            prech = PREC.render_madda(lprec.get(n), n)
             nav = []
             if i > 0:
                 nav.append(f'<a href="/madda/{key}/{nums[i-1]}">→ المادة ({nums[i-1]})</a>')
@@ -1749,10 +1759,11 @@ fetch('/search-index.json').then(function(r){return r.json();}).then(function(d)
                 nav.append(f'<a href="/madda/{key}/{nums[i+1]}">المادة ({nums[i+1]}) ←</a>')
             cr, crld = crumbs([("الرئيسية", "/"), ("الأنظمة السعودية", "/saudi-laws/"), (ltitle, lawp), (f"المادة ({n})", None)])
             body = f"""{cr}<h1>المادة ({n}) من {E(short)}</h1>
-<p class="lead">نص المادة ({n}) من {E(ltitle)} كما في مكتبة الأنظمة، مع روابط ما يشرحها في الموقع.</p>
+<p class="lead">نص المادة ({n}) من {E(ltitle)} كما في مكتبة الأنظمة{"، مع روابط ما يشرحها في الموقع" if refl else ""}{("، " + PREC.count_phrase(len(lprec[n]))) if lprec.get(n) else ""}.</p>
 <section class="law-art madda"><h2 class="ah">نص المادة ({n}){t}</h2><p>{para(x["contentAr"])}</p></section>
 {notes}
-<h2>تشرحها على الموقع</h2><ul class="mref">{refl}</ul>
+{prech}
+{f'<h2>تشرحها على الموقع</h2><ul class="mref">{refl}</ul>' if refl else ""}
 {cta}
 <nav class="mnav">{"".join(nav)}</nav>
 {law_status(L)}
