@@ -12,7 +12,7 @@
   // ---- الحجب: يُطبَّق فورًا ما لم يكن الزائر مسجلًا في هذا المتصفح، ثم يُصحَّح بعد التحقق ----
   var wall = null;
   function lock(on) {
-    if (!gated.length) { lockTools(on); return; }
+    if (!gated.length) return;
     document.documentElement.classList.toggle('al-locked', on);
     if (on && !wall) {
       wall = $('div', { 'class': 'al-wall' }, '<b>أكمل قراءة النظام مجانًا</b><p>سجّل دخولك بحساب Google أو ببريدك الإلكتروني لعرض بقية المواد، وحفظ ما يهمك منها وتدوين ملاحظاتك عليها.</p><button type="button" class="btn">تسجيل الدخول / إنشاء حساب</button>');
@@ -21,20 +21,15 @@
       for (var e = wall.nextElementSibling; e; e = e.nextElementSibling) e.classList.add('al-after');
     }
     if (wall) wall.hidden = !on;
-    lockTools(on);
   }
-  // ---- حجب الأدوات والحاسبات (form.eos) لغير المسجلين ----
-  var tools = C.tools ? document.querySelectorAll('form.eos') : [], twalls = [];
-  function lockTools(on) {
-    if (!tools.length) return;
-    if (on && !twalls.length) Array.prototype.forEach.call(tools, function (f) {
-      var w = $('div', { 'class': 'al-wall al-twall' }, '<b>استخدم الأداة مجانًا بعد تسجيل الدخول</b><p>سجّل دخولك بحساب Google أو ببريدك الإلكتروني لاستخدام هذه الأداة وبقية الحاسبات والأدوات في الموقع.</p><button type="button" class="btn">تسجيل الدخول / إنشاء حساب</button>');
-      w.querySelector('button').onclick = openModal;
-      f.parentNode.insertBefore(w, f); twalls.push(w);
-    });
-    Array.prototype.forEach.call(tools, function (f) { f.classList.toggle('al-hidden', on); });
-    twalls.forEach(function (w) { w.hidden = !on; });
-  }
+  // ---- الأدوات والحاسبات: النموذج ظاهر للجميع، وزر الحساب يطلب الدخول ثم يُكمل الحساب تلقائيًا ----
+  var pendingCalc = null;
+  if (C.tools) document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('form.eos button[id$="go"]');
+    if (!b || user) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    pendingCalc = b; openModal('سجّل دخولك مجانًا لعرض نتيجة الحساب');
+  }, true);
   lock(!localStorage.getItem(KEY));
 
   // ---- زر الحساب في الرأس ----
@@ -43,7 +38,8 @@
 
   // ---- نافذة الدخول ----
   var modal = null;
-  function openModal() {
+  function openModal(title) {
+    if (typeof title !== 'string') title = '';
     if (!auth) { pending = true; return; }
     if (!modal) {
       modal = $('dialog', { 'class': 'al-modal', 'dir': 'rtl' },
@@ -85,6 +81,7 @@
         auth.sendPasswordResetEmail(em).then(function () { msg.textContent = 'أرسلنا رابط إعادة التعيين إلى بريدك.'; }).catch(err);
       };
     }
+    modal.querySelector('h2').textContent = title || 'الدخول إلى حسابك';
     modal.showModal ? modal.showModal() : modal.setAttribute('open', '');
   }
   var pending = false;
@@ -139,6 +136,7 @@
     user = u; items = {};
     if (u) localStorage.setItem(KEY, '1'); else localStorage.removeItem(KEY);
     lock(!u);
+    if (u && pendingCalc) { var pc = pendingCalc; pendingCalc = null; setTimeout(function () { pc.click(); }, 0); }
     Array.prototype.forEach.call(hbs, function (hb) { var sp = hb.querySelector(':scope > span'); if (sp) sp.textContent = u ? 'حسابي' : 'دخول'; hb.classList.toggle('in', !!u); hb.title = u ? (u.displayName || u.email || '') : 'تسجيل الدخول'; });
     undecorate();
     if (!u) { account(); return; }
