@@ -188,7 +188,7 @@ def page(path, title, body, description=DESC, image=None, jsonld=None, og_type="
 <div class="fsoc">{soc}<a class="wa" href="{WHATSAPP}" rel="noopener" target="_blank">واتساب</a></div></div>
 <div class="wrap cols">
 <div><a class="brand" href="/"><img src="/static/img/logo-104.png" alt="" width="52" height="52" loading="lazy"><span>{BRAND}<small>{OLD_NAME}</small></span></a>
-<p>{E(DESC)}</p><p class="fby"><a href="/about"><img src="{AUTHOR_IMG}" alt="" width="40" height="40" loading="lazy"><span><strong>{AUTHOR_FULL}</strong><small>{AUTHOR_TITLE}</small></span></a></p></div>
+<p>{E(DESC)}</p><p class="fby"><a href="/about"><span><strong>{AUTHOR_FULL}</strong><small>{AUTHOR_TITLE}</small></span></a></p></div>
 <div><h3>الأقسام</h3><ul>{secs}</ul></div>
 <div><h3>الأدوات</h3><ul><li><a href="/tools/mawarith">حاسبة المواريث</a></li><li><a href="/tools/end-of-service">الحاسبة العمالية</a></li><li><a href="/bankruptcy/">دليل الإفلاس</a></li><li><a href="/tools/bankruptcy-distribution">توزيع حصيلة التصفية</a></li><li><a href="/tools/bankruptcy-vote">تصويت الدائنين</a></li></ul></div>
 <div><h3>روابط</h3><ul><li><a href="/templates/">النماذج الإرشادية</a></li><li><a href="/search">البحث</a></li><li><a href="/contact">تواصل</a></li><li><a href="/feed.xml">خلاصة RSS</a></li></ul></div>
@@ -664,7 +664,7 @@ def main():
              + (f'<a class="next" href="/articles/{enc(nxt["slug"])}"><small>التالي</small>{E(nxt["title"])}</a>' if nxt else "") + "</nav>"
         stoc = ('<nav class="stoc" aria-label="محتويات المقال"><b>في هذا المقال</b><ol>'
                 + "".join(f'<li><a href="#{h}">{t}</a></li>' for h, t in heads) + "</ol></nav>") if len(heads) >= 3 else ""
-        side = (f'<aside class="side">{stoc}<div class="sauth"><img src="{AUTHOR_IMG}" alt="" width="64" height="64" loading="lazy">'
+        side = (f'<aside class="side">{stoc}<div class="sauth">'
                 f'<b>{a_name}</b><span>{a_title}</span><a href="/about">نبذة عن الكاتب ←</a></div>'
                 f'<a class="swa" href="{WHATSAPP}" rel="noopener" target="_blank">تواصل عبر واتساب</a></aside>')
         body = f"""{cr}
@@ -681,7 +681,7 @@ def main():
 <p class="note">{a_note}{DISCLAIMER}</p>
 {share(url, a['title'])}
 {FOLLOW}
-<aside class="author"><a href="/about"><img src="{AUTHOR_IMG}" alt="{E(AUTHOR_FULL)}، {AUTHOR_TITLE}" width="88" height="88" loading="lazy"></a><div><strong><a href="/about" rel="author">{a_name}</a></strong><span>{a_title}</span>
+<aside class="author"><a href="/about"><img src="{AUTHOR_IMG}" alt="{E(AUTHOR_FULL)}، {AUTHOR_TITLE}" width="56" height="56" loading="lazy"></a><div><strong><a href="/about" rel="author">{a_name}</a></strong><span>{a_title}</span>
 <p>{a_note}يكتب «{BRAND}»: شرح قانوني مختصر بذكر النص ورقم المادة والمصدر الرسمي.</p></div></aside>
 </article>
 {side}

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""يولّد صور أغلفة المقالات (1200×630) بصورة المستشار محمد عبدالفتاح وهوية الموقع.
+"""يولّد صور أغلفة المقالات (1200×630) بهوية الموقع وأيقونة الموضوع، دون صورة شخصية.
 
 الاستخدام: python3 tools/covers.py          (يولّد الأغلفة الناقصة فقط)
            python3 tools/covers.py --all    (يعيد توليد الكل)
@@ -81,17 +81,10 @@ def html_for(a, fonts, cuts):
     role = "محامٍ مصري · المنصورة، الدقهلية" if eg else "مستشار قانوني ومحكّم دولي"
     n = len(a["title"])
     fs = 58 if n < 38 else 50 if n < 55 else 44 if n < 70 else 38
-    # موضع الصورة: يسار دائمًا (النص RTL يمين). الصورة 2 مقصوصة من يسارها فتلتصق بالحافة اليسرى.
-    if layout == 0:
-        ph = f'<img class="p full" src="data:image/png;base64,{cuts[photo]}">'
-        deco = '<div class="arc"></div>'
-    elif layout == 1:
-        ph = f'<div class="circle"><img src="data:image/png;base64,{cuts[photo]}"></div>'
-        deco = ""
-    else:
-        ph = f'<img class="p full" src="data:image/png;base64,{cuts[photo]}">'
-        deco = '<div class="slab"></div>'
-    left = "0" if photo == 1 else "10px"
+    # بلا صورة شخصية (قرار المالك 16 ديسمبر 2026): شارة دائرية فيها أيقونة الموضوع وشعار الموقع
+    ph = (f'<div class="emb"><svg viewBox="0 0 200 200">{icon}</svg></div>'
+          f'<img class="logo" src="data:image/png;base64,{cuts[0]}">')
+    deco = '<div class="arc"></div>' if layout == 0 else ('<div class="slab"></div>' if layout == 2 else "")
     return f"""<html dir="rtl"><head><meta charset="utf-8"><style>
 @font-face{{font-family:Cairo;font-weight:800;src:url(data:font/woff2;base64,{fonts['c8']})}}
 @font-face{{font-family:Cairo;font-weight:600;src:url(data:font/woff2;base64,{fonts['c6']})}}
@@ -107,7 +100,9 @@ body:before{{content:"";position:absolute;inset:0;background-image:repeating-lin
 .icon svg{{width:100%;height:100%;fill:none;stroke:#C9A24D;stroke-width:6;stroke-linecap:round;stroke-linejoin:round}}
 .arc{{position:absolute;left:40px;bottom:-120px;width:440px;height:600px;border-radius:220px 220px 0 0;background:linear-gradient(180deg,rgba(201,162,77,.35),rgba(201,162,77,.08));border:3px solid rgba(201,162,77,.7);z-index:1}}
 .slab{{position:absolute;left:0;top:0;bottom:0;width:470px;background:linear-gradient(180deg,rgba(201,162,77,.28),rgba(201,162,77,.06));clip-path:polygon(0 0,100% 0,80% 100%,0 100%);z-index:1}}
-.p.full{{position:absolute;left:{left};bottom:0;height:560px;z-index:2;filter:drop-shadow(0 10px 30px rgba(0,0,0,.45))}}
+.emb{{position:absolute;left:85px;top:115px;width:380px;height:380px;border-radius:50%;border:4px solid #C9A24D;background:radial-gradient(circle at 50% 35%,rgba(43,74,124,.9),rgba(11,27,51,.95));box-shadow:0 0 0 16px rgba(201,162,77,.12),0 24px 60px rgba(0,0,0,.45);z-index:2;display:flex;align-items:center;justify-content:center}}
+.emb svg{{width:210px;height:210px;fill:none;stroke:#E6C87F;stroke-width:7;stroke-linecap:round;stroke-linejoin:round}}
+.logo{{position:absolute;left:230px;top:450px;width:90px;height:90px;border-radius:50%;border:3px solid #C9A24D;z-index:3;background:#0A1730}}
 .circle{{position:absolute;left:60px;top:85px;width:430px;height:430px;border-radius:50%;overflow:hidden;border:6px solid #C9A24D;background:radial-gradient(circle at 50% 30%,#2b4a7c,#0B1B33);box-shadow:0 0 0 14px rgba(201,162,77,.15),0 20px 50px rgba(0,0,0,.4);z-index:2}}
 .circle img{{position:absolute;left:50%;transform:translateX(-50%);top:30px;height:470px}}
 .txt{{position:absolute;right:60px;top:56px;bottom:56px;width:640px;display:flex;flex-direction:column;z-index:3}}
@@ -135,7 +130,7 @@ def main():
         return
     fonts = {"c8": b64(FONTS / "cairo-arabic-800-normal.woff2"), "c6": b64(FONTS / "cairo-arabic-600-normal.woff2"),
              "l8": b64(FONTS / "cairo-latin-800-normal.woff2"), "l6": b64(FONTS / "cairo-latin-600-normal.woff2")}
-    cuts = [b64(p) for p in CUTS]
+    cuts = [b64(ROOT / "static/img/logo-300.png")]
     from PIL import Image
     chrome = shutil.which("google-chrome") or shutil.which("chromium") or "/opt/pw-browsers/chromium/chrome-linux64/chrome"
     with tempfile.TemporaryDirectory() as td:

@@ -767,7 +767,7 @@ main.wrap{padding:28px 24px 80px}
 .share a,.share button,.share .s-app,.share .s-copy{background:#fff;color:var(--navy);border:1px solid var(--line);font-size:13.5px;padding:5px 14px;border-radius:999px}
 .share a:hover,.share button:hover{background:var(--navy);color:var(--gold2);border-color:var(--navy)}
 .share .s-wa{border-color:#BFE3CF;color:#1F7A4D}
-@media(min-width:1081px){.post .author{display:none}}
+.post .author img{width:56px;height:56px}
 @media(max-width:640px){main.wrap{padding:16px 16px 56px}}
 .hero-tools a{background:#fff;color:var(--navy);border:1px solid var(--line);box-shadow:var(--sh1);font-weight:700;font-size:14.5px;padding:8px 18px;transition:.15s}
 .hero-tools a:hover{background:var(--navy);color:var(--gold2);border-color:var(--navy)}
