@@ -14,7 +14,6 @@ from bgthemes import bg_svg, THEMES as BG_THEMES
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "static/img/covers"
 FONTS = ROOT / "static/fonts"
-CUTS = [ROOT / "tools/author/mohamed-abdelfattah-cutout-1.png", ROOT / "tools/author/mohamed-abdelfattah-cutout-2.png"]
 CATS = {"egyptian-law": "القانون المصري", "civil-law": "القانون المدني", "labor-law": "نظام العمل", "criminal-law": "القانون الجنائي",
         "commercial-law": "القانون التجاري", "saudi-regulations": "الأنظمة السعودية", "family-law": "الأحوال الشخصية", "bankruptcy-law": "الإفلاس",
         "administrative-law": "القانون الإداري"}
@@ -77,8 +76,8 @@ def html_for(a, fonts, cuts):
     cat = CATS.get(a.get("category"), "")
     title = html.escape(a["title"])
     eg = a.get("jurisdiction") == "eg"
-    name = "المحامي محمد عبدالفتاح" if eg else "المستشار محمد عبدالفتاح"
-    role = "محامٍ مصري · المنصورة، الدقهلية" if eg else "مستشار قانوني ومحكّم دولي"
+    name = "إعداد: فريق كبسولات قانونية"
+    role = "توعية قانونية بالأنظمة" + ("" if eg else " السعودية")
     n = len(a["title"])
     fs = 58 if n < 38 else 50 if n < 55 else 44 if n < 70 else 38
     # بلا صورة شخصية (قرار المالك 16 ديسمبر 2026): شارة دائرية فيها أيقونة الموضوع وشعار الموقع

@@ -56,8 +56,8 @@ collections:
         required: false
         default: sa
         options:
-          - { label: "سعودي: المستشار محمد عبدالفتاح، مستشار قانوني ومحكّم دولي", value: sa }
-          - { label: "مصري: المحامي محمد عبدالفتاح، المنصورة", value: eg }
+          - { label: "سعودي", value: sa }
+          - { label: "مصري", value: eg }
       - name: theme
         label: "خلفية الغلاف (اختياري)"
         widget: select

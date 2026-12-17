@@ -25,7 +25,7 @@
       ['https://platform.postiz.com/', 'Postiz', 'جدولة النشر على المنصات'],
       ['https://www.facebook.com/ArabLawyersCom/', 'صفحة فيسبوك', ''], ['https://x.com/ArabLawyersCom', 'X', ''],
       ['https://www.instagram.com/arablawyerscom/', 'إنستغرام', ''], ['https://studio.youtube.com/', 'YouTube Studio', 'قناة @arablawyerscom'],
-      ['https://www.tiktok.com/@arablawyerscom', 'تيك توك', ''], ['https://www.linkedin.com/in/mohamed-abdelfattah-law/', 'لينكدإن', '']]]
+      ['https://www.tiktok.com/@arablawyerscom', 'تيك توك', '']]]
   ];
   var PROV = { 'google.com': 'Google', 'facebook.com': 'فيسبوك', 'password': 'البريد' };
   var GATE = { none: 'النص مفتوح كله', partial: 'أول المواد مكشوفة ثم يُطلب الدخول', full: 'كل المواد بعد الدخول' };

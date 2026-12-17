@@ -19,18 +19,24 @@ SITE = "https://arablawyers.xyz"
 BRAND = "كبسولات قانونية"
 NAME = BRAND  # الاسم الظاهر (قرار المالك 15 ديسمبر 2026)
 OLD_NAME = "المحامون العرب"  # الاسم السابق، يظهر سطرًا فرعيًا صغيرًا
-AUTHOR = "محمد عبدالفتاح"
-AUTHOR_TITLE = "مستشار قانوني ومحكّم دولي"
-AUTHOR_FULL = "المستشار محمد عبدالفتاح"
-EG_NAME = "المحامي محمد عبدالفتاح"
-EG_TITLE = "محامٍ مصري، مكتبه في المنصورة بمحافظة الدقهلية بجوار مجمع المحاكم"
-AUTHOR_IMG = "/static/img/author/mohamed-abdelfattah-1.jpg"
-AUTHOR_IMG2 = "/static/img/author/mohamed-abdelfattah-2.jpg"
+# الهوية العامة (17 ديسمبر 2026): المحتوى يُنسب إلى فريق المنصة، ويشرف عليه المحامي المرخص بصفته الفردية
+# إلى حين صدور السجل التجاري. لا يُنشر رقم هوية ولا تاريخ ميلاد ولا عنوان وطني ولا صورة ترخيص.
+AUTHOR = f"فريق {BRAND}"
+AUTHOR_TITLE = "منصة توعية قانونية بالأنظمة السعودية"
+AUTHOR_FULL = AUTHOR
+EG_NAME = AUTHOR
+EG_TITLE = AUTHOR_TITLE
+LAWYER = "المحامي سامي شاكر الطلحي"
+LAWYER_FULL = "المحامي سامي شاكر عواض الطلحي"
+LAWYER_LIC = "45232"
+LAWYER_LINE = f"مرخص بمزاولة مهنة المحاماة برقم {LAWYER_LIC}"
+AUTHOR_IMG = "/static/img/logo-300.png"
+AUTHOR_IMG2 = AUTHOR_IMG
 _S = json.loads((Path(__file__).parent / "content/settings.json").read_text(encoding="utf-8"))
-DESC_DEFAULT = "محتوى قانوني توعوي مبسط في الأنظمة السعودية بإشراف محمد عبدالفتاح، مستشار قانوني ومحكم دولي."
+DESC_DEFAULT = f"{BRAND} منصة توعية قانونية بالأنظمة السعودية، يشرف على محتواها {LAWYER}، {LAWYER_LINE}."
 DESC = _S.get("description") or DESC_DEFAULT
 HERO = _S.get("hero_text") or "معلومة قانونية مختصرة كل يوم عن الأنظمة السعودية، مع ذكر النظام ورقم المادة والمصدر الرسمي، بلغة واضحة يفهمها الجميع."
-WHATSAPP = _S.get("whatsapp") or "https://wa.me/966507863882"
+WHATSAPP = _S.get("whatsapp") or ""  # رقم الأعمال المعتمد يُضاف في content/settings.json عند اعتماده
 SOCIAL = [(n, _S[k]) for n, k in (("فيسبوك", "facebook"), ("X", "x"), ("إنستغرام", "instagram"), ("يوتيوب", "youtube"), ("تيك توك", "tiktok"), ("تيليجرام", "telegram"), ("لينكدإن", "linkedin")) if _S.get(k)]
 DISCLAIMER = _S.get("disclaimer") or "المحتوى للتوعية القانونية العامة، ولا يُعد استشارة قانونية في حالة بعينها، ولا يغني عن مراجعة النص النظامي الرسمي."
 E = html.escape
@@ -46,7 +52,7 @@ AUTH_JS = ('<script>window.ALAUTH=' + json.dumps({"firebase": AUTH_CFG, "faceboo
 _FOLLOW_ORDER = ("تيليجرام", "يوتيوب", "X", "إنستغرام", "تيك توك", "فيسبوك")
 FOLLOW = ('<aside class="follow"><p><strong>كبسولة قانونية جديدة كل يوم.</strong> تابع «' + BRAND + '» على منصتك المفضلة:</p><div class="fl">'
           + "".join(f'<a href="{u}" rel="noopener" target="_blank">{n}</a>' for k in _FOLLOW_ORDER for n, u in SOCIAL if n == k)
-          + f'<a class="wa" href="{WHATSAPP}" rel="noopener" target="_blank">واتساب للتواصل</a></div></aside>')
+          + (f'<a class="wa" href="{WHATSAPP}" rel="noopener" target="_blank">واتساب للتواصل</a>' if WHATSAPP else "") + '</div></aside>')
 TOOLS_HTML = ('<section class="tools" aria-label="الحاسبات القانونية">'
     '<a class="tool" href="/tools/mawarith"><span class="ti">⚖</span><span><b>حاسبة المواريث الشرعية</b>'
     '<small>نصيب كل وارث بالكسر والنسبة والمبلغ، مع الحجب والعول والرد والحمل وحل مفصل، وفق نظام الأحوال الشخصية.</small></span><i>احسب الآن ←</i></a>'
@@ -112,7 +118,7 @@ else{b.href='https://arablawyers-xyz.translate.goog'+location.pathname+'?_x_tr_s
 
 
 NAV = [("/", "الرئيسية"), ("/articles/", "الكبسولات"), ("/saudi-laws/", "الأنظمة السعودية"), ("/orders/", "الأوامر والتعاميم"), ("/law-projects/", "مشاريع الأنظمة"),
-       ("/tools/", "الحاسبات"), ("/bankruptcy/", "الإفلاس"), ("/categories/", "التصنيفات"), ("/about", "المستشار"), ("/contact", "تواصل")]
+       ("/tools/", "الحاسبات"), ("/bankruptcy/", "الإفلاس"), ("/categories/", "التصنيفات"), ("/about", "عن المحامي"), ("/contact", "تواصل")]
 # القائمة العلوية مجمّعة: (رابط، اسم) أو (اسم المجموعة، [(رابط، اسم، وصف)])
 NAV_MENU = [("/", "الرئيسية"), ("/articles/", "الكبسولات"),
             ("المكتبة النظامية", [("/saudi-laws/", "الأنظمة السعودية", "نصوص الأنظمة واللوائح بالمواد"),
@@ -125,7 +131,7 @@ NAV_MENU = [("/", "الرئيسية"), ("/articles/", "الكبسولات"),
                          ("/tools/mawarith", "حاسبة المواريث", "نصيب كل وارث مع الحل المفصل"),
                          ("/tools/end-of-service", "الحاسبة العمالية", "مكافأة نهاية الخدمة والمستحقات"),
                          ("/bankruptcy/", "دليل الإفلاس", "الإجراءات والأدوات ونص النظام")]),
-            ("/categories/", "التصنيفات"), ("/about", "المستشار")]
+            ("/categories/", "التصنيفات"), ("/about", "عن المحامي")]
 
 
 TICKER = ""  # شريط الأخبار أعلى كل صفحة، يُبنى في main()
@@ -175,7 +181,7 @@ def build_ticker(arts):
 SOC_ID = {"فيسبوك": "fb", "X": "x", "إنستغرام": "ig", "يوتيوب": "yt", "تيك توك": "tt", "تيليجرام": "tg", "لينكدإن": "li"}
 ico = lambda i, n=18: f'<svg width="{n}" height="{n}" aria-hidden="true"><use href="/static/img/social.svg#{i}"/></svg>'
 EXT = '<svg class="ext" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>'
-FOOT_EXPLORE = [("/", "الرئيسية"), ("/articles/", "الكبسولات القانونية"), ("/categories/", "التصنيفات"), ("/about", "عن المستشار"), ("/search", "البحث في الموقع"), ("/contact", "تواصل معنا")]
+FOOT_EXPLORE = [("/", "الرئيسية"), ("/articles/", "الكبسولات القانونية"), ("/categories/", "التصنيفات"), ("/about", "عن المحامي المشرف"), ("/search", "البحث في الموقع"), ("/contact", "تواصل معنا")]
 FOOT_LIB = [("/saudi-laws/", "الأنظمة واللوائح"), ("/orders/", "الأوامر والتعاميم"), ("/law-projects/", "مشاريع الأنظمة"),
             ("/bog-principles/", "مبادئ الإدارية العليا"), ("/gstc-codices/", "مدونات اللجان الضريبية"), ("/templates/", "النماذج الإرشادية")]
 FOOT_TOOLS = [("/tools/", "كل الحاسبات"), ("/tools/mawarith", "حاسبة المواريث"), ("/tools/end-of-service", "الحاسبة العمالية"),
@@ -201,7 +207,7 @@ s(a);ap(a);var m=document.getElementById('a11y-st');if(m)m.textContent=k=='rs'?'
 def footer():
     li = lambda xs: "".join(f'<li><a href="{enc(h)}">{E(n)}</a></li>' for h, n in xs)
     soc = "".join(f'<a href="{u}" rel="noopener" target="_blank" aria-label="{E(n)}" title="{E(n)}">{ico(SOC_ID.get(n, "x"))}</a>' for n, u in SOCIAL)
-    soc += f'<a href="{WHATSAPP}" rel="noopener" target="_blank" aria-label="واتساب" title="واتساب">{ico("wa")}</a>'
+    soc += f'<a href="{WHATSAPP}" rel="noopener" target="_blank" aria-label="واتساب" title="واتساب">{ico("wa")}</a>' if WHATSAPP else ""
     off = "".join(f'<li><a href="{u}" rel="noopener" target="_blank">{E(n)}{EXT}<span class="sr">(يفتح في نافذة جديدة)</span></a></li>' for u, n in FOOT_OFFICIAL)
     badges = "".join(f'<a href="{E(b["url"])}" rel="noopener" target="_blank"><img src="{E(b["img"])}" alt="{E(b.get("alt", ""))}" height="56" loading="lazy"></a>' for b in TRUST_BADGES)
     btn = lambda a, t, svg, p="": f'<button type="button" data-a="{a}" title="{t}" aria-label="{t}"{p}>{svg}</button>'
@@ -213,10 +219,10 @@ def footer():
             + btn("rs", "إعادة الضبط", sv('<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>')))
     return f"""<footer class="foot">
 <div class="wrap fcta"><div><b>كبسولة قانونية جديدة كل يوم</b><span>معلومة نظامية موثقة بالمادة والمصدر الرسمي، على منصتك المفضلة.</span></div>
-<div class="fsoc"><a class="wa" href="{WHATSAPP}" rel="noopener" target="_blank">{ico("wa", 16)} راسلنا عبر واتساب</a></div></div>
+<div class="fsoc">{f'<a class="wa" href="{WHATSAPP}" rel="noopener" target="_blank">{ico("wa", 16)} راسلنا عبر واتساب</a>' if WHATSAPP else '<a class="wa" href="/contact">تواصل معنا</a>'}</div></div>
 <div class="wrap fgrid">
 <div class="fcol fabout"><a class="brand" href="/"><img src="/static/img/logo-104.png" alt="" width="52" height="52" loading="lazy"><span>{BRAND}<small>{OLD_NAME}</small></span></a>
-<p>{E(DESC)}</p><p class="fby"><a href="/about"><span><strong>{AUTHOR_FULL}</strong><small>{AUTHOR_TITLE}</small></span></a></p>
+<p>{E(DESC)}</p><p class="fby"><a href="/about"><span><strong>{LAWYER}</strong><small>{LAWYER_LINE}، يشرف على المحتوى</small></span></a></p>
 <div class="fbadges" id="trust-badges">{badges}</div></div>
 <nav class="fcol" aria-label="استكشف"><h3>استكشف</h3><ul>{li(FOOT_EXPLORE)}</ul></nav>
 <nav class="fcol" aria-label="المكتبة النظامية"><h3>المكتبة النظامية</h3><ul>{li(FOOT_LIB)}</ul></nav>
@@ -1007,15 +1013,15 @@ def main():
         stoc = ('<nav class="stoc" aria-label="محتويات المقال"><b>في هذا المقال</b><ol>'
                 + "".join(f'<li><a href="#{h}">{t}</a></li>' for h, t in heads) + "</ol></nav>") if len(heads) >= 3 else ""
         side = (f'<aside class="side">{stoc}<div class="sauth">'
-                f'<b>{a_name}</b><span>{a_title}</span><a href="/about">نبذة عن الكاتب ←</a></div>'
-                f'<a class="swa" href="{WHATSAPP}" rel="noopener" target="_blank">تواصل عبر واتساب</a></aside>')
+                f'<b>{a_name}</b><span>{a_title}</span><a href="/about">عن المنصة والمحامي المشرف ←</a></div>'
+                + (f'<a class="swa" href="{WHATSAPP}" rel="noopener" target="_blank">تواصل عبر واتساب</a>' if WHATSAPP else "") + '</aside>')
         body = f"""{cr}
 <div class="read">
 <article class="post">
 <header class="ph-head"><a class="tag" href="/categories/{enc(a['category'])}">{E(c.get('nameAr', ''))}</a>
 <h1>{E(a['title'])}</h1>
 <p class="excerpt">{E(a['description'])}</p>
-<p class="meta"><span>بقلم <a href="/about" rel="author">{E(a_name)}</a></span><time datetime="{a['date']}">{ardate(a['date'])}</time><span>آخر مراجعة: {ardate(a.get('updated') or a['date'])}</span><span>قراءة {rtime(a['body'])}</span></p></header>
+<p class="meta"><span>إعداد: <a href="/about" rel="author">{E(a_name)}</a></span><time datetime="{a['date']}">{ardate(a['date'])}</time><span>آخر مراجعة: {ardate(a.get('updated') or a['date'])}</span><span>قراءة {rtime(a['body'])}</span></p></header>
 {img}
 {toc}
 <div class="content">{content}</div>{YT_JS if vld else ""}
@@ -1024,7 +1030,7 @@ def main():
 {share(url, a['title'])}
 {FOLLOW}
 <aside class="author"><a href="/about"><img src="{AUTHOR_IMG}" alt="{E(AUTHOR_FULL)}، {AUTHOR_TITLE}" width="56" height="56" loading="lazy"></a><div><strong><a href="/about" rel="author">{a_name}</a></strong><span>{a_title}</span>
-<p>{a_note}يكتب «{BRAND}»: شرح قانوني مختصر بذكر النص ورقم المادة والمصدر الرسمي.</p></div></aside>
+<p>{a_note}«{BRAND}»: شرح قانوني مختصر بذكر النص ورقم المادة والمصدر الرسمي.</p></div></aside>
 </article>
 {side}
 </div>
@@ -1032,8 +1038,7 @@ def main():
 {rel}"""
         ld = {"@context": "https://schema.org", "@type": "Article", "headline": a["title"], "description": a["description"],
               "inLanguage": "ar", "datePublished": a["date"], "dateModified": a["date"],
-              "author": {"@type": "Person", "name": AUTHOR, "alternateName": AUTHOR_FULL, "jobTitle": AUTHOR_TITLE,
-                         "url": SITE + "/about", "image": SITE + AUTHOR_IMG},
+              "author": {"@type": "Organization", "name": NAME, "url": SITE + "/about"},
               "publisher": {"@type": "Organization", "name": NAME, "logo": {"@type": "ImageObject", "url": SITE + "/static/img/logo.png"}},
               "mainEntityOfPage": SITE + "/articles/" + enc(a["slug"]),
               **({"image": [SITE + cover(a)]} if cover(a) else {})}
@@ -1355,13 +1360,12 @@ def main():
 <a class="btn" href="/bankruptcy/">افتح الدليل الكامل</a></div>
 <p class="hero-tools"><a href="/bankruptcy/#selector">أي إجراء إفلاس يناسبني؟</a><a href="/tools/bankruptcy-claim">جهّز مطالبتك كدائن</a><a href="/tools/bankruptcy-vote">حاسبة تصويت الدائنين</a><a href="/tools/bankruptcy-distribution">حاسبة توزيع حصيلة التصفية</a><a href="/saudi-laws/{enc('نظام_الإفلاس_ولائحته_التنفيذية')}">نص نظام الإفلاس</a></p></section>
 <section class="me me2"><div class="emb" aria-hidden="true"><span class="ring"></span><img src="/static/img/logo-300.png" alt="" width="150" height="150" loading="lazy"></div>
-<div><p class="kicker">إعداد وإشراف</p><h2>{AUTHOR_FULL}</h2><p class="role">{AUTHOR_TITLE}</p>
+<div><p class="kicker">الإشراف على المحتوى</p><h2>{LAWYER}</h2><p class="role">{LAWYER_LINE}</p>
 <p>يقدّم «{BRAND}» محتوى قانونيًا توعويًا مختصرًا عن الأنظمة السعودية، يذكر فيه النظام ورقم المادة والمصدر الرسمي، بلغة واضحة يفهمها غير المتخصص.</p>
-<p class="me-btns"><a class="btn" href="/about">تعرّف على المستشار</a><a class="btn ghost" href="{WHATSAPP}" rel="noopener" target="_blank">تواصل عبر واتساب</a></p></div></section>
+<p class="me-btns"><a class="btn" href="/about">عن المحامي المشرف</a>{f'<a class="btn ghost" href="{WHATSAPP}" rel="noopener" target="_blank">تواصل عبر واتساب</a>' if WHATSAPP else '<a class="btn ghost" href="/contact">تواصل معنا</a>'}</p></div></section>
 """
     org = {"@context": "https://schema.org", "@type": "Organization", "name": NAME, "alternateName": OLD_NAME, "url": SITE + "/",
-           "logo": SITE + "/static/img/logo.png", "sameAs": [u for _, u in SOCIAL],
-           "founder": {"@type": "Person", "name": AUTHOR, "alternateName": AUTHOR_FULL, "url": SITE + "/about"}}
+           "logo": SITE + "/static/img/logo.png", "sameAs": [u for _, u in SOCIAL]}
     images["/"] = [("/static/img/logo-300.png", BRAND)]
     web = {"@context": "https://schema.org", "@type": "WebSite", "name": NAME, "alternateName": OLD_NAME, "url": SITE + "/", "inLanguage": "ar",
            "potentialAction": {"@type": "SearchAction", "target": SITE + "/search?q={search_term_string}",
@@ -1369,29 +1373,22 @@ def main():
     write("/", page("/", f"{BRAND}: توعية قانونية مبسطة في الأنظمة السعودية | {OLD_NAME}", home, jsonld=[org, web], full_title=True))
 
     person = {"@context": "https://schema.org", "@type": "ProfilePage", "url": SITE + "/about", "inLanguage": "ar",
-              "mainEntity": {"@type": "Person", "@id": SITE + "/about#person", "name": AUTHOR, "alternateName": [AUTHOR_FULL, EG_NAME, "محمد عبد الفتاح", "Mohamed AbdelFattah"],
-                             "workLocation": {"@type": "Place", "name": "المنصورة، محافظة الدقهلية، مصر",
-                                              "address": {"@type": "PostalAddress", "addressLocality": "المنصورة",
-                                                          "addressRegion": "الدقهلية", "addressCountry": "EG"}},
-                             "jobTitle": AUTHOR_TITLE, "description": f"{AUTHOR_FULL}، {AUTHOR_TITLE}، ومعدّ «{BRAND}».",
-                             "image": [SITE + AUTHOR_IMG, SITE + AUTHOR_IMG2], "url": SITE + "/about",
-                             "knowsAbout": ["الأنظمة السعودية", "التحكيم", "نظام المعاملات المدنية", "نظام العمل", "العقود"],
-                             "sameAs": [u for _, u in SOCIAL]}}
-    images["/about"] = [(AUTHOR_IMG, f"{AUTHOR_FULL}، {AUTHOR_TITLE}"), (AUTHOR_IMG2, f"{AUTHOR_FULL}")]
+              "mainEntity": {"@type": "Person", "@id": SITE + "/about#person", "name": LAWYER_FULL, "alternateName": LAWYER,
+                             "jobTitle": "محامٍ", "description": f"{LAWYER}، {LAWYER_LINE}، ويشرف على محتوى «{BRAND}».",
+                             "url": SITE + "/about", "knowsAbout": ["الأنظمة السعودية"]}}
+    images["/about"] = [(AUTHOR_IMG, BRAND)]
     mine = "".join(card(a, cats) for a in arts[:6])
-    about = f"""<section class="profile-hero"><img src="{AUTHOR_IMG}" alt="{AUTHOR_FULL}، {AUTHOR_TITLE}" width="260" height="260" fetchpriority="high">
-<div><p class="kicker">{BRAND}</p><h1>{AUTHOR_FULL}</h1><p class="role">{AUTHOR_TITLE}</p>
-<p>{AUTHOR_FULL} مستشار قانوني يعمل في المملكة العربية السعودية، ومحكّم دولي، ومعدّ منصة «{BRAND}» التي تنشر يوميًا معلومات قانونية مختصرة ومبسطة عن الأنظمة السعودية، مع ذكر النظام ورقم المادة والمصدر الرسمي.</p>
-<p>وفي مصر: {EG_TITLE}.</p>
-<p><a href="/arbitrator">التحكيم وصفحة المحكّم الدولي ←</a></p>
-<p class="soc-row">{"".join(f'<a href="{u}" rel="me noopener" target="_blank">{E(n)}</a>' for n, u in SOCIAL)}</p></div></section>
+    about = f"""<section class="profile-hero"><img src="{AUTHOR_IMG}" alt="{BRAND}" width="260" height="260" fetchpriority="high">
+<div><p class="kicker">{BRAND}</p><h1>{LAWYER_FULL}</h1><p class="role">{LAWYER_LINE}</p>
+<p>يشرف {LAWYER} على محتوى «{BRAND}»، المنصة التي تنشر يوميًا معلومات قانونية مختصرة ومبسطة عن الأنظمة السعودية، مع ذكر النظام ورقم المادة والمصدر الرسمي.</p>
+<p class="soc-row">{"".join(f'<a href="{u}" rel="noopener" target="_blank">{E(n)}</a>' for n, u in SOCIAL)}</p></div></section>
 <h2>عن «{BRAND}»</h2>
 <p>منصة توعوية تهدف إلى مساعدة الأفراد والمنشآت على فهم حقوقهم والتزاماتهم في الأنظمة السعودية، عبر كبسولات مصورة يومية على المنصات ومقالات موسعة على هذا الموقع، تُراجَع على النصوص الرسمية المنشورة لدى هيئة الخبراء بمجلس الوزراء وجريدة أم القرى والجهات المختصة.</p>
-<p>المحتوى عام ولا يُعد استشارة في حالة بعينها، ولا ينشأ أي تكليف مهني بمجرد تصفح الموقع أو مراسلتنا.</p>
-<div class="sec-h"><h2>أحدث ما كتب {AUTHOR_FULL}</h2><a href="/articles/">كل المقالات ←</a></div>
+<p>المحتوى معلومات قانونية عامة لأغراض التوعية، ولا يُعد استشارة قانونية ولا ينشئ علاقة محامٍ بموكل، ولا ينشأ أي تكليف مهني بمجرد تصفح الموقع أو مراسلتنا.</p>
+<div class="sec-h"><h2>أحدث الكبسولات</h2><a href="/articles/">كل المقالات ←</a></div>
 <div class="grid">{mine}</div>"""
-    write("/about", page("/about", f"{AUTHOR_FULL} | {AUTHOR_TITLE}", about,
-                         f"{AUTHOR_FULL}، {AUTHOR_TITLE}، ومعدّ «{BRAND}»: محتوى قانوني توعوي مبسط عن الأنظمة السعودية.",
+    write("/about", page("/about", f"عن المحامي المشرف | {BRAND}", about,
+                         f"{LAWYER}، {LAWYER_LINE}، يشرف على محتوى «{BRAND}»: توعية قانونية مبسطة بالأنظمة السعودية.",
                          AUTHOR_IMG, [person], "profile", full_title=True))
     # ---------- صفحة المحكّم ----------
     ARB = "/saudi-laws/" + enc("نظام_التحكيم")
@@ -1402,16 +1399,14 @@ def main():
                ("ما المدة التي يصدر فيها حكم التحكيم؟", "خلال المدة التي يتفق عليها الطرفان، فإن لم يتفقا فخلال اثني عشر شهرًا من بدء الإجراءات، ولهيئة التحكيم مدها ستة أشهر ما لم يتفق الطرفان على أكثر (المادة 40)."),
                ("هل يجوز الطعن في حكم التحكيم؟", "لا يقبل حكم التحكيم الطعن بأي طريق، عدا دعوى البطلان في الأحوال التي حددها النظام (المادتان 49 و50)."),
                ("هل حكم التحكيم واجب التنفيذ؟", "يحوز حجية الأمر المقضي به ويكون واجب النفاذ، ولا يُقبل طلب تنفيذه إلا بعد انقضاء ميعاد دعوى البطلان، مع التحقق من الشروط الواردة في النظام (المادتان 52 و55).")]
-    arb_ld = [{"@context": "https://schema.org", "@type": "ProfilePage", "url": SITE + "/arbitrator", "inLanguage": "ar",
-               "mainEntity": {"@id": SITE + "/about#person"}, "about": {"@type": "Thing", "name": "التحكيم التجاري"}},
+    arb_ld = [{"@context": "https://schema.org", "@type": "WebPage", "url": SITE + "/arbitrator", "inLanguage": "ar",
+               "about": {"@type": "Thing", "name": "التحكيم التجاري"}},
               {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": x}} for q, x in arb_faq]}]
-    arb_cr, arb_crld = crumbs([("الرئيسية", "/"), ("المستشار", "/about"), ("المحكّم الدولي", None)])
+    arb_cr, arb_crld = crumbs([("الرئيسية", "/"), ("التحكيم في النظام السعودي", None)])
     arb_ld.append(arb_crld)
     arbp = f"""{arb_cr}
-<section class="profile-hero"><img src="{AUTHOR_IMG}" alt="{AUTHOR_FULL}، محكّم دولي" width="260" height="260" fetchpriority="high">
-<div><p class="kicker">التحكيم</p><h1>المحكّم الدولي {AUTHOR}</h1><p class="role">{AUTHOR_TITLE}</p>
-<p>{AUTHOR_FULL} مستشار قانوني يعمل في المملكة العربية السعودية ومحكّم دولي، ومعدّ «{BRAND}». تجمع هذه الصفحة تعريفًا مبسطًا بالتحكيم وفق نظام التحكيم السعودي، مع الإحالة إلى نصوصه الكاملة في مكتبة الأنظمة.</p>
-<p><a class="btn" href="/about">الملف التعريفي</a> <a class="btn" href="/contact">للتواصل العام</a></p></div></section>
+<h1>التحكيم في نظام التحكيم السعودي</h1>
+<p class="lead">تعريف مبسط بالتحكيم وفق نظام التحكيم السعودي، مع الإحالة إلى نصوصه الكاملة في مكتبة الأنظمة.</p>
 <h2>ما التحكيم؟</h2>
 <p>التحكيم طريق لحسم النزاع يتفق فيه الأطراف على عرضه على محكّم أو هيئة تحكيم بدل المحكمة، ويصدر فيه حكم ملزم. وينظمه في المملكة <a href="{ARB}">نظام التحكيم</a> الصادر بالمرسوم الملكي رقم (م/34) وتاريخ 24/5/1433هـ، و<a href="{ARB_R}">لائحته التنفيذية</a>.</p>
 <h2>أهم أحكامه باختصار</h2>
@@ -1425,25 +1420,23 @@ def main():
 </ul>
 <p class="note">النصوص من نظام التحكيم كما نشرته هيئة الخبراء بمجلس الوزراء، والعبرة بالنص الرسمي وتعديلاته. المحتوى توعوي عام ولا يُعد رأيًا في نزاع بعينه، ولا ينشأ عنه تكليف مهني.</p>
 <section class="faq"><h2>أسئلة شائعة عن التحكيم</h2>{"".join(f"<details><summary>{E(q)}</summary><p>{E(x)}</p></details>" for q, x in arb_faq)}</section>
-{share(SITE + "/arbitrator", f"المحكّم الدولي {AUTHOR}: التحكيم في نظام التحكيم السعودي", "شارك الصفحة:")}"""
-    images["/arbitrator"] = [(AUTHOR_IMG, f"{AUTHOR_FULL}، محكّم دولي")]
-    write("/arbitrator", page("/arbitrator", f"المحكّم الدولي {AUTHOR} | التحكيم في نظام التحكيم السعودي", arbp,
-                              f"{AUTHOR_FULL}، مستشار قانوني ومحكّم دولي: تعريف مبسط بالتحكيم في السعودية واتفاقه وهيئته ومدة حكمه والطعن فيه وتنفيذه، بالإحالة إلى نظام التحكيم.",
-                              AUTHOR_IMG, arb_ld, "profile", full_title=True))
+{share(SITE + "/arbitrator", "التحكيم في نظام التحكيم السعودي", "شارك الصفحة:")}"""
+    write("/arbitrator", page("/arbitrator", f"التحكيم في نظام التحكيم السعودي | {BRAND}", arbp,
+                              "تعريف مبسط بالتحكيم في السعودية: اتفاقه وهيئته ومدة حكمه والطعن فيه وتنفيذه، بالإحالة إلى نظام التحكيم.",
+                              None, arb_ld, full_title=True))
     contact = f"""<h1>تواصل معنا</h1>
-<p class="lead">لملاحظاتك على المحتوى أو للتواصل العام:</p>
-<p><a class="btn" href="{WHATSAPP}" rel="noopener" target="_blank">راسلنا على واتساب</a></p>
-<img src="/static/img/whatsapp-qr.png" alt="رمز واتساب" width="200" height="200">
-<p class="note">لا ترسل مستندات سرية في الرسالة الأولى. ومراسلتنا لا توقف أي ميعاد نظامي.</p>
+<p class="lead">لملاحظاتك على المحتوى أو للتواصل العام، راسلنا عبر منصاتنا أدناه.</p>
+{f'<p><a class="btn" href="{WHATSAPP}" rel="noopener" target="_blank">راسلنا على واتساب</a></p>' if WHATSAPP else ""}
+<p class="note">لا تُرسل مستندات أو تفاصيل قضية عبر هذه القنوات قبل الاتفاق على الخدمة. ومراسلتنا لا توقف أي ميعاد نظامي.</p>
 <h2>المنصات</h2><ul>{soc_list}</ul>"""
-    write("/contact", page("/contact", "تواصل معنا", contact, f"تواصل مع {NAME} عبر واتساب أو منصات التواصل."))
+    write("/contact", page("/contact", "تواصل معنا", contact, f"تواصل مع {NAME} عبر منصات التواصل."))
 
     legal = json.loads((ROOT / "content/legal.json").read_text(encoding="utf-8"))
     if AUTH_ON and legal.get("privacy_auth"):
         legal["privacy"] = [s for s in legal["privacy"] if s[0] not in {h for h, _ in legal["privacy_auth"]}]
         legal["privacy"][1:1] = legal["privacy_auth"]
     if AUTH_ON:
-        write("/account", page("/account", "حسابي", '<h1>حسابي</h1><div id="al-account" class="al-account"><p>جارٍ التحميل…</p></div>',
+        write("/account", page("/account", "حسابي", '<h1>حسابي</h1><p class="note">إنشاء الحساب اختياري. نحفظ اسمك وبريدك ووسيلة الدخول وما تحفظه من مواد وملاحظات، لتشغيل حسابك وإرسال رسالة الجديد بالبريد (ويمكنك إيقافها من هذه الصفحة)، وتُعالج لدى مزودي الخدمة (Firebase من Google، وResend للبريد) وقد تتم المعالجة خارج المملكة. ويمكنك حذف حسابك وبياناته من هذه الصفحة في أي وقت. التفاصيل وحقوقك في <a href="/privacy">سياسة الخصوصية</a>.</p><div id="al-account" class="al-account"><p>جارٍ التحميل…</p></div>',
                                "المواد التي حفظتها وملاحظاتك في مكتبة الأنظمة.", index=False))
         urls[:] = [u for u in urls if u[0] != "/account"]
     if AUTH_ON:
@@ -1452,7 +1445,8 @@ def main():
         urls[:] = [u for u in urls if u[0] != "/owner"]
     for key, title in (("privacy", "سياسة الخصوصية"), ("disclaimer", "إخلاء المسؤولية"), ("terms", "الشروط والأحكام")):
         secs = "".join(f"<h2>{E(h)}</h2><p>{E(t)}</p>" for h, t in legal[key])
-        write(f"/{key}", page(f"/{key}", title, f"<h1>{title}</h1>{secs}", legal[key][1][1][:160]))
+        upd = f'<p class="meta">آخر تحديث: {ardate(legal["updated"])}</p>' if legal.get("updated") else ""
+        write(f"/{key}", page(f"/{key}", title, f"<h1>{title}</h1>{upd}{secs}", legal[key][1][1][:160]))
 
     # ---------- تحويل الروابط القديمة ----------
     for old, new in (("/services", "/about"), ("/consultation", "/contact"), ("/consultations", "/contact"),
@@ -1557,7 +1551,7 @@ def main():
 </article>
 <script src="/static/calc-tools.js?v={VER}" defer></script><script src="/static/eos.js?v={VER}" defer></script>"""
     calc_ld = [crumbs([("الرئيسية", "/"), ("الحاسبات", "/tools/"), ("الحاسبة العمالية", None)])[1]] + [
-        {"@context": "https://schema.org", "@type": "WebApplication", "name": "الحاسبة العمالية: مكافأة نهاية الخدمة والمستحقات", "url": SITE + "/tools/end-of-service", "publisher": {"@type": "Organization", "name": NAME, "url": SITE + "/", "logo": SITE + "/static/img/logo-300.png"}, "author": {"@type": "Person", "name": "محمد عبدالفتاح", "url": SITE + "/about"}, "dateModified": TODAY, "image": SITE + "/static/img/og-eos.jpg",
+        {"@context": "https://schema.org", "@type": "WebApplication", "name": "الحاسبة العمالية: مكافأة نهاية الخدمة والمستحقات", "url": SITE + "/tools/end-of-service", "publisher": {"@type": "Organization", "name": NAME, "url": SITE + "/", "logo": SITE + "/static/img/logo-300.png"}, "author": {"@type": "Organization", "name": NAME, "url": SITE + "/about"}, "dateModified": TODAY, "image": SITE + "/static/img/og-eos.jpg",
          "alternateName": ["حاسبة نهاية الخدمة", "حاسبة مكافأة نهاية الخدمة", "حساب نهاية الخدمة السعودية"],
          "description": "حساب مكافأة نهاية الخدمة وأجر الإجازات والأجر الإضافي وتعويض الإشعار والفصل وفق نظام العمل السعودي، بالتاريخ الهجري والميلادي.",
          "featureList": ["مكافأة نهاية الخدمة للاستقالة وانتهاء العقد والفصل", "التاريخ الهجري والميلادي", "أجر الإجازات والأجر الإضافي", "تعويض المادة 77 ومهلة الإشعار", "تفصيل حسابي وطباعة PDF"],
@@ -1642,7 +1636,7 @@ def main():
 </article>
 <script src="/static/calc-tools.js?v={VER}" defer></script><script src="/static/mawarith-engine.js?v={VER}" defer></script><script src="/static/mawarith.js?v={VER}" defer></script>"""
     mw_ld = [crumbs([("الرئيسية", "/"), ("الحاسبات", "/tools/"), ("حاسبة المواريث", None)])[1],
-             {"@context": "https://schema.org", "@type": "WebApplication", "name": "حاسبة المواريث الشرعية", "url": SITE + "/tools/mawarith", "publisher": {"@type": "Organization", "name": NAME, "url": SITE + "/", "logo": SITE + "/static/img/logo-300.png"}, "author": {"@type": "Person", "name": "محمد عبدالفتاح", "url": SITE + "/about"}, "dateModified": TODAY, "image": SITE + "/static/img/og-mawarith.jpg",
+             {"@context": "https://schema.org", "@type": "WebApplication", "name": "حاسبة المواريث الشرعية", "url": SITE + "/tools/mawarith", "publisher": {"@type": "Organization", "name": NAME, "url": SITE + "/", "logo": SITE + "/static/img/logo-300.png"}, "author": {"@type": "Organization", "name": NAME, "url": SITE + "/about"}, "dateModified": TODAY, "image": SITE + "/static/img/og-mawarith.jpg",
               "alternateName": ["حاسبة الميراث", "حساب المواريث", "تقسيم الميراث", "حاسبة الورثة"],
               "description": "حساب نصيب كل وارث وتقسيم التركة بأنواعها وفق نظام الأحوال الشخصية السعودي، مع الحجب والعول والرد والأدلة الشرعية.",
               "featureList": ["نصيب كل وارث بالكسر والنسبة والمبلغ", "تقسيم العقار والأسهم والنقد والذهب", "الحجب والعول والرد وذوو الأرحام والحمل", "الأدلة من القرآن والسنة ومواد النظام", "طباعة وحفظ PDF ومشاركة المسألة"],
@@ -2301,7 +2295,7 @@ fetch('/search-index.json').then(function(r){return r.json();}).then(function(d)
     (OUT / ".well-known").mkdir(exist_ok=True)
     _exp = (datetime.date.today() + datetime.timedelta(days=330)).isoformat()
     (OUT / ".well-known" / "security.txt").write_text(
-        f"Contact: {SITE}/contact\nContact: {WHATSAPP}\nExpires: {_exp}T00:00:00Z\nPreferred-Languages: ar, en\n"
+        f"Contact: {SITE}/contact\n" + (f"Contact: {WHATSAPP}\n" if WHATSAPP else "") + f"Expires: {_exp}T00:00:00Z\nPreferred-Languages: ar, en\n"
         f"Canonical: {SITE}/.well-known/security.txt\nPolicy: {SITE}/terms\n", encoding="utf-8")
     (OUT / "robots.txt").write_text(f"User-agent: *\nAllow: /\nDisallow: /owner\nDisallow: /admin/\n\nSitemap: {SITE}/sitemap.xml\n", encoding="utf-8")
     print(f"built {len(urls)} pages: {len(arts)} articles, {len(laws)} laws")

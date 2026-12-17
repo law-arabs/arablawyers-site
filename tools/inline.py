@@ -8,7 +8,7 @@ import re, sys, zlib, html, shutil, subprocess, tempfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from covers import meta, b64, theme_for, CATS, FONTS, CUTS, ROOT  # noqa: E402
+from covers import meta, b64, theme_for, CATS, FONTS, ROOT  # noqa: E402
 from bgthemes import bg_svg, THEMES as BG_THEMES, P as ICON_PATHS  # noqa: E402
 
 OUT = ROOT / "static/img/inline"
@@ -95,7 +95,7 @@ def summary_html(a, f, cut):
     cols = "1fr" if numbered else "1fr 1fr"
     H = summary_height(a)
     eg = a.get("jurisdiction") == "eg"
-    name = "المحامي محمد عبدالفتاح" if eg else "المستشار محمد عبدالفتاح"
+    name = "إعداد: فريق المنصة"
     return head(f, 1200, H) + f"""<style>
 .wrap{{position:absolute;inset:44px 48px 40px;z-index:3;display:flex;flex-direction:column}}
 .top{{display:flex;align-items:center;gap:16px}}
@@ -180,12 +180,12 @@ def main():
         print("no new inline images")
         return
     f = fonts()
-    cuts = [b64(p) for p in CUTS]
+
     chrome = shutil.which("google-chrome") or shutil.which("chromium") or "/opt/pw-browsers/chromium/chrome-linux64/chrome"
     with tempfile.TemporaryDirectory() as td:
         for a, (name, kind, data, h) in todo:
             if kind == "summary":
-                doc = summary_html(a, f, cuts[zlib.crc32(a["slug"].encode()) % 2])
+                doc = summary_html(a, f, None)
             else:
                 doc = banner_html(a, f, *data)
             if doc:
