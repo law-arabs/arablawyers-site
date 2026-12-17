@@ -648,6 +648,47 @@ def link_bare(html, slug, nums):
     return "".join(parts)
 
 
+def comm_src(x):
+    """اسم المرجع مع رابطه إن وُجد رابط مشروع."""
+    nm = E(x.get("title") or "")
+    who = "، ".join(E(v) for v in (x.get("author") or x.get("issuer"), x.get("publisher"), x.get("year") or x.get("date")) if v)
+    u = x.get("url") or ""
+    a = f'<a href="{E(u)}" rel="nofollow noopener" target="_blank">{nm}</a>' if u.startswith("http") else nm
+    return a + (f' <small>({who})</small>' if who else "")
+
+
+def comm_law_box(cd):
+    off, bks = cd.get("official", []), [b for b in cd.get("books", []) if b.get("verified", True)]
+    def li(x, extra=""):
+        d = x.get("note") or x.get("scope") or ""
+        return f'<li>{comm_src(x)}{extra}' + (f'<span>{E(d)}</span>' if d else "") + "</li>"
+    h = ('<details class="regs docs"><summary>مراجع شرح هذا النظام (' + str(len(off) + len(bks)) + ')</summary>'
+         '<p class="note">قائمة بالشروح الرسمية والكتب والبحوث المنشورة عن هذا النظام، مع رابط كل مرجع. '
+         'ولا ننقل نصوص الكتب؛ والخلاصات تحت المواد من إعداد المنصة بصياغتها، فارجع إلى المرجع نفسه قبل الاعتماد عليه.</p>')
+    if off:
+        h += '<h3>شروح وأدلة رسمية</h3><ul class="rlist">' + "".join(li(x) for x in off) + "</ul>"
+    if bks:
+        h += '<h3>كتب وبحوث</h3><ul class="rlist">' + "".join(li(x, f' <small>[{E(x.get("access") or "")}]</small>' if x.get("access") else "") for x in bks) + "</ul>"
+    return h + "</details>"
+
+
+def comm_art_panel(cd, key):
+    ents = cd.get("articles", {}).get(key) or []
+    out = []
+    for e in ents:
+        x = cd["_src"].get(e.get("src"))
+        if e.get("hold") or not x or not (e.get("summary") or "").strip():  # hold: لم يُطابق بالنص الرسمي بعد
+            continue
+        q = e.get("quote") or ""
+        q_html = f'<q>{E(q)}</q>' if (q and str(e.get("src", "")).startswith("o") and not q.startswith("نص المادة")) else ""
+        w = f' <small>{E(e["where"])}</small>' if e.get("where") else ""
+        out.append(f'<li>{comm_src(x)}{w}<span>{E(e["summary"])}</span>{q_html}</li>')
+    if not out:
+        return None
+    return (len(out), '<ul class="rlist">' + "".join(out) + "</ul>"
+            '<p class="note">خلاصات بصياغة المنصة لا بنص المؤلف، وما وُصف بأنه "ربط موضوعي" مأخوذ من موضوع المرجع لا من إحالة صريحة إلى رقم المادة.</p>')
+
+
 def card(a, cats):
     c = cats.get(a["category"], {})
     cn = E(c.get("nameAr", ""))
@@ -944,6 +985,15 @@ def main():
     LX = _LLm.Index(laws, PREC.ordinal)
     # مبادئ المحكمة الإدارية العليا ومدونات اللجان الزكوية والضريبية والجمركية ← الأنظمة ومواد (content/doc-links.json، tools/doc_links.py)
     law_docs, art_docs = {}, {}
+    # ---------- شروح الأنظمة ومراجعها (content/commentary/{lawId}.json) ----------
+    # لا يُنقل فيها نص من كتاب محمي: اسم المرجع وموضعه ورابطه وخلاصة بصياغة المنصة، والاقتباس الحرفي للنصوص الرسمية وحدها.
+    # لا تظهر إلا إذا كان approved=true في الملف، أو في بناء المعاينة الخاصة (AL_PREVIEW=1).
+    COMM = {}
+    for _cf in sorted((ROOT / "content/commentary").glob("*.json")) if (ROOT / "content/commentary").exists() else []:
+        _cd = json.loads(_cf.read_text(encoding="utf-8"))
+        if _cd.get("approved") or os.environ.get("AL_PREVIEW") == "1":
+            _cd["_src"] = {x["id"]: x for x in _cd.get("official", []) + _cd.get("books", [])}
+            COMM[int(_cd["lawId"])] = _cd
     _dl = ROOT / "content/doc-links.json"
     if _dl.exists():
         DL = json.loads(_dl.read_text(encoding="utf-8"))
@@ -1110,6 +1160,9 @@ def main():
         kids = sorted(LX.children.get(L["slug"], ()), key=lambda s: LX.by_slug[s]["title"])
         regs_box = ('<details class="regs" open><summary>اللوائح والقواعد المرتبطة بهذا النظام (' + str(len(kids)) + ')</summary><ul>'
                     + "".join(f'<li><a href="/saudi-laws/{enc(s)}">{E(LX.by_slug[s]["title"])}</a></li>' for s in kids) + '</ul></details>') if kids else ""
+        cd_law = COMM.get(int(L["id"])) if str(L.get("id", "")).isdigit() else None
+        if cd_law:
+            regs_box += comm_law_box(cd_law)
         ld_items = law_docs.get(L["slug"], [])
         if ld_items:
             ld_items = sorted(ld_items, key=lambda r: (r[0] != "b", -r[1] if r[0] == "b" else r[1]))
@@ -1196,6 +1249,10 @@ def main():
                 panels.append(("ext", "تحيل إليها مواد في وثائق أخرى", len(ext_in), '<ul class="rlist">' + "".join(
                     f'<li><a href="/saudi-laws/{enc(s)}#a{m}">المادة ({m})</a> <small>من {E(LX.by_slug[s]["title"])}</small></li>' for s, m in ext_in[:40])
                     + (f'<li><small>و{len(ext_in) - 40} مادة أخرى.</small></li>' if len(ext_in) > 40 else "") + "</ul>"))
+            if cd_law and isinstance(n, int):
+                _cp = comm_art_panel(cd_law, f"{n} مكرر" if x.get("bis") else str(n)) if not x.get("dup") else None
+                if _cp:
+                    panels.append(("comm", "الشروح والمراجع", _cp[0], _cp[1]))
             if x.get("notesAr"):
                 panels.append(("note", "حاشية", 0, f'<div class="notes">{para(x["notesAr"])}</div>'))
             hl = last + 1
