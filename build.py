@@ -112,6 +112,7 @@ NAV_MENU = [("/", "الرئيسية"), ("/articles/", "الكبسولات"),
                                   ("/orders/", "الأوامر والتعاميم", "الأوامر الملكية والمراسيم والقرارات"),
                                   ("/law-projects/", "مشاريع الأنظمة", "المشروعات المطروحة لأخذ المرئيات"),
                                   ("/bog-principles/", "مبادئ الإدارية العليا", "مبادئ ديوان المظالم بروابطها الرسمية"),
+                                  ("/gstc-codices/", "مدونات اللجان الضريبية", "مبادئ وقرارات اللجان الزكوية والضريبية والجمركية"),
                                   ("/templates/", "النماذج الإرشادية", "نماذج خطابات وطلبات جاهزة")]),
             ("الأدوات", [("/tools/", "كل الحاسبات", "حاسبات قانونية دقيقة ومجانية"),
                          ("/tools/mawarith", "حاسبة المواريث", "نصيب كل وارث مع الحل المفصل"),
@@ -423,7 +424,7 @@ BOE_FOLDERS = ["الأنظمة الأساسية", "الإعلام والثقاف
                "الخدمة العسكرية", "الخدمة المدنية", "الزراعة والمياه والثروات الحية", "السلطة القضائية وحقوق الإنسان", "السياحة والآثار",
                "الشباب والرياضة", "الصحة", "الطاقة والصناعة والتعدين", "العمل والرعاية الاجتماعية", "المال والرقابة", "المواصلات والاتصالات"]
 PDF_FOLDER = "منقولة من ملفات PDF رسمية"
-PDF_FOLDER_NOTE = ("أنظمة ولوائح وقواعد لا يتاح نصها الرسمي إلا ملفًا (PDF)، كاللوائح التنفيذية والقواعد المنشورة في موقع هيئة الزكاة والضريبة والجمارك، والأنظمة والقوانين الموحدة لدول مجلس التعاون. "
+PDF_FOLDER_NOTE = ("أنظمة ولوائح وقواعد لا يتاح نصها الرسمي إلا ملفًا (PDF)، كاللوائح التنفيذية والقواعد المنشورة في موقعي هيئة الزكاة والضريبة والجمارك وهيئة السوق المالية، والأنظمة والقوانين الموحدة لدول مجلس التعاون. "
                    "نُقل نصها آليًا من طبقة النص في الملف الرسمي وطوبقت كل مادة مع الأصل، وفي صفحة كل وثيقة رابط ملفها الرسمي. "
                    "والعبرة في التطبيق داخل المملكة بأداة اعتمادها وما يصدر بشأنها من تعديلات.")
 KIND_LABEL = {"أساسي": "أنظمة أساسية", "نظام": "أنظمة", "لائحة": "لوائح وما في حكمها", "تنظيم": "تنظيمات"}
@@ -749,6 +750,38 @@ def build_bog_principles():
     write("/bog-principles/", page("/bog-principles/", "المبادئ التي قررتها المحكمة الإدارية العليا - ديوان المظالم", body,
                                    f"فهرس {len(P)} مبدأً قررتها المحكمة الإدارية العليا بديوان المظالم، مرتبة بالموضوع، مع روابط نصوصها الرسمية في موقع الديوان.",
                                    jsonld=[crld]))
+
+
+def build_gstc_codices():
+    """مدونات الأمانة العامة للجان الزكوية والضريبية والجمركية: العناوين الرسمية وروابط ملفاتها في موقع الأمانة."""
+    f = ROOT / "content" / "gstc-codices.json"
+    if not f.exists():
+        return
+    D = json.loads(f.read_text(encoding="utf-8"))
+    P = D["items"]
+    order = [("المبادئ", "مدونات المبادئ المستخرجة من قرارات لجان الاستئناف"), ("القرارات", "مدونات القرارات الصادرة عن اللجان"),
+             ("الدفوع", "مدونات الدفوع المثارة أمام اللجان وموقف اللجان منها")]
+    secs, toc = [], []
+    for i, (k, name) in enumerate(order):
+        items = sorted([p for p in P if p["kind"] == k], key=lambda p: -int(p["year"]))
+        if not items:
+            continue
+        lis = "".join(f'<li data-q="{E(p["title"])}"><a href="{E(D["base"] + quote(p["file"]))}" rel="noopener" target="_blank">{E(p["title"])}</a>'
+                      f'<small class="meta"> · PDF</small></li>' for p in items)
+        toc.append(f'<a class="chip" href="#g{i}">{E(name)} <small>{len(items)}</small></a>')
+        secs.append(f'<section class="bgp" id="g{i}"><h2>{E(name)} <small>({len(items)})</small></h2><ol class="olist">{lis}</ol></section>')
+    cr, crld = crumbs([("الرئيسية", "/"), ("مدونات اللجان الزكوية والضريبية والجمركية", None)])
+    body = f"""{cr}<h1>مدونات القرارات والمبادئ للجان الزكوية والضريبية والجمركية</h1>
+<p class="lead">{len(P)} مدونة رسمية أصدرتها الأمانة العامة للجان الزكوية والضريبية والجمركية: مبادئ لجان الاستئناف، والقرارات الصادرة عن اللجان، والدفوع المثارة أمامها وموقف اللجان منها. الرابط يفتح ملف المدونة في موقع الأمانة.</p>
+<div class="libbar" role="search"><input id="bq" type="search" placeholder="ابحث في العناوين، مثال: القيمة المضافة" aria-label="بحث في المدونات"></div>
+<details class="toc ftoc" open><summary>الأقسام ({len(secs)})</summary><div class="chips">{"".join(toc)}</div></details>
+<p id="bc" class="meta" aria-live="polite"></p>
+{"".join(secs)}
+<p class="note">المصدر: <a href="{E(D["source"])}" rel="noopener" target="_blank">مدونة القرارات والمبادئ، الأمانة العامة للجان الزكوية والضريبية والجمركية</a>. هذه الصفحة فهرس للعناوين فقط، والعبرة بالملفات المنشورة في موقع الأمانة.</p>
+<script>(function(){{var q=document.getElementById('bq'),c=document.getElementById('bc');q.addEventListener('input',function(){{var v=q.value.trim(),n=0;document.querySelectorAll('.bgp').forEach(function(s){{var k=0;s.querySelectorAll('li').forEach(function(l){{var ok=!v||l.dataset.q.indexOf(v)>-1;l.hidden=!ok;if(ok)k++;}});s.hidden=!k;n+=k;}});c.textContent=v?('النتائج: '+n):'';}});}})();</script>"""
+    write("/gstc-codices/", page("/gstc-codices/", "مدونات القرارات والمبادئ للجان الزكوية والضريبية والجمركية", body,
+                                 f"فهرس {len(P)} مدونة رسمية لمبادئ لجان الاستئناف الزكوية والضريبية والجمركية وقراراتها والدفوع المثارة أمامها، بروابط ملفاتها في موقع الأمانة العامة للجان.",
+                                 jsonld=[crld]))
 
 
 def owner_stats(arts, cats, laws, precs):
@@ -1084,7 +1117,7 @@ def main():
     write("/saudi-laws/", page("/saudi-laws/", "مكتبة الأنظمة السعودية مصنفة كتصنيف هيئة الخبراء",
                                f"""{cr}<h1>مكتبة الأنظمة السعودية</h1><p class="lead">{len(laws)} نظامًا ولائحة مرتبة بالأبواب والمواد، ومقسمة على مجالات التصنيف المعتمد في موقع هيئة الخبراء بمجلس الوزراء، ونوع الوثيقة: أنظمة، ولوائح وما في حكمها، وتنظيمات.</p>
 <div class="libbar" role="search"><input id="lf" type="search" data-ls placeholder="ابحث باسم النظام أو بكلمات من نص المادة" aria-label="بحث في الأنظمة"><div class="ktabs" role="group" aria-label="نوع الوثيقة">{ktabs}</div></div>
-<p class="hero-tools"><a href="/orders/">📜 الأوامر الملكية والمراسيم والقرارات والتعاميم</a><a href="/law-projects/">📝 مشاريع الأنظمة المطروحة لأخذ المرئيات</a><a href="/bog-principles/">⚖️ مبادئ المحكمة الإدارية العليا</a>{'<a href="#pdf">📄 ' + PDF_FOLDER + '</a>' if PDF_FOLDER in lfold else ''}</p>
+<p class="hero-tools"><a href="/orders/">📜 الأوامر الملكية والمراسيم والقرارات والتعاميم</a><a href="/law-projects/">📝 مشاريع الأنظمة المطروحة لأخذ المرئيات</a><a href="/bog-principles/">⚖️ مبادئ المحكمة الإدارية العليا</a><a href="/gstc-codices/">🧾 مدونات اللجان الزكوية والضريبية والجمركية</a>{'<a href="#pdf">📄 ' + PDF_FOLDER + '</a>' if PDF_FOLDER in lfold else ''}</p>
 <details class="toc ftoc" open><summary>المجالات ({len(fsecs)})</summary><div class="chips">{"".join(ftoc)}</div></details>
 <p id="lfc" class="meta" aria-live="polite"></p>
 {"".join(fsecs)}
@@ -2104,6 +2137,7 @@ fetch('/search-index.json').then(function(r){return r.json();}).then(function(d)
     build_orders()
     build_projects()
     build_bog_principles()
+    build_gstc_codices()
 
     if AUTH_ON:
         owner_stats(arts, cats, laws, precs)
