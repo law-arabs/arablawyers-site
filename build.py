@@ -612,7 +612,13 @@ if(b.classList.contains('s-app')&&navigator.share){navigator.share({title:t,text
 
 
 # ---------- الأوامر والتعاميم (من جريدة أم القرى) ----------
-ORDER_TYPES = ["أمر ملكي", "مرسوم ملكي", "أمر سامي", "قرار مجلس الوزراء", "قرار وزاري", "قرار مجالس وهيئات", "تعميم"]
+ORDER_TYPES = ["أمر ملكي", "مرسوم ملكي", "أمر سامي", "قرار مجلس الوزراء", "قرار وزاري", "قرار مجالس وهيئات", "قرار إداري", "تعميم", "اتفاقية"]
+NCAR = "المركز الوطني للوثائق والمحفوظات"
+
+
+def _hkey(h):
+    p = (h or "").split("-")
+    return "-".join(x.zfill(2) for x in p) if len(p) == 3 else ""
 
 
 def hdate(h):
@@ -625,16 +631,18 @@ def build_orders():
     if not files:
         return
     D = [json.loads(f.read_text(encoding="utf-8")) for f in files]
-    D.sort(key=lambda d: (d.get("greg") or "", d["uid"]), reverse=True)
+    D.sort(key=lambda d: (_hkey(d.get("hijri")), d["uid"]), reverse=True)
     idx = []
     for d in D:
         path = f"/orders/{d['uid']}"
         idx.append({"u": d["uid"], "t": d["type"], "n": d["number"], "d": d["docDate"], "i": d["issuer"], "p": d["topics"],
-                    "h": d["hijri"], "g": d["greg"], "s": d["title"], "f": d["file"]})
+                    "h": d["hijri"], "g": d["greg"], "s": d["title"], "f": d["file"], **({"v": d["valid"]} if d.get("valid") else {})})
+        nc = d.get("source") == NCAR
         cr, crld = crumbs([("الرئيسية", "/"), ("الأوامر والتعاميم", "/orders/"), (d["type"], None)])
         rows = [("نوع المستند", d["type"]), ("رقم المستند", d["number"]), ("تاريخ المستند", (d["docDate"] + "هـ") if d["docDate"] else ""),
                 ("الجهة المصدرة", d["issuer"]), ("الموضوع", "، ".join(d["topics"])),
-                ("تاريخ النشر في أم القرى", " ".join(x for x in (hdate(d["hijri"]), f"({d['greg']}م)" if d.get("greg") else "") if x)),
+                ("تاريخ النشر في أم القرى", (f"العدد {d['uqIssue']}، " if d.get("uqIssue") else "") + hdate(d["hijri"]) if not nc or d.get("uqIssue") else ""),
+                ("النفاذ", d.get("valid", "") + ("، وصدرت عليه تعديلات" if d.get("amended") else "") if d.get("valid") else ""),
                 ("نوع الملف", d["file"])]
         meta = "".join(f"<tr><th>{E(k)}</th><td>{E(v)}</td></tr>" for k, v in rows if v)
         sub = f'<p class="lead">{E(d["uqnTitle"])}</p>' if d["uqnTitle"] != d["title"] else ""
@@ -645,9 +653,9 @@ def build_orders():
         body = f"""{cr}<article class="order"><h1>{E(d["title"])}</h1>{sub}
 <table class="otab">{meta}</table>
 <div class="obody">{LX.link(d["body"], None) if LX else d["body"]}</div>
-<p class="note"><b>المصدر:</b> <a href="{E(d["url"])}" rel="noopener" target="_blank">جريدة أم القرى (الجريدة الرسمية)</a>. النص منقول كما نُشر فيها، وقد يكون عُدّل أو أُلغي لاحقًا؛ فارجع إلى <a href="https://laws.boe.gov.sa" rel="nofollow noopener" target="_blank">هيئة الخبراء بمجلس الوزراء</a> للنص النافذ.</p>
+<p class="note"><b>المصدر:</b> <a href="{E(d["url"])}" rel="noopener" target="_blank">{"المركز الوطني للوثائق والمحفوظات (قاعدة الأنظمة واللوائح)" if nc else "جريدة أم القرى (الجريدة الرسمية)"}</a>. النص منقول كما {"ينشره المركز" if nc else "نُشر فيها"}، وقد يكون عُدّل أو أُلغي لاحقًا؛ فارجع إلى <a href="https://laws.boe.gov.sa" rel="nofollow noopener" target="_blank">هيئة الخبراء بمجلس الوزراء</a> للنص النافذ.</p>
 <p><a class="toolcta" href="/orders/">تصفح كل الأوامر والتعاميم حسب النوع والجهة والموضوع ←</a></p></article>"""
-        write(path, page(path, d["title"][:90], body, f"{d['type']}{(' رقم ' + d['number']) if d['number'] else ''}: {d['title']}، كما نُشر في جريدة أم القرى.",
+        write(path, page(path, d["title"][:90], body, f"{d['type']}{(' رقم ' + d['number']) if d['number'] else ''}: {d['title']}، {"من المركز الوطني للوثائق والمحفوظات" if nc else "كما نُشر في جريدة أم القرى"}.",
                          jsonld=[ld, crld], og_type="article"), d.get("greg") or None)
     (OUT / "orders").mkdir(parents=True, exist_ok=True)
     (OUT / "orders" / "index.json").write_text(json.dumps(idx, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
@@ -660,7 +668,7 @@ def build_orders():
     first = "".join(f'<li><a href="/orders/{d["uid"]}"><b>{E(d["title"])}</b></a><span class="om">{E(d["type"])}{(" رقم " + E(d["number"])) if d["number"] else ""} · {E(d["issuer"])} · {hdate(d["hijri"])}</span></li>' for d in D[:40])
     cr, crld = crumbs([("الرئيسية", "/"), ("الأوامر والتعاميم", None)])
     body = f"""{cr}<h1>الأوامر والتعاميم والقرارات</h1>
-<p class="lead">{len(D):,} مستندًا من الأوامر الملكية والمراسيم والأوامر السامية وقرارات مجلس الوزراء والقرارات الوزارية وقرارات المجالس والهيئات والتعاميم، بنصوصها كما نُشرت في جريدة أم القرى، مع رابط كل مستند في مصدره الرسمي.</p>
+<p class="lead">{len(D):,} مستندًا من الأوامر الملكية والمراسيم والأوامر السامية وقرارات مجلس الوزراء والقرارات الوزارية وقرارات المجالس والهيئات والتعاميم والاتفاقيات، بنصوصها كما نُشرت في جريدة أم القرى أو كما ينشرها المركز الوطني للوثائق والمحفوظات، مع رابط كل مستند في مصدره الرسمي.</p>
 <div class="ofilt" role="search">
 <div class="ktabs" role="group" aria-label="النوع">{chips}</div>
 <div class="orow">
@@ -668,12 +676,13 @@ def build_orders():
 <label>المصدر (الجهة)<input id="oi" list="oil" placeholder="ابحث باسم الجهة"><datalist id="oil">{"".join(f'<option value="{E(x)}">' for x in issuers)}</datalist></label>
 <label>الموضوع الرئيسي<select id="op"><option value="">كل الموضوعات</option>{"".join(f'<option>{E(t)}</option>' for t in tops)}</select></label>
 <label>رقم المستند<input id="on" inputmode="text" placeholder="مثال: م/151"></label>
-<label>سنة النشر<select id="oy"><option value="">كل السنوات</option>{"".join(f'<option value="{y}">{y}هـ</option>' for y in years)}</select></label>
+<label>النفاذ (وفق المركز الوطني)<select id="ov"><option value="">الكل</option><option value="سارية">سارية</option><option value="غير سارية">غير سارية</option></select></label>
+<label>السنة (هجري)<select id="oy"><option value="">كل السنوات</option>{"".join(f'<option value="{y}">{y}هـ</option>' for y in years)}</select></label>
 <label>نوع الملف<select id="of"><option value="">الكل</option><option>نص</option><option>نص وجداول</option></select></label>
 </div><p id="oc" class="meta" aria-live="polite"></p></div>
 <ol id="ol" class="olist">{first}</ol>
 <p><button type="button" id="om" class="btn" hidden>عرض المزيد</button></p>
-<p class="note">المصدر: <a href="https://www.uqn.gov.sa/decisions" rel="noopener" target="_blank">جريدة أم القرى</a>، قسم القرارات والأنظمة (المنشور منذ 1442هـ). يُصنَّف الموضوع والجهة آليًا من عنوان المستند ومطلعه، والعبرة بنص المستند. والتعاميم المنشورة هنا هي ما نشرته الجريدة الرسمية؛ وتعاميم الجهات القضائية تُراجع في مواقعها الرسمية. والنص النافذ بعد التعديلات يُراجع في هيئة الخبراء بمجلس الوزراء.</p>
+<p class="note">المصادر: <a href="https://www.uqn.gov.sa/decisions" rel="noopener" target="_blank">جريدة أم القرى</a>، قسم القرارات والأنظمة (المنشور منذ 1442هـ)؛ و<a href="https://ncar.gov.sa/rules-regulations" rel="noopener" target="_blank">المركز الوطني للوثائق والمحفوظات</a> (قاعدة الأنظمة واللوائح والاتفاقيات، ومنه حالة النفاذ). يُصنَّف الموضوع والجهة آليًا من عنوان المستند ومطلعه، والعبرة بنص المستند. والتعاميم المنشورة هنا هي ما نشرته الجريدة الرسمية؛ وتعاميم الجهات القضائية تُراجع في مواقعها الرسمية. والنص النافذ بعد التعديلات يُراجع في هيئة الخبراء بمجلس الوزراء.</p>
 <script src="/static/orders.js?v={VER}" defer></script>"""
     write("/orders/", page("/orders/", "الأوامر الملكية والمراسيم والقرارات والتعاميم", body,
                            "الأوامر الملكية والمراسيم وقرارات مجلس الوزراء والقرارات الوزارية والتعاميم بنصوصها من جريدة أم القرى، مع تصفية بالنوع والجهة والموضوع ورقم المستند.",
