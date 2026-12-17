@@ -1,0 +1,49 @@
+name: Daily email digest
+# رسالة يومية لمشتركي الموقع بالجديد (tools/digest.py). تعمل 10:00 صباحًا بتوقيت الرياض بعد نشر مقالات الصباح والأنظمة.
+on:
+  schedule:
+    - cron: "0 7 * * *"
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "test = حسابات المالك فقط، send = كل المشتركين"
+        type: choice
+        options: [test, send]
+        default: test
+permissions:
+  contents: write
+concurrency:
+  group: digest
+  cancel-in-progress: false
+jobs:
+  digest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: git fetch --force --tags origin
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pyyaml firebase-admin==6.*
+      - name: Check secrets
+        id: chk
+        env:
+          SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          SMTP: ${{ secrets.SMTP_PASS }}
+        run: |
+          if [ -z "$SA" ] || [ -z "$SMTP" ]; then echo "::notice::أسرار الإرسال غير مضبوطة بعد (FIREBASE_SERVICE_ACCOUNT وSMTP_*)؛ لا إرسال."; echo "ok=0" >> "$GITHUB_OUTPUT"; else echo "ok=1" >> "$GITHUB_OUTPUT"; fi
+      - name: Send
+        if: steps.chk.outputs.ok == '1'
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          SMTP_HOST: ${{ secrets.SMTP_HOST }}
+          SMTP_PORT: ${{ secrets.SMTP_PORT }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASS: ${{ secrets.SMTP_PASS }}
+          MAIL_FROM: ${{ secrets.MAIL_FROM }}
+        run: python tools/digest.py --${{ github.event_name == 'schedule' && 'send' || inputs.mode }}
+      - name: Save position
+        if: steps.chk.outputs.ok == '1' && (github.event_name == 'schedule' || inputs.mode == 'send')
+        run: git push -f origin refs/tags/digest-last || true
