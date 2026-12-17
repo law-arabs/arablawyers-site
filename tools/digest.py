@@ -102,9 +102,9 @@ def collect(base):
             new["orders"].append({"title": d.get("title", ""), "meta": " · ".join(x for x in [d.get("type"), d.get("issuer")] if x),
                                   "url": f"{SITE}/orders/{d['uid']}", "date": d.get("greg", "")})
     # الأنظمة: المعرّفات الجديدة في laws-index.json
-    old = json.loads(show(base, "content/laws-index.json") or "[]")
-    cur = json.loads((ROOT / "content/laws-index.json").read_text(encoding="utf-8"))
-    seen = {x.get("id") for x in old}
+    old_raw = show(base, "content/laws-index.json")
+    cur = json.loads((ROOT / "content/laws-index.json").read_text(encoding="utf-8")) if old_raw else []  # لا مقارنة إن لم يوجد الفهرس عند نقطة البداية
+    seen = {x.get("id") for x in json.loads(old_raw or "[]")}
     for L in cur:
         if L.get("id") in seen or L.get("isActive") is False:
             continue
@@ -112,8 +112,9 @@ def collect(base):
         new["laws"].append({"title": t, "meta": " · ".join(x for x in [L.get("boeKind"), L.get("boeFolder")] if x),
                             "url": f"{SITE}/saudi-laws/{enc(L['slug'])}"})
     # مشاريع الأنظمة المطروحة لأخذ المرئيات
-    po = json.loads(show(base, "content/projects.json") or "{}").get("projects", [])
-    pc = json.loads((ROOT / "content/projects.json").read_text(encoding="utf-8")).get("projects", [])
+    po_raw = show(base, "content/projects.json")
+    po = json.loads(po_raw or "{}").get("projects", [])
+    pc = json.loads((ROOT / "content/projects.json").read_text(encoding="utf-8")).get("projects", []) if po_raw else []
     keys = {(x.get("name"), x.get("entity")) for x in po}
     for x in pc:
         if (x.get("name"), x.get("entity")) in keys:
@@ -262,7 +263,7 @@ def main():
             git("tag", "-f", TAG, "HEAD")
         return
     if not total:  # اختبار بلا جديد: آخر 3 كبسولات
-        new = collect(git("rev-list", "-n1", "HEAD~30").strip() or base)
+        new = collect(git("rev-list", "-n1", "--before=3 days ago", "HEAD").strip() or base)
     subj = subject(new)
     body_html, body_txt = render(new, unsub)
     if a.preview:
