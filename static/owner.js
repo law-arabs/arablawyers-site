@@ -237,7 +237,7 @@
       box.querySelector('.ow-bar-s').onchange = function () { pref('al_owner_hidebar', !this.checked); if (this.checked) drawBar(); else if (bar) { bar.remove(); bar = null; } box.querySelector('.ow-saved').textContent = 'حُفظ.'; };
     } else if (tab === 'rq') {
       // طلبات الخدمة من /request (Firestore requests/{id}). المالك يغيّر الحالة والملاحظة الداخلية فقط، وفق firestore.rules.
-      var RS = [['new', 'جديد'], ['review', 'قيد المراجعة'], ['accepted', 'مقبول'], ['done', 'مكتمل'], ['declined', 'معتذر عنه']];
+      var RS = [['new', 'جديد'], ['review', 'قيد المراجعة'], ['accepted', 'مقبول'], ['paid', 'مدفوع، قيد التنفيذ'], ['done', 'مكتمل'], ['declined', 'معتذر عنه'], ['refunded', 'رُدّ المبلغ']];
       box.innerHTML = '<p>جارٍ تحميل الطلبات…</p>';
       ctx.db.collection('requests').orderBy('at', 'desc').limit(500).get().then(function (s) {
         var R = []; s.forEach(function (d) { var x = d.data(); x.id = d.id; R.push(x); });
@@ -248,15 +248,18 @@
               '<p class="ow-mu">' + esc(x.svc) + ' · ' + esc(fmt(x.at, 1)) + ' · ' + esc(x.name || '') + ' · <span dir="ltr">' + esc(x.phone) + '</span> · <span dir="ltr">' + esc(x.email || '') + '</span></p>' +
               '<p style="white-space:pre-wrap">' + esc(x.details) + '</p>' +
               (x.parties ? '<p><b>الأطراف الآخرون (لفحص التعارض):</b> ' + esc(x.parties) + '</p>' : '') +
+              (x.startNow ? '<p class="ow-b">طلب العميل البدء في التنفيذ فورًا، وأُشعر بسقوط حق العدول عند اكتمال التنفيذ.</p>' : '<p class="ow-b">لم يطلب البدء الفوري: لا يبدأ التنفيذ قبل انقضاء سبعة أيام من التعاقد.</p>') +
+              (x.withdrawn ? '<p class="ow-b">⚠ أبلغ العميل بالعدول ' + esc(fmt(x.withdrawnAt, 1)) + ': يُرد المبلغ خلال 14 يومًا بطريقة الدفع نفسها.</p>' : '') +
               (x.agreed ? '<p class="ow-b ok">✓ وافق العميل على عقد الأتعاب ' + esc(fmt(x.agreedAt, 1)) + ' (إصدار ' + esc(x.agreedVer || '') + ')</p>' : '') +
               '<label>الحالة <select class="rq-s">' + RS.map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === x.status ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label>' +
+              '<label>رابط الدفع (يظهر للعميل بعد موافقته على العقد؛ https فقط)<input class="rq-p" dir="ltr" maxlength="500" value="' + esc(x.payUrl || '') + '"></label>' +
               '<label>ملاحظة داخلية (لا تظهر للعميل)<textarea class="rq-n" rows="2" maxlength="4000">' + esc(x.note || '') + '</textarea></label>' +
               '<button type="button" class="btn ghost rq-v">حفظ</button> <small class="rq-m"></small></section>';
           }).join('') : card('طلبات الخدمة', '<p class="ow-mu">لا طلبات بعد.</p>'));
         Array.prototype.forEach.call(box.querySelectorAll('.rq-v'), function (b) {
           b.onclick = function () {
             var c = b.closest('section'), m = c.querySelector('.rq-m');
-            ctx.db.collection('requests').doc(c.getAttribute('data-id')).update({ status: c.querySelector('.rq-s').value, note: c.querySelector('.rq-n').value })
+            ctx.db.collection('requests').doc(c.getAttribute('data-id')).update({ status: c.querySelector('.rq-s').value, note: c.querySelector('.rq-n').value, payUrl: c.querySelector('.rq-p').value.trim() })
               .then(function () { m.textContent = 'حُفظ.'; }).catch(function () { m.textContent = 'تعذر الحفظ.'; });
           };
         });

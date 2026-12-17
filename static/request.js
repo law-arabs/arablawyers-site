@@ -4,7 +4,7 @@
   'use strict';
   var R = window.ALREQ || {}, box = document.getElementById('al-req'); if (!box) return;
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
-  var ST = { 'new': 'جديد، لم يُراجع بعد', review: 'قيد المراجعة', accepted: 'مقبول، بانتظار موافقتك على عقد الأتعاب', done: 'مكتمل', declined: 'معتذر عنه' };
+  var ST = { 'new': 'جديد، لم يُراجع بعد', review: 'قيد المراجعة', accepted: 'مقبول، بانتظار موافقتك على عقد الأتعاب', paid: 'مدفوع، قيد التنفيذ', done: 'مكتمل', declined: 'معتذر عنه', refunded: 'رُدّ المبلغ' };
   var SVC = {}; (R.services || []).forEach(function (x) { SVC[x.id] = x.t; });
   var fmt = function (v) { var d = v && v.toDate ? v.toDate() : null; return d ? d.toLocaleDateString('ar-SA-u-ca-gregory-nu-latn', { year: 'numeric', month: 'short', day: 'numeric' }) : ''; };
   if (!R.live) { box.innerHTML = '<p>استقبال الطلبات غير مفعّل بعد، ويبدأ بعد صدور السجل التجاري للشركة.</p>'; return; }
@@ -20,6 +20,7 @@
       '<label>أسماء الأطراف الآخرين في المسألة إن وُجدوا (لفحص تعارض المصالح قبل القبول)<input name="parties" maxlength="500" placeholder="مثال: شركة كذا، فلان بن فلان"></label>' +
       '<label>رقم الجوال للتواصل<input name="phone" type="tel" inputmode="tel" dir="ltr" maxlength="20" required placeholder="05xxxxxxxx"></label>' +
       '<p class="note">نجمع هذه البيانات لدراسة طلبك وفحص تعارض المصالح والتواصل معك وإعداد عقد الأتعاب، ولا يطّلع عليها إلا المحامي ومن يعمل معه في الطلب، وتُحفظ في خدمة Firebase من Google وقد تُعالج خارج المملكة. التفاصيل ومدة الحفظ وحقوقك في <a href="/privacy" target="_blank">سياسة الخصوصية</a>.</p>' +
+      '<label class="chk"><input type="checkbox" name="startNow"> أطلب البدء في تنفيذ الخدمة فور قبولها ودفع أتعابها، وأعلم أنني لا أملك العدول عنها متى اكتمل تنفيذها وسُلّمت إليّ. (اختياري: إن تركته لم يبدأ التنفيذ قبل انقضاء مدة العدول، وهي سبعة أيام من التعاقد)</label>' +
       '<label class="chk"><input type="checkbox" name="ok" required> اطلعتُ على <a href="/terms" target="_blank">الشروط والأحكام</a> و<a href="/privacy" target="_blank">سياسة الخصوصية</a>، وأعلم أن الطلب لا يُعد توكيلًا قبل قبوله وتوقيع عقد الأتعاب.</label>' +
       '<p class="req-msg" role="status"></p><button type="submit" class="btn">إرسال الطلب</button></form><div class="req-mine"></div>';
     var f = box.querySelector('form'), msg = box.querySelector('.req-msg');
@@ -31,7 +32,7 @@
       }
       var b = f.querySelector('button'); b.disabled = true; msg.textContent = 'جارٍ الإرسال…';
       C.db.collection('requests').add({ uid: user.uid, name: (user.displayName || '').slice(0, 120), email: (user.email || '').slice(0, 254),
-        svc: d.svc, subject: d.subject.slice(0, 150), details: d.details.slice(0, 4000), parties: d.parties.slice(0, 500), phone: d.phone, status: 'new',
+        svc: d.svc, subject: d.subject.slice(0, 150), details: d.details.slice(0, 4000), parties: d.parties.slice(0, 500), phone: d.phone, startNow: !!f.startNow.checked, status: 'new',
         at: C.firebase.firestore.FieldValue.serverTimestamp() })
         .then(function () { f.reset(); msg.textContent = 'وصل طلبك. سيتواصل معك المحامي على الجوال أو البريد بعد مراجعته.'; mine(); })
         .catch(function () { msg.textContent = 'تعذر إرسال الطلب الآن. حاول لاحقًا أو راسلنا من صفحة التواصل.'; })
@@ -46,8 +47,19 @@
       var all = []; s.forEach(function (d) { var x = d.data(); x.id = d.id; all.push(x); });
       all.sort(function (a, b) { return ((b.at && b.at.toMillis && b.at.toMillis()) || 0) - ((a.at && a.at.toMillis && a.at.toMillis()) || 0); });
       var li = []; all.forEach(function (x) { li.push('<li><span>' + esc(x.subject) + '</span><small>' + esc(SVC[x.svc] || x.svc) + ' · ' + esc(fmt(x.at)) + ' · ' + esc(x.agreed ? 'وافقتَ على عقد الأتعاب' : (ST[x.status] || x.status)) + '</small>' +
-        (x.status === 'accepted' && !x.agreed && R.fee ? '<p><a href="/fee-agreement" target="_blank">اقرأ عقد الأتعاب</a> <button type="button" class="btn ghost rq-ok" data-id="' + esc(x.id) + '">قرأت العقد وأوافق عليه</button></p>' : '') + '</li>'); });
+        (x.status === 'accepted' && !x.agreed && R.fee && !x.withdrawn ? '<p><a href="/fee-agreement" target="_blank">اقرأ عقد الأتعاب</a> <button type="button" class="btn ghost rq-ok" data-id="' + esc(x.id) + '">قرأت العقد وأوافق عليه</button></p>' : '') +
+        (x.agreed && x.status === 'accepted' && !x.withdrawn && /^https:\/\//.test(x.payUrl || '') ? '<p><a class="btn" href="' + esc(x.payUrl) + '" target="_blank" rel="noopener">ادفع الأتعاب</a></p>' : '') +
+        (x.withdrawn ? '<p class="ow-mu">أبلغتَ بالعدول عن الطلب ' + esc(fmt(x.withdrawnAt)) + '، ويُرد ما دفعته خلال أربعة عشر يومًا وفق سياسة الإلغاء.</p>'
+          : (x.status !== 'done' && x.status !== 'declined' && x.status !== 'refunded' ? '<p><button type="button" class="btn ghost rq-wd" data-id="' + esc(x.id) + '">العدول عن الطلب</button></p>' : '')) + '</li>'); });
       el.innerHTML = '<h2>طلباتك</h2><ul class="ow-list">' + li.join('') + '</ul>';
+      Array.prototype.forEach.call(el.querySelectorAll('.rq-wd'), function (b) {
+        b.onclick = function () {
+          if (!window.confirm('تأكيد العدول عن هذا الطلب؟ يُحفظ إبلاغك بتاريخه، ويُرد ما دفعته وفق سياسة الإلغاء.')) return;
+          b.disabled = true;
+          C.db.collection('requests').doc(b.getAttribute('data-id')).update({ withdrawn: true, withdrawnAt: C.firebase.firestore.FieldValue.serverTimestamp() })
+            .then(mine).catch(function () { b.disabled = false; b.textContent = 'تعذر الحفظ، حاول مجددًا'; });
+        };
+      });
       Array.prototype.forEach.call(el.querySelectorAll('.rq-ok'), function (b) {
         b.onclick = function () {
           b.disabled = true;

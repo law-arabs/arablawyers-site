@@ -149,7 +149,7 @@
   ],
   [
    "How long request data is kept",
-   "We keep request data for [retention period] from the date the request is closed and then delete it, unless a law requires us to keep it longer or it is needed to establish a right. You can ask us to delete a request that was not accepted by contacting us."
+   "We keep the data of an accepted request for five years from the date it is closed, and the data of a request that was not accepted or that you withdrew for one year from its date. We then delete it or make it no longer identify you, unless a law requires a longer period (for example accounting records and invoices) or it is needed to establish a right or for a pending case. We keep the names of other parties in accepted requests for the same period to check conflicts of interest. You can ask us to delete a request that was not accepted."
   ]
  ],
  "privacy_services_replace": [
