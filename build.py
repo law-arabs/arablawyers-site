@@ -112,7 +112,10 @@ if(/translate\.goog$/.test(h)||/[?&]_x_tr_tl=/.test(location.search)){
  b.textContent='عربي';b.setAttribute('lang','ar');b.href='https://arablawyers.xyz'+location.pathname;b.setAttribute('translate','no');b.classList.add('notranslate');
  var n=document.createElement('div');n.className='mt-note notranslate';n.setAttribute('translate','no');
  n.textContent='Machine translation for convenience. The Arabic text prevails.';document.querySelector('main').prepend(n);}
-else{b.href='https://arablawyers-xyz.translate.goog'+location.pathname+'?_x_tr_sl=ar&_x_tr_tl=en&_x_tr_hl=en';}
+else{var p=location.pathname.replace(/\.html$/,'').replace(/\/$/,'')||'/';
+ if(/^\/en\//.test(p)){b.textContent='عربي';b.setAttribute('lang','ar');b.removeAttribute('hreflang');b.href=p.slice(3);}
+ else if({'/privacy':1,'/terms':1,'/disclaimer':1,'/about':1}[p]){b.href='/en'+p;}
+ else{b.href='https://arablawyers-xyz.translate.goog'+location.pathname+'?_x_tr_sl=ar&_x_tr_tl=en&_x_tr_hl=en';}}
 })();
 </script>"""
 
@@ -924,12 +927,17 @@ def main():
     MADDA_KEYS = {"نظام_العمل_ولائحته_التنفيذية": "labor", "نظام_الأحوال_الشخصية": "personal-status", "نظام_المعاملات_المدنية": "civil-transactions", "نظام_الإفلاس_ولائحته_التنفيذية": "bankruptcy",
                   "نظام_الإثبات": "evidence", "نظام_المحاكم_التجارية": "commercial-courts", "نظام_الشركات": "companies", "نظام_المرافعات_الشرعية": "civil-procedure",
                   "نظام_المحاماة": "lawyers", "نظام_التحكيم": "arbitration"}  # يطابق MADDA أدناه
-    lawmap, lawpage, lawnums = {}, {}, {}
+    lawmap, lawpage, lawnums, lawsrc = {}, {}, {}, {}
     for d in laws:
         nums = {int(x["articleNumber"]) for x in (d["getArticles"] if isinstance(d["getArticles"], list) else []) if str(x.get("articleNumber", "")).isdigit()}
         lawmap.setdefault(law_title(d["meta"]["titleAr"]), (d["meta"]["slug"], nums))
         lawpage[d["meta"]["slug"]] = (d["meta"]["slug"], law_title(d["meta"]["titleAr"]), len(nums))
         lawnums[d["meta"]["slug"]] = nums
+        _m = d["meta"]
+        _lbl = {"boe": "هيئة الخبراء بمجلس الوزراء", "uqn": "جريدة أم القرى", "ncar": "المركز الوطني للوثائق والمحفوظات",
+                "moj": "البوابة القانونية لوزارة العدل", "pdf": _m.get("pdfPublisher") or "موقع الجهة المصدرة"}.get(_m.get("importedFrom"))
+        if _lbl and _m.get("sourceUrl"):
+            lawsrc[_m["slug"]] = (_m["sourceUrl"], _lbl)
     # ---------- الربط بين الوثائق: النظام الأم واللوائح، والإحالات إلى مواد وثائق أخرى ----------
     global LX
     _sp1 = _iu0.spec_from_file_location("lawlinks", ROOT / "tools/lawlinks.py"); _LLm = _iu0.module_from_spec(_sp1); _sp1.loader.exec_module(_LLm)
@@ -995,7 +1003,9 @@ def main():
             tool += '<a class="toolcta" href="/bankruptcy/">دليل الإفلاس الشامل وأداة اختيار الإجراء المناسب ←</a>'
 
         rel = tool + (('<aside class="lawbox"><h2>النص الكامل في مكتبة الأنظمة</h2><ul>' + "".join(
-            f'<li><a href="/saudi-laws/{enc(sl)}">{E(tt)}</a> <small>{nn} مادة</small></li>' for sl, tt, nn in lb) + '</ul></aside>') if lb else "") \
+            f'<li><a href="/saudi-laws/{enc(sl)}">{E(tt)}</a> <small>{nn} مادة</small>'
+            + (f' <small>· المصدر الرسمي: <a href="{E(lawsrc[sl][0])}" rel="nofollow noopener" target="_blank">{E(lawsrc[sl][1])}</a></small>' if sl in lawsrc else "")
+            + '</li>' for sl, tt, nn in lb) + '</ul></aside>') if lb else "") \
             + '<section class="related"><h2>اقرأ أيضًا</h2><div class="grid">' + "".join(card(x, cats) for x in related) + "</div></section>"
         content = inline_imgs(a, link_laws(md(a["body"]), lawmap)) if a.get("jurisdiction") != "eg" else inline_imgs(a, md(a["body"]))
         one = [x.strip() for x in a.get("laws", "").split(",") if x.strip() in lawnums]
@@ -1447,6 +1457,50 @@ def main():
         secs = "".join(f"<h2>{E(h)}</h2><p>{E(t)}</p>" for h, t in legal[key])
         upd = f'<p class="meta">آخر تحديث: {ardate(legal["updated"])}</p>' if legal.get("updated") else ""
         write(f"/{key}", page(f"/{key}", title, f"<h1>{title}</h1>{upd}{secs}", legal[key][1][1][:160]))
+
+    # ---------- النسخة الإنجليزية للصفحات النظامية وصفحة المحامي ----------
+    en_file = ROOT / "content/legal_en.json"
+    if en_file.exists():
+        EN = json.loads(en_file.read_text(encoding="utf-8"))
+        ar0 = json.loads((ROOT / "content/legal.json").read_text(encoding="utf-8"))
+        if AUTH_ON and EN.get("privacy_auth"):
+            auth_h = {h for h, _ in ar0["privacy_auth"]}
+            keep = [en for ar, en in zip(ar0["privacy"], EN["privacy"]) if ar[0] not in auth_h]
+            EN["privacy"] = keep[:1] + EN["privacy_auth"] + keep[1:]
+        note = '<p class="mt-note">This English version is provided for convenience. The Arabic text prevails.</p>'
+        ar_link = lambda ar: f'<p><a href="{ar}" lang="ar">النص العربي</a></p>'
+        def en_upd():
+            try:
+                d = datetime.date.fromisoformat(EN.get("updated", ""))
+                return f'<p class="meta">Last updated: {d.day} {d.strftime("%B %Y")}</p>'
+            except ValueError:
+                return ""
+        def en_page(path, ar, title, body, desc):
+            h = page(path, title, f"{note}{body}{ar_link(ar)}", desc)
+            h = h.replace('<html lang="ar" dir="rtl">', '<html lang="en" dir="ltr">', 1).replace('content="ar_SA"', 'content="en_US"', 1)
+            alt = (f'<link rel="alternate" hreflang="ar" href="{SITE}{ar}">'
+                   f'<link rel="alternate" hreflang="en" href="{SITE}{path}">')
+            h = h.replace('<link rel="canonical"', alt + '<link rel="canonical"', 1)
+            h = re.sub(r'<a class="lang" id="langbtn" href="[^"]*"[^>]*>EN</a>', f'<a class="lang" id="langbtn" href="{ar}" lang="ar">عربي</a>', h, count=1)
+            h = re.sub(r"<body([^>]*)>", lambda m: ("<body" + (m.group(1).replace('class="', 'class="is-en ', 1) if 'class="' in m.group(1) else m.group(1) + ' class="is-en"') + ">"), h, count=1)
+            write(path, h)
+        paras = lambda t: "".join(f"<p>{E(x)}</p>" for x in t.split("\n\n") if x.strip())
+        for key, title in (("privacy", "Privacy Policy"), ("disclaimer", "Disclaimer"), ("terms", "Terms and Conditions")):
+            secs = "".join(f"<h2>{E(h)}</h2>{paras(t)}" for h, t in EN[key])
+            en_page(f"/en/{key}", f"/{key}", title, f"<h1>{title}</h1>{en_upd()}{secs}", EN[key][0][1][:160])
+        A = EN.get("about") or {}
+        if A:
+            secs = "".join(f"<h2>{E(h)}</h2>{paras(t)}" for h, t in A.get("sections", []))
+            en_page("/en/about", "/about", A.get("title", "About"),
+                    f'<h1>Sami Shaker Awad Al-Talhi</h1><p class="meta">Licensed to practise law under licence no. {LAWYER_LIC}</p>'
+                    f'<p class="lead">{E(A.get("lead", ""))}</p>{secs}', A.get("lead", "")[:160])
+        for ar in ("/privacy", "/disclaimer", "/terms") + (("/about",) if A else ()):
+            fp = OUT / f"{ar.strip('/')}.html"
+            if fp.exists():
+                h = fp.read_text(encoding="utf-8")
+                h = re.sub(r'(<a class="lang" id="langbtn" href=")[^"]*(")', lambda m: m.group(1) + "/en" + ar + m.group(2), h, count=1)
+                h = h.replace('<link rel="canonical"', f'<link rel="alternate" hreflang="ar" href="{SITE}{ar}"><link rel="alternate" hreflang="en" href="{SITE}/en{ar}"><link rel="canonical"', 1)
+                fp.write_text(h, encoding="utf-8")
 
     # ---------- تحويل الروابط القديمة ----------
     for old, new in (("/services", "/about"), ("/consultation", "/contact"), ("/consultations", "/contact"),

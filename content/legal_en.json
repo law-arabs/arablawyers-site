@@ -1,0 +1,145 @@
+{
+ "privacy": [
+  [
+   "Who operates the site?",
+   "Legal Capsules (كبسولات قانونية), formerly Arab Lawyers, is supervised by Lawyer Sami Shaker Al-Talhi, licensed to practise law under licence no. 45232, who is the controller of the personal data processed by the site under the Personal Data Protection Law and its Implementing Regulations. For privacy enquiries or to exercise your rights, use the contact details on the \"Contact Us\" page."
+  ],
+  [
+   "What data do we collect?",
+   "The site consists of static, read-only pages: it has no registration forms, user accounts or online payment, and we do not collect personal data through it. The guidance templates and calculators run in your browser and do not send what you type into them to us."
+  ],
+  [
+   "Hosting and operational logs",
+   "The site is hosted by a third-party provider (GitHub Pages), which may record technical operational data such as IP address and browser type for security and operational purposes in accordance with its own policy. Processing may take place outside the Kingdom."
+  ],
+  [
+   "Visitor statistics",
+   "We use Cloudflare Web Analytics to see the number of visits and the most-read pages in aggregate. It does not use cookies or track visitors across websites, and we do not link its data to any individual. Cloudflare processes this technical data in accordance with its own policy, and processing may take place outside the Kingdom."
+  ],
+  [
+   "Cookies",
+   "The site does not use cookies for tracking or advertising."
+  ],
+  [
+   "External links",
+   "When you move to social media platforms or official websites, the policies of those parties apply."
+  ],
+  [
+   "Contacting us",
+   "If you contact us through the platforms, we use what you send only to reply to you. Do not send confidential documents or identity details in your first message."
+  ],
+  [
+   "Your rights",
+   "You may ask to know how what you have sent us is processed, or ask for it to be corrected or deleted, and you may lodge a complaint with the competent personal data protection authority."
+  ]
+ ],
+ "privacy_auth": [
+  [
+   "What data do we collect?",
+   "The site is open for reading without an account. If you create an optional account, we store your name, your email address and your sign-in method (Google, Facebook or email), the date the account was created and your last sign-in, and the items you save and the notes you write on them. The site administrator can see the account record (name, email address, sign-in method, the two dates and the number of saved items) in order to manage the site, but not the content of your saved items or notes. We do not ask for an ID number or a mobile number, and we do not collect payment data. The guidance templates and calculators run in your browser and do not send what you type into them to us."
+  ],
+  [
+   "Account and registration",
+   "Accounts are managed through Google's Firebase service, which handles sign-in verification and stores account data and saved items; processing may take place outside the Kingdom. When you sign in with a Google or Facebook account, we receive only your name and email address from them, and we have no access to your password, posts or contacts. We use this data only to operate your account and display your saved items. We do not sell it, and we send you nothing except the updates email described below, which you can turn off. Your browser stores technical data to keep you signed in (local storage), and it is not used for tracking or advertising."
+  ],
+  [
+   "Email updates",
+   "When you create an account, we send one email to your address on each day that new content is added to the site: newly published laws and regulations, orders and decisions, draft laws put forward for public comment, and capsules. The email is sent through an email service provider that processes your address solely for the purpose of sending it, and it is not sent to an unverified address. Each email contains a link to stop these emails, and you can stop or reactivate them from \"My Account\" at any time."
+  ],
+  [
+   "Deleting your account",
+   "From the \"My Account\" page, you can permanently delete your account and everything you have saved at any time, without needing to contact us."
+  ],
+  [
+   "Cookies",
+   "The site does not use cookies for tracking or advertising. The sign-in service uses local storage that is necessary solely to keep you signed in."
+  ]
+ ],
+ "disclaimer": [
+  [
+   "Nature of the content",
+   "The content published on Legal Capsules (كبسولات قانونية), including capsules, summaries of laws and judgments, and templates, is general legal information for awareness purposes, drawn from the official sources cited with each item. It does not constitute legal advice and does not create a lawyer-client relationship. How the law applies depends on the facts and timing of each case, so consult a licensed lawyer before taking any action. We take care to keep the content up to date, but we do not guarantee that it is free of errors or that it reflects the latest statutory amendment."
+  ],
+  [
+   "Professional relationship",
+   "No professional engagement arises merely from browsing the site or sending a message. Representation before the competent authorities is subject to licensing and the required statutory procedures."
+  ],
+  [
+   "Statutory texts and updates",
+   "The library may display incomplete excerpts, and laws and regulations may change. The authoritative reference is the official text in force, with its amendments, as held by the Bureau of Experts at the Council of Ministers and the competent authorities, bearing in mind the distinction between a law and its implementing regulations."
+  ],
+  [
+   "Examples and outcomes",
+   "Illustrative facts are hypothetical examples unless their source is stated. Outcomes vary with the facts, the evidence and the jurisdiction, and no outcome is guaranteed."
+  ],
+  [
+   "Deadlines",
+   "Contacting us does not stop any statutory or procedural deadline."
+  ],
+  [
+   "Reporting an error",
+   "If you find an inaccurate text or a broken link, send the page link and your note through the \"Contact Us\" page."
+  ]
+ ],
+ "terms": [
+  [
+   "Acceptance of the terms",
+   "By using the Legal Capsules (كبسولات قانونية) website (arablawyers.xyz), you agree to these terms. If you do not agree to them, please do not use the site."
+  ],
+  [
+   "The operator",
+   "The Legal Capsules website is supervised and operated by Lawyer Sami Shaker Al-Talhi in his individual capacity, licensed to practise law under licence no. 45232."
+  ],
+  [
+   "Nature of the service",
+   "The site provides general awareness content: capsules and simplified articles; texts of laws, regulations and orders taken from their official sources; guidance templates; and calculators that give estimates. None of this constitutes legal advice on any particular case, nor does it create a professional relationship or engagement. Details are set out on the \"Disclaimer\" page."
+  ],
+  [
+   "Statutory texts",
+   "The texts of laws, regulations and orders are taken from the official sources cited on each page, with a link to the source. In the event of any discrepancy or later amendment, the text published by the competent official authority prevails, so consult it before relying on it."
+  ],
+  [
+   "Calculators and templates",
+   "Calculator results are estimates based on the data you enter, and the templates are for guidance only and must be adapted to your facts and to the requirements of the competent authority. The calculators and templates run in your browser."
+  ],
+  [
+   "Intellectual property",
+   "The capsules, articles, designs, images and logo are produced by the site, and all rights in them are reserved. Limited quotation from them is permitted for non-commercial purposes, provided it is attributed to Legal Capsules and a link to the page is included. They may not be copied in full, republished or used commercially without written permission. Official statutory texts belong to their respective authorities."
+  ],
+  [
+   "Acceptable use",
+   "It is prohibited to use the site for any purpose that violates the law, to attempt to hack or disrupt it or to gain unauthorised access to any part of it, to collect its content by automated means in a way that overburdens the service, or to impersonate the site or the person who runs it."
+  ],
+  [
+   "External links",
+   "The site contains links to official websites and social media platforms for convenience only. This does not mean that the site is affiliated with or represents those parties, and the site bears no responsibility for their content or policies."
+  ],
+  [
+   "Optional account",
+   "If you create an account, you are responsible for keeping your sign-in method confidential and for the accuracy of the information you provide. Any account used in breach of these terms may be suspended. Account data is processed in accordance with the \"Privacy Policy\"."
+  ],
+  [
+   "Governing law and jurisdiction",
+   "These terms and the use of the site are governed by, and construed in accordance with, the laws in force in the Kingdom of Saudi Arabia. Efforts will be made to settle any dispute arising from them amicably by contacting us through the \"Contact Us\" page; failing that, the competent court in the Kingdom of Saudi Arabia shall have jurisdiction to hear it."
+  ],
+  [
+   "Amendments to the terms",
+   "These terms may be updated from time to time, and any update takes effect from the date it is published on this page. Your continued use of the site after an update constitutes acceptance of it."
+  ],
+  [
+   "Contact",
+   "For enquiries about these terms or to request permission to republish, use the contact details on the \"Contact Us\" page."
+  ]
+ ],
+ "updated": "2026-12-17",
+ "about": {
+  "title": "About the Supervising Lawyer",
+  "lead": "Lawyer Sami Shaker Al-Talhi supervises the content of Legal Capsules (كبسولات قانونية), a platform that publishes concise, simplified legal information on Saudi laws every day, citing the law, the article number and the official source.",
+  "sections": [
+   [
+    "About Legal Capsules",
+    "An awareness platform that aims to help individuals and businesses understand their rights and obligations under Saudi laws, through daily illustrated capsules on social media platforms and in-depth articles on this website, reviewed against the official texts published by the Bureau of Experts at the Council of Ministers, the Umm Al-Qura Gazette and the competent authorities.\n\nThe content is general legal information for awareness purposes. It does not constitute legal advice and does not create a lawyer-client relationship, and no professional engagement arises merely from browsing the site or contacting us."
+   ]
+  ]
+ }
+}
