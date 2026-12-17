@@ -1501,9 +1501,25 @@ def main():
                 h = re.sub(r'(<a class="lang" id="langbtn" href=")[^"]*(")', lambda m: m.group(1) + "/en" + ar + m.group(2), h, count=1)
                 h = h.replace('<link rel="canonical"', f'<link rel="alternate" hreflang="ar" href="{SITE}{ar}"><link rel="alternate" hreflang="en" href="{SITE}/en{ar}"><link rel="canonical"', 1)
                 fp.write_text(h, encoding="utf-8")
+    # ---------- صفحات الخدمات والاشتراك (مخفية: noindex وغير مرتبطة من القوائم ولا تدخل خريطة الموقع) ----------
+    sv_file = ROOT / "content/services.json"
+    if sv_file.exists():
+        SV = json.loads(sv_file.read_text(encoding="utf-8"))
+        pre = (f'<p class="note">تُقدَّم الخدمات المدفوعة من {E(SV["provider"])} (السجل التجاري: {E(SV["provider_cr"])})، '
+               f'بإشراف {LAWYER}، {LAWYER_LINE}. ولا تقوم علاقة محامٍ بموكل إلا بعد قبول الطلب كتابةً وتوقيع عقد الأتعاب. '
+               f'وتسري <a href="/terms">الشروط والأحكام</a> و<a href="/privacy">سياسة الخصوصية</a>.</p>')
+        cards_sv = "".join(f'<div class="card"><h2>{E(x["title"])}</h2><p>{E(x["desc"])}</p>'
+                           f'<p class="meta">الأتعاب: {E(x["price"])} · التسليم: {E(x["time"])}</p></div>' for x in SV["services"])
+        write("/services", page("/services", "الخدمات القانونية", f"<h1>الخدمات القانونية</h1>{pre}<div class=\"grid\">{cards_sv}</div>"
+                                f'<p><a class="btn" href="/contact">اطلب الخدمة</a></p>', "الخدمات القانونية المدفوعة.", index=False))
+        cards_pl = "".join(f'<div class="card"><h2>{E(x["title"])}</h2><p>{E(x["desc"])}</p><p class="meta">{E(x["price"])}</p></div>' for x in SV["plans"])
+        write("/subscription", page("/subscription", "الاشتراك", f"<h1>الاشتراك</h1>{pre}<div class=\"grid\">{cards_pl}</div>"
+                                    '<p class="note">يُجدَّد الاشتراك بعد إشعارك قبل التجديد، ويمكنك إلغاؤه فيسري الإلغاء في نهاية المدة الجارية.</p>',
+                                    "الاشتراك الشهري والسنوي.", index=False))
+        urls[:] = [u for u in urls if u[0] not in ("/services", "/subscription")]
 
     # ---------- تحويل الروابط القديمة ----------
-    for old, new in (("/services", "/about"), ("/consultation", "/contact"), ("/consultations", "/contact"),
+    for old, new in (("/consultation", "/contact"), ("/consultations", "/contact"),
                      ("/lawyer", "/about"), ("/advanced-search", "/articles/")):
         (OUT / f"{old.strip('/')}.html").write_text(
             f'<!DOCTYPE html><html lang="ar"><head><meta charset="utf-8"><title>{NAME}</title>'
