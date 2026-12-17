@@ -45,6 +45,12 @@ NONJOIN = set("اأإآدذرزوؤ")
 GLYPH_FIX = {"\u025C": "\u0651\u064E", "\u025E": "\u0651\u0650", "\uF0B7": "•"}
 
 
+STREAM_MARKS = False
+STRIP_MARKS = False
+FIX_MADDA = False
+SPLIT_JOINED = False
+
+
 def is_mark(t):
     return bool(t) and unicodedata.combining(t[0]) > 0
 
@@ -56,8 +62,14 @@ def page_lines(pg, small=0.8, thr=0.15, thr2=0.4, ys=None):
     for b in pg.get_text("rawdict")["blocks"]:
         for l in b.get("lines", []):
             for sp in l["spans"]:
+                pb = None
                 for c in sp["chars"]:
-                    chars.append((*c["bbox"], GLYPH_FIX.get(c["c"], c["c"]), round(sp["size"], 1), (sp.get("color"), sp.get("font"))))
+                    t = (*c["bbox"], GLYPH_FIX.get(c["c"], c["c"]), round(sp["size"], 1), (sp.get("color"), sp.get("font")))
+                    if STREAM_MARKS and is_mark(c["c"]) and pb is not None:
+                        t = t + (pb,)  # الحرف السابق في طبقة النص: حامل الحركة منطقيًا
+                    elif c["c"].strip() and not is_mark(c["c"]):
+                        pb = tuple(c["bbox"])
+                    chars.append(t)
     if not chars:
         return []
     sizes = {}
@@ -127,7 +139,8 @@ def page_lines(pg, small=0.8, thr=0.15, thr2=0.4, ys=None):
                 l_ = [d for d in full if abs(d[2] - c[0]) < 0.6]
                 if l_:
                     host = min(l_, key=lambda d: abs(d[2] - c[0]))
-                    lamalef[id(host)] = (lamalef.get(id(host)) or "") + unicodedata.normalize("NFKC", c[4]); lamalef[id(c)] = None
+                    # أجزاء الحرف المركب ترد في طبقة النص بعكس ترتيبها المنطقي (ح م ثم ل العريضة = «لمح»): يُقدَّم اللاحق
+                    lamalef[id(host)] = unicodedata.normalize("NFKC", c[4]) + (lamalef.get(id(host)) or ""); lamalef[id(c)] = None
         base = [c for c in rows[k] if not is_mark(c[4]) and lamalef.get(id(c), 1) is not None]
         solid = [c for c in base if c[4] != " "]
         # فراغ «مُمدَّد» يغطي حروفًا (أثر الضبط في Word) لا يدل على حدود كلمة
@@ -143,6 +156,11 @@ def page_lines(pg, small=0.8, thr=0.15, thr2=0.4, ys=None):
             if not cand:
                 continue
             j = min(cand, key=lambda i: 0 if cs[i][0] - 0.5 <= mx <= cs[i][2] + 0.5 else min(abs(cs[i][0] - mx), abs(cs[i][2] - mx)) + 1)
+            if len(m) > 7:  # --stream-marks: موضع الحركة في الرسم لا يدل على حاملها في بعض الخطوط
+                same = [i for i in cand if tuple(cs[i][:4]) == m[7]]
+                if same:
+                    att.setdefault(same[0], []).append(m[4])
+                    continue
             if m[4] == "\u064B":  # تنوين الفتح يُرسم فوق الألف أو بجوارها، وموضعه المنطقي على الحرف الذي قبلها
                 al = [i for i in cand if unicodedata.normalize("NFKC", cs[i][4])[-1:] in ("ا", "ى") and cs[i][0] - 4 <= mx <= cs[i][2] + 0.6]
                 if al:
@@ -187,7 +205,13 @@ def ocr_page(pg):
     """قراءة ضوئية مستقلة للصفحة (tesseract) تُستعمل حكمًا في الفراغات فقط، لا مصدرًا للنص."""
     import subprocess
     png = pg.get_pixmap(dpi=300).tobytes("png")
-    out = subprocess.run(["tesseract", "stdin", "stdout", "-l", "ara"], input=png, capture_output=True).stdout.decode("utf-8", "replace")
+    cf = os.path.join(os.environ.get("OCR_CACHE", "/tmp/ocr-cache"), hashlib.sha256(png).hexdigest() + ".txt")
+    if os.path.exists(cf):
+        out = open(cf, encoding="utf-8").read()
+    else:
+        out = subprocess.run(["tesseract", "stdin", "stdout", "-l", "ara"], input=png, capture_output=True).stdout.decode("utf-8", "replace")
+        os.makedirs(os.path.dirname(cf), exist_ok=True)
+        open(cf, "w", encoding="utf-8").write(out)
     ws = [okey(w) for w in re.findall(r"[\u0621-\u0652\u0640\u0670]+", out)]
     return set(ws), set(zip(ws, ws[1:]))
 
@@ -250,8 +274,58 @@ def extract(pdf, ocr=False, log=None):
             ls = fix_spaces(pg, ls, log if log is not None else [])
         out.extend(ls)
     # بعض الملفات تخزن الأقواس بشكلها المرئي لا المنطقي: إذا غلب «)...(» على «(...)» في الملف كله تُقلب الأقواس
+    if STRIP_MARKS:
+        out = [re.sub(r"[\u064B-\u0652]", "", x) for x in out]
+    if SPLIT_JOINED:  # فراغ ضيق لم يُرمَّز بين كلمتين: «حيالهاالمشار» ← «حيالها المشار» متى لم تُعرف الكلمة وعُرف جزآها وكان القسم وحيدًا
+        V1 = vocab()
+        OW, OP = set(), set()
+        for pg in doc:
+            a_, b_ = ocr_page(pg); OW |= a_; OP |= b_
+        def sp(m):  # يُفصل فقط إذا قرأت القراءة الضوئية الجزأين كلمتين متتاليتين ولم تقرأ الكلمة ملتصقة
+            w = m.group()
+            if len(w) < 5 or V1[okey(w)] >= 1 or okey(w) in OW:
+                return w
+            cut = [i for i in range(2, len(w) - 1) if (okey(w[:i]), okey(w[i:])) in OP]
+            if not cut and w[-2:] in ("في", "أو") and V1[okey(w[:-2])] >= 3:
+                cut = [len(w) - 2]  # حرف جر أو عطف ملتصق بما قبله
+            return w[:cut[0]] + " " + w[cut[0]:] if len(cut) == 1 else w
+        out = [re.sub(r"[\u0621-\u064A]+", sp, x) for x in out]
+    if FIX_MADDA:  # خط تُرمَّز فيه الشدة أو المد الزخرفي «آ» داخل الكلمة: تُحذف متى صارت الكلمة دونها معروفة ولم تكن معروفة بها
+        V0 = vocab()
+        def fm(m):
+            w = m.group()
+            if V0[okey(w)] >= 2:
+                return w
+            c = re.sub(r"(?<=[\u0621-\u064A])آ", "", w)
+            c = re.sub(r"آ{2,}", "آ", c)
+            return c if V0[okey(c)] >= 2 else w
+        out = [re.sub(r"[\u0621-\u064A]*[\u0621-\u064A]آ[\u0621-\u064A]*", fm, x) for x in out]
+        out = [re.sub(r"(?<=\S)آآ", "آ", x) for x in out]
+        def cands(j):
+            return [j, re.sub(r"آ{2,}", "آ", j), re.sub(r"(?<=[\u0621-\u064A])آ", "", j)]
+        res = []
+        for x in out:  # كلمة قسمها الضبط بفراغ وفيها «آ» زائدة: «الخا صآة» ← «الخاصة» متى عُرفت مجموعة ولم يُعرف جزؤها
+            t = x.split(" "); i = 0; o = []
+            while i < len(t):
+                done = False
+                if "آ" in " ".join(t[i:i + 3]):
+                    for n in (3, 2):
+                        if i + n <= len(t):
+                            parts = t[i:i + n]
+                            if all(V0[okey(q)] >= 2 for q in parts):
+                                continue
+                            for c in cands("".join(parts)):
+                                if re.fullmatch(r"[\u0621-\u064A]+[،,.:؛]?", c) and V0[okey(c.rstrip("،,.:؛"))] >= 2:
+                                    o.append(c); i += n; done = True; break
+                        if done:
+                            break
+                if not done:
+                    o.append(t[i]); i += 1
+            res.append(" ".join(o))
+        out = res
     txt = "\n".join(out)
-    if len(re.findall(r"\)[^()\n]{1,40}\(", txt)) > 2 * len(re.findall(r"\([^()\n]{1,40}\)", txt)):
+    rev = len(re.findall(r"\)[^()\s]([^()\n]{0,38}[^()\s])?\(", txt)); nrm = len(re.findall(r"\([^()\s]([^()\n]{0,38}[^()\s])?\)", txt))
+    if rev > 2 * nrm:
         out = [x.translate(str.maketrans("()", ")(")) for x in out]
     # رمز البند الحرفي «ج)» ينتقل قوسه إلى أول السطر: «( جنص» أو «( ج نص» ← «ج) نص»، متى كان ما بعد الحرف كلمة معروفة دونه
     V = vocab()
@@ -385,6 +459,46 @@ def crosscheck(pdf, text):
     return miss
 
 
+ITEM_WORDS = ["أول", "ثاني", "ثالث", "رابع", "خامس", "سادس", "سابع", "ثامن", "تاسع", "عاشر", "حادي عشر", "ثاني عشر", "ثالث عشر",
+              "رابع عشر", "خامس عشر", "سادس عشر", "سابع عشر", "ثامن عشر", "تاسع عشر", "عشرون"]
+ITEMH = re.compile(r"^(أول|ثاني|ثالث|رابع|خامس|سادس|سابع|ثامن|تاسع|عاشر|حادي عشر|ثاني عشر|ثالث عشر|رابع عشر|خامس عشر|سادس عشر|سابع عشر|ثامن عشر|تاسع عشر|عشرون)(?:اً|ًا|ا)?\s*[:：\-–]\s*(.*)$")
+
+
+def items_parse(lines):
+    """وثيقة مرتبة بالبنود «أولًا: ... ثانيًا: ...» (لا بالمواد): كل بند مادة موسومة باسمه، والفهرس قبل النص يُتخطى."""
+    lines = [l for l in lines if not re.search(r"\.{6,}", l)]
+    def num(l):
+        m = ITEMH.match(l)
+        return (ITEM_WORDS.index(m.group(1)) + 1, m) if m else (None, None)
+    firsts = [i for i, l in enumerate(lines) if num(l)[0] == 1]
+    if not firsts:
+        return [], [], []
+    fake, labels = [], {}
+    for l in lines[firsts[-1]:]:
+        n, m = num(l)
+        if n:
+            labels[n] = re.match(r"^\S+(?:\s+عشر)?", l).group().rstrip(":：-–")
+            rest = m.group(2).strip()
+            if rest and len(rest.split()) <= 7 and not re.search(r"[.:،؛]$", rest):
+                fake.append(f"المادة {ordinal_word(n)}: {rest}")  # عنوان البند
+            else:
+                fake.append(f"المادة {ordinal_word(n)}:")  # البند يبدأ بنصه مباشرة
+                if rest:
+                    fake.append(rest)
+        else:
+            fake.append(l)
+    secs, chaps, arts = parse_pdf(fake)
+    for x in arts:
+        x["label"] = labels.get(x["n"])
+    return secs, chaps, arts
+
+
+def ordinal_word(n):
+    W = ["الأولى", "الثانية", "الثالثة", "الرابعة", "الخامسة", "السادسة", "السابعة", "الثامنة", "التاسعة", "العاشرة", "الحادية عشرة",
+         "الثانية عشرة", "الثالثة عشرة", "الرابعة عشرة", "الخامسة عشرة", "السادسة عشرة", "السابعة عشرة", "الثامنة عشرة", "التاسعة عشرة", "العشرون"]
+    return W[n - 1]
+
+
 def main():
     ap = argparse.ArgumentParser()
     sp = ap.add_subparsers(dest="cmd", required=True)
@@ -398,7 +512,15 @@ def main():
     i.add_argument("--accept", default="", help="كلمات فاتت المحرك الثاني وتحقق منها بالنظر في صورة الصفحة، مفصولة بفاصلة")
     i.add_argument("--until", help="نص سطر يتوقف عنده النقل (بداية الملاحق/الجداول)")
     i.add_argument("--no-ocr", action="store_true", help="دون مطابقة الفراغات بالقراءة الضوئية")
+    i.add_argument("--ocr-check", action="store_true", help="الملف يعكس فيه pdftotext الحروف المركبة: تُقبل الكلمة التي تطابق القراءة الضوئية، ويُرى الباقي في الصورة")
+    for x in (e, i):
+        x.add_argument("--strip-marks", action="store_true", help="تُحذف الحركات كلها (خطوط لا يدل فيها موضع الحركة على حاملها)؛ الحروف لا تتغير")
+        x.add_argument("--split-joined", action="store_true", help="فصل كلمتين ملتصقتين لفراغ ضيق لم يُرمَّز (يُتحقق بالمفردات ثم بالمطابقة)")
+        x.add_argument("--fix-madda", action="store_true", help="«آ» زائدة داخل الكلمة (رمز شدة أو زخرفة في بعض الخطوط)")
+        x.add_argument("--stream-marks", action="store_true", help="تُلحق الحركة بالحرف السابق لها في طبقة النص (خطوط يقع رسم الحركة فيها على أول الكلمة)")
     a = ap.parse_args()
+    global STREAM_MARKS, STRIP_MARKS, FIX_MADDA, SPLIT_JOINED
+    STREAM_MARKS = a.stream_marks; STRIP_MARKS = a.strip_marks; FIX_MADDA = a.fix_madda; SPLIT_JOINED = a.split_joined
 
     if a.cmd == "extract":
         lines = extract(a.pdf)
@@ -422,8 +544,14 @@ def main():
         sys.exit(f"رُفض: {err}")
     full = "\n".join(p for x in arts for p in [x.get("title") or ""] + x["paras"])
     miss = [w for w in crosscheck(a.pdf, full) if w not in a.accept.split(",")]
+    if miss and a.ocr_check:
+        import pymupdf
+        O = set()
+        for pg in pymupdf.open(a.pdf):
+            O |= ocr_page(pg)[0]
+        miss = [w for w in miss if okey(w) not in O]
     if miss:
-        sys.exit(f"رُفض: {len(miss)} كلمة لا تطابق الاستخراج المستقل: {miss[:15]}")
+        sys.exit(f"رُفض: {len(miss)} كلمة لا تطابق الاستخراج المستقل: {miss}")
     lid = a.id
     sha = hashlib.sha256(Path(a.pdf).read_bytes()).hexdigest()
     now = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
