@@ -5,6 +5,8 @@
   var V = '10.12.2', base = 'https://www.gstatic.com/firebasejs/' + V + '/';
   var law = document.querySelector('.law'), slug = law ? (law.getAttribute('data-law') || '') : '';
   var KEY = 'al_signed', user = null, db = null, auth = null, items = {};
+  // النشرة البريدية: news في users/{uid} (true مشترك، false رفض أو ألغى، وغيابها = لم يُسأل). C.news: optin | all | off
+  var NEWS = C.news || 'off', newsPref, NK = 'al_news_asked';
   var gated = law ? law.querySelectorAll('.law-art.gated') : [];
   var $ = function (t, a, h) { var e = document.createElement(t); for (var k in (a || {})) e.setAttribute(k, a[k]); if (h != null) e.innerHTML = h; return e; };
   var esc = function (s) { return String(s || '').replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
@@ -50,7 +52,7 @@
         '<input type="password" required minlength="8" placeholder="كلمة المرور (8 أحرف فأكثر)" autocomplete="current-password">' +
         '<div class="row"><button type="submit" class="btn" data-m="in">دخول</button><button type="submit" class="btn ghost" data-m="up">إنشاء حساب</button></div>' +
         '<a href="#" class="fp">نسيت كلمة المرور؟</a></form><p class="msg" aria-live="polite"></p>' +
-        '<p class="pp">بالتسجيل توافق على <a href="/privacy">سياسة الخصوصية</a>. نحفظ اسمك وبريدك وما تحفظه من مواد وملاحظات فقط.</p>');
+        '<p class="pp">بالتسجيل توافق على <a href="/privacy">سياسة الخصوصية</a>. نحفظ اسمك وبريدك وما تحفظه من مواد وملاحظات فقط، وتصلك رسالة يومية بالجديد يمكنك إيقافها في أي وقت.</p>');
       document.body.appendChild(modal);
       var msg = modal.querySelector('.msg'), f = modal.querySelector('.al-em'), mode = 'in';
       var err = function (e) {
@@ -177,12 +179,14 @@
       '<section class="acc-card"><div class="acc-hd"><h2>المواد المحفوظة وملاحظاتك</h2>' + (list.length > 3 ? '<input type="search" class="acc-q" placeholder="ابحث في محفوظاتك…" aria-label="ابحث في محفوظاتك">' : '') + '</div>' + groups + '</section>' +
       recentHtml() + quickHtml() +
       '<section class="acc-card"><h2>إعدادات الحساب</h2><div class="acc-set">' +
+      (NEWS !== 'off' ? '<label class="acc-nw"><input type="checkbox" class="nw"' + (newsOn() ? ' checked' : '') + '> أرسلوا إلى بريدي الجديد من الأنظمة واللوائح والأوامر والقرارات والكبسولات (رسالة واحدة في اليوم عند وجود جديد)</label>' : '') +
       '<label>الاسم الظاهر<span><input type="text" class="nm" maxlength="60" value="' + esc(user.displayName || '') + '"><button type="button" class="btn sm sn">حفظ</button></span></label>' +
       (pid === 'password' ? '<p><button type="button" class="lnk pw">تغيير كلمة المرور</button> (نرسل رابط التغيير إلى بريدك)</p>' : '') +
       '<p><button type="button" class="lnk ex">تنزيل نسخة من بياناتي</button> (ملف JSON بمحفوظاتك وملاحظاتك)</p>' +
       '<p><button type="button" class="lnk danger del">حذف حسابي وبياناتي نهائيًا</button></p><p class="acc-msg" aria-live="polite"></p></div></section>';
     var amsg = box.querySelector('.acc-msg'), say = function (t) { amsg.textContent = t; };
     box.querySelector('.out').onclick = function () { auth.signOut(); };
+    var nw = box.querySelector('.nw'); if (nw) nw.onchange = function () { setNews(nw.checked).then(function () { say(nw.checked ? 'سيصلك الجديد على بريدك.' : 'أوقفنا رسائل البريد.'); }).catch(function () { nw.checked = !nw.checked; say('تعذر الحفظ، حاول مرة أخرى.'); }); };
     var vr = box.querySelector('.vr'); if (vr) vr.onclick = function () { user.sendEmailVerification().then(function () { vr.parentNode.textContent = 'أرسلنا رسالة التأكيد إلى بريدك.'; }).catch(function () { vr.parentNode.textContent = 'تعذر الإرسال الآن، حاول لاحقًا.'; }); };
     var q = box.querySelector('.acc-q'); if (q) q.oninput = function () { var v = q.value.trim().toLowerCase(); Array.prototype.forEach.call(box.querySelectorAll('.acc-law'), function (d) { d.hidden = v && d.getAttribute('data-q').indexOf(v) < 0; }); };
     Array.prototype.forEach.call(box.querySelectorAll('.acc-law li'), function (li) {
@@ -204,6 +208,31 @@
         .catch(function (e) { say(e && e.code === 'auth/requires-recent-login' ? 'لأسباب أمنية سجّل الخروج ثم الدخول مجددًا، ثم أعد الحذف.' : 'تعذر الحذف، حاول مرة أخرى.'); });
     };
   }
+  // ---- النشرة البريدية ----
+  function newsOn() { return NEWS === 'all' ? newsPref !== false : newsPref === true; }
+  function setNews(on) {
+    return db.collection('users').doc(user.uid).set({ news: !!on, newsAt: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true })
+      .then(function () { newsPref = !!on; try { localStorage.setItem(NK, '1'); } catch (e) {} });
+  }
+  var unsub = /[?&]unsub=1/.test(location.search) && !!document.getElementById('al-account');
+  if (unsub && !localStorage.getItem(KEY)) setTimeout(function () { openModal('سجّل دخولك لإيقاف رسائل البريد'); }, 0);
+  function newsFlow() {
+    if (NEWS === 'off' || !user) return;
+    if (unsub) {
+      unsub = false;
+      setNews(false).then(function () { account(); var m = document.querySelector('.acc-msg'); if (m) m.textContent = 'أوقفنا رسائل البريد. يمكنك إعادة تفعيلها من هنا متى شئت.'; var b = document.querySelector('.acc-nw'); if (b) b.scrollIntoView({ block: 'center' }); }).catch(function () {});
+      return;
+    }
+    account();
+    if (NEWS !== 'optin' || newsPref !== undefined || !user.email || localStorage.getItem(NK) || document.querySelector('.al-nbar')) return;
+    var bar = $('div', { 'class': 'al-nbar', 'role': 'region', 'aria-label': 'النشرة البريدية', 'dir': 'rtl' },
+      '<p><b>📬 يصلك الجديد على بريدك؟</b> الأنظمة واللوائح الجديدة والأوامر والقرارات والكبسولات، في رسالة واحدة يوميًا عند وجود جديد، ويمكنك الإيقاف في أي وقت.</p>' +
+      '<div><button type="button" class="btn sm y">نعم، أرسلوا لي</button><button type="button" class="btn sm ghost n">لا، شكرًا</button></div>');
+    document.body.appendChild(bar);
+    var done = function (on) { setNews(on).catch(function () {}).then(function () { bar.innerHTML = '<p>' + (on ? 'تم. سيصلك الجديد على ' + esc(user.email) + '.' : 'حسنًا، ويمكنك التفعيل لاحقًا من «حسابي».') + '</p>'; setTimeout(function () { bar.remove(); }, 3500); account(); }); };
+    bar.querySelector('.y').onclick = function () { done(true); };
+    bar.querySelector('.n').onclick = function () { done(false); };
+  }
   function onHeader(u) { Array.prototype.forEach.call(hbs, function (hb) { var sp = hb.querySelector(':scope > span'); if (sp) sp.textContent = u ? 'حسابي' : 'دخول'; hb.classList.toggle('in', !!u); hb.title = u ? (u.displayName || u.email || '') : 'تسجيل الدخول'; }); }
 
   function onUser(u) {
@@ -217,7 +246,9 @@
     if (!u) { account(); return; }
     var prof = { name: u.displayName || '', email: u.email || '', provider: (u.providerData[0] || {}).providerId || '', last: firebase.firestore.FieldValue.serverTimestamp() };
     if (u.metadata && u.metadata.creationTime) prof.since = new Date(u.metadata.creationTime);
-    db.collection('users').doc(u.uid).set(prof, { merge: true }).catch(function () {});
+    newsPref = undefined;
+    db.collection('users').doc(u.uid).get().then(function (d) { var x = d.exists ? d.data() : {}; newsPref = x.news; })
+      .catch(function () {}).then(function () { return db.collection('users').doc(u.uid).set(prof, { merge: true }); }).catch(function () {}).then(function () { if (user === u) newsFlow(); });
     col().get().then(function (s) { s.forEach(function (d) { var x = d.data(); items[x.law + '#' + x.aid] = x; }); db.collection('users').doc(u.uid).set({ saved: s.size }, { merge: true }).catch(function () {}); }).catch(function () {}).then(function () { decorate(); account(); });
   }
 

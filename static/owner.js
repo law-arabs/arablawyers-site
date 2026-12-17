@@ -198,17 +198,17 @@
       var a1 = U.filter(function (u) { return u.last && days(toDate(u.last)) <= 1; }).length, a7b = U.filter(function (u) { return u.last && days(toDate(u.last)) <= 7; }).length;
       var sv = U.reduce(function (s, u) { return s + (u.saved || 0); }, 0);
       box.innerHTML = '<div class="ow-kpis">' + kpi(num(U.length), 'مستخدمًا', num(n7) + ' هذا الأسبوع · ' + num(n30) + ' خلال 30 يومًا') + kpi(num(a1), 'نشط اليوم', num(a7b) + ' نشط هذا الأسبوع') +
-        kpi(num(sv), 'مادة محفوظة', 'إجمالي محفوظات المستخدمين') + '</div>' +
+        kpi(num(sv), 'مادة محفوظة', 'إجمالي محفوظات المستخدمين') + kpi(num(U.filter(function (u) { return u.news === true; }).length), 'مشتركًا في البريد', num(U.filter(function (u) { return u.news === false; }).length) + ' رفض أو ألغى') + '</div>' +
         '<div class="ow-grid">' + card('وسيلة الدخول', bars(Object.keys(pv).map(function (k) { return [k, pv[k]]; }))) + card('التسجيلات (آخر 60 يومًا)', cols(series(U, function (u) { return iso(u.since); }, 60), 60)) + '</div>' +
         card('كل الحسابات', '<div class="ow-tools"><input type="search" class="ow-q" placeholder="ابحث بالاسم أو البريد…" aria-label="بحث"><button type="button" class="btn sm ow-csv">تنزيل CSV</button></div>' +
-          '<div class="ow-tw"><table class="ow-t"><thead><tr><th>الاسم</th><th>البريد</th><th>الدخول عبر</th><th>التسجيل</th><th>آخر دخول</th><th>محفوظات</th></tr></thead><tbody>' +
+          '<div class="ow-tw"><table class="ow-t"><thead><tr><th>الاسم</th><th>البريد</th><th>الدخول عبر</th><th>التسجيل</th><th>آخر دخول</th><th>محفوظات</th><th>البريد اليومي</th></tr></thead><tbody>' +
           U.map(function (u) {
-            return '<tr data-q="' + esc(((u.name || '') + ' ' + (u.email || '')).toLowerCase()) + '"><td>' + esc(u.name || '—') + '</td><td dir="ltr">' + esc(u.email || '—') + '</td><td>' + esc(PROV[u.provider] || u.provider || '—') + '</td><td>' + esc(fmt(u.since)) + '</td><td title="' + esc(fmt(u.last, 1)) + '">' + esc(ago(u.last)) + '</td><td>' + num(u.saved) + '</td></tr>';
+            return '<tr data-q="' + esc(((u.name || '') + ' ' + (u.email || '')).toLowerCase()) + '"><td>' + esc(u.name || '—') + '</td><td dir="ltr">' + esc(u.email || '—') + '</td><td>' + esc(PROV[u.provider] || u.provider || '—') + '</td><td>' + esc(fmt(u.since)) + '</td><td title="' + esc(fmt(u.last, 1)) + '">' + esc(ago(u.last)) + '</td><td>' + num(u.saved) + '</td><td>' + (u.news === true ? '✓' : u.news === false ? '✗' : '—') + '</td></tr>';
           }).join('') + '</tbody></table></div><p class="ow-mu">لا تظهر هنا المواد المحفوظة ولا الملاحظات الخاصة للمستخدمين؛ فهي لأصحابها وحدهم. ولتعطيل حساب أو حذفه: <a href="https://console.firebase.google.com/project/arablawyers-site/authentication/users" target="_blank" rel="noopener">مستخدمو Firebase</a>.</p>');
       var uq = box.querySelector('.ow-q'); uq.oninput = function () { var v = uq.value.trim().toLowerCase(); Array.prototype.forEach.call(box.querySelectorAll('.ow-t tbody tr'), function (r) { r.hidden = v && r.getAttribute('data-q').indexOf(v) < 0; }); };
       box.querySelector('.ow-csv').onclick = function () {
         var c = function (v) { return '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"'; };
-        var rows = [['name', 'email', 'provider', 'registered', 'last_login', 'saved']].concat(U.map(function (u) { return [u.name, u.email, u.provider, iso(u.since).slice(0, 10), iso(u.last).slice(0, 16), u.saved || 0]; }));
+        var rows = [['name', 'email', 'provider', 'registered', 'last_login', 'saved', 'newsletter']].concat(U.map(function (u) { return [u.name, u.email, u.provider, iso(u.since).slice(0, 10), iso(u.last).slice(0, 16), u.saved || 0, u.news === true ? 'yes' : u.news === false ? 'no' : '']; }));
         var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + rows.map(function (r) { return r.map(c).join(','); }).join('\n')], { type: 'text/csv' }));
         a.download = 'arablawyers-users-' + new Date().toISOString().slice(0, 10) + '.csv'; document.body.appendChild(a); a.click(); a.remove();
       };
