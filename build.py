@@ -67,6 +67,13 @@ TODAY = datetime.date.today().isoformat()
 CF_BEACON = ("<script>(function(){try{if(localStorage.getItem('al_owner')&&!localStorage.getItem('al_owner_track'))return}catch(e){}"
              "var s=document.createElement('script');s.defer=true;s.src='https://static.cloudflareinsights.com/beacon.min.js';"
              "s.setAttribute('data-cf-beacon','{\"token\": \"99dda48d87cf45c1a0d54f5f9b76bb68\"}');document.head.appendChild(s)})()</script>")
+# ---------- الأمان (17 ديسمبر 2026) ----------
+# GitHub Pages لا يسمح برؤوس HTTP مخصصة، فما أمكن منها يُضبط بوسوم meta: منع الإضافات (object)، وتثبيت base،
+# وترقية أي طلب http إلى https، وسياسة المُحيل. ومنع تأطير الموقع داخل مواقع أخرى (clickjacking) بسكربت مبكر لأن
+# frame-ancestors لا يعمل من meta.
+SEC_HEAD = ('<meta http-equiv="Content-Security-Policy" content="object-src \'none\'; base-uri \'self\'; upgrade-insecure-requests">\n'
+            '<meta name="referrer" content="strict-origin-when-cross-origin">\n'
+            "<script>if(self!==top){document.documentElement.style.display='none';try{top.location=self.location.href}catch(e){}}</script>")
 VER = __import__("hashlib").md5(b"".join((ROOT / "static" / f).read_bytes() for f in sorted(["style.css", "report.css", "eos.js", "mawarith.js", "mawarith-engine.js", "calc-tools.js", "bk.js", "law.js", "tpl.js", "lib.js", "orders.js", "projects.js", "lsearch.js", "auth.js", "owner.js", "fx.js"]) if (ROOT / "static" / f).exists())).hexdigest()[:8]
 AR_MONTHS = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"]
 urls = []
@@ -264,6 +271,7 @@ def page(path, title, body, description=DESC, image=None, jsonld=None, og_type="
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+{SEC_HEAD}
 <title>{E(t)}</title>
 <meta name="description" content="{E(description)}">
 <link rel="canonical" href="{canonical}">
@@ -2289,6 +2297,12 @@ fetch('/search-index.json').then(function(r){return r.json();}).then(function(d)
            + "</url>" for p, lm in urls]
     sm.append("</urlset>")
     (OUT / "sitemap.xml").write_text("\n".join(sm) + "\n", encoding="utf-8")
+    # security.txt (RFC 9116): قناة الإبلاغ عن الثغرات الأمنية
+    (OUT / ".well-known").mkdir(exist_ok=True)
+    _exp = (datetime.date.today() + datetime.timedelta(days=330)).isoformat()
+    (OUT / ".well-known" / "security.txt").write_text(
+        f"Contact: {SITE}/contact\nContact: {WHATSAPP}\nExpires: {_exp}T00:00:00Z\nPreferred-Languages: ar, en\n"
+        f"Canonical: {SITE}/.well-known/security.txt\nPolicy: {SITE}/terms\n", encoding="utf-8")
     (OUT / "robots.txt").write_text(f"User-agent: *\nAllow: /\nDisallow: /owner\nDisallow: /admin/\n\nSitemap: {SITE}/sitemap.xml\n", encoding="utf-8")
     print(f"built {len(urls)} pages: {len(arts)} articles, {len(laws)} laws")
 
