@@ -1,0 +1,35 @@
+name: Service request alerts
+# تنبيه المالك بطلبات الخدمة الجديدة (tools/requests_notify.py). لا يفعل شيئًا ما دامت live=false في content/services.json.
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: requests-notify
+  cancel-in-progress: false
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check live
+        id: live
+        run: echo "on=$(python3 -c "import json;print(str(json.load(open('content/services.json')).get('live', False)).lower())")" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-python@v5
+        if: steps.live.outputs.on == 'true'
+        with:
+          python-version: "3.12"
+      - run: pip install firebase-admin==6.*
+        if: steps.live.outputs.on == 'true'
+      - name: Run
+        if: steps.live.outputs.on == 'true'
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          SMTP_HOST: ${{ secrets.SMTP_HOST || 'smtp.resend.com' }}
+          SMTP_PORT: ${{ secrets.SMTP_PORT || '587' }}
+          SMTP_USER: ${{ secrets.SMTP_USER || 'resend' }}
+          SMTP_PASS: ${{ secrets.SMTP_PASS }}
+          MAIL_FROM: ${{ secrets.MAIL_FROM || 'news@arablawyers.xyz' }}
+        run: python tools/requests_notify.py

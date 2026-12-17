@@ -138,3 +138,7 @@ image:
 - GitHub Pages لا يتيح رؤوس HTTP مخصصة؛ SEC_HEAD في build.py يضع في كل صفحة: CSP محدودة بـmeta (object-src 'none'، base-uri 'self'، upgrade-insecure-requests)، وسياسة المُحيل، وسكربتًا مبكرًا يمنع تأطير الموقع داخل مواقع أخرى (clickjacking). لا تُضف script-src صارمة دون اختبار الترجمة (translate.goog) والدخول بـFirebase ويوتيوب.
 - firestore.rules: لا تقبل إلا الحقول التي يكتبها auth.js بأطوال محدودة. أي حقل جديد يكتبه auth.js يُضاف إلى validUser/validItem ثم تُنشر القواعد من وحدة تحكم Firebase، وإلا رُفضت الكتابة.
 - /.well-known/security.txt يُولَّد عند البناء (قناة الإبلاغ: /contact، وواتساب الأعمال إن أُضيف).
+
+## الخدمات المدفوعة (فرع services-hidden-pre-cr فقط حتى صدور السجل)
+- content/services.json (live=false يخفي /services و/subscription و/request، والبناء يرفض live=true مع أي حقل بين معقوفين)، وcontent/lawyer.json (نبذة المحامي، approved=false لا تظهر)، وstatic/request.js (نموذج الطلب)، وتبويب «طلبات الخدمة» في static/owner.js، وrequests في firestore.rules، وtools/requests_notify.py.
+- قائمة الإطلاق في docs/LAUNCH.md. لا تُدمج في main ولا تُعرض خدمة أو سعر قبل السجل والأسعار والاسم.

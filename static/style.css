@@ -1539,3 +1539,12 @@ html.a11y-hc .card,html.a11y-hc .smap section{border-color:#333}
 html.a11y-ul a{text-decoration:underline!important;text-underline-offset:3px}
 .foot .fsoc a.wa{background:#1F7A4D;border-color:#1F7A4D;color:#fff}.foot .fsoc a.wa:hover{background:#25935c}
 .foff a{display:inline}.foff .ext{display:inline;vertical-align:-1px;margin-inline-start:4px}
+/* نموذج طلب الخدمة (/request) */
+.req-f{display:grid;gap:.8rem}
+.req-f label{display:grid;gap:.3rem;font-weight:600}
+.req-f input,.req-f select,.req-f textarea{font:inherit;padding:.6rem .7rem;border:1px solid #c9d2df;border-radius:10px;background:#fff;color:inherit;width:100%;box-sizing:border-box}
+.req-f .chk{display:flex;gap:.5rem;align-items:flex-start;font-weight:400}
+.req-f .chk input{width:auto;margin-top:.3rem}
+.req-msg{min-height:1.2em;margin:0;color:#0B1B33}
+.req-mine{margin-top:1.2rem}
+.bio-facts{line-height:1.9}

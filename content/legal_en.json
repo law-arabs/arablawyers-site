@@ -141,5 +141,19 @@
     "An awareness platform that aims to help individuals and businesses understand their rights and obligations under Saudi laws, through daily illustrated capsules on social media platforms and in-depth articles on this website, reviewed against the official texts published by the Bureau of Experts at the Council of Ministers, the Umm Al-Qura Gazette and the competent authorities.\n\nThe content is general legal information for awareness purposes. It does not constitute legal advice and does not create a lawyer-client relationship, and no professional engagement arises merely from browsing the site or contacting us."
    ]
   ]
- }
+ },
+ "privacy_services": [
+  [
+   "Legal service requests",
+   "If you send a service request from the \"Request a service\" page, we store with your account: the service requested, the subject and details of the request, the names of the other parties if you give them, your mobile number, and the date and status of the request. We use this data to study the request, to check for conflicts of interest before accepting it, to contact you about it, and to prepare the fee agreement. Only the lawyer and those working with him on the request can see it. It is stored in Google's Firebase service, and processing may take place outside the Kingdom. Do not include an ID number, bank account details or confidential documents in the request."
+  ],
+  [
+   "How long request data is kept",
+   "We keep request data for [retention period] from the date the request is closed and then delete it, unless a law requires us to keep it longer or it is needed to establish a right. You can ask us to delete a request that was not accepted by contacting us."
+  ]
+ ],
+ "privacy_services_replace": [
+  "We do not ask for an ID number or a mobile number, and we do not collect payment data",
+  "We do not ask for an ID number, we ask for a mobile number only when you request a service as described under legal service requests, and we do not collect payment card data"
+ ]
 }
