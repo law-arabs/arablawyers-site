@@ -1,0 +1,33 @@
+name: One-time privacy notice
+# إشعار لمرة واحدة بتحديث سياسة الخصوصية (tools/notice.py). يُشغَّل يدويًا فقط.
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "count = العدّ فقط، test = حسابات المالك فقط، send = كل الحسابات الموثقة"
+        type: choice
+        options: [count, test, send]
+        default: count
+permissions:
+  contents: read
+concurrency:
+  group: notice
+  cancel-in-progress: false
+jobs:
+  notice:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install firebase-admin==6.*
+      - name: Run
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          SMTP_HOST: ${{ secrets.SMTP_HOST || 'smtp.resend.com' }}
+          SMTP_PORT: ${{ secrets.SMTP_PORT || '587' }}
+          SMTP_USER: ${{ secrets.SMTP_USER || 'resend' }}
+          SMTP_PASS: ${{ secrets.SMTP_PASS }}
+          MAIL_FROM: ${{ secrets.MAIL_FROM || 'news@arablawyers.xyz' }}
+        run: python tools/notice.py --${{ inputs.mode }}
