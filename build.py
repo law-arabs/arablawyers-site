@@ -859,6 +859,36 @@ def main():
     global LX
     _sp1 = _iu0.spec_from_file_location("lawlinks", ROOT / "tools/lawlinks.py"); _LLm = _iu0.module_from_spec(_sp1); _sp1.loader.exec_module(_LLm)
     LX = _LLm.Index(laws, PREC.ordinal)
+    # مبادئ المحكمة الإدارية العليا ومدونات اللجان الزكوية والضريبية والجمركية ← الأنظمة ومواد (content/doc-links.json، tools/doc_links.py)
+    law_docs, art_docs = {}, {}
+    _dl = ROOT / "content/doc-links.json"
+    if _dl.exists():
+        DL = json.loads(_dl.read_text(encoding="utf-8"))
+        _bog = json.loads((ROOT / "content/bog-principles.json").read_text(encoding="utf-8"))["items"]
+        _gs = json.loads((ROOT / "content/gstc-codices.json").read_text(encoding="utf-8"))
+        def _bref(i):
+            b = _bog[i]
+            return (f'<a href="{E("https://www.bog.gov.sa" + quote(b["pdf"]))}" rel="noopener" target="_blank">{E(b["title"])}</a>'
+                    f' <small>مبدأ للمحكمة الإدارية العليا، مجموعة {E(b["yearLabel"])}</small>')
+        def _gref(ci, pn=None):
+            g = _gs["items"][ci]
+            return (f'<a href="{E(_gs["base"] + quote(g["file"]))}{f"#page={pn}" if pn else ""}" rel="noopener" target="_blank">{E(g["title"])}</a>'
+                    + (f' <small>صفحة {pn}</small>' if pn else ""))
+        for i, v in DL.get("bog", {}).items():
+            i = int(i)
+            for sl in v["laws"]:
+                law_docs.setdefault(sl, []).append(("b", i, _bref(i)))
+            for sl, n in v["arts"]:
+                art_docs.setdefault((sl, n), []).append(_bref(i))
+        for ci, v in DL.get("gstc", {}).items():
+            ci = int(ci)
+            for sl in v["laws"]:
+                law_docs.setdefault(sl, []).append(("g", ci, _gref(ci)))
+            pages = {}
+            for sl, n, pn in v["arts"]:
+                pages.setdefault((sl, n), []).append(pn)
+            for k, pns in pages.items():
+                art_docs.setdefault(k, []).append(_gref(ci, min(pns)) + (f' <small>وصفحات أخرى ({len(set(pns)) - 1})</small>' if len(set(pns)) > 1 else ""))
     inbound = {}  # (الوثيقة، المادة) ← {(الوثيقة المحيلة، مادتها)}
     for d in laws:
         s0 = d["meta"]["slug"]
@@ -996,6 +1026,13 @@ def main():
         kids = sorted(LX.children.get(L["slug"], ()), key=lambda s: LX.by_slug[s]["title"])
         regs_box = ('<details class="regs" open><summary>اللوائح والقواعد المرتبطة بهذا النظام (' + str(len(kids)) + ')</summary><ul>'
                     + "".join(f'<li><a href="/saudi-laws/{enc(s)}">{E(LX.by_slug[s]["title"])}</a></li>' for s in kids) + '</ul></details>') if kids else ""
+        ld_items = law_docs.get(L["slug"], [])
+        if ld_items:
+            ld_items = sorted(ld_items, key=lambda r: (r[0] != "b", -r[1] if r[0] == "b" else r[1]))
+            regs_box += ('<details class="regs docs"><summary>مبادئ قضائية وقرارات لجان ذات صلة (' + str(len(ld_items)) + ')</summary>'
+                         '<p class="note">مبادئ المحكمة الإدارية العليا التي استند «مستند الحكم» فيها إلى هذا النظام، ومدونات اللجان الزكوية والضريبية والجمركية المتصلة به، بروابط ملفاتها الرسمية. '
+                         'وما أمكن التحقق من رقم مادته يظهر أيضًا تحت المادة نفسها.</p><ul>'
+                         + "".join(f"<li>{h}</li>" for _, _, h in ld_items) + '</ul></details>')
         toc, out, cur_s, cur_c = [], [], None, None
         last = 1  # مستوى آخر عنوان هيكلي، ليبقى ترتيب العناوين متسلسلًا
         cons = {id(x): consolidate(x) for x in arts_l} if L.get("importedFrom") == "boe" else {}
@@ -1065,6 +1102,10 @@ def main():
                         sn = snip.get(m, ""); sn = sn[:110] + "…" if len(sn) > 110 else sn
                         return f'<li><a href="#a{m}">المادة ({m})</a> <small>{k}</small><span>{E(sn)}</span></li>'
                     panels.append(("rel", "مواد مرتبطة", len(rel), '<ul class="rlist">' + "".join(_r(m) for m in rel) + "</ul>"))
+            dref = art_docs.get((L["slug"], n)) if plain else None
+            if dref:
+                panels.append(("docs", "مبادئ وقرارات", len(dref), '<ul class="rlist">' + "".join(f"<li>{h}</li>" for h in dref[:30]) + "</ul>"
+                               + '<p class="note">روابط إلى الملفات الرسمية لديوان المظالم والأمانة العامة للجان الزكوية والضريبية والجمركية.</p>'))
             ext_in = sorted(inbound.get((L["slug"], n), ())) if plain else []
             if ext_in:
                 ext_in.sort(key=lambda r: (LX.parent.get(r[0]) != L["slug"], LX.by_slug[r[0]]["title"], r[1]))  # لوائح النظام أولًا
