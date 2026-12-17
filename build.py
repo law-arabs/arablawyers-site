@@ -163,6 +163,67 @@ def build_ticker(arts):
             f'<div class="tk-v"><div class="tk-t"><div class="tk-g">{one}</div><div class="tk-g" aria-hidden="true">{dup}</div></div></div></div></div>')
 
 
+
+# ---------- التذييل الشامل ----------
+SOC_ID = {"فيسبوك": "fb", "X": "x", "إنستغرام": "ig", "يوتيوب": "yt", "تيك توك": "tt", "تيليجرام": "tg", "لينكدإن": "li"}
+ico = lambda i, n=18: f'<svg width="{n}" height="{n}" aria-hidden="true"><use href="/static/img/social.svg#{i}"/></svg>'
+EXT = '<svg class="ext" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>'
+FOOT_EXPLORE = [("/", "الرئيسية"), ("/articles/", "الكبسولات القانونية"), ("/categories/", "التصنيفات"), ("/about", "عن المستشار"), ("/search", "البحث في الموقع"), ("/contact", "تواصل معنا")]
+FOOT_LIB = [("/saudi-laws/", "الأنظمة واللوائح"), ("/orders/", "الأوامر والتعاميم"), ("/law-projects/", "مشاريع الأنظمة"),
+            ("/bog-principles/", "مبادئ الإدارية العليا"), ("/gstc-codices/", "مدونات اللجان الضريبية"), ("/templates/", "النماذج الإرشادية")]
+FOOT_TOOLS = [("/tools/", "كل الحاسبات"), ("/tools/mawarith", "حاسبة المواريث"), ("/tools/end-of-service", "الحاسبة العمالية"),
+              ("/bankruptcy/", "دليل الإفلاس"), ("/tools/bankruptcy-distribution", "توزيع حصيلة التصفية"), ("/tools/bankruptcy-vote", "تصويت الدائنين")]
+# روابط رسمية (مواقع الجهات نفسها؛ الموقع غير تابع لأي منها)
+FOOT_OFFICIAL = [("https://laws.boe.gov.sa/", "هيئة الخبراء بمجلس الوزراء"), ("https://uqn.gov.sa/", "جريدة أم القرى"),
+                 ("https://laws.moj.gov.sa/", "البوابة القانونية لوزارة العدل"), ("https://najiz.sa/", "منصة ناجز"),
+                 ("https://www.bog.gov.sa/", "ديوان المظالم"), ("https://my.gov.sa/", "المنصة الوطنية الموحدة")]
+# شارات التوثيق: تُضاف في content/settings.json بالمفتاح trust_badges = [{"img": "/static/img/badges/..", "alt": "..", "url": "رابط التحقق"}]
+# لا تُضاف شارة إلا بعد صدور التوثيق فعلًا ومن رابط التحقق الرسمي لدى الجهة المانحة.
+TRUST_BADGES = [b for b in (_S.get("trust_badges") or []) if b.get("img") and b.get("url")]
+A11Y_HEAD = ("<script>try{var _a=JSON.parse(localStorage.getItem('al_a11y')||'{}'),_h=document.documentElement;"
+             "if(_a.z)_h.style.setProperty('--a11y-z',_a.z);if(_a.hc)_h.classList.add('a11y-hc');if(_a.ul)_h.classList.add('a11y-ul')}catch(e){}</script>")
+A11Y_JS = r"""<script>(function(){var K='al_a11y',h=document.documentElement,g=function(){try{return JSON.parse(localStorage.getItem(K)||'{}')}catch(e){return{}}},
+s=function(a){try{localStorage.setItem(K,JSON.stringify(a))}catch(e){}},ap=function(a){if(a.z&&a.z!=1)h.style.setProperty('--a11y-z',a.z);else h.style.removeProperty('--a11y-z');
+h.classList.toggle('a11y-hc',!!a.hc);h.classList.toggle('a11y-ul',!!a.ul);document.querySelectorAll('.a11y button[data-a]').forEach(function(b){var k=b.dataset.a;
+if(k=='hc'||k=='ul')b.setAttribute('aria-pressed',a[k]?'true':'false')});};ap(g());
+document.addEventListener('click',function(e){var b=e.target.closest('.a11y button[data-a]');if(!b)return;var a=g(),k=b.dataset.a,z=+(a.z||1);
+if(k=='zi')a.z=Math.min(1.4,Math.round((z+.1)*10)/10);else if(k=='zo')a.z=Math.max(.9,Math.round((z-.1)*10)/10);else if(k=='hc'||k=='ul')a[k]=!a[k];else a={};
+s(a);ap(a);var m=document.getElementById('a11y-st');if(m)m.textContent=k=='rs'?'أُعيد الضبط الافتراضي':'تم التطبيق';});})();</script>"""
+
+
+def footer():
+    li = lambda xs: "".join(f'<li><a href="{enc(h)}">{E(n)}</a></li>' for h, n in xs)
+    soc = "".join(f'<a href="{u}" rel="noopener" target="_blank" aria-label="{E(n)}" title="{E(n)}">{ico(SOC_ID.get(n, "x"))}</a>' for n, u in SOCIAL)
+    soc += f'<a href="{WHATSAPP}" rel="noopener" target="_blank" aria-label="واتساب" title="واتساب">{ico("wa")}</a>'
+    off = "".join(f'<li><a href="{u}" rel="noopener" target="_blank">{E(n)}{EXT}<span class="sr">(يفتح في نافذة جديدة)</span></a></li>' for u, n in FOOT_OFFICIAL)
+    badges = "".join(f'<a href="{E(b["url"])}" rel="noopener" target="_blank"><img src="{E(b["img"])}" alt="{E(b.get("alt", ""))}" height="56" loading="lazy"></a>' for b in TRUST_BADGES)
+    btn = lambda a, t, svg, p="": f'<button type="button" data-a="{a}" title="{t}" aria-label="{t}"{p}>{svg}</button>'
+    sv = lambda d: f'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">{d}</svg>'
+    a11y = (btn("zi", "تكبير الخط", sv('<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4M11 8v6M8 11h6"/>'))
+            + btn("zo", "تصغير الخط", sv('<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4M8 11h6"/>'))
+            + btn("hc", "تباين عالٍ", sv('<circle cx="12" cy="12" r="9"/><path d="M12 3v18" /><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/>'), ' aria-pressed="false"')
+            + btn("ul", "إبراز الروابط", sv('<path d="M6 4v7a6 6 0 0 0 12 0V4M4 21h16"/>'), ' aria-pressed="false"')
+            + btn("rs", "إعادة الضبط", sv('<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>')))
+    return f"""<footer class="foot">
+<div class="wrap fcta"><div><b>كبسولة قانونية جديدة كل يوم</b><span>معلومة نظامية موثقة بالمادة والمصدر الرسمي، على منصتك المفضلة.</span></div>
+<div class="fsoc"><a class="wa" href="{WHATSAPP}" rel="noopener" target="_blank">{ico("wa", 16)} راسلنا عبر واتساب</a></div></div>
+<div class="wrap fgrid">
+<div class="fcol fabout"><a class="brand" href="/"><img src="/static/img/logo-104.png" alt="" width="52" height="52" loading="lazy"><span>{BRAND}<small>{OLD_NAME}</small></span></a>
+<p>{E(DESC)}</p><p class="fby"><a href="/about"><span><strong>{AUTHOR_FULL}</strong><small>{AUTHOR_TITLE}</small></span></a></p>
+<div class="fbadges" id="trust-badges">{badges}</div></div>
+<nav class="fcol" aria-label="استكشف"><h3>استكشف</h3><ul>{li(FOOT_EXPLORE)}</ul></nav>
+<nav class="fcol" aria-label="المكتبة النظامية"><h3>المكتبة النظامية</h3><ul>{li(FOOT_LIB)}</ul></nav>
+<nav class="fcol" aria-label="الأدوات"><h3>الأدوات</h3><ul>{li(FOOT_TOOLS)}</ul></nav>
+<nav class="fcol" aria-label="روابط رسمية هامة"><h3>روابط رسمية هامة</h3><ul class="foff">{off}</ul></nav>
+<div class="fcol"><h3>تابعنا على</h3><div class="ficons">{soc}<a href="/feed.xml" aria-label="خلاصة RSS" title="خلاصة RSS">{ico("rss")}</a></div>
+<h3 class="fa11y-h">أدوات الإتاحة والوصول</h3><div class="a11y" role="group" aria-label="أدوات الإتاحة والوصول">{a11y}</div><p id="a11y-st" class="sr" aria-live="polite"></p></div>
+</div>
+<div class="wrap legal"><p>{DISCLAIMER}</p>
+<div class="fbot"><p>جميع الحقوق محفوظة © {datetime.date.today().year} {NAME}</p>
+<nav aria-label="روابط قانونية"><a href="/terms">الشروط والأحكام</a><a href="/privacy">سياسة الخصوصية</a><a href="/disclaimer">إخلاء المسؤولية</a><a href="/sitemap">خريطة الموقع</a><a href="/feed.xml">RSS</a></nav></div></div>
+</footer>"""
+
+
 def clip(t, n=158):
     """يختصر الوصف عند آخر علامة ترقيم أو كلمة قبل الحد الذي يعرضه محرك البحث."""
     t = " ".join(str(t or "").split())
@@ -197,8 +258,6 @@ def page(path, title, body, description=DESC, image=None, jsonld=None, og_type="
     navh += f'<a class="cta" href="/contact"{cur("/contact")}>تواصل</a>'
     if AUTH_ON:  # «حسابي» داخل قائمة المكتبة النظامية (لا يضيف عرضًا إلى الرأس)
         navh = navh.replace('<small>نصوص الأنظمة واللوائح بالمواد</small></a>', '<small>نصوص الأنظمة واللوائح بالمواد</small></a><a class="acct" href="/account" rel="nofollow"><b>حسابي</b><small>دخول، والمواد المحفوظة وملاحظاتك</small></a>', 1)
-    soc = "".join(f'<a href="{u}" rel="noopener" target="_blank">{E(n)}</a>' for n, u in SOCIAL)
-    secs = "".join(f'<li><a href="{enc(h)}">{E(n)}</a></li>' for h, n in NAV[1:5] + NAV[7:])
     robots = "index,follow,max-image-preview:large" if index else "noindex,follow"
     return f"""<!DOCTYPE html>
 <html lang="ar" dir="rtl">
@@ -224,7 +283,8 @@ def page(path, title, body, description=DESC, image=None, jsonld=None, og_type="
 <meta name="twitter:description" content="{E(description)}">
 <meta name="twitter:image" content="{img}">
 <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
-{extra_head}<link rel="icon" href="/static/img/favicon.png">
+{extra_head}{A11Y_HEAD}
+<link rel="icon" href="/static/img/favicon.png">
 <link rel="apple-touch-icon" href="/static/img/apple-touch-icon.png">
 <link rel="preload" href="/static/fonts/cairo-arabic-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/static/style.css?v={VER}">
@@ -245,19 +305,8 @@ def page(path, title, body, description=DESC, image=None, jsonld=None, og_type="
 <main id="main" class="wrap{' wide' if wide else ''}">
 {body}
 </main>
-<footer class="foot">
-<div class="wrap fcta"><div><b>كبسولة قانونية جديدة كل يوم</b><span>تابع «{BRAND}» على منصتك المفضلة، أو راسلنا عبر واتساب.</span></div>
-<div class="fsoc">{soc}<a class="wa" href="{WHATSAPP}" rel="noopener" target="_blank">واتساب</a></div></div>
-<div class="wrap cols">
-<div><a class="brand" href="/"><img src="/static/img/logo-104.png" alt="" width="52" height="52" loading="lazy"><span>{BRAND}<small>{OLD_NAME}</small></span></a>
-<p>{E(DESC)}</p><p class="fby"><a href="/about"><span><strong>{AUTHOR_FULL}</strong><small>{AUTHOR_TITLE}</small></span></a></p></div>
-<div><h3>الأقسام</h3><ul>{secs}</ul></div>
-<div><h3>الأدوات</h3><ul><li><a href="/tools/mawarith">حاسبة المواريث</a></li><li><a href="/tools/end-of-service">الحاسبة العمالية</a></li><li><a href="/bankruptcy/">دليل الإفلاس</a></li><li><a href="/tools/bankruptcy-distribution">توزيع حصيلة التصفية</a></li><li><a href="/tools/bankruptcy-vote">تصويت الدائنين</a></li></ul></div>
-<div><h3>روابط</h3><ul><li><a href="/templates/">النماذج الإرشادية</a></li><li><a href="/search">البحث</a></li><li><a href="/contact">تواصل</a></li><li><a href="/feed.xml">خلاصة RSS</a></li></ul></div>
-</div>
-<div class="wrap legal"><p>{DISCLAIMER}</p>
-<p><a href="/privacy">سياسة الخصوصية</a> · <a href="/disclaimer">إخلاء المسؤولية</a> · © {datetime.date.today().year} {NAME}</p></div>
-</footer>
+{footer()}
+{A11Y_JS}
 {UI_JS}
 <script src="/static/fx.js?v={VER}" defer></script>
 {LANG_JS}
@@ -1393,7 +1442,7 @@ def main():
         write("/owner", page("/owner", "لوحة تحكم المالك", '<div id="al-owner" class="ow"><p>جارٍ التحقق من الحساب…</p></div>',
                              "لوحة تحكم مالك الموقع.", index=False, wide=True))
         urls[:] = [u for u in urls if u[0] != "/owner"]
-    for key, title in (("privacy", "سياسة الخصوصية"), ("disclaimer", "إخلاء المسؤولية")):
+    for key, title in (("privacy", "سياسة الخصوصية"), ("disclaimer", "إخلاء المسؤولية"), ("terms", "الشروط والأحكام")):
         secs = "".join(f"<h2>{E(h)}</h2><p>{E(t)}</p>" for h, t in legal[key])
         write(f"/{key}", page(f"/{key}", title, f"<h1>{title}</h1>{secs}", legal[key][1][1][:160]))
 
@@ -2221,6 +2270,17 @@ fetch('/search-index.json').then(function(r){return r.json();}).then(function(d)
 
     if AUTH_ON:
         owner_stats(arts, cats, laws, precs)
+    # ---------- خريطة الموقع للزوار (HTML) ----------
+    cnt = lambda pre: sum(1 for u, _ in urls if u.startswith(pre) and u.rstrip("/") != pre.rstrip("/"))
+    li = lambda xs: "".join(f'<li><a href="{enc(h)}">{E(n)}</a></li>' for h, n in xs)
+    lib = [(h, f"{n} ({cnt(h):,})" if cnt(h) > 9 else n) for h, n in FOOT_LIB]
+    grp = [("الصفحات الرئيسية", li(FOOT_EXPLORE)), ("المكتبة النظامية", li(lib)),
+           ("الأدوات والحاسبات", li(FOOT_TOOLS + [("/tools/bankruptcy-claim", "مطالبة الدائن في الإفلاس")])),
+           ("التصنيفات", li([(f"/categories/{k}", c["nameAr"]) for k, c in cats.items()])),
+           ("أحدث الكبسولات", li([(f"/articles/{a['slug']}", a["title"]) for a in arts[:30]]) + f'<li><a href="/articles/"><b>كل الكبسولات ({len(arts):,})</b></a></li>'),
+           ("الصفحات القانونية", li([("/terms", "الشروط والأحكام"), ("/privacy", "سياسة الخصوصية"), ("/disclaimer", "إخلاء المسؤولية"), ("/feed.xml", "خلاصة RSS"), ("/sitemap.xml", "خريطة الموقع لمحركات البحث (XML)")]))]
+    smh = "<h1>خريطة الموقع</h1><p class=\"lead\">كل أقسام «" + E(NAME) + "» في صفحة واحدة.</p><div class=\"smap\">" + "".join(f"<section><h2>{E(t)}</h2><ul>{x}</ul></section>" for t, x in grp) + "</div>"
+    write("/sitemap", page("/sitemap", "خريطة الموقع", smh, f"خريطة موقع {NAME}: الكبسولات القانونية والمكتبة النظامية والأدوات والتصنيفات والصفحات القانونية."))
     # ---------- sitemap و robots ----------
     sm = ['<?xml version="1.0" encoding="UTF-8"?>',
           '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">']
