@@ -20,12 +20,13 @@ service cloud.firestore {
     function str(d, k, n) {
       return !(k in d) || (d[k] is string && d[k].size() <= n);
     }
-    // بطاقة الحساب: name, email, provider, last, news, newsAt, saved
+    // بطاقة الحساب: name, email, provider, since, last, news, newsAt, saved
     function validUser(d) {
-      return d.keys().hasOnly(['name', 'email', 'provider', 'last', 'news', 'newsAt', 'saved'])
+      return d.keys().hasOnly(['name', 'email', 'provider', 'since', 'last', 'news', 'newsAt', 'saved'])
         && str(d, 'name', 120) && str(d, 'email', 254) && str(d, 'provider', 40)
         && (!('news' in d) || d.news is bool)
         && (!('saved' in d) || (d.saved is int && d.saved >= 0 && d.saved <= 100000))
+        && (!('since' in d) || d.since is timestamp)
         && (!('last' in d) || d.last is timestamp)
         && (!('newsAt' in d) || d.newsAt is timestamp);
     }
