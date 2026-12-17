@@ -1,0 +1,131 @@
+{
+ "law": {
+  "id": 7200080,
+  "slug": "قواعد_تنظيم_الشئون_المالية_والوظيفية_لمجلس_الشورى_لعام_1414هـ",
+  "titleAr": "قواعد تنظيم الشئون المالية والوظيفية لمجلس الشورى لعام 1414هـ",
+  "titleEn": null,
+  "descriptionAr": "نص قواعد تنظيم الشئون المالية والوظيفية لمجلس الشورى لعام 1414هـ كما ينشره المركز الوطني للوثائق والمحفوظات، الصادر بأمر ملكي رقم (أ/15) وتاريخ 1414/03/03هـ، مرتبًا بالمواد (10 مادة).",
+  "sourceUrl": "https://ncar.gov.sa/document-details/eyJpdiI6IlVaaU1LeUo2SG5CY2ZZVW50REJqdWc9PSIsInZhbHVlIjoiMm5RWmh0VEJsVTlka1JzVnN4WFhNQT09IiwibWFjIjoiZmJiOTlhOGZhNjdmMmEyNTUzMWU1ZDk4YjgxNzdjZDZkNmZiOWE5MWE1NmEyOTRhNmE2N2E3MjJkZjBhZmQ4NSIsInRhZyI6IiJ9",
+  "uqnDate": "أم القرى، العدد 3468 بتاريخ 1414/03/10هـ",
+  "sortOrder": 888,
+  "updatedAt": "2026-12-17T09:03:23Z",
+  "importedFrom": "ncar",
+  "boeDecree": "أمر ملكي رقم (أ/15) وتاريخ 1414/03/03هـ",
+  "ncarOrg": "الديوان الملكي"
+ },
+ "getSections": [],
+ "getChapters": [],
+ "getArticles": [
+  {
+   "id": 72000800001,
+   "lawId": 7200080,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 1,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "تكون السنة المالية لمجلس الشورى هي السنة المالية للدولة.",
+   "notesAr": null
+  },
+  {
+   "id": 72000800002,
+   "lawId": 7200080,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 2,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "يعد رئيس مجلس الشورى مشروع ميزانية المجلس السنوية ويرفعه للملك للنظر في اعتماده.",
+   "notesAr": null
+  },
+  {
+   "id": 72000800003,
+   "lawId": 7200080,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 3,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "يودع مبلغ الميزانية بعد اعتمادها في مؤسسة النقد العربي السعودي ويتم الصرف منه بتوقيع رئيس المجلس أو نائبه.",
+   "notesAr": null
+  },
+  {
+   "id": 72000800004,
+   "lawId": 7200080,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 4,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "إذا لم تف المبالغ المدرجة في الميزانية لمقابلة مصروفات المجلس أو إذا طرأ مصروف لم يكن منظوراً عند وضعها، يعد رئيس المجلس بياناً بالمبلغ الإضافي المطلوب ويرفعه إلى الملك للنظر في اعتماده.",
+   "notesAr": null
+  },
+  {
+   "id": 72000800005,
+   "lawId": 7200080,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 5,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "تحدد مسميات ومراتب وظائف المجلس في ميزانيته ويتم تحوير مسميات الوظائف وتخفيض مراتبها خلال السنة المالية بقرار من رئيس المجلس.",
+   "notesAr": null
+  },
+  {
+   "id": 72000800006,
+   "lawId": 7200080,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 6,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "يتم شغل وظائف المرتبتين الرابعة عشرة والخامسة عشرة بموافقة الملك. ويتم شغل وظائف المجلس الأخرى وفقاً لنظام الخدمة المدنية ولوائحه مع الاستثناء من أحكام المسابقة.",
+   "notesAr": null
+  },
+  {
+   "id": 72000800007,
+   "lawId": 7200080,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 7,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "تضع الهيئة العامة للمجلس قواعد معاملة من يُستعان بهم من غير أعضاء المجلس من موظفي الدولة وغيرهم وما يُصرف لهم من مكافآت. وتُصدر هذه القواعد بقرار من رئيس المجلس.",
+   "notesAr": null
+  },
+  {
+   "id": 72000800008,
+   "lawId": 7200080,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 8,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "مجلس الشورى غير خاضع لرقابة أية جهة أخرى، ويكون ضمن تشكيلات المجلس الإدارية إدارة للرقابة المالية السابقة للصرف، وتتولى الهيئة العامة للمجلس الرقابة اللاحقة للصرف، ولرئيس مجلس الشورى أن يطلب من أحد الخبراء الماليين أو الإداريين وضع تقرير عن أي شأن من الشؤون المالية أو الإدارية للمجلس.",
+   "notesAr": null
+  },
+  {
+   "id": 72000800009,
+   "lawId": 7200080,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 9,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "عند نهاية السنة المالية تعد الأمانة العامة للمجلس الحساب الختامي ويرفعه رئيس المجلس إلى الملك للنظر في اعتماده.",
+   "notesAr": null
+  },
+  {
+   "id": 72000800010,
+   "lawId": 7200080,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 10,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "دون إخلال بأحكام هذه اللائحة يتبع في تنظيم الشؤون المالية للمجلس وحساباته القواعد المتبعة في تنظيم حسابات الوزارات والمصالح الحكومية.",
+   "notesAr": null
+  }
+ ],
+ "getAttachments": []
+}

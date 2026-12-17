@@ -1,0 +1,81 @@
+{
+ "law": {
+  "id": 7200079,
+  "slug": "قواعد_التحقيق_والمحاكمة_لعضو_مجلس_الشورى_وإجراءاتها_لعام_1414هـ",
+  "titleAr": "قواعد التحقيق والمحاكمة لعضو مجلس الشورى وإجراءاتها لعام 1414هـ",
+  "titleEn": null,
+  "descriptionAr": "نص قواعد التحقيق والمحاكمة لعضو مجلس الشورى وإجراءاتها لعام 1414هـ كما ينشره المركز الوطني للوثائق والمحفوظات، الصادر بأمر ملكي رقم (أ/15) وتاريخ 1414/03/03هـ، مرتبًا بالمواد (5 مادة).",
+  "sourceUrl": "https://ncar.gov.sa/document-details/eyJpdiI6Ing3Z1lOUWZSbnA3a3BFMXVSVEd3VEE9PSIsInZhbHVlIjoiZ0c0a3grUXgwSk1PbnY1cVhuQzVkQT09IiwibWFjIjoiZmViNTU4ZTQxZmM4OTRhMDI2ZThmM2QyYmY1NDFjYjhlMWFhMzA5OTQ1YzlkNzI3YWI4NmY5ZThhZDViMWQyZSIsInRhZyI6IiJ9",
+  "uqnDate": "أم القرى، العدد 3468 بتاريخ 1414/03/10هـ",
+  "sortOrder": 888,
+  "updatedAt": "2026-12-17T09:03:23Z",
+  "importedFrom": "ncar",
+  "boeDecree": "أمر ملكي رقم (أ/15) وتاريخ 1414/03/03هـ",
+  "ncarOrg": "الديوان الملكي",
+  "textStatus": {
+   "text": "النص المعروض هو نص الإصدار، وصدرت بعده تعديلات لا يتضمنها (1): تعديل نصوص بعض مواد نظام مجلس الشورى لعام 1412هـ ، واللائحة الداخلية ، وقواعد التحقيق والمحاكمة لعضو مجلس الشورى . (أمر ملكي رقم أ/181 وتاريخ 1428/12/14هـ). فلا يُستند إلى مادة معدلة قبل الرجوع إليها.",
+   "url": "https://ncar.gov.sa/document-details/eyJpdiI6Ing3Z1lOUWZSbnA3a3BFMXVSVEd3VEE9PSIsInZhbHVlIjoiZ0c0a3grUXgwSk1PbnY1cVhuQzVkQT09IiwibWFjIjoiZmViNTU4ZTQxZmM4OTRhMDI2ZThmM2QyYmY1NDFjYjhlMWFhMzA5OTQ1YzlkNzI3YWI4NmY5ZThhZDViMWQyZSIsInRhZyI6IiJ9",
+   "urlTitle": "صفحة الوثيقة ووثائق تعديلها"
+  }
+ },
+ "getSections": [],
+ "getChapters": [],
+ "getArticles": [
+  {
+   "id": 72000790001,
+   "lawId": 7200079,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 1,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "إذا أخل عضو مجلس الشورى بشيء من واجبات عمله\nيعاقب بإحدى العقوبات التالية:\nأ- توجيه اللوم كتابة.\nب- حسم مكافأة شهر.\nجـ- إسقاط العضوية.",
+   "notesAr": null
+  },
+  {
+   "id": 72000790002,
+   "lawId": 7200079,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 2,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "يتولى التحقيق مع عضو مجلس الشورى لجنة من ثلاثة من أعضاء المجلس يختارهم رئيس المجلس.",
+   "notesAr": null
+  },
+  {
+   "id": 72000790003,
+   "lawId": 7200079,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 3,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "تبلغ اللجنة العضو بالمخالفة المنسوبة إليه، وعليها سماع أقواله وإثبات دفاعه في محضر التحقيق.\nوترفع اللجنة نتيجة التحقيق للهيئة العامة للمجلس.",
+   "notesAr": null
+  },
+  {
+   "id": 72000790004,
+   "lawId": 7200079,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 4,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "للهيئة العامة أن تشكل لجنة من ثلاثة من أعضائها، على أن لا يكون من بينهم رئيس المجلس أو نائبه، لمحاكمة العضو المنسوبة إليه المخالفة. وللجنة أن توقع عقوبة اللوم أو الحسم.\nوإذا رأت اللجنة إسقاط العضوية فترفع الأمر لرئيس مجلس الشورى لرفعه للملك.",
+   "notesAr": null
+  },
+  {
+   "id": 72000790005,
+   "lawId": 7200079,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 5,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "لا يحول توقيع أي\nمن العقوبات السابقة دون رفع الدعوى العامة أو الخاصة على العضو.",
+   "notesAr": null
+  }
+ ],
+ "getAttachments": []
+}

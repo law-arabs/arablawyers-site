@@ -1,0 +1,175 @@
+{
+ "law": {
+  "id": 7200058,
+  "slug": "اللائحة_التنظيمية_لمراكز_الإرشاد_الأسري_لعام_1433هـ",
+  "titleAr": "اللائحة التنظيمية لمراكز الإرشاد الأسري لعام 1433هـ",
+  "titleEn": null,
+  "descriptionAr": "نص اللائحة التنظيمية لمراكز الإرشاد الأسري لعام 1433هـ كما ينشره المركز الوطني للوثائق والمحفوظات، الصادر بقرار مجلس الوزراء رقم (409) وتاريخ 1433/12/27هـ، مرتبًا بالمواد (14 مادة).",
+  "sourceUrl": "https://ncar.gov.sa/document-details/eyJpdiI6ImN6RlIzTGhkSFdMU0d1N3B4cTFlNnc9PSIsInZhbHVlIjoiMHR2dXBQTkRVd05lREpNOGcxMXV4dz09IiwibWFjIjoiYjFiOTQxNDJiZTEwZGI4MmNiZDc5ZGU4ZGMwM2I1ZWJlMDEyZDQ5N2FkNDFlOWY1NGQ3NTliN2JjMmVjNjcwOSIsInRhZyI6IiJ9",
+  "uqnDate": "أم القرى، العدد 4442 بتاريخ 1434/02/15هـ",
+  "sortOrder": 888,
+  "updatedAt": "2026-12-17T09:03:11Z",
+  "importedFrom": "ncar",
+  "boeDecree": "قرار مجلس الوزراء رقم (409) وتاريخ 1433/12/27هـ",
+  "ncarOrg": "مجلس الوزراء"
+ },
+ "getSections": [],
+ "getChapters": [],
+ "getArticles": [
+  {
+   "id": 72000580001,
+   "lawId": 7200058,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 1,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "يقصد بالكلمات والمصطلحات الآتية – أينما وردت في هذه اللائحة – المعاني الموضحة أمام كل منها، ما لم يقتض السياق خلاف ذلك:\nالوزير: وزير الشؤون الاجتماعية.\nالوزارة: وزارة الشؤون الاجتماعية.\nالمركز: مركز الإرشاد الأسري الأهلي.",
+   "notesAr": null
+  },
+  {
+   "id": 72000580002,
+   "lawId": 7200058,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 2,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "يهدف المركز إلى تقديم خدمة إرشادية متخصصة تسهم في استقرار الأسرة وترابط المجتمع بجميع فئاته العمرية، ورعايتها اجتماعياً ونفسياً وتربوياً.",
+   "notesAr": null
+  },
+  {
+   "id": 72000580003,
+   "lawId": 7200058,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 3,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "يجوز لأي شخص اعتباري أو مركز تقديم خدمات الإرشاد الأسري الأهلي أو الإعلان عنها بعد الحصول على الترخيص اللازم من الوزارة.",
+   "notesAr": null
+  },
+  {
+   "id": 72000580004,
+   "lawId": 7200058,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 4,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "يجوز للمرخص له أن يتنازل عن الترخيص بعد الحصول على موافقة الوزارة.",
+   "notesAr": null
+  },
+  {
+   "id": 72000580005,
+   "lawId": 7200058,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 5,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "المشكلات التي يجوز أن يتعامل معها المركز في إطار الأسرة هي:\n1- المشكلات الاجتماعية.\n2- الاضطرابات السلوكية والنفسية.\n3- المشكلات التربوية.\n4- المشكلات الزوجية.\nويجوز للمركز أن يقوم ببرامج تأهيلية للمقدمين على الزواج.",
+   "notesAr": null
+  },
+  {
+   "id": 72000580006,
+   "lawId": 7200058,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 6,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "يعد المركز ملفاً خاصاً لكل حالة من المستفيدين من خدماته يكون له طابع السرية، ولا يجوز إطلاع أحد عليه من غير المستفيدين إلا بطلب من المحكمة المختصة أو الوزارة.",
+   "notesAr": null
+  },
+  {
+   "id": 72000580007,
+   "lawId": 7200058,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 7,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "يقدم المركز خدمات التوعية والإرشاد والتثقيف الأسري والاجتماعي، والمساندة النفسية لكلا الجنسين مع الالتزام بأحكام الشريعة والآداب العامة.",
+   "notesAr": null
+  },
+  {
+   "id": 72000580008,
+   "lawId": 7200058,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 8,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "يجب على إدارة المركز وضع لائحة داخلية تتضمن الهيكل التنظيمي والكوادر والفنية والمساعدة اللازمة لتشغيل المركز، توضح فيها مؤهلاتهم العلمية وخبراتهم العملية.",
+   "notesAr": null
+  },
+  {
+   "id": 72000580009,
+   "lawId": 7200058,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 9,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "يعد مخالفة لأحكام هذه اللائحة والقرارات الصادرة تنفيذاً لها؛ أي من الأفعال الآتية:\n1- تقديم المركز خدمات غير مرخص له القيام بها.\n2- انتهاء مدة الترخيص دون التقدم بطلب تجديده.\n3- تقديم المركز معلومة غير صحيحة.\n4- إعاقة عمل المختص في القيام بعمله الرقابي.\n5-الإخلال بأي حكم من أحكام هذه اللائحة أو القرارات الصادرة تنفيذاً لها.\n6- نقل المركز إلى مدينة أخرى بدون موافقة الوزارة.\n7- تغيير عنوان المركز دون إشعار الوزارة.",
+   "notesAr": null
+  },
+  {
+   "id": 72000580010,
+   "lawId": 7200058,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 10,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "مع عدم الإخلال بأي عقوبة أشد ينص عليها نظام آخر، تطبق الوزارة العقوبات على المخالفين بعد إجراء التحقيق اللازم وفقا لما يأتي:\nأولاً: كل من يخالف أحكام هذه اللائحة والقرارات الصادرة تنفيذاً لها؛ يعاقب بعقوبة واحدة أو أكثر من العقوبات الآتية:\n1- إنذار أولي.\n2- إنذار نهائي.\n3- وقف النشاط لمدة لا تزيد على (سنة).\n4- إلغاء الترخيص.\nثانياً: يعاقب كل من يقدم خدمات الإرشاد الأسري الأهلي بدون ترخيص بالآتي:\n1- غرامة لا تزيد على خمسين ألف ريال.\n2- إغلاق المركز ومنعه من مزاولة النشاط حتى حصوله على الترخيص.\nثالثاً: تصدر هذه العقوبات بقرار من الوزير، ويجوز لمن صدر في حقه قرار بذلك التظلم منه أمام ديوان المظالم خلال (ستين) يوماً من تاريخ إبلاغه بالقرار.",
+   "notesAr": null
+  },
+  {
+   "id": 72000580011,
+   "lawId": 7200058,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 11,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "في حال وقف النشاط، يحق للوزارة اتخاذ الإجراء المناسب لاستمرار تلقي المستفيدين ما هم بحاجة إليه من خدمات لدى مراكز أخرى على حساب المركز الموقوف نشاطه.",
+   "notesAr": null
+  },
+  {
+   "id": 72000580012,
+   "lawId": 7200058,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 12,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "يتولى ضبط المخالفات والتحقيق فيها الموظفون الذين يكلفهم الوزير، ولهم الاطلاع على الوثائق المطلوبة في شأن المخالفة.",
+   "notesAr": null
+  },
+  {
+   "id": 72000580013,
+   "lawId": 7200058,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 13,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "يصدر الوزير القواعد التنفيذية لوضع هذه اللائحة موضع التنفيذ.",
+   "notesAr": null
+  },
+  {
+   "id": 72000580014,
+   "lawId": 7200058,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 14,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "يعمل بهذه اللائحة بعد تسعين يوماً من تاريخ نشرها في الجريدة الرسمية.",
+   "notesAr": null
+  }
+ ],
+ "getAttachments": []
+}

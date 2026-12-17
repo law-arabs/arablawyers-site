@@ -1,0 +1,120 @@
+{
+ "law": {
+  "id": 7200007,
+  "slug": "قواعد_برامج_التعليم_المهني_المستمر_لعام_1445هـ",
+  "titleAr": "قواعد برامج التعليم المهني المستمر لعام 1445هـ",
+  "titleEn": null,
+  "descriptionAr": "نص قواعد برامج التعليم المهني المستمر لعام 1445هـ كما ينشره المركز الوطني للوثائق والمحفوظات، الصادر بقرار مجالس وهيئات رقم (4/40/م/23) وتاريخ 1445/01/06هـ، مرتبًا بالمواد (9 مادة).",
+  "sourceUrl": "https://ncar.gov.sa/document-details/eyJpdiI6IjNXSWx3UzY4TW1XQ1BPTmR3MmpHQlE9PSIsInZhbHVlIjoiVEZpZHk0M0Q4c3UyL3BqLy9rb0dsdz09IiwibWFjIjoiZmY5N2U2ZjNkMDNkOWQ4ZDhmY2RmZjYzYzIwY2NiNDBiYWM1YmNmMGZlZmJjMDc2OTllMDQxZWE0ZjE3ZTIzYiIsInRhZyI6IiJ9",
+  "uqnDate": "أم القرى، العدد 4997 بتاريخ 1445/02/23هـ",
+  "sortOrder": 888,
+  "updatedAt": "2026-12-17T09:02:42Z",
+  "importedFrom": "ncar",
+  "boeDecree": "قرار مجالس وهيئات رقم (4/40/م/23) وتاريخ 1445/01/06هـ",
+  "ncarOrg": "الهيئة السعودية للمقيمين المعتمدين"
+ },
+ "getSections": [],
+ "getChapters": [],
+ "getArticles": [
+  {
+   "id": 72000070001,
+   "lawId": 7200007,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 1,
+   "articleTitleAr": "التعريفات",
+   "articleTitleEn": null,
+   "contentAr": "1. يكون للألفاظ والعبارات الواردة في هذه القواعد المعاني المبينة أمام كل منها في المادة (الأولى) من نظام المقيمين المعتمدين، الصادر بالمرسوم الملكي رقم (م/43) وتاريخ 9/ 7 /1433هـــ وتعديلاته، والمعاني المبينة أمام كل منها في المادة (الأولى) من اللائحة التنفيذية للنظام.\n2. يقصد بالألفاظ والعبارات الآتية -أينما وردت في هذه القواعد- المعاني المُوضَّحة أمام كلٍّ منها؛ ما لم يقتض السياق خلاف ذلك:\nالقواعد: قواعد برامج التعليم المهني المستمر.\nالسياسة: سياسة القواعد.\nالإدارة المختصة: الإدارة التي يصدر بتحديدها قرار من الرئيس التنفيذي.",
+   "notesAr": null
+  },
+  {
+   "id": 72000070002,
+   "lawId": 7200007,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 2,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "تهدف القواعد إلى التأكد من اكتساب الأعضاء المهارات المعرفية والفنية اللازمة لتحقيق الكفاءة المهنية، كما تهدف إلى زيادة الثقة لدى ممارس المهنة واكتساب الجدارات اللازمة لأداء جميع مهام التقييم المتخصصة.",
+   "notesAr": null
+  },
+  {
+   "id": 72000070003,
+   "lawId": 7200007,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 3,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "تحدد السياسة متطلبات التعليم المهني المستمر، بما يشمل أنواعه، والشروط الواجب توافرها فيه، والحد الأدنى المطلوب تحقيقه سنوياً، وآلية احتسابه وتوثيقه، وحالات الإعفاء، كما تضع السياسة آلية استرشادية ونماذج محددة لاستيفاء تلك المتطلبات، وذلك لكل فرع من فروع التقييم.",
+   "notesAr": null
+  },
+  {
+   "id": 72000070004,
+   "lawId": 7200007,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 4,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "يجب على أعضاء الهيئة الأساسيين -بدءاً من السنة التالية لسنة الحصول على العضوية- استيفاء متطلبات التعليم المهني المستمر، وتوثيق ذلك -بالوثائق الداعمة- في الأنظمة الإلكترونية الخاصة بالهيئة.",
+   "notesAr": null
+  },
+  {
+   "id": 72000070005,
+   "lawId": 7200007,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 5,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "للإدارة المختصة، وفق الإجراءات النظامية، إحالة المخالف لأحكام القواعد إلى لجنة النظر المنصوص عليها في المادة) الرابعة والثلاثين) من النظام.",
+   "notesAr": null
+  },
+  {
+   "id": 72000070006,
+   "lawId": 7200007,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 6,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "تعد الإدارة المختصة السياسة، وتعتمد بقرار من الرئيس التنفيذي للهيئة.",
+   "notesAr": null
+  },
+  {
+   "id": 72000070007,
+   "lawId": 7200007,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 7,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "للإدارة المختصة الاستعانة بمن تراه في سبيل تطبيق القواعد ومتابعتها.",
+   "notesAr": null
+  },
+  {
+   "id": 72000070008,
+   "lawId": 7200007,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 8,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "تحل هذه القواعد محل قواعد برامج التعليم المهني المستمر، الصادرة بقرار المجلس رقم (2/ 33/م/21) وتاريخ 26/ 2 /1443هـــ، وتلغي كل ما يتعارض معها من أحكام.",
+   "notesAr": null
+  },
+  {
+   "id": 72000070009,
+   "lawId": 7200007,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 9,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "تُنشر هذه القواعد في الجريدة الرسمية، ويعمل بها من تاريخ نشرها.",
+   "notesAr": null
+  }
+ ],
+ "getAttachments": []
+}

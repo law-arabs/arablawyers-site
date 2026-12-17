@@ -1,0 +1,109 @@
+{
+ "law": {
+  "id": 7200095,
+  "slug": "نظام_توحيد_المملكة_العربية_السعودية_لعام_1351هـ",
+  "titleAr": "نظام توحيد المملكة العربية السعودية لعام 1351هـ",
+  "titleEn": null,
+  "descriptionAr": "نص نظام توحيد المملكة العربية السعودية لعام 1351هـ كما ينشره المركز الوطني للوثائق والمحفوظات، الصادر بأمر ملكي رقم (2716) وتاريخ 1351/05/17هـ، مرتبًا بالمواد (8 مادة).",
+  "sourceUrl": "https://ncar.gov.sa/document-details/eyJpdiI6InQ0ZWhKa3F3WldMZnQxQVd1RWFsT2c9PSIsInZhbHVlIjoiM2I1YTAvYjNPSGFYbU5zMWlEdkgvdz09IiwibWFjIjoiNDNiZGIzZGE5OGE4YzVkYzRiZDJiMDRhN2Q5M2I4ZjI5YTcwN2Y3OTFlYjgzYzI1Y2RjNzE5MjZmMzQ2ZGQ4NSIsInRhZyI6IiJ9",
+  "uqnDate": "أم القرى، العدد 406 بتاريخ 1351/05/22هـ",
+  "sortOrder": 888,
+  "updatedAt": "2026-12-17T09:03:29Z",
+  "importedFrom": "ncar",
+  "boeDecree": "أمر ملكي رقم (2716) وتاريخ 1351/05/17هـ",
+  "ncarOrg": "الديوان الملكي"
+ },
+ "getSections": [],
+ "getChapters": [],
+ "getArticles": [
+  {
+   "id": 72000950001,
+   "lawId": 7200095,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 1,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "يُحول اسم (المملكة الحجازيَة النجدية وملحقاتها) الى اسم (المملكة العربية السعودية)، ويصبح لقبنا الآن (ملك المملكة العربية السعودية).",
+   "notesAr": null
+  },
+  {
+   "id": 72000950002,
+   "lawId": 7200095,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 2,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "يجري مفعول هذا التحويل اعتباراً من تاريخ إعلانه.",
+   "notesAr": null
+  },
+  {
+   "id": 72000950003,
+   "lawId": 7200095,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 3,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "لا يكون لهذا التحويل أي تأثير على المعاهدات والاتفاقات والالتزامات الدولية التي تبقى على قيمتها، ومفعولها، وكذلك لا يكون له تأثير على المقاولات والعقود الإفرادية بَل تظل نافذة.",
+   "notesAr": null
+  },
+  {
+   "id": 72000950004,
+   "lawId": 7200095,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 4,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "سائر النظامات والتعليمات والأوامر السابقة والصادرة من قبلنا تظل نافذة المفعول بعد هذا التحويل.",
+   "notesAr": null
+  },
+  {
+   "id": 72000950005,
+   "lawId": 7200095,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 5,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "تظل تشكيلات حكومتنا الحاضرة سواء في الحجاز ونجد وملحقاتها على حالها الحاضر مؤقتا الى أن يتم رفع تشكيلات جديدة للمملكة كلها على أساس التوحيد الجديد.",
+   "notesAr": null
+  },
+  {
+   "id": 72000950006,
+   "lawId": 7200095,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 6,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "على مجلس وكلائنا الحالي الشروع حالا في وضع نظام أساسي للمملكة ونظام لتوارث العرش، ونظام لتشكيلات الحكومة، وعرضها علينا لاستصدار أوامرنا فيها.",
+   "notesAr": null
+  },
+  {
+   "id": 72000950007,
+   "lawId": 7200095,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 7,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "لرئيس مجلس وكلائنا أن يضم الى أعضاء مجلس الوكلاء أي فرد أو أفراد من ذوي الرأي حين وضع الأنظمة السالفة الذكر، للاستفادة من آرائهم والاستنارة بمعلوماتهم.",
+   "notesAr": null
+  },
+  {
+   "id": 72000950008,
+   "lawId": 7200095,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 8,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "أننا نختار يوم الخميس الواقع في 21 جمادى الأولى سنة 1351 الموافق لليوم الأول من الميزان يوما لإعلان توحيد هذه المملكة العربية ونسأل الله التوفيق..صدر في قصرنا في الرياض في هذا اليوم السابع عشر من شهر جمادي الأولى سنة 1351هـ.\nعبدالعزيز آل سعود",
+   "notesAr": null
+  }
+ ],
+ "getAttachments": []
+}

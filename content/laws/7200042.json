@@ -1,0 +1,76 @@
+{
+ "law": {
+  "id": 7200042,
+  "slug": "اللائحة_التنفيذية_لنظام_عقوبات_نشر_الوثائق_والمعلومات_السرية_وإفشائها_لعام_1437هـ",
+  "titleAr": "اللائحة التنفيذية لنظام عقوبات نشر الوثائق والمعلومات السرية وإفشائها لعام 1437هـ",
+  "titleEn": null,
+  "descriptionAr": "نص اللائحة التنفيذية لنظام عقوبات نشر الوثائق والمعلومات السرية وإفشائها لعام 1437هـ كما ينشره المركز الوطني للوثائق والمحفوظات، الصادر بقرار مجالس وهيئات رقم (55) وتاريخ 1437/10/15هـ، مرتبًا بالمواد (5 مادة).",
+  "sourceUrl": "https://ncar.gov.sa/document-details/eyJpdiI6IlROT0FHV1pTSzhlM1MyRHFjZFdwMnc9PSIsInZhbHVlIjoicFdrUUFmRzlrSE5Ub1RTQXg0UjdLQT09IiwibWFjIjoiYjg5NDc4Y2QwNzRmNTk5OWJhNGJmY2EyMGFkZjIwZjBjNmI5ZWQ5YWU2YzcyMmUwOTA2ZjY0OTY5Nzk2NmYzNCIsInRhZyI6IiJ9",
+  "uqnDate": "أم القرى، العدد 4640 بتاريخ 1438/01/13هـ",
+  "sortOrder": 888,
+  "updatedAt": "2026-12-17T09:03:04Z",
+  "importedFrom": "ncar",
+  "boeDecree": "قرار مجالس وهيئات رقم (55) وتاريخ 1437/10/15هـ",
+  "ncarOrg": "المركز الوطني للوثائق والمحفوظات"
+ },
+ "getSections": [],
+ "getChapters": [],
+ "getArticles": [
+  {
+   "id": 72000420001,
+   "lawId": 7200042,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 1,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "على كل موظف عام أو من في حكمه أسندت إليه مهمات متصلة بالوثائق السرية ثم نُقلت خدمته أو انتهت علاقته وظيفياً بالجهة التي يعمل بها أو انقطعت علاقته بتلك المهمات؛ أن يُسلم الجهة ما لديه من وثائق سرية بموجب نموذج يبين ذلك. وعلى الجهة ألا تخلي طرفه إلا بعد استلام تلك الوثائق.",
+   "notesAr": null
+  },
+  {
+   "id": 72000420002,
+   "lawId": 7200042,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 2,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "مع عدم الإخلال بأحكام المساءلة التأديبية، يوقف أي موظف عام أو من في حكمه، يقوم أو يشتبه بقيامه بنشر وثيقة سرية أو إفشاء معلومة سرية متعلقة بعمله، عن مزاولة أي مهام تتعلق بالوثائق السرية، وذلك إلى حين استكمال إجراءات المساءلة التأديبية.",
+   "notesAr": null
+  },
+  {
+   "id": 72000420003,
+   "lawId": 7200042,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 3,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "عند فقدان أو تسريب وثيقة سرية أو ثبوت إفشاء معلومة سرية؛ تتخذ الجهة الإجراءات الآتية:\n1- تحرير محضر بالواقعة يتضمن إيضاح يوم اكتشافها وتاريخه وساعته ومعلومات عنها وأي معلومة إيضاحية أخرى.\n2- إبلاغ جهة التحقيق المختصة نظاماً عن الواقعة خلال (24) ساعة من تحرير المحضر.",
+   "notesAr": null
+  },
+  {
+   "id": 72000420004,
+   "lawId": 7200042,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 4,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "في حالة العثور على الوثيقة السرية المفقودة، يحرر محضر بذلك وتعاد -بموجب محضر- إلى الجهة التي فقدت منها.",
+   "notesAr": null
+  },
+  {
+   "id": 72000420005,
+   "lawId": 7200042,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 5,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "تنشر هذه اللائحة في الجريدة الرسمية، وتصبح نافذة من تاريخ نشرها.",
+   "notesAr": null
+  }
+ ],
+ "getAttachments": []
+}

@@ -1,0 +1,441 @@
+{
+ "law": {
+  "id": 7200082,
+  "slug": "اللائحة_الداخلية_لنظام_مجلس_الشورى_لعام_1414هـ",
+  "titleAr": "اللائحة الداخلية لنظام مجلس الشورى لعام 1414هـ",
+  "titleEn": null,
+  "descriptionAr": "نص اللائحة الداخلية لنظام مجلس الشورى لعام 1414هـ كما ينشره المركز الوطني للوثائق والمحفوظات، الصادر بأمر ملكي رقم (أ/15) وتاريخ 1414/03/03هـ، مرتبًا بالمواد (34 مادة).",
+  "sourceUrl": "https://ncar.gov.sa/document-details/eyJpdiI6IlpxOWIzZWRFdk1qVzVvVkhoUGtXQ1E9PSIsInZhbHVlIjoicjFmcHhldC91T0NNTGJwc2tRWU5sdz09IiwibWFjIjoiNmQyMGE4ODMxZTE3YmRmM2NlOTY3M2Y5M2JhZmFjODRkNjM3ZWExNzk4MjdkOWM0ZDg5NzI4YWMwYjk4YzI5YiIsInRhZyI6IiJ9",
+  "uqnDate": "أم القرى، العدد 3468 بتاريخ 1414/03/10هـ",
+  "sortOrder": 888,
+  "updatedAt": "2026-12-17T09:03:23Z",
+  "importedFrom": "ncar",
+  "boeDecree": "أمر ملكي رقم (أ/15) وتاريخ 1414/03/03هـ",
+  "ncarOrg": "الديوان الملكي",
+  "textStatus": {
+   "text": "النص المعروض هو نص الإصدار، وصدرت بعده تعديلات لا يتضمنها (1): تعديل نصوص بعض مواد نظام مجلس الشورى لعام 1412هـ ، واللائحة الداخلية ، وقواعد التحقيق والمحاكمة لعضو مجلس الشورى . (أمر ملكي رقم أ/181 وتاريخ 1428/12/14هـ). فلا يُستند إلى مادة معدلة قبل الرجوع إليها.",
+   "url": "https://ncar.gov.sa/document-details/eyJpdiI6IlpxOWIzZWRFdk1qVzVvVkhoUGtXQ1E9PSIsInZhbHVlIjoicjFmcHhldC91T0NNTGJwc2tRWU5sdz09IiwibWFjIjoiNmQyMGE4ODMxZTE3YmRmM2NlOTY3M2Y5M2JhZmFjODRkNjM3ZWExNzk4MjdkOWM0ZDg5NzI4YWMwYjk4YzI5YiIsInRhZyI6IiJ9",
+   "urlTitle": "صفحة الوثيقة ووثائق تعديلها"
+  }
+ },
+ "getSections": [
+  {
+   "id": 7200082000,
+   "lawId": 7200082,
+   "sectionNumber": 1,
+   "titleAr": "الباب الثاني: الهيئة العامة للمجلس",
+   "titleEn": null,
+   "sortOrder": 0
+  },
+  {
+   "id": 7200082001,
+   "lawId": 7200082,
+   "sectionNumber": 2,
+   "titleAr": "الباب الثالث: الجلسات",
+   "titleEn": null,
+   "sortOrder": 1
+  },
+  {
+   "id": 7200082002,
+   "lawId": 7200082,
+   "sectionNumber": 3,
+   "titleAr": "الباب الرابع: اللجان",
+   "titleEn": null,
+   "sortOrder": 2
+  },
+  {
+   "id": 7200082003,
+   "lawId": 7200082,
+   "sectionNumber": 4,
+   "titleAr": "الباب الخامس: التصويت وإصدار القرارات",
+   "titleEn": null,
+   "sortOrder": 3
+  },
+  {
+   "id": 7200082004,
+   "lawId": 7200082,
+   "sectionNumber": 5,
+   "titleAr": "الباب السادس: أحكام عامة",
+   "titleEn": null,
+   "sortOrder": 4
+  }
+ ],
+ "getChapters": [],
+ "getArticles": [
+  {
+   "id": 72000820001,
+   "lawId": 7200082,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 1,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "يشرف رئيس المجلس على جميع أعمال المجلس، ويمثله في علاقاته بالجهات والهيئات الأخرى ويتكلم باسمه.",
+   "notesAr": null
+  },
+  {
+   "id": 72000820002,
+   "lawId": 7200082,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 2,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "يرأس رئيس المجلس جلسات المجلس، واجتماعات الهيئة العامة. كما يرأس اجتماعات اللجان التي يحضرها.",
+   "notesAr": null
+  },
+  {
+   "id": 72000820003,
+   "lawId": 7200082,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 3,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "يفتتح رئيس المجلس الجلسات، ويعلن انتهاءها، ويدير المناقشات خلالها، ويشترك في هذه المناقشات، ويأذن بالكلام، ويحدد موضوع البحث، ويوجه نظر المتكلم إلى التزام حدود الموضوع والوقت، وينهي المناقشة، ويطرح الموضوعات للتصويت. وله أن يتخذ ما يراه ملائماً وكافياً لحفظ النظام في أثناء الجلسات.",
+   "notesAr": null
+  },
+  {
+   "id": 72000820004,
+   "lawId": 7200082,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 4,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "لرئيس المجلس دعوة المجلس، أو الهيئة العامة، أو أية لجنة من اللجان، إلى عقد جلسة طارئة لبحث موضوع معين.",
+   "notesAr": null
+  },
+  {
+   "id": 72000820005,
+   "lawId": 7200082,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 5,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "يقوم نائب رئيس مجلس الشورى بمعاونة رئيس المجلس في حالة حضوره، ويتولى صلاحياته في حالة غيابه.",
+   "notesAr": null
+  },
+  {
+   "id": 72000820006,
+   "lawId": 7200082,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 6,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "يتولى نائب الرئيس رئاسة جلسات المجلس واجتماعات الهيئة العامة عند غياب الرئيس. وفي حالة غيابهما يتولى رئاسة المجلس من يختاره الملك.\nويكون لهما في إدارة هذه الجلسات الاختصاصات المقررة لرئيس المجلس.",
+   "notesAr": null
+  },
+  {
+   "id": 72000820007,
+   "lawId": 7200082,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 7,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "يحضر الأمين العام أو من ينوب عنه جلسات المجلس واجتماعات الهيئة العامة، ويشرف على تحرير المحاضر، ويبلغ مواعيد الجلسات وجدول الأعمال للأعضاء. بالإضافة إلى أي أعمال تحال إليه من المجلس، أو من الهيئة العامة، أو من رئيس المجلس. ويكون مسئولاً أمام رئيس المجلس عن شؤون المجلس المالية والإدارية.",
+   "notesAr": null
+  },
+  {
+   "id": 72000820008,
+   "lawId": 7200082,
+   "sectionId": 7200082000,
+   "chapterId": null,
+   "articleNumber": 8,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "تتكون الهيئة العامة للمجلس من رئيس المجلس ونائبه ورؤساء لجان المجلس المتخصصة.",
+   "notesAr": null
+  },
+  {
+   "id": 72000820009,
+   "lawId": 7200082,
+   "sectionId": 7200082000,
+   "chapterId": null,
+   "articleNumber": 9,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "لا يكون اجتماع الهيئة العامة نظامياً إلا إذا حضره ثلثا أعضائها على الأقل، وتصدر قراراتها بموافقة أغلبية الأعضاءالحاضرين، وعند التساوي يرجح الجانب الذي صوت معه رئيس الاجتماع.",
+   "notesAr": null
+  },
+  {
+   "id": 72000820010,
+   "lawId": 7200082,
+   "sectionId": 7200082000,
+   "chapterId": null,
+   "articleNumber": 10,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "يحرر لكل اجتماع من اجتماعات الهيئة العامة محضر يدون فيه تاريخ الاجتماع ومكانه وأسماء الحاضرين والغائبين وملخص المناقشات ونصوص التوصيات ويوقع المحضر رئيس الاجتماع والأعضاء الحاضرون.",
+   "notesAr": null
+  },
+  {
+   "id": 72000820011,
+   "lawId": 7200082,
+   "sectionId": 7200082000,
+   "chapterId": null,
+   "articleNumber": 11,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "تختص الهيئة العامة بما يلي:\nأ- وضع الخطة العامة للمجلس ولجانه، بما يمكنه من إنجاز\nأعماله وتحقيق أهدافه.\nب- وضع جدول أعمال جلسات المجلس.\nج- الفصل فيما\nيحيله إليها رئيس المجلس أو المجلس من اعتراضات على مضمون محاضر الجلسات، أو على\nنتائج الاقتراع وفرز الأصوات، أو غير ذلك من الاعتراضات التي قد تثار في أثناء\nجلسات المجلس. ويكون قرارها في ذلك نهائياً.\nد- إصدار\nالقواعد اللازمة لتنظيم أعمال المجلس وأعمال لجانه وذلك بما لا يتعارض مع نظام\nالمجلس ولوائحه.",
+   "notesAr": null
+  },
+  {
+   "id": 72000820012,
+   "lawId": 7200082,
+   "sectionId": 7200082001,
+   "chapterId": null,
+   "articleNumber": 12,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "يعقد مجلس الشورى جلسة عادية كل أسبوعين على الأقل. ويحدد يوم الجلسة وموعدها بقرار من رئيس المجلس. ولرئيس المجلس تقديم الجلسة أو تأجيلها إذا دعت الحاجة إلى ذلك.",
+   "notesAr": null
+  },
+  {
+   "id": 72000820013,
+   "lawId": 7200082,
+   "sectionId": 7200082001,
+   "chapterId": null,
+   "articleNumber": 13,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "يوزع جدول الأعمال على الأعضاء قبل انعقاد الجلسة، مرفقاً به ما يتصل بالموضوعات المدرجة ببنوده من تقارير. وغير ذلك مما ترى الهيئة العامة إرفاقه به.",
+   "notesAr": null
+  },
+  {
+   "id": 72000820014,
+   "lawId": 7200082,
+   "sectionId": 7200082001,
+   "chapterId": null,
+   "articleNumber": 14,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "يجب على عضو مجلس الشورى دراسة جدول الأعمال في مقر المجلس ولا يجوز له في كل الأحوال أن يصطحب معه خارج المجلس أية أوراق أو أنظمة أو وثائق تتعلق بعمله.",
+   "notesAr": null
+  },
+  {
+   "id": 72000820015,
+   "lawId": 7200082,
+   "sectionId": 7200082001,
+   "chapterId": null,
+   "articleNumber": 15,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "على العضو الذي يرغب الكلام في أثناء الجلسة أن يطلب ذلك كتابة وتدون طلبات الكلام بحسب ترتيب تقديمها.",
+   "notesAr": null
+  },
+  {
+   "id": 72000820016,
+   "lawId": 7200082,
+   "sectionId": 7200082001,
+   "chapterId": null,
+   "articleNumber": 16,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "يأذن الرئيس بالكلام لطالبيه مراعياً في ذلك ترتيب طلباتهم، وما تستدعيه المصلحة في المناقشة.",
+   "notesAr": null
+  },
+  {
+   "id": 72000820017,
+   "lawId": 7200082,
+   "sectionId": 7200082001,
+   "chapterId": null,
+   "articleNumber": 17,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "لا يجوز للعضو أن يتكلم في الموضوع الواحد أكثر من خمس دقائق إلا بإذن الرئيس، ولا يجوز التوجه بالكلام إلا للرئيس أو المجلس. ولا يجوز لغير الرئيس مقاطعة المتكلم.",
+   "notesAr": null
+  },
+  {
+   "id": 72000820018,
+   "lawId": 7200082,
+   "sectionId": 7200082001,
+   "chapterId": null,
+   "articleNumber": 18,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "للمجلس أن يقرر تأجيل بحث الموضوع أو إعادة دراسته. وللرئيس أن يوقف الجلسة مؤقتاً لمدة لا تتجاوز الساعة.",
+   "notesAr": null
+  },
+  {
+   "id": 72000820019,
+   "lawId": 7200082,
+   "sectionId": 7200082001,
+   "chapterId": null,
+   "articleNumber": 19,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "يحرر لكل جلسة محضر يُدون فيه مكان الجلسة، وتاريخها، ووقت افتتاحها، واسم رئيسها، وعدد الأعضاء الحاضرين وأسماء الغائبين وسبب الغياب إن وجد، وملخص لما دار من مناقشات، وعدد أصوات الموافقين وغير الموافقين، ونتيجة التصويت، ونصوص القرارات، وما يتصل بتأجيل الجلسة أو وقفها، وموعد إنهائها، وأية أمور أخرى يرى رئيس المجلس تدوينها فيه.",
+   "notesAr": null
+  },
+  {
+   "id": 72000820020,
+   "lawId": 7200082,
+   "sectionId": 7200082001,
+   "chapterId": null,
+   "articleNumber": 20,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "يوقع رئيس المجلس والأمين العام أو من ينوب عنه على المحضر بعد تلاوته في المجلس ويكون لأي عضو الحق في الاطلاع عليه.",
+   "notesAr": null
+  },
+  {
+   "id": 72000820021,
+   "lawId": 7200082,
+   "sectionId": 7200082002,
+   "chapterId": null,
+   "articleNumber": 21,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "يكوِّن مجلس الشورى من بين أعضائه، في بداية مدته اللجان المتخصصة اللازمة لممارسة اختصاصاته.",
+   "notesAr": null
+  },
+  {
+   "id": 72000820022,
+   "lawId": 7200082,
+   "sectionId": 7200082002,
+   "chapterId": null,
+   "articleNumber": 22,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "تتكون كل لجنة من اللجان المتخصصة من عدد من الأعضاء يحدده المجلس على أن لا يقل عن خمسة أعضاء، ويختار المجلس هؤلاء الأعضاء. ويسمي من بينهم رئيس اللجنة ونائبه. ويراعى في ذلك اختصاص العضو، وحاجة اللجان.\nوله أن يكوِّن من بين أعضائه لجاناً خاصة لدراسة موضوع معين. ويجوز لكل لجنة أن تكوِّن من بين أعضائها لجنة فرعية أو أكثر لدراسة موضوع معين.",
+   "notesAr": null
+  },
+  {
+   "id": 72000820023,
+   "lawId": 7200082,
+   "sectionId": 7200082002,
+   "chapterId": null,
+   "articleNumber": 23,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "للمجلس أن يعيد تكوين لجانه المتخصصة وأن يكوِّن لجاناً أخرى.",
+   "notesAr": null
+  },
+  {
+   "id": 72000820024,
+   "lawId": 7200082,
+   "sectionId": 7200082002,
+   "chapterId": null,
+   "articleNumber": 24,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "يقوم رئيس اللجنة بإدارة أعمالها، ويتحدث باسمها أمام المجلس. ويحل نائب الرئيس محله عند غيابه. وعند غياب الرئيس ونائبه يرأس اللجنة أكبر أعضائها سناً.",
+   "notesAr": null
+  },
+  {
+   "id": 72000820025,
+   "lawId": 7200082,
+   "sectionId": 7200082002,
+   "chapterId": null,
+   "articleNumber": 25,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "تجتمع اللجنة بدعوة من رئيسها، أو من المجلس، أو من رئيس المجلس.",
+   "notesAr": null
+  },
+  {
+   "id": 72000820026,
+   "lawId": 7200082,
+   "sectionId": 7200082002,
+   "chapterId": null,
+   "articleNumber": 26,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "اجتماعات اللجان غير علنية ولا يكون انعقادها نظامياً إلا بحضور ثلثي أعضائها على الأقل.\nوتضع كل لجنة جدول أعمالها بناء على اقتراح رئيسها، وتصدر توصيتها بأغلبية الحاضرين، عند التساوي يُرجح الجانب الذي صوت معه رئيس الاجتماع.",
+   "notesAr": null
+  },
+  {
+   "id": 72000820027,
+   "lawId": 7200082,
+   "sectionId": 7200082002,
+   "chapterId": null,
+   "articleNumber": 27,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "تقوم اللجان بدراسة ما يحال إليها من المجلس، أو من رئيس المجلس. وعند ارتباط الموضوع بأكثر من لجنة يحدد رئيس المجلس أولاها بنظره، أو يحيله إلى لجنة تكون من جميع أعضاء اللجان ذات العلاقة. وتجتمع هذه اللجنة برئاسة رئيس المجلس أو نائبه.",
+   "notesAr": null
+  },
+  {
+   "id": 72000820028,
+   "lawId": 7200082,
+   "sectionId": 7200082002,
+   "chapterId": null,
+   "articleNumber": 28,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "يجوز لكل عضو من أعضاء المجلس أن يُبديَ رأيه في أي موضوع محال إلى إحدى اللجان، ولو لم يكن عضواً فيها. على أن يقدم رأيه كتابة لرئيس المجلس.",
+   "notesAr": null
+  },
+  {
+   "id": 72000820029,
+   "lawId": 7200082,
+   "sectionId": 7200082002,
+   "chapterId": null,
+   "articleNumber": 29,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "يحرر لكل اجتماع من اجتماعات اللجان محضر يدون فيه تاريخ الاجتماع ومكانه وأسماء الحاضرين والغائبين وملخص المناقشات ونصوص التوصيات. ويوقع المحضر رئيس الاجتماع والأعضاء الحاضرون.",
+   "notesAr": null
+  },
+  {
+   "id": 72000820030,
+   "lawId": 7200082,
+   "sectionId": 7200082002,
+   "chapterId": null,
+   "articleNumber": 30,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "عند انتهاء اللجنة من دراسة موضوع معين، تحرر بذلك تقريراً يتضمن أساس الموضوع المحال إليها، ورأيها فيه، ويتضمن أيضاً توصيتها، والأسباب التي بنيت عليها التوصية، ورأي الأقلية إن وجد.",
+   "notesAr": null
+  },
+  {
+   "id": 72000820031,
+   "lawId": 7200082,
+   "sectionId": 7200082003,
+   "chapterId": null,
+   "articleNumber": 31,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "تصدر قرارات المجلس بالأغلبية المنصوص عليها في المادة (السادسة عشرة) من نظام مجلس الشورى. وإذا لم تتحقق هذه الأغلبية يُعاد طرح الموضوع للتصويت في الجلسة التالية. فإذا لم تتحقق الأغلبية اللازمة في هذه الجلسة رفع الموضوع إلى الملك مرفقاً به ما تم بشأنه من دراسة ومبيناً فيه نتيجة التصويت عليه في الجلستين.",
+   "notesAr": null
+  },
+  {
+   "id": 72000820032,
+   "lawId": 7200082,
+   "sectionId": 7200082003,
+   "chapterId": null,
+   "articleNumber": 32,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "لا تجوز المناقشة أو إبداء رأي جديد أثناء التصويت. وفي جميع الأحوال يكون إدلاء الرئيس بصوته بعد تصويت الأعضاء.",
+   "notesAr": null
+  },
+  {
+   "id": 72000820033,
+   "lawId": 7200082,
+   "sectionId": 7200082004,
+   "chapterId": null,
+   "articleNumber": 33,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "يرفع رئيس مجلس الشورى التقرير السنوي المنصوص عليه في المادة (الخامسة والعشرين) من نظام المجلس قبل انتهاء الأشهر الثلاثة التالية لانتهاء السنة. ويجب أن يتضمن هذا التقرير ما تم إنجازه في هذه السنة من دراسات وأعمال، وما صدر أثناءها من قرارات، والمراحل التي وصلت إليها دراسة المواضيع المعروضة لدى المجلس.",
+   "notesAr": null
+  },
+  {
+   "id": 72000820034,
+   "lawId": 7200082,
+   "sectionId": 7200082004,
+   "chapterId": null,
+   "articleNumber": 34,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "يتم تنظيم الشؤون المالية والوظيفية للمجلس وفقاً للائحة تنظيم الشئون المالية والوظيفية.\nويصدر رئيس مجلس الشورى القواعد اللازمة لتنظيم أعمال المجلس الإدارية والمالية بما في ذلك الهيكل التنظيمي، ومهام إدارات المجلس المختلفة. وذلك بما لا يتعارض مع نظام مجلس الشورى ولوائحه.",
+   "notesAr": null
+  }
+ ],
+ "getAttachments": []
+}

@@ -1,0 +1,164 @@
+{
+ "law": {
+  "id": 7200074,
+  "slug": "لائحة_تحري_رؤية_هلال_أوائل_الشهور_القمرية_لعام_1418هـ",
+  "titleAr": "لائحة تحري رؤية هلال أوائل الشهور القمرية لعام 1418هـ",
+  "titleEn": null,
+  "descriptionAr": "نص لائحة تحري رؤية هلال أوائل الشهور القمرية لعام 1418هـ كما ينشره المركز الوطني للوثائق والمحفوظات، الصادر بقرار مجلس الوزراء رقم (143) وتاريخ 1418/08/22هـ، مرتبًا بالمواد (13 مادة).",
+  "sourceUrl": "https://ncar.gov.sa/document-details/eyJpdiI6InFGUVN6enR6akQyR2ZBRjZ0NzlmYXc9PSIsInZhbHVlIjoiOHhVV2Q4RURMcXVKUTdOWUd4K1oxUT09IiwibWFjIjoiYjM2M2YxMmIzMjhmMWQyZWM2OTRmMzlhNGY1YWRhNDZlMzJlY2MxZmY4MDhiZTEyNmMzYTU1ZmFiNDU0MWFiMyIsInRhZyI6IiJ9",
+  "uqnDate": "",
+  "sortOrder": 888,
+  "updatedAt": "2026-12-17T09:03:22Z",
+  "importedFrom": "ncar",
+  "boeDecree": "قرار مجلس الوزراء رقم (143) وتاريخ 1418/08/22هـ",
+  "ncarOrg": "مجلس الوزراء"
+ },
+ "getSections": [],
+ "getChapters": [],
+ "getArticles": [
+  {
+   "id": 72000740001,
+   "lawId": 7200074,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 1,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "ترائي الهلال وتحريه حق لجميع المسلمين .",
+   "notesAr": null
+  },
+  {
+   "id": 72000740002,
+   "lawId": 7200074,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 2,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "المعتمد في دخول الشهر وخروجه الرؤية الشرعية حسب ما قرره مجلس هيئة كبار العلماء .",
+   "notesAr": null
+  },
+  {
+   "id": 72000740003,
+   "lawId": 7200074,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 3,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "تقوم وزارة الداخلية بتكوين لجنة أو أكثر - حسب الحاجة - في المناطق التي تكون مظنة لرؤية الهلال تسمى ( لجنة تحري رؤية هلال أوائل الشهور القمرية ) .",
+   "notesAr": null
+  },
+  {
+   "id": 72000740004,
+   "lawId": 7200074,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 4,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "تكون هذه اللجان على النحو الآتي :\n1- مندوب من قبل الإمارة رئيساً .\n2- أحد طلبة العلم من غير القضاة ترشحه المحكمة عضوياً .\n3- مندوب من قبل مدينة الملك عبد العزيز للعلوم والتقنية عضوياً .\nوعلى اللجنة أن تستعين بمن تراه من المعروفين بحدة البصر .",
+   "notesAr": null
+  },
+  {
+   "id": 72000740005,
+   "lawId": 7200074,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 5,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "تتبع اللجان في مواعيد تحريها وترائيها ما يصدر عن مجلس القضاء الأعلى من إعلانات طلب التحري .",
+   "notesAr": null
+  },
+  {
+   "id": 72000740006,
+   "lawId": 7200074,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 6,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "تختار كل لجنة أنسب الأماكن لتحري الرؤية وفي حال وجود مراصد تابعة لمدينة الملك عبد العزيز للعلوم والتقنية أو تابعة للجامعات , فإنها تعد مكاناً للتحري وعلى مدينة الملك عبد العزيز للعلوم والتقنية والجامعات تسهيل ذلك .",
+   "notesAr": null
+  },
+  {
+   "id": 72000740007,
+   "lawId": 7200074,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 7,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "أخذاً في الاعتبار ما ورد في الفقرتين الخامسة والسادسة من قرار مجلس هيئة كبار العلماء ذي الرقم (108) والتاريخ 2 /11 /1403هـ تؤمن مدينة الملك عبد العزيز للعلوم والتقنية - عند الحاجة - مراصد متنقلة ومناظير مكبرة في الأماكن التي لا تتوفر فيها مراصد ثابتة .",
+   "notesAr": null
+  },
+  {
+   "id": 72000740008,
+   "lawId": 7200074,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 8,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "تتولى مدينة الملك عبد العزيز للعلوم والتقنية إعداد جداول سنوية أو أكثر توضح مواعيد الاقتران ( مولد الهلال ) شهرياً وشكله ومواعيد شروق الشمس والقمر وغروبهما وموقع الهلال وشكله في ليالي مظنة رؤيته ويتم إرسالها إلى وزارتي الداخلية والعدل لتوزيعها على الجهات المختصة .",
+   "notesAr": null
+  },
+  {
+   "id": 72000740009,
+   "lawId": 7200074,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 9,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "تقوم الإمارة بإيصال شاهد الرؤية - من اللجنة أو من غيرها - إلى أقرب بلد فيها قاض لإثبات الشهادة .",
+   "notesAr": null
+  },
+  {
+   "id": 72000740010,
+   "lawId": 7200074,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 10,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "مع مراعاة ما ورد في المادة السابعة تؤمن الإمارة ما تحتاجه اللجنة من مستلزمات تتطلبها طبيعة عملها بما في ذلك وسيلة النقل .",
+   "notesAr": null
+  },
+  {
+   "id": 72000740011,
+   "lawId": 7200074,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 11,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "يعتمد معدوا تقويم أم القرى في حساب أوائل الشهور القمرية على غروب الشمس قبل القمر حسب توقيت مكة المكرمة وتتخذ إحداثيات المسجد الحرام أساساً لذلك .",
+   "notesAr": null
+  },
+  {
+   "id": 72000740012,
+   "lawId": 7200074,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 12,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "تتولى وزارة الداخلية متابعة تنفيذ هذه اللائحة .",
+   "notesAr": null
+  },
+  {
+   "id": 72000740013,
+   "lawId": 7200074,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 13,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "تنشر هذه اللائحة في الجريدة الرسمية ويعمل بها من تاريخ نشرها.",
+   "notesAr": null
+  }
+ ],
+ "getAttachments": []
+}
