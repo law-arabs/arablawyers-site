@@ -38,9 +38,9 @@ jobs:
         if: steps.chk.outputs.ok == '1'
         env:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
-          SMTP_HOST: ${{ secrets.SMTP_HOST || 'smtp-relay.brevo.com' }}
+          SMTP_HOST: ${{ secrets.SMTP_HOST || 'smtp.resend.com' }}
           SMTP_PORT: ${{ secrets.SMTP_PORT || '587' }}
-          SMTP_USER: ${{ secrets.SMTP_USER || 'c90c10001@smtp-brevo.com' }}
+          SMTP_USER: ${{ secrets.SMTP_USER || 'resend' }}
           SMTP_PASS: ${{ secrets.SMTP_PASS }}
           MAIL_FROM: ${{ secrets.MAIL_FROM || 'news@arablawyers.xyz' }}
         run: python tools/digest.py --${{ github.event_name == 'schedule' && 'send' || inputs.mode }}
