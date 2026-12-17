@@ -501,9 +501,12 @@ def para(t):
 
 _XR_HEAD = re.compile(r"الماد[ةه]\s+")
 _XR_EXT = re.compile(r"\s*(?:،\s*)?(?:من|في|ب)\s*(?:نظام|لائحة|اللائحة|قانون|الاتفاقي|القرار|المرسوم|الأمر|القواعد|الضوابط)")
+# في اللائحة التي لها نظام أم: «المادة (5) من النظام» و«من هذا النظام» إحالة إلى النظام الأم لا إلى مادة في اللائحة
+_XR_EXT_REG = re.compile(r"\s*(?:،\s*)?(?:من|في|ب)\s*(?:نظام|لائحة|اللائحة|قانون|الاتفاقي|القرار|المرسوم|الأمر|القواعد|الضوابط|النظام|هذا النظام)")
+LX = None  # فهرس الربط بين الوثائق (tools/lawlinks.py)، يُبنى في main()
 
 
-def xref(h, valid, self_n, ordinal):
+def xref(h, valid, self_n, ordinal, ext=_XR_EXT):
     """يحوّل الإحالة داخل نص المادة إلى مادة أخرى في النظام نفسه («المادة (84)»، «المادة الرابعة والثمانين») رابطًا لموضعها.
     تُترك الإحالة إذا تلاها اسم نظام أو لائحة أخرى. يعيد (النص، أرقام المواد المحال إليها)."""
     out, pos, tg = [], 0, set()
@@ -533,7 +536,7 @@ def xref(h, valid, self_n, ordinal):
                 if not cl:
                     continue
                 ln += cl.end()
-        if num == self_n or num not in valid or _XR_EXT.match(h[i + ln:i + ln + 60]):
+        if num == self_n or num not in valid or ext.match(h[i + ln:i + ln + 60]):
             continue
         tg.add(num)
         out.append(h[pos:m.start()]); out.append(f'<a class="xr" href="#{valid[num]}">{h[m.start():i + ln]}</a>'); pos = i + ln
@@ -638,7 +641,7 @@ def build_orders():
               **({"legislationPassedBy": {"@type": "Organization", "name": d["issuer"]}} if d["issuer"] else {})}
         body = f"""{cr}<article class="order"><h1>{E(d["title"])}</h1>{sub}
 <table class="otab">{meta}</table>
-<div class="obody">{d["body"]}</div>
+<div class="obody">{LX.link(d["body"], None) if LX else d["body"]}</div>
 <p class="note"><b>المصدر:</b> <a href="{E(d["url"])}" rel="noopener" target="_blank">جريدة أم القرى (الجريدة الرسمية)</a>. النص منقول كما نُشر فيها، وقد يكون عُدّل أو أُلغي لاحقًا؛ فارجع إلى <a href="https://laws.boe.gov.sa" rel="nofollow noopener" target="_blank">هيئة الخبراء بمجلس الوزراء</a> للنص النافذ.</p>
 <p><a class="toolcta" href="/orders/">تصفح كل الأوامر والتعاميم حسب النوع والجهة والموضوع ←</a></p></article>"""
         write(path, page(path, d["title"][:90], body, f"{d['type']}{(' رقم ' + d['number']) if d['number'] else ''}: {d['title']}، كما نُشر في جريدة أم القرى.",
@@ -852,6 +855,17 @@ def main():
         lawmap.setdefault(law_title(d["meta"]["titleAr"]), (d["meta"]["slug"], nums))
         lawpage[d["meta"]["slug"]] = (d["meta"]["slug"], law_title(d["meta"]["titleAr"]), len(nums))
         lawnums[d["meta"]["slug"]] = nums
+    # ---------- الربط بين الوثائق: النظام الأم واللوائح، والإحالات إلى مواد وثائق أخرى ----------
+    global LX
+    _sp1 = _iu0.spec_from_file_location("lawlinks", ROOT / "tools/lawlinks.py"); _LLm = _iu0.module_from_spec(_sp1); _sp1.loader.exec_module(_LLm)
+    LX = _LLm.Index(laws, PREC.ordinal)
+    inbound = {}  # (الوثيقة، المادة) ← {(الوثيقة المحيلة، مادتها)}
+    for d in laws:
+        s0 = d["meta"]["slug"]
+        for x in (d["getArticles"] if isinstance(d["getArticles"], list) else []):
+            if isinstance(x.get("articleNumber"), int) and not x.get("bis") and not x.get("dup"):
+                for tgt, n in LX.refs(x.get("contentAr") or "", s0):
+                    inbound.setdefault((tgt, n), set()).add((s0, x["articleNumber"]))
 
     # ---------- المقالات ----------
     for i, a in enumerate(arts):
@@ -975,6 +989,13 @@ def main():
         info = [f"<li><b>{lab}:</b> {E(str(L[k]))}</li>" for k, lab in
                 (("decreeNumber", "المرسوم الملكي"), ("hijriDecreeDate", "التاريخ"), ("issuingAuthority", "جهة الإصدار"), ("uqnDate", "النشر في جريدة أم القرى")) if L.get(k)]
         src = f'<p><a href="{E(L["sourceUrl"])}" rel="nofollow noopener" target="_blank">النص الرسمي</a></p>' if L.get("sourceUrl") else ""
+        par_slug = LX.parent.get(L["slug"])
+        if par_slug:
+            info.append(f'<li><b>النظام الأم:</b> <a href="/saudi-laws/{enc(par_slug)}">{E(LX.by_slug[par_slug]["title"])}</a></li>')
+        xext = _XR_EXT_REG if par_slug else _XR_EXT
+        kids = sorted(LX.children.get(L["slug"], ()), key=lambda s: LX.by_slug[s]["title"])
+        regs_box = ('<details class="regs" open><summary>اللوائح والقواعد المرتبطة بهذا النظام (' + str(len(kids)) + ')</summary><ul>'
+                    + "".join(f'<li><a href="/saudi-laws/{enc(s)}">{E(LX.by_slug[s]["title"])}</a></li>' for s in kids) + '</ul></details>') if kids else ""
         toc, out, cur_s, cur_c = [], [], None, None
         last = 1  # مستوى آخر عنوان هيكلي، ليبقى ترتيب العناوين متسلسلًا
         cons = {id(x): consolidate(x) for x in arts_l} if L.get("importedFrom") == "boe" else {}
@@ -989,7 +1010,7 @@ def main():
                 continue
             c0 = cons.get(id(x)) or {}
             txt = c0.get("cur") if c0.get("state") == "merged" else x.get("contentAr")
-            tg = xref(para(txt), valid, n0, PREC.ordinal)[1]
+            tg = xref(para(txt), valid, n0, PREC.ordinal, xext)[1]
             xr_out[n0] = tg
             for t0 in tg:
                 xr_in.setdefault(t0, set()).add(n0)
@@ -1009,7 +1030,7 @@ def main():
             n = x["articleNumber"]
             t = f' – {E(x["articleTitleAr"])}' if x.get("articleTitleAr") else ""
             plain = n in valid and not x.get("bis") and not x.get("dup")
-            X = (lambda h: xref(h, valid, n, PREC.ordinal)[0]) if plain else (lambda h: h)
+            X = (lambda h: LX.link(xref(h, valid, n, PREC.ordinal, xext)[0], L["slug"])) if plain else (lambda h: LX.link(h, L["slug"]))
             panels = []  # (المفتاح، العنوان، العدد، المحتوى)
             notes = ""
             cs = cons.get(id(x)) or {"state": "orig"}
@@ -1044,6 +1065,12 @@ def main():
                         sn = snip.get(m, ""); sn = sn[:110] + "…" if len(sn) > 110 else sn
                         return f'<li><a href="#a{m}">المادة ({m})</a> <small>{k}</small><span>{E(sn)}</span></li>'
                     panels.append(("rel", "مواد مرتبطة", len(rel), '<ul class="rlist">' + "".join(_r(m) for m in rel) + "</ul>"))
+            ext_in = sorted(inbound.get((L["slug"], n), ())) if plain else []
+            if ext_in:
+                ext_in.sort(key=lambda r: (LX.parent.get(r[0]) != L["slug"], LX.by_slug[r[0]]["title"], r[1]))  # لوائح النظام أولًا
+                panels.append(("ext", "تحيل إليها مواد في وثائق أخرى", len(ext_in), '<ul class="rlist">' + "".join(
+                    f'<li><a href="/saudi-laws/{enc(s)}#a{m}">المادة ({m})</a> <small>من {E(LX.by_slug[s]["title"])}</small></li>' for s, m in ext_in[:40])
+                    + (f'<li><small>و{len(ext_in) - 40} مادة أخرى.</small></li>' if len(ext_in) > 40 else "") + "</ul>"))
             if x.get("notesAr"):
                 panels.append(("note", "حاشية", 0, f'<div class="notes">{para(x["notesAr"])}</div>'))
             hl = last + 1
@@ -1084,7 +1111,7 @@ def main():
         if "الإفلاس" in L["slug"]:
             lcta = '<a class="toolcta" href="/bankruptcy/">دليل الإفلاس: الإجراءات السبعة وحقوق المدين والدائن، وأداة اختيار الإجراء المناسب ←</a>'
         body = f"""{cr}<h1>{E(title)}</h1><p class="lead">{E(L.get('descriptionAr') or '')}</p>{lcta}
-<ul class="info">{''.join(info)}<li><b>عدد المواد المعروضة:</b> {len(arts_l)}</li></ul>{src}
+<ul class="info">{''.join(info)}<li><b>عدد المواد المعروضة:</b> {len(arts_l)}</li></ul>{src}{regs_box}
 {share(SITE + "/saudi-laws/" + enc(L['slug']), title, "شارك هذا النظام:")}
 {('<p class="note"><b>تعديلات لاحقة منشورة:</b> ' + '، '.join('<a href="' + E(a['url']) + '" rel="nofollow noopener" target="_blank">' + E(a['title']) + '</a>' for a in L['amendments']) + '. النص أدناه هو نص الإصدار الأول قبل هذه التعديلات.</p>') if L.get('amendments') else ''}
 {'<p class="note">يتضمن النص الرسمي جداول أو ملاحق لا تُعرض هنا، ويُرجع إليها في <a href="' + E(L['sourceUrl']) + '" rel="nofollow noopener" target="_blank">النص الرسمي</a>.</p>' if L.get('hasAnnex') else ''}

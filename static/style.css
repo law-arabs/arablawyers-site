@@ -1496,3 +1496,7 @@ body{background:var(--bg);color:var(--ink)}
 .stoc li span,.stoc .n{background:#FFF1C9!important;color:#7A5300!important}
 .atab[aria-expanded=true]{background:#0A2350;border-color:#0A2350}
 .atab[aria-expanded=true] span,.atab.t-prec span{background:#F4B631;color:#0A2350}
+a.lawref{color:var(--navy);text-decoration:none;border-bottom:1.5px solid rgba(201,162,77,.7)}
+a.lawref:hover{background:rgba(201,162,77,.18)}
+.regs{margin:10px 0 14px;border:1px solid #E9EDF3;border-radius:10px;padding:8px 14px;background:#fbfaf6}
+.regs summary{font-weight:800;cursor:pointer}.regs ul{margin:8px 0 2px;padding-inline-start:20px;columns:2 280px}.regs li{margin:3px 0;break-inside:avoid}
