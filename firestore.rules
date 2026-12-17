@@ -3,6 +3,8 @@ rules_version = '2';
 // والمالك (بريد موثق تطابق بصمته SHA-256 إحدى البصمات أدناه، وهي نفسها owners في content/auth.json)
 // يقرأ بطاقات الحسابات users/{uid} فقط (الاسم والبريد ووسيلة الدخول والتواريخ وعدد المحفوظات)
 // لعرضها في لوحة /owner، ولا يصل إلى المواد المحفوظة أو الملاحظات الخاصة.
+// تقوية 17 ديسمبر 2026: لا يُقبل إلا الحقول التي يكتبها الموقع نفسه (static/auth.js)، بأطوال محدودة،
+// حتى لا يُستغل الحساب لتخزين بيانات عشوائية أو ضخمة. وكل ما عدا ذلك مرفوض افتراضيًا.
 service cloud.firestore {
   match /databases/{database}/documents {
     function isOwner() {
@@ -12,11 +14,36 @@ service cloud.firestore {
           'e494adc4f2fed026ba9ef4169789d28d2c509d8492fce8a3d334f7d91b4fd5eb'
         ];
     }
-    match /users/{uid}/{document=**} {
-      allow read, write: if request.auth != null && request.auth.uid == uid;
+    function isSelf(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+    function str(d, k, n) {
+      return !(k in d) || (d[k] is string && d[k].size() <= n);
+    }
+    // بطاقة الحساب: name, email, provider, last, news, newsAt, saved
+    function validUser(d) {
+      return d.keys().hasOnly(['name', 'email', 'provider', 'last', 'news', 'newsAt', 'saved'])
+        && str(d, 'name', 120) && str(d, 'email', 254) && str(d, 'provider', 40)
+        && (!('news' in d) || d.news is bool)
+        && (!('saved' in d) || (d.saved is int && d.saved >= 0 && d.saved <= 100000))
+        && (!('last' in d) || d.last is timestamp)
+        && (!('newsAt' in d) || d.newsAt is timestamp);
+    }
+    // مادة محفوظة: law, title, aid, label, note, at
+    function validItem(d) {
+      return d.keys().hasOnly(['law', 'title', 'aid', 'label', 'note', 'at'])
+        && str(d, 'law', 300) && str(d, 'title', 500) && str(d, 'aid', 100)
+        && str(d, 'label', 300) && str(d, 'note', 10000)
+        && (!('at' in d) || d.at is timestamp);
     }
     match /users/{uid} {
-      allow read: if isOwner();
+      allow read: if isSelf(uid) || isOwner();
+      allow create, update: if isSelf(uid) && validUser(request.resource.data);
+      allow delete: if isSelf(uid);
+      match /items/{itemId} {
+        allow read, delete: if isSelf(uid);
+        allow create, update: if isSelf(uid) && validItem(request.resource.data);
+      }
     }
   }
 }
