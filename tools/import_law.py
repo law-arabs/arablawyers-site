@@ -112,6 +112,17 @@ def parse(lines):
     lines = _merge_heads(lines)
     secs, chaps, arts = [], [], []
     cur_s = cur_c = None
+    # «المادة (الأولى)» و«القاعدة (1)»: يُرفع القوس عن الرقم لتعرف الرأس (وتبقى «القاعدة» وسمًا للمادة)
+    rule = {}
+    for i, ln in enumerate(lines):
+        m0 = re.match(r"^(المادة|القاعدة|مادة)\s*\(\s*([^()]{1,40}?)\s*\)\s*(.*)$", ln)
+        if m0 and ordinal(m0.group(2)):
+            lines[i] = "المادة " + m0.group(2) + ((" " + m0.group(3)) if m0.group(3) else "")
+            if m0.group(1) == "القاعدة":
+                rule[i] = True
+        elif ln.startswith("القاعدة "):
+            lines[i] = "المادة " + ln[len("القاعدة "):]
+            rule[i] = True
     for i, ln in enumerate(lines):
         nxt = lines[i + 1] if i + 1 < len(lines) else ""
         if SUBH.match(ln) and len(ln) <= 70 and ART.match(nxt) and not ln.endswith((".", "؛", "،")):
