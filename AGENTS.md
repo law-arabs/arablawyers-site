@@ -113,5 +113,5 @@ image:
 ## رسالة الجديد بالبريد (tools/digest.py، .github/workflows/digest.yml)
 - قرار المالك 17 ديسمبر 2026: تُرسل لكل المسجلين ذوي البريد الموثق ما لم يُلغِ (newsletter: all في content/auth.json؛ optin يجعلها لمن وافق فقط، وoff يوقفها). التفضيل في users/{uid}.news، ويُعدَّل من «حسابي»، ورابط الإيقاف /account?unsub=1 (يطلب الدخول ثم يوقف).
 - تعمل يوميًا 07:00 UTC (10:00 الرياض): تقارن git من الوسم digest-last إلى HEAD (الكبسولات وcontent/orders المضافة، والمعرّفات الجديدة في laws-index.json، والمشروعات الجديدة في projects.json)، وترسل رسالة واحدة لكل مشترك عبر SMTP، ثم تحرّك الوسم. لا جديد = لا رسالة.
-- الأسرار في GitHub (Settings > Secrets > Actions): FIREBASE_SERVICE_ACCOUNT (JSON حساب الخدمة)، SMTP_HOST، SMTP_PORT، SMTP_USER، SMTP_PASS، MAIL_FROM. بدونها يُتخطى الإرسال بتنبيه.
+- الأسرار في GitHub (Settings > Secrets > Actions): FIREBASE_SERVICE_ACCOUNT (JSON حساب الخدمة) وSMTP_PASS (مفتاح SMTP من Brevo). والقيم غير السرية مضبوطة افتراضيًا في digest.yml (smtp-relay.brevo.com:587، الدخول c90c10001@smtp-brevo.com، المرسل news@arablawyers.xyz) ويمكن تجاوزها بأسرار بالأسماء نفسها. بدون السرّين يُتخطى الإرسال بتنبيه.
 - معاينة محلية دون إرسال: `python3 tools/digest.py --preview /tmp/d.html --base HEAD~3`. وتجربة من Actions (Run workflow › test) ترسل لحسابات المالك فقط.
