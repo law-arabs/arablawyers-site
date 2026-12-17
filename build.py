@@ -696,7 +696,7 @@ def comm_art_panel(cd, key):
     out = []
     for e in ents:
         x = cd["_src"].get(e.get("src"))
-        if not x or not (e.get("summary") or "").strip():
+        if e.get("hold") or not x or not (e.get("summary") or "").strip():  # hold: لم يُطابق بالنص الرسمي بعد
             continue
         q = e.get("quote") or ""
         q_html = f'<q>{E(q)}</q>' if (q and str(e.get("src", "")).startswith("o") and not q.startswith("نص المادة")) else ""
