@@ -465,6 +465,9 @@ def law_status(L):
     elif uqn:
         src = f'<a href="{E(L["sourceUrl"])}" rel="nofollow noopener" target="_blank">جريدة أم القرى</a>' if L.get("sourceUrl") else "جريدة أم القرى"
         rows.append(f"<li><b>المصدر:</b> {src}، منقول آليًا كما نُشر دون تعديل" + (f" (النشر: {E(L['uqnDate'])})" if L.get("uqnDate") else "") + ".</li>")
+    elif L.get("importedFrom") == "ncar":
+        rows.append(f'<li><b>المصدر:</b> <a href="{E(L["sourceUrl"])}" rel="nofollow noopener" target="_blank">المركز الوطني للوثائق والمحفوظات</a> (قاعدة الأنظمة واللوائح)، منقول آليًا كما ينشره دون تعديل'
+                    + (f' ({E(L["boeDecree"])}' + (f'؛ {E(L["uqnDate"])}' if L.get("uqnDate") else "") + ")" if L.get("boeDecree") else "") + ".</li>")
     elif L.get("importedFrom") == "moj":
         rows.append(f'<li><b>المصدر:</b> <a href="{E(L["sourceUrl"])}" rel="nofollow noopener" target="_blank">البوابة القانونية لوزارة العدل</a>، منقول كما تنشره البوابة'
                     + (f' ({E(L["mojIssuance"])}' + (f' بتاريخ {E(L["mojIssueDate"])}' if L.get("mojIssueDate") else "") + ")" if L.get("mojIssuance") else "") + ".</li>")

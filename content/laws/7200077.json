@@ -1,0 +1,120 @@
+{
+ "law": {
+  "id": 7200077,
+  "slug": "لائحة_خدمات_الهاتف_الجوال_لعام_1415هـ",
+  "titleAr": "لائحة خدمات الهاتف الجوال لعام 1415هـ",
+  "titleEn": null,
+  "descriptionAr": "نص لائحة خدمات الهاتف الجوال لعام 1415هـ كما ينشره المركز الوطني للوثائق والمحفوظات، الصادر بقرار مجلس الوزراء رقم (85) وتاريخ 1415/07/04هـ، مرتبًا بالمواد (9 مادة).",
+  "sourceUrl": "https://ncar.gov.sa/document-details/eyJpdiI6ImJXNDVVbS9CMVNBVDZtNTdhVSsyQnc9PSIsInZhbHVlIjoiTG0vSUI2QThtUTVuSGtONFZFeEpwUT09IiwibWFjIjoiNmViZWU4ZTU2ZWI0ZmQyY2JhMzJmODk3OGExYzEyNjI3YTQyNjYxMDM4MzVlYzcxZDAxNTcwZjBjY2Y2NmZkZSIsInRhZyI6IiJ9",
+  "uqnDate": "أم القرى، العدد 3534 بتاريخ 1415/07/27هـ",
+  "sortOrder": 888,
+  "updatedAt": "2026-12-17T09:03:23Z",
+  "importedFrom": "ncar",
+  "boeDecree": "قرار مجلس الوزراء رقم (85) وتاريخ 1415/07/04هـ",
+  "ncarOrg": "مجلس الوزراء"
+ },
+ "getSections": [],
+ "getChapters": [],
+ "getArticles": [
+  {
+   "id": 72000770001,
+   "lawId": 7200077,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 1,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "يحدد المقابل المالي لخدمات الهاتف الجوّال كما يلي:\n1. التأسيس عشرة آلاف ريال (10,000)\n2. الاشتراك السنوي سبعمائة وعشرون ريالا (720)\n3. بطاقة بديلة أو إضافية لمفتاح الخدمة مائة ريال (100)\n4. تغيير رقم الهاتف مائة ريال (100)\n5. تغيير اسم المشترك بسبب التنازل ألفا ريال (2000)\n6. إعادة الحرارة بعد الفصل المؤقت مائة ريال (100)\n7. الخدمات الإضافية الاختيارية مثل:\nالمكالمات الجماعية وتحويل المكالمات\nوالرسائل الصوتية. مائة ريال (100) سنويا لكل خدمة.\n8. المكالمات:\nأ‌- تعرفة المكالمات المحلية (داخل المدينة) والداخلية (بين المدن) حسب تعرفة الهاتف الثابت مع إضافة خمسين هللة عن أي دقيقة للمكالمات الصادرة فقط من الهاتف الجوال وذلك خلال أوقات الذروة (من 8 صباحاً إلى 8 مساءً) يومياً، وخمس وعشرين هللة في غير أوقات الذروة وأيام الخميس والجمع والعطلات الرسمية، ويتحمل المتصل من هاتف ثابت على هاتف جوّال نفس هذه الأجور.\nب‌- تعرفة المكالمات الدولية. حسب تعرفة الهاتف الثابت.",
+   "notesAr": null
+  },
+  {
+   "id": 72000770002,
+   "lawId": 7200077,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 2,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "يتم استيفاء مقابل التأسيس مقدماً عند تقديم طلب الخدمة الهاتفية بموجب إيصال.",
+   "notesAr": null
+  },
+  {
+   "id": 72000770003,
+   "lawId": 7200077,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 3,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "يتولى المشترك تأمين الأجهزة الطرفية وصيانتها، ويسمح باستيراد جميع أجهزة الطرفيات لخدمة الهاتف الجوال المطابقة لمواصفات المعهد الأوربي للمواصفات والمقاييس الفنية المعتمدة دولياً أو أي جهة تعتمدها وزارة البرق والبريد والهاتف وهيئة المواصفات والمقاييس مشتركة، على أن تكون المواصفات واضحة ومعلنة للجميع مقدماً.",
+   "notesAr": null
+  },
+  {
+   "id": 72000770004,
+   "lawId": 7200077,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 4,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "لا يحق للمشترك بعد تقديم الخدمة له المطالبة بإعادة أي مقدار من مقابل تأسيس، ويجوز التنازل عن حق الاشتراك من المشترك إلى غيره بعد مضي سنتين من تاريخ تأسيس الهاتف له، وفي هذه الحالة يستوفي مقابل تغيير اسم المشترك بسبب التنازل، وتطبق هذه المادة على المتنازل عن الهاتف الرسمي.",
+   "notesAr": null
+  },
+  {
+   "id": 72000770005,
+   "lawId": 7200077,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 5,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "إذا وقع التنازل عن هاتف لم يدفع مبلغ التأسيس من المتنازل فيستوفي من المتنازَل إليه مقابل التأسيس بالإضافة إلى مقابل تغيير اسم المشترك.",
+   "notesAr": null
+  },
+  {
+   "id": 72000770006,
+   "lawId": 7200077,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 6,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "يعتبر الهاتف الجوال في حكم هاتف المنزل عند تطبيق الأحكام الخاصة بالهواتف الرسمية.",
+   "notesAr": null
+  },
+  {
+   "id": 72000770007,
+   "lawId": 7200077,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 7,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "تطبق أحكام نظام مرفق الهاتف ولوائحه والقرارات والتعليمات المنظمة للخدمات الهاتفية على الهاتف الجوّال، وذلك في كل ما لم يرد بشأنه نص في هذه اللائحة.",
+   "notesAr": null
+  },
+  {
+   "id": 72000770008,
+   "lawId": 7200077,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 8,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "يفوض وزير البرق والبريد والهاتف بالاتفاق مع وزارة المالية والاقتصاد الوطني في تعديل المبالغ المحددة في المادة الأولى من هذه الخدمة عندما يقتضي الأمر ذلك.",
+   "notesAr": null
+  },
+  {
+   "id": 72000770009,
+   "lawId": 7200077,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 9,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "تنشر هذه اللائحة في الجريدة الرسمية ويبدأ العمل بها اعتباراً من التاريخ الذي تحدده وزارة البرق والبريد والهاتف باستثناء البند (1) من المادة الأولى فيطبق اعتباراً من تاريخ نشر هذه اللائحة في الجريدة الرسمية.",
+   "notesAr": null
+  }
+ ],
+ "getAttachments": []
+}

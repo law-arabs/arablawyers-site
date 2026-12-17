@@ -1,0 +1,98 @@
+{
+ "law": {
+  "id": 7200086,
+  "slug": "قواعد_الحد_من_آثار_الشكاوى_الكيدية_والدعاوى_الباطلة_لعام_1406هـ",
+  "titleAr": "قواعد الحد من آثار الشكاوى الكيدية والدعاوى الباطلة لعام 1406هـ",
+  "titleEn": null,
+  "descriptionAr": "نص قواعد الحد من آثار الشكاوى الكيدية والدعاوى الباطلة لعام 1406هـ كما ينشره المركز الوطني للوثائق والمحفوظات، الصادر بقرار مجلس الوزراء رقم (94) وتاريخ 1406/04/25هـ، مرتبًا بالمواد (7 مادة).",
+  "sourceUrl": "https://ncar.gov.sa/document-details/eyJpdiI6IkI2Nm9uSWU4dERkRk5QY1BkYnlEcGc9PSIsInZhbHVlIjoiM3JmaWNWRVN2enNjQkR4ODJMd0hNQT09IiwibWFjIjoiYWFjZjkwOWYzN2I2NDRjMWYxOTk4MTQ2NTM4NTZmNjY0YWE1ZDY2OWVkYjI2N2Y1NzRjMTMxMDM1Nzc1OGY2NiIsInRhZyI6IiJ9",
+  "uqnDate": "",
+  "sortOrder": 888,
+  "updatedAt": "2026-12-17T09:03:25Z",
+  "importedFrom": "ncar",
+  "boeDecree": "قرار مجلس الوزراء رقم (94) وتاريخ 1406/04/25هـ",
+  "ncarOrg": "مجلس الوزراء"
+ },
+ "getSections": [],
+ "getChapters": [],
+ "getArticles": [
+  {
+   "id": 72000860001,
+   "lawId": 7200086,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 1,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "رفع الشكاوى حق لكل شخص.",
+   "notesAr": null
+  },
+  {
+   "id": 72000860002,
+   "lawId": 7200086,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 2,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "من قدم شكوى في قضية منتهية بحكم أو قرار يعلمه وأخفاه في شكواه فيجوز إحالته للمحكمة المختصة لتقرير تعزيره.",
+   "notesAr": null
+  },
+  {
+   "id": 72000860003,
+   "lawId": 7200086,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 3,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "من اعترض على حكم أو قرار نهائي مكتسب القطعية بقناعة أو تدقيق من جهات الاختصاص وثبت لدى المحكمة أنه لم يقدم وقائع جديدة تستوجب إعادة النظر في الحكم أو القرار فيُؤخذ التعهّد اللازم عليه في المرة الأولى بعدم الاعتراض على الحكم أو القرار، فإذا تكرّر منه ذلك يُحال إلى المحكمة المختصة للنظر في تعزيره.",
+   "notesAr": null
+  },
+  {
+   "id": 72000860004,
+   "lawId": 7200086,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 4,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "من تقدّم بدعوى خاصّة وثبت للمحكمة كذب المدعي في دعواه، فللقاضي أن ينظر في تعزيره وللمُدعى عليه المطالبة بالتعويض عما لحقه من ضرر بسبب هذه الدعوى.",
+   "notesAr": null
+  },
+  {
+   "id": 72000860005,
+   "lawId": 7200086,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 5,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "دون الإخلال بالعقوبات التأديبية المنصوص عليها في الأنظمة الأخرى تتولّى المحاكم المختصة وفقاً لنظام القضاء تقرير العقوبة التعزيرية من المخالفات المنوّه عنها في المواد السابقة بناءً على دعوى الادّعاء العام مع مراعاة ما ورد في المادة الرابعة.",
+   "notesAr": null
+  },
+  {
+   "id": 72000860006,
+   "lawId": 7200086,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 6,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "يُصدر وزير الداخلية بالاتفاق مع وزير العدل التعليمات اللازمة لتنفيذ هذه القواعد.",
+   "notesAr": null
+  },
+  {
+   "id": 72000860007,
+   "lawId": 7200086,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 7,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "تُنشر هذه القواعد في الجريدة الرسمية ووسائل الإعلام الأخرى، ويُعمل بها من تاريخ نشرها.\nالنائب الثاني لرئيس مجلس الوزراء",
+   "notesAr": null
+  }
+ ],
+ "getAttachments": []
+}
