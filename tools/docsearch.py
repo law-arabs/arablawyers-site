@@ -129,7 +129,9 @@ def collect(root, madda):
             words = " ".join([lbl, "حكم قضائي سابقه", court, it.get("city") or "", it.get("op") or ""] +
                              [f"{ln} {ex}" for ln, n, ex, _ in e["cites"]])
             docs.append((hsort(it.get("date")), rec, title + " " + place + " " + " ".join(c[0] for c in e["cites"]), words,
-                         [x for x in [it.get("no"), ap.get("no")] if x], None, mentioned(words)))
+                         [x for x in [it.get("no"), ap.get("no")] if x],
+                         ("j", it.get("no") or hashlib.md5(it["id"].encode()).hexdigest()[:12], "\n".join(filter(None, [it.get("op") or ""] + [ex for _, _, ex, _ in e["cites"]]))),
+                         mentioned(words)))
 
     # الأوامر والمراسيم والقرارات والتعاميم
     od = C / "orders"
@@ -143,8 +145,9 @@ def collect(root, madda):
             if isinstance(topics, str):
                 topics = [topics]
             rec = [1, d["title"], sub, "", f"/orders/{d['uid']}", 0]
-            words = " ".join([d["type"], d.get("issuer") or "", " ".join(topics), d.get("uqnTitle") or "", htxt(d.get("body"))[:20000]])
-            docs.append((hsort(d.get("docDate")) or hsort(d.get("hijri")), rec, d["title"] + " " + d["type"] + " " + (d.get("issuer") or ""), words, [num] if num else [], None, mentioned(words)))
+            body = htxt(re.sub(r"(?i)<br\s*/?>|</p>", "\n", d.get("body") or ""))
+            words = " ".join([d["type"], d.get("issuer") or "", " ".join(topics), d.get("uqnTitle") or "", body])
+            docs.append((hsort(d.get("docDate")) or hsort(d.get("hijri")), rec, d["title"] + " " + d["type"] + " " + (d.get("issuer") or ""), words, [num] if num else [], ("o", d["uid"], body), mentioned(words)))
 
     # مبادئ المحكمة الإدارية العليا
     f = C / "bog-principles.json"
@@ -182,7 +185,7 @@ def collect(root, madda):
                 if not words and not codes:
                     continue
                 rec = [5, f"{p['title']} — صفحة {n}", (" · ".join(["رقم " + c for c in codes[:3]]) + " · " if codes else "") + "الأمانة العامة للجان الزكوية والضريبية والجمركية",
-                       "", G["base"] + quote(p["file"]) + f"#page={n}", 1, None, (f"/ds/p/{hk}/{n}.txt" if ok else None)]
+                       "", G["base"] + quote(p["file"]) + f"#page={n}", 1]
                 docs.append((((str(int(y) - 579)) if y else "1440") + "0000", rec, p["title"] + " " + " ".join(codes), words, codes, (hk, n, txt) if ok else None, mentioned(txt)))
 
     # مشاريع الأنظمة المطروحة لأخذ المرئيات
@@ -208,10 +211,14 @@ def build(root, out, madda=None):
     for i, d in enumerate(docs):
         _, rec, title, words, ns = d[:5]
         cnt[rec[0]] += 1
-        if len(d) > 5 and d[5]:
+        if len(d) > 5 and d[5] and d[5][2].strip():
             hk, n, txt = d[5]
+            n = str(n) if re.fullmatch(r"[A-Za-z0-9_-]+", str(n)) else hashlib.md5(str(n).encode()).hexdigest()[:12]
             (base / "p" / hk).mkdir(exist_ok=True)
             (base / "p" / hk / f"{n}.txt").write_text(txt, encoding="utf-8")
+            while len(rec) < 7:
+                rec.append(None)
+            rec[7:] = [f"/ds/p/{hk}/{n}.txt"]
         tw = set(wtoks(title))
         for w in (words if isinstance(words, set) else set(wtoks(words))) | tw:
             post[w].append(i)

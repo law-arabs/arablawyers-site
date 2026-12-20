@@ -78,6 +78,36 @@
       return { ids: ids, sc: sc, ts: ts, partial: partial };
     });
   }
+  // ترتيب بالعبارة: يُقرأ نص أول النتائج، ويُقدَّم ما وردت فيه كلمات البحث متصلة بترتيبها (وبين علامتي تنصيص: لا يُعرض غيره)
+  function wseq(t) {
+    return norm(t).split(/[^0-9a-z\u0621-\u064A]+/).filter(function (w) { return w && !STOP[w]; }).map(function (w) { return /^\d+$/.test(w) ? w : stem(w.indexOf('اال') === 0 ? 'الا' + w.slice(3) : w); });
+  }
+  function runOf(text, ts) {
+    var w = wseq(text), best = 0;
+    for (var j = 0; j < w.length; j++) {
+      var r = 0;
+      while (r < ts.length && w[j + r] && (/^\d+$/.test(ts[r]) ? w[j + r] === ts[r] : w[j + r].indexOf(ts[r]) === 0)) r++;
+      if (r > best) { best = r; if (r === ts.length) break; }
+    }
+    return best;
+  }
+  function phrase(q) {
+    var quoted = /^\s*["«“].+["»”]\s*$/.test(q);
+    return search(q.replace(/["«»“”]/g, ' ')).then(function (R) {
+      if (R.ts.length < 2 || !R.ids.length) return R;
+      var top = R.ids.slice(0, quoted ? 150 : 60);
+      return rows(top).then(function (rs) {
+        var b = {};
+        rs.forEach(function (x, k) { var r = runOf((x.title || '') + ' ' + (x.text || x.snip || ''), R.ts); b[top[k]] = r === R.ts.length ? 1000 : (r >= 2 ? r * 20 : 0); });
+        top.sort(function (a, c) { return b[c] - b[a] || R.sc[c] - R.sc[a] || a - c; });
+        var hit = top.filter(function (i) { return b[i] >= 1000; });
+        R.exact = hit.length;
+        if (quoted) R.ids = hit;
+        else { var seen = {}; top.forEach(function (i) { seen[i] = 1; }); R.ids = top.concat(R.ids.filter(function (i) { return !seen[i]; })); }
+        return R;
+      });
+    });
+  }
   function rows(ids) {
     return meta().then(function (M) {
       var need = {}; ids.forEach(function (i) { need[Math.floor(i / M.chunk)] = 1; });
@@ -100,6 +130,11 @@
   }
   function around(t, ts, len) {
     t = t.replace(/\s+/g, ' '); var parts = t.split(/(\s+)/), pos = 0, acc = 0;
+    if (ts.length > 1) { // موضع العبارة متصلة إن وُجدت
+      var ws = [], offs = [], a2 = 0;
+      parts.forEach(function (p) { if (p.trim()) { var n = norm(p).replace(/[^0-9a-z\u0621-\u064A]+/g, ''); if (n && !STOP[n]) { ws.push(/^\d+$/.test(n) ? n : stem(n.indexOf('اال') === 0 ? 'الا' + n.slice(3) : n)); offs.push(a2); } } a2 += p.length; });
+      for (var j = 0; j < ws.length; j++) { var r = 0; while (r < ts.length && ws[j + r] && ws[j + r].indexOf(ts[r]) === 0) r++; if (r === ts.length) { var st0 = Math.max(0, offs[j] - 60); return (st0 > 0 ? '… ' : '') + t.slice(st0, st0 + len) + (st0 + len < t.length ? ' …' : ''); } }
+    }
     for (var i = 0; i < parts.length; i++) {
       var n = norm(parts[i]), d = /^\d+$/.test(n); if (!d) n = stem(n);
       if (n && ts.some(function (x) { return /^\d+$/.test(x) ? n.indexOf(x) > -1 : n.indexOf(x) === 0 || n.replace(/ال/g, 'لا').indexOf(x) === 0 || stem(n.replace(/^اال/, 'الا')).indexOf(x) === 0; })) { pos = acc; break; }
@@ -115,5 +150,5 @@
     return '<div class="sr dsr"><a href="' + esc(x.url) + '"' + tgt + '><span class="sr-h"><b>' + esc(x.type) + '</b> · ' + mark(x.sub, ts) + '</span><span class="sr-t"><strong>' + mark(x.title, ts) + '</strong>' + (x.snip ? ' — ' + mark(x.snip, ts) : '') + (x.ext ? ' ↗' : '') + '</span></a>' +
       (x.url2 ? '<a class="dsr2" href="' + esc(x.url2) + '">المادة التي استند إليها وأحكامها في الموقع ←</a>' : '') + '</div>';
   }
-  window.DocSearch = { search: search, rows: rows, row: row, mark: mark, esc: esc, toks: toks, meta: meta };
+  window.DocSearch = { search: phrase, rawSearch: search, rows: rows, row: row, mark: mark, esc: esc, toks: toks, meta: meta };
 })();
