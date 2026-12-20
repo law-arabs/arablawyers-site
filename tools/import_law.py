@@ -246,9 +246,33 @@ def import_id(uid, quiet=False, rules=False, first=False, anytitle=False):
     return f"تم: {title} — {len(arts)} مادة"
 
 
+def auto_forward(st, n, span=120):
+    """يمسح المعرّفات الجديدة فوق أعلى معرّف فُحص (st["top"]) صعودًا، لأن أم القرى تنشر الجديد بمعرّفات أعلى.
+    يُحدَّث top إلى آخر معرّف له عنوان، فتُعاد محاولة الذيل الفارغ في التشغيل التالي."""
+    done, top = 0, st.get("top", 4002647)
+    for uid in range(top + 1, top + 1 + span):
+        if done >= n:
+            break
+        try:
+            r = import_id(uid)
+        except Exception as e:  # شبكة
+            r = f"خطأ: {e}"
+        print(uid, r, flush=True)
+        if r == "لا يوجد نص" or r.startswith("خطأ"):
+            continue
+        st["top"] = uid
+        if r.startswith("تم"):
+            done += 1
+        if r.startswith("رُفض"):
+            st.setdefault("rejected", []).append(uid)
+        STATE.write_text(json.dumps(st, ensure_ascii=False, indent=1), encoding="utf-8")
+    return done
+
+
 def auto(n, budget=80):
     st = json.loads(STATE.read_text(encoding="utf-8")) if STATE.exists() else {"next": 4002596, "tried": []}
-    done, uid = 0, st["next"]
+    done = auto_forward(st, n)
+    uid = st["next"]
     for _ in range(budget):
         if done >= n or uid < 4000000:
             break
