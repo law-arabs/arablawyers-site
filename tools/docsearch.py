@@ -1,0 +1,177 @@
+"""فهرس البحث في الأحكام والأوامر والتعاميم والمبادئ والمدونات ومشاريع الأنظمة (غير الأنظمة نفسها).
+
+يُستدعى من build.py: build(root, out, madda) بعد بناء صفحات المواد.
+المخرجات في <out>/ds/:
+  meta.json   عدد المستندات، وحجم الجزء، وعدد كل نوع
+  r/<k>.json  سجلات العرض مقسّمة أجزاءً (كل جزء CHUNK سجلًا): [النوع، العنوان، الوصف، المقتطف، الرابط، خارجي؟]
+  i/<key>.json  فهارس الكلمات مقسّمة بأول حرفين: {كلمة: "ترحيلات"} أو {كلمة: ["ترحيلات"، "ترحيلات العنوان"]}
+  n.json      أرقام المستندات (رقم القرار أو الحكم أو الاستئناف): [[الرقم، "ترحيلات"], ...] للبحث بالرقم أو بجزء منه
+المستندات مرتبة من الأحدث، فالمعرّف الأصغر أحدث. التطبيع والتجذيع من tools/lawsearch.py (مطابقان لـ static/lsearch.js وstatic/dsearch.js).
+"""
+import json, re, html
+from collections import defaultdict
+from pathlib import Path
+from urllib.parse import quote
+import importlib.util as _iu
+
+_sp = _iu.spec_from_file_location("lawsearch", Path(__file__).with_name("lawsearch.py"))
+LS = _iu.module_from_spec(_sp); _sp.loader.exec_module(LS)
+
+CHUNK = 200
+TYPES = ["حكم قضائي", "أمر أو قرار", "مبدأ قضائي", "مدونة", "مشروع نظام"]
+DIGITS = str.maketrans("٠١٢٣٤٥٦٧٨٩", "0123456789")
+
+
+def b36(n):
+    return LS.b36(n)
+
+
+def htxt(s):
+    return re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", s or ""))).strip()
+
+
+def hsort(h):
+    """تاريخ هجري «1446-10-16» أو «1447/08/08» ← مفتاح ترتيب."""
+    m = re.match(r"\s*(\d{4})\D+(\d{1,2})\D+(\d{1,2})", (h or "").translate(DIGITS))
+    return f"{m.group(1)}{int(m.group(2)):02d}{int(m.group(3)):02d}" if m else ""
+
+
+def hfmt(h):
+    m = re.match(r"\s*(\d{4})\D+(\d{1,2})\D+(\d{1,2})", (h or "").translate(DIGITS))
+    return f"{int(m.group(3))}/{int(m.group(2))}/{m.group(1)}هـ" if m else ""
+
+
+def wtoks(s):
+    """كلمات الفهرس بلا أرقام (الأرقام في n.json)، عدا السنوات الهجرية."""
+    return [w for w in LS.tokens(s) if not w.isdigit() or (len(w) == 4 and w.startswith("14"))]
+
+
+def collect(root, madda):
+    docs = []  # (مفتاح الترتيب، السجل، نص العنوان، نص الفهرس، الأرقام)
+    C = root / "content"
+
+    # الأحكام القضائية (البوابة القانونية لوزارة العدل)
+    pd = C / "precedents"
+    if pd.exists():
+        names = {}
+        try:
+            names = {v["slugs"][0]: k for k, v in json.loads((pd / "laws.json").read_text(encoding="utf-8")).items() if isinstance(v, dict)}
+        except Exception:
+            pass
+        P = {}
+        for f in sorted(pd.glob("*.json")):
+            if f.name == "laws.json":
+                continue
+            db = json.loads(f.read_text(encoding="utf-8"))
+            lname = db.get("name") or names.get(db["law"]) or db["law"].replace("_", " ")
+            sl = [db["law"]] + db.get("aliases", [])
+            for it in db["items"]:
+                k = it.get("no") or it["id"]
+                e = P.setdefault(k, {"it": it, "cites": []})
+                for n, c in it["cites"].items():
+                    mp = next((madda[(x, int(n))] for x in sl if n.isdigit() and (x, int(n)) in madda), None)
+                    e["cites"].append((lname, n, c.get("ex", ""), mp))
+        for k, e in P.items():
+            it = e["it"]
+            court = it.get("court") or ""
+            sup = "العليا" in court or "الهيئة الدائمة" in court or "الهيئة العامة" in court
+            lbl = "قرار" if sup else "حكم"
+            place = court + (f" – {it['city']}" if it.get("city") else "")
+            cl = "، ".join(f"المادة ({n}) من {ln}" for ln, n, _, _ in e["cites"][:3]) + (" وغيرها" if len(e["cites"]) > 3 else "")
+            ap = it.get("appeal") or {}
+            sub = " · ".join(filter(None, [place, hfmt(it.get("date")), f"استئناف رقم {ap['no']}" if ap.get("no") else "", "استند إلى " + cl if cl else ""]))
+            title = f"{lbl} رقم {it.get('no') or ''}".strip()
+            snip = (it.get("op") or (e["cites"][0][2] if e["cites"] else ""))[:220]
+            rec = [0, title, sub, snip, f"https://laws.moj.gov.sa/ar/JudicialDecisionsList/1/{it['id']}", 1]
+            m0 = next((c for c in e["cites"] if c[3]), None)
+            if m0:
+                rec.append(m0[3])
+            words = " ".join([lbl, "حكم قضائي سابقه", court, it.get("city") or "", it.get("op") or ""] +
+                             [f"{ln} {ex}" for ln, n, ex, _ in e["cites"]])
+            docs.append((hsort(it.get("date")), rec, title + " " + place + " " + " ".join(c[0] for c in e["cites"]), words,
+                         [x for x in [it.get("no"), ap.get("no")] if x]))
+
+    # الأوامر والمراسيم والقرارات والتعاميم
+    od = C / "orders"
+    if od.exists():
+        for f in od.glob("*.json"):
+            d = json.loads(f.read_text(encoding="utf-8"))
+            num = (d.get("number") or "").translate(DIGITS).strip()
+            head = d["type"] + (f" رقم {num}" if num else "") + (f" وتاريخ {d['docDate']}هـ" if d.get("docDate") else "")
+            sub = " · ".join(filter(None, [head, d.get("issuer"), ("نُشر في أم القرى " + hfmt(d.get("hijri"))) if d.get("hijri") and "القرى" in (d.get("source") or "القرى") else ("المصدر: " + d["source"] if d.get("source") else "")]))
+            topics = d.get("topics") or []
+            if isinstance(topics, str):
+                topics = [topics]
+            rec = [1, d["title"], sub, "", f"/orders/{d['uid']}", 0]
+            words = " ".join([d["type"], d.get("issuer") or "", " ".join(topics), d.get("uqnTitle") or "", htxt(d.get("body"))[:20000]])
+            docs.append((hsort(d.get("docDate")) or hsort(d.get("hijri")), rec, d["title"] + " " + d["type"] + " " + (d.get("issuer") or ""), words, [num] if num else []))
+
+    # مبادئ المحكمة الإدارية العليا
+    f = C / "bog-principles.json"
+    if f.exists():
+        for p in json.loads(f.read_text(encoding="utf-8"))["items"]:
+            rec = [2, p["title"], f"مبدأ قررته المحكمة الإدارية العليا (ديوان المظالم) · مجموعة {p['yearLabel']}، {p['vol']}، رقم {p['no']}", "",
+                   "https://www.bog.gov.sa" + quote(p["pdf"]), 1]
+            docs.append((p["year"] + "0000", rec, p["title"], "مبدا قضائي ديوان المظالم المحكمه الاداريه العليا " + p["title"], []))
+
+    # مدونات اللجان الزكوية والضريبية والجمركية
+    f = C / "gstc-codices.json"
+    if f.exists():
+        G = json.loads(f.read_text(encoding="utf-8"))
+        for p in G["items"]:
+            y = re.sub(r"\D", "", str(p.get("year") or ""))
+            rec = [3, p["title"], f"مدونة {p.get('kind') or ''} · الأمانة العامة للجان الزكوية والضريبية والجمركية", "", G["base"] + quote(p["file"]), 1]
+            docs.append(((str(int(y) - 579) + "0000") if y else "", rec, p["title"], "مدونه اللجان الزكويه الضريبيه الجمركيه " + p["title"] + " " + (p.get("kind") or ""), []))
+
+    # مشاريع الأنظمة المطروحة لأخذ المرئيات
+    f = C / "projects.json"
+    if f.exists():
+        for p in json.loads(f.read_text(encoding="utf-8"))["projects"]:
+            rec = [4, p["name"], f"مشروع مطروح لأخذ المرئيات · {p.get('entity') or ''}" + (f" · ينتهي الاستطلاع {p['ends']}" if p.get("ends") else ""),
+                   (p.get("aim") or "")[:200], "/law-projects/?q=" + quote(p["name"]), 0]
+            docs.append((hsort(p.get("hijri")), rec, p["name"], "مشروع نظام لائحه استطلاع " + p["name"] + " " + (p.get("entity") or "") + " " + (p.get("aim") or ""), []))
+    return docs
+
+
+def build(root, out, madda=None):
+    """madda: {(slug, رقم المادة): مسار صفحة المادة}"""
+    docs = collect(Path(root), madda or {})
+    docs.sort(key=lambda d: d[0], reverse=True)
+    base = Path(out) / "ds"
+    (base / "i").mkdir(parents=True, exist_ok=True)
+    (base / "r").mkdir(parents=True, exist_ok=True)
+    post, tpost, nums = defaultdict(list), defaultdict(list), defaultdict(list)
+    cnt = [0] * len(TYPES)
+    for i, (_, rec, title, words, ns) in enumerate(docs):
+        cnt[rec[0]] += 1
+        tw = set(wtoks(title))
+        for w in set(wtoks(words)) | tw:
+            post[w].append(i)
+        for w in tw:
+            tpost[w].append(i)
+        for n in ns:
+            nums[n.translate(DIGITS)].append(i)
+
+    def enc(ids):
+        prev, o = 0, []
+        for i in ids:
+            o.append(b36(i - prev)); prev = i
+        return ",".join(o)
+
+    shards = defaultdict(dict)
+    for w, ids in post.items():
+        shards[LS.key(w)][w] = [enc(ids), enc(tpost[w])] if w in tpost else enc(ids)
+    for k, m in shards.items():
+        (base / "i" / f"{k}.json").write_text(json.dumps(m, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    for k in range(0, len(docs), CHUNK):
+        (base / "r" / f"{k // CHUNK}.json").write_text(json.dumps([d[1] for d in docs[k:k + CHUNK]], ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    (base / "n.json").write_text(json.dumps([[n, enc(ids)] for n, ids in nums.items()], ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    (base / "meta.json").write_text(json.dumps({"n": len(docs), "chunk": CHUNK, "types": TYPES, "count": cnt}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    return len(docs), len(post), len(nums)
+
+
+if __name__ == "__main__":
+    import sys, time
+    t = time.time()
+    r = Path(__file__).resolve().parent.parent
+    print(build(r, Path(sys.argv[1] if len(sys.argv) > 1 else "/tmp/dsout")), round(time.time() - t, 1), "s")

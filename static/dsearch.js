@@ -1,0 +1,96 @@
+// البحث في الأحكام والأوامر والتعاميم والمبادئ والمدونات ومشاريع الأنظمة (فهرس /ds/ من tools/docsearch.py)
+// بالرقم أو بجزء منه، وبكلمات العنوان أو النص. التطبيع والتجذيع مطابقان لـ static/lsearch.js وtools/lawsearch.py.
+(function () {
+  var PREF = ['وبال', 'وكال', 'فبال', 'فال', 'وال', 'بال', 'كال', 'لل', 'ال'];
+  var STOP = {}; 'في من على الي عن او ان اذا ما لا مع هذا هذه هذي التي الذي الذين ذلك تلك كل اي ثم قد و ب ل ف به بها له لها فيه فيها منه منها عليه عليها اليه عند بعد قبل غير بين حتي كان كانت يكون تكون هو هي هم رقم الرقم برقم وتاريخ تاريخ'.split(' ').forEach(function (w) { STOP[w] = 1; });
+  function norm(s) {
+    return (s || '').replace(/[ً-ْٰـ]/g, '').toLowerCase()
+      .replace(/[أإآٱ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/ؤ/g, 'و').replace(/ئ/g, 'ي')
+      .replace(/[٠-٩]/g, function (d) { return String(d.charCodeAt(0) - 1632); });
+  }
+  function stem(w) { for (var i = 0; i < PREF.length; i++) { var p = PREF[i]; if (w.indexOf(p) === 0 && w.length - p.length >= 2) return w.slice(p.length); } return w; }
+  function toks(s) {
+    var out = [];
+    norm(s).split(/[^0-9a-zء-ي]+/).forEach(function (w) {
+      if (!w || (w.length < 2 && !/^\d$/.test(w)) || STOP[w]) return; if (!/^\d+$/.test(w)) w = stem(w); if (w && !STOP[w]) out.push(w);
+    });
+    return out;
+  }
+  function key(w) { return [0, 1].map(function (i) { return ('000' + w.charCodeAt(i).toString(16)).slice(-4); }).join('-'); }
+  function dec(s) { var o = [], p = 0; if (!s) return o; s.split(',').forEach(function (x) { p += parseInt(x, 36); o.push(p); }); return o; }
+  var Mp, Np, SH = {}, RC = {};
+  function meta() { if (!Mp) Mp = fetch('/ds/meta.json').then(function (r) { return r.json(); }); return Mp; }
+  function nums() { if (!Np) Np = fetch('/ds/n.json').then(function (r) { return r.json(); }).then(function (a) { a.forEach(function (e) { e.d = e[0].replace(/\D+/g, ' ').trim(); e.r = e.d.split(' '); }); return a; }); return Np; }
+  function shard(k) { if (!SH[k]) SH[k] = fetch('/ds/i/' + k + '.json').then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; }); return SH[k]; }
+  function chunk(k) { if (!RC[k]) RC[k] = fetch('/ds/r/' + k + '.json').then(function (r) { return r.json(); }); return RC[k]; }
+
+  // كلمة: ما يبدأ بها (مرتبًا بالتطابق التام ثم الأكثر ورودًا)؛ الناتج {id: درجة}
+  function word(w) {
+    return shard(key(w)).then(function (m) {
+      var ks = []; for (var k in m) if (k.indexOf(w) === 0) ks.push(k);
+      ks.sort(function (a, b) { return (a === w ? -1 : 0) - (b === w ? -1 : 0) || String(m[b]).length - String(m[a]).length; });
+      var s = {};
+      ks.slice(0, 30).forEach(function (k) {
+        var v = m[k], all = typeof v === 'string' ? v : v[0], tt = typeof v === 'string' ? '' : v[1], ex = k === w ? 1 : 0;
+        dec(all).forEach(function (i) { s[i] = Math.max(s[i] || 0, 1 + ex); });
+        dec(tt).forEach(function (i) { s[i] = Math.max(s[i] || 0, 4 + ex); });
+      });
+      return s;
+    });
+  }
+  // رقم: يطابق رقم المستند تمامًا، أو بدايته، أو جزءًا منه (4 أرقام فأكثر)؛ والسنة الهجرية من فهرس الكلمات
+  function number(d) {
+    return Promise.all([nums(), d.length === 4 ? shard(key(d)) : Promise.resolve({})]).then(function (r) {
+      var s = {}, sub = d.length >= 4;
+      r[0].forEach(function (e) {
+        var sc = 0;
+        if (e.r.indexOf(d) > -1) sc = e.r.length === 1 ? 100 : 80;
+        else if (sub) { var j = e.d.indexOf(d); if (j > -1) sc = (j === 0 || e.d.charAt(j - 1) === ' ') ? 40 : 20; }
+        if (sc) dec(e[1]).forEach(function (i) { s[i] = Math.max(s[i] || 0, sc); });
+      });
+      if (r[1][d]) { var v = r[1][d]; dec(typeof v === 'string' ? v : v[0]).forEach(function (i) { s[i] = Math.max(s[i] || 0, 2); }); }
+      return s;
+    });
+  }
+  function search(q) {
+    var ts = toks(q);
+    if (!ts.length) return Promise.resolve({ ids: [], sc: {}, ts: ts });
+    return Promise.all(ts.map(function (w) { return /^\d+$/.test(w) ? number(w) : word(w); })).then(function (sets) {
+      var order = sets.slice().sort(function (a, b) { return Object.keys(a).length - Object.keys(b).length; });
+      var ids = Object.keys(order[0]).filter(function (i) { return order.every(function (s) { return s[i]; }); }), partial = false;
+      if (!ids.length && sets.length > 1) {
+        var c = {}; sets.forEach(function (s) { for (var i in s) c[i] = (c[i] || 0) + 1; });
+        ids = Object.keys(c).filter(function (i) { return c[i] >= sets.length - 1; }); partial = ids.length > 0;
+      }
+      var sc = {};
+      ids.forEach(function (i) { var t = 0; sets.forEach(function (s) { t += s[i] || 0; }); sc[i] = t; });
+      ids = ids.map(Number).sort(function (a, b) { return sc[b] - sc[a] || a - b; });
+      return { ids: ids, sc: sc, ts: ts, partial: partial };
+    });
+  }
+  function rows(ids) {
+    return meta().then(function (M) {
+      var need = {}; ids.forEach(function (i) { need[Math.floor(i / M.chunk)] = 1; });
+      return Promise.all(Object.keys(need).map(function (k) { return chunk(k).then(function (c) { return [k, c]; }); })).then(function (all) {
+        var C = {}; all.forEach(function (x) { C[x[0]] = x[1]; });
+        return ids.map(function (i) { var r = C[Math.floor(i / M.chunk)][i % M.chunk]; return { type: M.types[r[0]], k: r[0], title: r[1], sub: r[2], snip: r[3], url: r[4], ext: r[5], url2: r[6] }; });
+      });
+    });
+  }
+  function esc(s) { return String(s || '').replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function mark(s, ts) {
+    var t = esc(s); if (!ts.length) return t;
+    return t.replace(/[ء-يً-ْـ]+|[0-9٠-٩]+/g, function (w) {
+      var n = norm(w), isd = /^\d+$/.test(n);
+      if (!isd) n = stem(n);
+      return ts.some(function (x) { return isd ? (/^\d+$/.test(x) && (n === x || (x.length >= 4 && n.indexOf(x) > -1))) : (!/^\d+$/.test(x) && n.indexOf(x) === 0); }) ? '<mark>' + w + '</mark>' : w;
+    });
+  }
+  // صف نتيجة بصيغة صفحة البحث
+  function row(x, ts) {
+    var tgt = x.ext ? ' target="_blank" rel="noopener nofollow"' : '';
+    return '<div class="sr dsr"><a href="' + esc(x.url) + '"' + tgt + '><span class="sr-h"><b>' + esc(x.type) + '</b> · ' + mark(x.sub, ts) + '</span><span class="sr-t"><strong>' + mark(x.title, ts) + '</strong>' + (x.snip ? ' — ' + mark(x.snip, ts) : '') + (x.ext ? ' ↗' : '') + '</span></a>' +
+      (x.url2 ? '<a class="dsr2" href="' + esc(x.url2) + '">المادة التي استند إليها وأحكامها في الموقع ←</a>' : '') + '</div>';
+  }
+  window.DocSearch = { search: search, rows: rows, row: row, mark: mark, esc: esc, toks: toks, meta: meta };
+})();
