@@ -18,9 +18,10 @@
   }
   function key(w) { return [0, 1].map(function (i) { return ('000' + w.charCodeAt(i).toString(16)).slice(-4); }).join('-'); }
   function dec(s) { var o = [], p = 0; if (!s) return o; s.split(',').forEach(function (x) { p += parseInt(x, 36); o.push(p); }); return o; }
-  var Mp, Np, SH = {}, RC = {};
+  var Mp, Np, Ap, SH = {}, RC = {};
   function meta() { if (!Mp) Mp = fetch('/ds/meta.json').then(function (r) { return r.json(); }); return Mp; }
   function nums() { if (!Np) Np = fetch('/ds/n.json').then(function (r) { return r.json(); }).then(function (a) { a.forEach(function (e) { e.d = e[0].replace(/\D+/g, ' ').trim(); e.r = e.d.split(' '); }); return a; }); return Np; }
+  function ment() { if (!Ap) Ap = fetch('/ds/m.json').then(function (r) { return r.ok ? r.json() : []; }).catch(function () { return []; }); return Ap; }
   function shard(k) { if (!SH[k]) SH[k] = fetch('/ds/i/' + k + '.json').then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; }); return SH[k]; }
   function chunk(k) { if (!RC[k]) RC[k] = fetch('/ds/r/' + k + '.json').then(function (r) { return r.json(); }); return RC[k]; }
 
@@ -40,7 +41,7 @@
   }
   // رقم: يطابق رقم المستند تمامًا، أو بدايته، أو جزءًا منه (4 أرقام فأكثر)؛ والسنة الهجرية من فهرس الكلمات
   function number(d) {
-    return Promise.all([nums(), d.length === 4 ? shard(key(d)) : Promise.resolve({})]).then(function (r) {
+    return Promise.all([nums(), d.length === 4 ? shard(key(d)) : Promise.resolve({}), d.length >= 4 ? ment() : Promise.resolve([])]).then(function (r) {
       var s = {}, sub = d.length >= 4;
       r[0].forEach(function (e) {
         var sc = 0;
@@ -48,6 +49,8 @@
         else if (sub) { var j = e.d.indexOf(d); if (j > -1) sc = (j === 0 || e.d.charAt(j - 1) === ' ') ? 40 : 20; }
         if (sc) dec(e[1]).forEach(function (i) { s[i] = Math.max(s[i] || 0, sc); });
       });
+      // رقم ورد في نص المستند (رقم الدعوى في المنطوق، رقم قرار محال إليه)
+      r[2].forEach(function (e) { var j = e[0].indexOf(d), sc = e[0] === d ? 60 : (j === 0 ? 30 : (j > 0 && d.length >= 5 ? 12 : 0)); if (sc) dec(e[1]).forEach(function (i) { s[i] = Math.max(s[i] || 0, sc); }); });
       if (r[1][d]) { var v = r[1][d]; dec(typeof v === 'string' ? v : v[0]).forEach(function (i) { s[i] = Math.max(s[i] || 0, 2); }); }
       return s;
     });

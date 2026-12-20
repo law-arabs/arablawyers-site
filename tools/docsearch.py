@@ -6,6 +6,7 @@
   r/<k>.json  سجلات العرض مقسّمة أجزاءً (كل جزء CHUNK سجلًا): [النوع، العنوان، الوصف، المقتطف، الرابط، خارجي؟]
   i/<key>.json  فهارس الكلمات مقسّمة بأول حرفين: {كلمة: "ترحيلات"} أو {كلمة: ["ترحيلات"، "ترحيلات العنوان"]}
   n.json      أرقام المستندات (رقم القرار أو الحكم أو الاستئناف): [[الرقم، "ترحيلات"], ...] للبحث بالرقم أو بجزء منه
+  m.json      الأرقام الواردة في النصوص (5 خانات فأكثر، مثل رقم الدعوى في المنطوق): [[الرقم، "ترحيلات"], ...]
 المستندات مرتبة من الأحدث، فالمعرّف الأصغر أحدث. التطبيع والتجذيع من tools/lawsearch.py (مطابقان لـ static/lsearch.js وstatic/dsearch.js).
 """
 import json, re, html, gzip, hashlib
@@ -80,6 +81,11 @@ def pdf_tokens(text, root):
     return {w for w in out if len(w) >= 2 and w not in LS.STOP and (not w.isdigit() or len(w) >= 4)}
 
 
+def mentioned(text):
+    """أرقام من 5 خانات فأكثر وردت في النص (رقم الدعوى أو القرار المحال إليه أو الصك): يُبحث بها أيضًا."""
+    return {m for m in re.findall(r"\d{5,}", (text or "").translate(DIGITS)) if not re.fullmatch(r"(13|14)\d\d0?\d?0?\d?", m)}
+
+
 def collect(root, madda):
     docs = []  # (مفتاح الترتيب، السجل، نص العنوان، نص الفهرس، الأرقام)
     C = root / "content"
@@ -123,7 +129,7 @@ def collect(root, madda):
             words = " ".join([lbl, "حكم قضائي سابقه", court, it.get("city") or "", it.get("op") or ""] +
                              [f"{ln} {ex}" for ln, n, ex, _ in e["cites"]])
             docs.append((hsort(it.get("date")), rec, title + " " + place + " " + " ".join(c[0] for c in e["cites"]), words,
-                         [x for x in [it.get("no"), ap.get("no")] if x]))
+                         [x for x in [it.get("no"), ap.get("no")] if x], None, mentioned(words)))
 
     # الأوامر والمراسيم والقرارات والتعاميم
     od = C / "orders"
@@ -138,7 +144,7 @@ def collect(root, madda):
                 topics = [topics]
             rec = [1, d["title"], sub, "", f"/orders/{d['uid']}", 0]
             words = " ".join([d["type"], d.get("issuer") or "", " ".join(topics), d.get("uqnTitle") or "", htxt(d.get("body"))[:20000]])
-            docs.append((hsort(d.get("docDate")) or hsort(d.get("hijri")), rec, d["title"] + " " + d["type"] + " " + (d.get("issuer") or ""), words, [num] if num else []))
+            docs.append((hsort(d.get("docDate")) or hsort(d.get("hijri")), rec, d["title"] + " " + d["type"] + " " + (d.get("issuer") or ""), words, [num] if num else [], None, mentioned(words)))
 
     # مبادئ المحكمة الإدارية العليا
     f = C / "bog-principles.json"
@@ -177,7 +183,7 @@ def collect(root, madda):
                     continue
                 rec = [5, f"{p['title']} — صفحة {n}", (" · ".join(["رقم " + c for c in codes[:3]]) + " · " if codes else "") + "الأمانة العامة للجان الزكوية والضريبية والجمركية",
                        "", G["base"] + quote(p["file"]) + f"#page={n}", 1, None, (f"/ds/p/{hk}/{n}.txt" if ok else None)]
-                docs.append((((str(int(y) - 579)) if y else "1440") + "0000", rec, p["title"] + " " + " ".join(codes), words, codes, (hk, n, txt) if ok else None))
+                docs.append((((str(int(y) - 579)) if y else "1440") + "0000", rec, p["title"] + " " + " ".join(codes), words, codes, (hk, n, txt) if ok else None, mentioned(txt)))
 
     # مشاريع الأنظمة المطروحة لأخذ المرئيات
     f = C / "projects.json"
@@ -196,7 +202,7 @@ def build(root, out, madda=None):
     base = Path(out) / "ds"
     (base / "i").mkdir(parents=True, exist_ok=True)
     (base / "r").mkdir(parents=True, exist_ok=True)
-    post, tpost, nums = defaultdict(list), defaultdict(list), defaultdict(list)
+    post, tpost, nums, ment = defaultdict(list), defaultdict(list), defaultdict(list), defaultdict(list)
     cnt = [0] * len(TYPES)
     (base / "p").mkdir(parents=True, exist_ok=True)
     for i, d in enumerate(docs):
@@ -211,9 +217,14 @@ def build(root, out, madda=None):
             post[w].append(i)
         for w in tw:
             tpost[w].append(i)
+        own = set()
         for n in ns:
-            if not nums[n.translate(DIGITS)] or nums[n.translate(DIGITS)][-1] != i:
-                nums[n.translate(DIGITS)].append(i)
+            n = n.translate(DIGITS); own.update(re.findall(r"\d+", n))
+            if not nums[n] or nums[n][-1] != i:
+                nums[n].append(i)
+        for n in (d[6] if len(d) > 6 and d[6] else ()):
+            if n not in own:
+                ment[n].append(i)
 
     def enc(ids):
         prev, o = 0, []
@@ -229,6 +240,8 @@ def build(root, out, madda=None):
     for k in range(0, len(docs), CHUNK):
         (base / "r" / f"{k // CHUNK}.json").write_text(json.dumps([d[1][:7] + ([d[1][7]] if len(d[1]) > 7 and d[1][7] else []) for d in docs[k:k + CHUNK]], ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     (base / "n.json").write_text(json.dumps([[n, enc(ids)] for n, ids in nums.items()], ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    # الأرقام الواردة في النصوص: [[الرقم، "ترحيلات"], ...]
+    (base / "m.json").write_text(json.dumps([[n, enc(ids)] for n, ids in ment.items()], separators=(",", ":")), encoding="utf-8")
     (base / "meta.json").write_text(json.dumps({"n": len(docs), "chunk": CHUNK, "types": TYPES, "count": cnt}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     return len(docs), len(post), len(nums)
 
