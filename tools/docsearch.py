@@ -8,7 +8,7 @@
   n.json      أرقام المستندات (رقم القرار أو الحكم أو الاستئناف): [[الرقم، "ترحيلات"], ...] للبحث بالرقم أو بجزء منه
 المستندات مرتبة من الأحدث، فالمعرّف الأصغر أحدث. التطبيع والتجذيع من tools/lawsearch.py (مطابقان لـ static/lsearch.js وstatic/dsearch.js).
 """
-import json, re, html
+import json, re, html, gzip, hashlib
 from collections import defaultdict
 from pathlib import Path
 from urllib.parse import quote
@@ -18,7 +18,7 @@ _sp = _iu.spec_from_file_location("lawsearch", Path(__file__).with_name("lawsear
 LS = _iu.module_from_spec(_sp); _sp.loader.exec_module(LS)
 
 CHUNK = 200
-TYPES = ["حكم قضائي", "أمر أو قرار", "مبدأ قضائي", "مدونة", "مشروع نظام"]
+TYPES = ["حكم قضائي", "أمر أو قرار", "مبدأ قضائي", "مدونة", "مشروع نظام", "في نص مدونة (PDF)"]
 DIGITS = str.maketrans("٠١٢٣٤٥٦٧٨٩", "0123456789")
 
 
@@ -44,6 +44,40 @@ def hfmt(h):
 def wtoks(s):
     """كلمات الفهرس بلا أرقام (الأرقام في n.json)، عدا السنوات الهجرية."""
     return [w for w in LS.tokens(s) if not w.isdigit() or (len(w) == 4 and w.startswith("14"))]
+
+
+CODE = re.compile(r"\b[A-Z]{1,5}-\d{2,6}-\d{2,6}(?:-\d{1,6})?\b")
+_V = None
+
+
+def pdf_tokens(text, root):
+    """كلمات صفحة PDF، ومعها تصحيح «لا» المركبة التي تُستخرج «ال» (االستئنافية ← الاستئنافية) متى كان الناتج كلمة معروفة في المكتبة."""
+    global _V
+    if _V is None:
+        _V = set()
+        for f in (root / "content" / "laws").glob("*.json"):
+            try:
+                for x in json.loads(f.read_text(encoding="utf-8")).get("getArticles") or []:
+                    if isinstance(x, dict):
+                        _V.update(LS.tokens(x.get("contentAr") or ""))
+            except Exception:
+                pass
+    out = set()
+    for w in LS.NONWORD.split(LS.norm(text)):
+        if len(w) < 2 or w in LS.STOP:
+            continue
+        sw = LS.stem(w)
+        if sw in _V or "ال" not in w[1:] and not w.startswith("اال"):
+            out.add(sw)
+            continue
+        fixed = None
+        for i in [m.start() for m in re.finditer("(?=ال)", w)]:
+            v = LS.stem(w[:i] + "لا" + w[i + 2:])
+            if v in _V:
+                fixed = v
+                break
+        out.add(fixed or sw)
+    return {w for w in out if len(w) >= 2 and w not in LS.STOP and (not w.isdigit() or len(w) >= 4)}
 
 
 def collect(root, madda):
@@ -123,6 +157,28 @@ def collect(root, madda):
             rec = [3, p["title"], f"مدونة {p.get('kind') or ''} · الأمانة العامة للجان الزكوية والضريبية والجمركية", "", G["base"] + quote(p["file"]), 1]
             docs.append(((str(int(y) - 579) + "0000") if y else "", rec, p["title"], "مدونه اللجان الزكويه الضريبيه الجمركيه " + p["title"] + " " + (p.get("kind") or ""), []))
 
+    # نصوص ملفات المدونات صفحةً صفحة (content/pdf-text/gstc، tools/pdf_text.py)
+    f = C / "gstc-codices.json"
+    if f.exists() and (C / "pdf-text" / "gstc").exists():
+        G = json.loads(f.read_text(encoding="utf-8"))
+        for p in G["items"]:
+            pf = C / "pdf-text" / "gstc" / (Path(p["file"]).stem + ".json.gz")
+            if not pf.exists():
+                continue
+            T = json.loads(gzip.decompress(pf.read_bytes()))
+            y = re.sub(r"\D", "", str(p.get("year") or ""))
+            hk = hashlib.md5(p["file"].encode()).hexdigest()[:10]
+            for n, (txt, ok) in enumerate(zip(T["pages"], T["ok"]), 1):
+                codes = sorted(set(CODE.findall(txt)))
+                if not ok and not codes:
+                    continue
+                words = pdf_tokens(txt, root) if ok else set()
+                if not words and not codes:
+                    continue
+                rec = [5, f"{p['title']} — صفحة {n}", (" · ".join(["رقم " + c for c in codes[:3]]) + " · " if codes else "") + "الأمانة العامة للجان الزكوية والضريبية والجمركية",
+                       "", G["base"] + quote(p["file"]) + f"#page={n}", 1, None, (f"/ds/p/{hk}/{n}.txt" if ok else None)]
+                docs.append((((str(int(y) - 579)) if y else "1440") + "0000", rec, p["title"] + " " + " ".join(codes), words, codes, (hk, n, txt) if ok else None))
+
     # مشاريع الأنظمة المطروحة لأخذ المرئيات
     f = C / "projects.json"
     if f.exists():
@@ -142,15 +198,22 @@ def build(root, out, madda=None):
     (base / "r").mkdir(parents=True, exist_ok=True)
     post, tpost, nums = defaultdict(list), defaultdict(list), defaultdict(list)
     cnt = [0] * len(TYPES)
-    for i, (_, rec, title, words, ns) in enumerate(docs):
+    (base / "p").mkdir(parents=True, exist_ok=True)
+    for i, d in enumerate(docs):
+        _, rec, title, words, ns = d[:5]
         cnt[rec[0]] += 1
+        if len(d) > 5 and d[5]:
+            hk, n, txt = d[5]
+            (base / "p" / hk).mkdir(exist_ok=True)
+            (base / "p" / hk / f"{n}.txt").write_text(txt, encoding="utf-8")
         tw = set(wtoks(title))
-        for w in set(wtoks(words)) | tw:
+        for w in (words if isinstance(words, set) else set(wtoks(words))) | tw:
             post[w].append(i)
         for w in tw:
             tpost[w].append(i)
         for n in ns:
-            nums[n.translate(DIGITS)].append(i)
+            if not nums[n.translate(DIGITS)] or nums[n.translate(DIGITS)][-1] != i:
+                nums[n.translate(DIGITS)].append(i)
 
     def enc(ids):
         prev, o = 0, []
@@ -164,7 +227,7 @@ def build(root, out, madda=None):
     for k, m in shards.items():
         (base / "i" / f"{k}.json").write_text(json.dumps(m, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     for k in range(0, len(docs), CHUNK):
-        (base / "r" / f"{k // CHUNK}.json").write_text(json.dumps([d[1] for d in docs[k:k + CHUNK]], ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+        (base / "r" / f"{k // CHUNK}.json").write_text(json.dumps([d[1][:7] + ([d[1][7]] if len(d[1]) > 7 and d[1][7] else []) for d in docs[k:k + CHUNK]], ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     (base / "n.json").write_text(json.dumps([[n, enc(ids)] for n, ids in nums.items()], ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     (base / "meta.json").write_text(json.dumps({"n": len(docs), "chunk": CHUNK, "types": TYPES, "count": cnt}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     return len(docs), len(post), len(nums)
