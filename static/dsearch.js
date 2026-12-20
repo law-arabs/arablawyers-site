@@ -64,6 +64,13 @@
       }
       var sc = {};
       ids.forEach(function (i) { var t = 0; sets.forEach(function (s) { t += s[i] || 0; }); sc[i] = t; });
+      // رقم بصيغة الرمز كاملًا (IR-2021-139 أو 3922/440201): تطابقه التام أولًا
+      var full = (norm(q).toUpperCase().match(/[A-Z0-9]+(?:[-\/][A-Z0-9]+)+/g) || []);
+      if (full.length) return nums().then(function (N) {
+        N.forEach(function (e) { if (full.indexOf(e[0].toUpperCase()) > -1) dec(e[1]).forEach(function (i) { if (sc[i] !== undefined) sc[i] += 300; }); });
+        ids = ids.map(Number).sort(function (a, b) { return sc[b] - sc[a] || a - b; });
+        return { ids: ids, sc: sc, ts: ts, partial: partial };
+      });
       ids = ids.map(Number).sort(function (a, b) { return sc[b] - sc[a] || a - b; });
       return { ids: ids, sc: sc, ts: ts, partial: partial };
     });
@@ -73,7 +80,9 @@
       var need = {}; ids.forEach(function (i) { need[Math.floor(i / M.chunk)] = 1; });
       return Promise.all(Object.keys(need).map(function (k) { return chunk(k).then(function (c) { return [k, c]; }); })).then(function (all) {
         var C = {}; all.forEach(function (x) { C[x[0]] = x[1]; });
-        return ids.map(function (i) { var r = C[Math.floor(i / M.chunk)][i % M.chunk]; return { type: M.types[r[0]], k: r[0], title: r[1], sub: r[2], snip: r[3], url: r[4], ext: r[5], url2: r[6] }; });
+        var out = ids.map(function (i) { var r = C[Math.floor(i / M.chunk)][i % M.chunk]; return { type: M.types[r[0]], k: r[0], title: r[1], sub: r[2], snip: r[3], url: r[4], ext: r[5], url2: r[6], tp: r[7] }; });
+        // نص صفحة PDF للمقتطف
+        return Promise.all(out.map(function (x) { return x.tp ? fetch(x.tp).then(function (r) { return r.ok ? r.text() : ''; }).then(function (t) { x.text = t; }).catch(function () {}) : null; })).then(function () { return out; });
       });
     });
   }
@@ -86,8 +95,19 @@
       return ts.some(function (x) { return isd ? (/^\d+$/.test(x) && (n === x || (x.length >= 4 && n.indexOf(x) > -1))) : (!/^\d+$/.test(x) && n.indexOf(x) === 0); }) ? '<mark>' + w + '</mark>' : w;
     });
   }
+  function around(t, ts, len) {
+    t = t.replace(/\s+/g, ' '); var parts = t.split(/(\s+)/), pos = 0, acc = 0;
+    for (var i = 0; i < parts.length; i++) {
+      var n = norm(parts[i]), d = /^\d+$/.test(n); if (!d) n = stem(n);
+      if (n && ts.some(function (x) { return /^\d+$/.test(x) ? n.indexOf(x) > -1 : n.indexOf(x) === 0 || n.replace(/ال/g, 'لا').indexOf(x) === 0 || stem(n.replace(/^اال/, 'الا')).indexOf(x) === 0; })) { pos = acc; break; }
+      acc += parts[i].length;
+    }
+    var st = Math.max(0, pos - 80); if (st > 0) { var sp = t.indexOf(' ', st); if (sp > -1 && sp - st < 20) st = sp + 1; }
+    return (st > 0 ? '… ' : '') + t.slice(st, st + len) + (st + len < t.length ? ' …' : '');
+  }
   // صف نتيجة بصيغة صفحة البحث
   function row(x, ts) {
+    if (x.text) x.snip = around(x.text, ts, 260);
     var tgt = x.ext ? ' target="_blank" rel="noopener nofollow"' : '';
     return '<div class="sr dsr"><a href="' + esc(x.url) + '"' + tgt + '><span class="sr-h"><b>' + esc(x.type) + '</b> · ' + mark(x.sub, ts) + '</span><span class="sr-t"><strong>' + mark(x.title, ts) + '</strong>' + (x.snip ? ' — ' + mark(x.snip, ts) : '') + (x.ext ? ' ↗' : '') + '</span></a>' +
       (x.url2 ? '<a class="dsr2" href="' + esc(x.url2) + '">المادة التي استند إليها وأحكامها في الموقع ←</a>' : '') + '</div>';
