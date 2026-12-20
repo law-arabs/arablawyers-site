@@ -80,7 +80,7 @@ CF_BEACON = ("<script>(function(){try{if(localStorage.getItem('al_owner')&&!loca
 SEC_HEAD = ('<meta http-equiv="Content-Security-Policy" content="object-src \'none\'; base-uri \'self\'; upgrade-insecure-requests">\n'
             '<meta name="referrer" content="strict-origin-when-cross-origin">\n'
             "<script>if(self!==top){document.documentElement.style.display='none';try{top.location=self.location.href}catch(e){}}</script>")
-VER = __import__("hashlib").md5(b"".join((ROOT / "static" / f).read_bytes() for f in sorted(["style.css", "report.css", "eos.js", "mawarith.js", "mawarith-engine.js", "calc-tools.js", "bk.js", "law.js", "tpl.js", "lib.js", "orders.js", "projects.js", "lsearch.js", "auth.js", "owner.js", "fx.js"]) if (ROOT / "static" / f).exists())).hexdigest()[:8]
+VER = __import__("hashlib").md5(b"".join((ROOT / "static" / f).read_bytes() for f in sorted(["style.css", "report.css", "eos.js", "mawarith.js", "mawarith-engine.js", "calc-tools.js", "bk.js", "law.js", "tpl.js", "lib.js", "orders.js", "projects.js", "lsearch.js", "dsearch.js", "auth.js", "owner.js", "fx.js"]) if (ROOT / "static" / f).exists())).hexdigest()[:8]
 AR_MONTHS = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"]
 urls = []
 images = {}
@@ -211,7 +211,7 @@ def footer():
     li = lambda xs: "".join(f'<li><a href="{enc(h)}">{E(n)}</a></li>' for h, n in xs)
     soc = "".join(f'<a href="{u}" rel="noopener" target="_blank" aria-label="{E(n)}" title="{E(n)}">{ico(SOC_ID.get(n, "x"))}</a>' for n, u in SOCIAL)
     soc += f'<a href="{WHATSAPP}" rel="noopener" target="_blank" aria-label="واتساب" title="واتساب">{ico("wa")}</a>' if WHATSAPP else ""
-    off = "".join(f'<li><a href="{u}" rel="noopener" target="_blank">{E(n)}{EXT}<span class="sr">(يفتح في نافذة جديدة)</span></a></li>' for u, n in FOOT_OFFICIAL)
+    off = "".join(f'<li><a href="{u}" rel="noopener" target="_blank">{E(n)}{EXT}<span class="vh">(يفتح في نافذة جديدة)</span></a></li>' for u, n in FOOT_OFFICIAL)
     badges = "".join(f'<a href="{E(b["url"])}" rel="noopener" target="_blank"><img src="{E(b["img"])}" alt="{E(b.get("alt", ""))}" height="56" loading="lazy"></a>' for b in TRUST_BADGES)
     btn = lambda a, t, svg, p="": f'<button type="button" data-a="{a}" title="{t}" aria-label="{t}"{p}>{svg}</button>'
     sv = lambda d: f'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">{d}</svg>'
@@ -232,7 +232,7 @@ def footer():
 <nav class="fcol" aria-label="الأدوات"><h3>الأدوات</h3><ul>{li(FOOT_TOOLS)}</ul></nav>
 <nav class="fcol" aria-label="روابط رسمية هامة"><h3>روابط رسمية هامة</h3><ul class="foff">{off}</ul></nav>
 <div class="fcol"><h3>تابعنا على</h3><div class="ficons">{soc}<a href="/feed.xml" aria-label="خلاصة RSS" title="خلاصة RSS">{ico("rss")}</a></div>
-<h3 class="fa11y-h">أدوات الإتاحة والوصول</h3><div class="a11y" role="group" aria-label="أدوات الإتاحة والوصول">{a11y}</div><p id="a11y-st" class="sr" aria-live="polite"></p></div>
+<h3 class="fa11y-h">أدوات الإتاحة والوصول</h3><div class="a11y" role="group" aria-label="أدوات الإتاحة والوصول">{a11y}</div><p id="a11y-st" class="vh" aria-live="polite"></p></div>
 </div>
 <div class="wrap legal"><p>{DISCLAIMER}</p>
 <div class="fbot"><p>جميع الحقوق محفوظة © {datetime.date.today().year} {NAME}</p>
@@ -1331,7 +1331,7 @@ def main():
 <p id="lfc" class="meta" aria-live="polite"></p>
 {"".join(fsecs)}
 <p class="note">التصنيف مأخوذ من موقع <a href="https://laws.boe.gov.sa/BoeLaws/Laws/Folders" rel="nofollow noopener" target="_blank">هيئة الخبراء بمجلس الوزراء</a>، وتُصنف اللائحة في مجال نظامها.</p>
-<script src="/static/lib.js?v={VER}" defer></script><script src="/static/lsearch.js?v={VER}" defer></script>""",
+<script src="/static/lib.js?v={VER}" defer></script><script src="/static/dsearch.js?v={VER}" defer></script><script src="/static/lsearch.js?v={VER}" defer></script>""",
                                "مكتبة الأنظمة السعودية مقسمة على مجالات هيئة الخبراء: القضاء وحقوق الإنسان، التجارة والاستثمار، العمل، الأمن الداخلي، البلديات والعقار، مع اللوائح والتنظيمات.",
                                jsonld=[crld]))
 
@@ -1405,7 +1405,7 @@ def main():
 <h1><span class="brand-t">{BRAND}</span><span class="sub-t">الأنظمة السعودية <em>بوضوح</em>: النص، والمادة، والمصدر.</span></h1>
 <p class="hero-p">{E(HERO)}</p>
 <form class="hsearch" action="/search" role="search"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input type="search" name="q" data-ls placeholder="ابحث في الأنظمة والكبسولات: فسخ العقد، نظام العمل 77..." aria-label="بحث"><button>بحث</button></form>
-<script src="/static/lsearch.js?v={VER}" defer></script>
+<script src="/static/dsearch.js?v={VER}" defer></script><script src="/static/lsearch.js?v={VER}" defer></script>
 <p class="hero-tools"><span>الأكثر طلبًا:</span><a href="/tools/mawarith">حاسبة المواريث</a><a href="/tools/end-of-service">الحاسبة العمالية</a><a href="/bankruptcy/">دليل الإفلاس</a><a href="/saudi-laws/">مكتبة الأنظمة</a></p>
 </div>
 <div class="hx-show" aria-label="من محتوى الموقع">{show_a}{show_b}{show_c}</div>
@@ -2254,28 +2254,35 @@ def main():
           "حاسبات قانونية مجانية وفق الأنظمة السعودية: حاسبة المواريث الشرعية، والحاسبة العمالية، وحاسبات الإفلاس للتوزيع وتصويت الدائنين وتجهيز المطالبة.",
           None, [crumbs([("الرئيسية", "/"), ("الحاسبات", None)])[1]]))
     search = r"""<h1>البحث في الموقع</h1>
-<p class="lead">ابحث باسم النظام أو اللائحة، أو بكلمات من نص المادة، أو اكتب اسم النظام ورقم المادة (مثل: نظام العمل 77). البحث لا يتأثر بالهمزات والتاء المربوطة والتشكيل.</p>
-<form class="hsearch big" role="search" onsubmit="return false"><input id="q" type="search" name="q" data-ls placeholder="مثال: فسخ العقد، نظام العمل 77، التعويض عن الضرر" aria-label="بحث" autofocus></form>
+<p class="lead">ابحث باسم النظام أو اللائحة، أو بكلمات من نص المادة، أو اكتب اسم النظام ورقم المادة (مثل: نظام العمل 77). وابحث في الأحكام القضائية والأوامر والمراسيم والقرارات والتعاميم والمبادئ برقمها أو بجزء منه أو بكلمات من عنوانها ونصها. البحث لا يتأثر بالهمزات والتاء المربوطة والتشكيل.</p>
+<form class="hsearch big" role="search" onsubmit="return false"><input id="q" type="search" name="q" data-ls placeholder="مثال: فسخ العقد، نظام العمل 77، رقم حكم أو قرار" aria-label="بحث" autofocus></form>
 <div id="sdir"></div>
-<div class="stabs" role="tablist"><button type="button" class="chip on" data-t="law">في نصوص الأنظمة <small id="c1"></small></button><button type="button" class="chip" data-t="lawn">أسماء الأنظمة <small id="c3"></small></button><button type="button" class="chip" data-t="site">الكبسولات والصفحات <small id="c2"></small></button></div>
-<div id="r-law" class="sres"></div><div id="r-lawn" class="sres" hidden></div><div id="r-site" class="grid" hidden></div>
+<div class="stabs" role="tablist"><button type="button" class="chip on" data-t="law">في نصوص الأنظمة <small id="c1"></small></button><button type="button" class="chip" data-t="lawn">أسماء الأنظمة <small id="c3"></small></button><button type="button" class="chip" data-t="doc">الأحكام والأوامر والتعاميم <small id="c4"></small></button><button type="button" class="chip" data-t="site">الكبسولات والصفحات <small id="c2"></small></button></div>
+<div id="r-law" class="sres"></div><div id="r-lawn" class="sres" hidden></div><div id="r-doc" class="sres" hidden></div><div id="r-site" class="grid" hidden></div>
+<p id="dmore-w" hidden><button type="button" class="btn ghost" id="dmore">عرض مزيد</button></p>
 <p id="more-w" hidden><button type="button" class="btn ghost" id="more">عرض مزيد من المواد</button></p>
-<script src="/static/lsearch.js?v=VERX" defer></script>
+<script src="/static/dsearch.js?v=VERX" defer></script><script src="/static/lsearch.js?v=VERX" defer></script>
 <script>
-document.addEventListener('DOMContentLoaded',function(){var S=window.LawSearch,q=document.getElementById('q'),D=[],R=null,shown=0,seq=0,tab='law';
-var rl=document.getElementById('r-law'),rn=document.getElementById('r-lawn'),rs=document.getElementById('r-site'),mw=document.getElementById('more-w'),dir=document.getElementById('sdir');
+document.addEventListener('DOMContentLoaded',function(){var S=window.LawSearch,DS=window.DocSearch,q=document.getElementById('q'),D=[],R=null,DR=null,dshown=0,shown=0,seq=0,tab='law',ltab=0;
+var rl=document.getElementById('r-law'),rn=document.getElementById('r-lawn'),rs=document.getElementById('r-site'),mw=document.getElementById('more-w'),dir=document.getElementById('sdir'),rd=document.getElementById('r-doc'),dw=document.getElementById('dmore-w');
+function setTab(t){tab=t;[].forEach.call(document.querySelectorAll('.stabs .chip'),function(x){x.classList.toggle('on',x.dataset.t===t);});rl.hidden=t!=='law';rn.hidden=t!=='lawn';rs.hidden=t!=='site';rd.hidden=t!=='doc';mw.hidden=t!=='law'||!R||shown>=R.ids.length;dw.hidden=t!=='doc'||!DR||dshown>=DR.ids.length;}
+function dmore(){var ids=DR.ids.slice(dshown,dshown+20);dshown+=ids.length;DS.rows(ids).then(function(rows){rd.insertAdjacentHTML('beforeend',rows.map(function(x){return DS.row(x,DR.ts);}).join(''));dw.hidden=dshown>=DR.ids.length||tab!=='doc';});}
 function n(s){return (s||'').replace(/[ً-ْـ]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').toLowerCase();}
 function site(v){var w=n(v).split(/\s+/).filter(Boolean);if(!w.length)return[];return D.filter(function(x){var h=n(x.t+' '+x.d+' '+x.c);return w.every(function(k){return h.indexOf(k)>-1;});});}
 function more(){var ids=R.ids.slice(shown,shown+20);shown+=ids.length;S.rows(ids,R.ts).then(function(rows){rl.insertAdjacentHTML('beforeend',rows.map(function(x){return '<a class="sr" href="'+S.url(x.L,x.a)+'"><span class="sr-h"><b>المادة ('+S.esc(x.lab)+')</b> · '+S.esc(x.L[1])+(x.title?' · '+S.esc(x.title):'')+'</span><span class="sr-t">'+S.snip(x.body,R.ts,260)+'</span></a>';}).join(''));mw.hidden=shown>=R.ids.length||tab!=='law';});}
 function run(){var v=q.value.trim(),my=++seq;history.replaceState(null,'',v?'?q='+encodeURIComponent(v):location.pathname);
-rl.innerHTML='';rn.innerHTML='';dir.innerHTML='';shown=0;mw.hidden=true;
+rl.innerHTML='';rn.innerHTML='';rd.innerHTML='';dir.innerHTML='';shown=0;dshown=0;DR=null;mw.hidden=true;dw.hidden=true;document.getElementById('c4').textContent='';if(!ltab&&tab!=='law')setTab('law');
 var st=site(v);document.getElementById('c2').textContent=v?'('+st.length+')':'';
 rs.innerHTML=st.map(function(x){return '<a class="card" href="'+x.u+'"><div class="cb"><span class="tag">'+S.esc(x.c)+'</span><h3>'+S.esc(x.t)+'</h3><p>'+S.esc(x.d)+'</p></div></a>';}).join('')||(v?'<p class="lnone">لا نتائج في الكبسولات والصفحات.</p>':'');
+if(n(v).length<1||!v){document.getElementById('c1').textContent='';document.getElementById('c3').textContent='';return;}
+var isnum=/[0-9٠-٩]{4,}/.test(v)&&!/[ء-ي]{3,}/.test(v.replace(/(حكم|قرار|رقم|تعميم|امر|أمر|مرسوم|ملكي|سامي|م\/)/g,''));
+DS.search(v).then(function(r){if(my!==seq)return;DR=r;document.getElementById('c4').textContent='('+r.ids.length.toLocaleString('ar')+')';if(!r.ids.length){rd.innerHTML='<p class="lnone">لا يطابق هذا البحث حكمًا أو أمرًا أو تعميمًا. جرّب الرقم وحده أو كلمة من العنوان.</p>';return;}if(r.partial)rd.innerHTML='<p class="note">لا مستند يجمع كل الكلمات؛ هذه أقرب النتائج.</p>';dmore();if(!ltab&&(isnum||r.sc[r.ids[0]]>=80))S.direct(v).then(function(d){if(my===seq&&!d&&!ltab)setTab('doc');});});
 if(n(v).length<2){document.getElementById('c1').textContent='';document.getElementById('c3').textContent='';return;}
 S.direct(v).then(function(d){if(my===seq&&d)dir.innerHTML='<a class="toolcta" href="'+S.url(d.L,d.a)+'">انتقل إلى المادة ('+S.esc(d.n)+') من '+S.esc(d.L[1])+' ←</a>';});
 S.laws(v).then(function(ls){if(my!==seq)return;document.getElementById('c3').textContent='('+ls.length+')';S.meta().then(function(M){rn.innerHTML=ls.map(function(i){var L=M.laws[i];return '<a class="sr" href="'+S.url(L)+'"><span class="sr-h"><b>'+S.esc(S.KIND[L[2]]||L[2])+'</b> · '+L[4]+' مادة</span><span class="sr-t">'+S.mark(L[1],S.toks(v))+'</span></a>';}).join('')||'<p class="lnone">لا يطابق اسمُ نظام هذا البحث؛ راجع نتائج النصوص.</p>';});});
-S.search(v).then(function(r){if(my!==seq)return;R=r;if(r.partial)rl.innerHTML='<p class="note">لا توجد مادة تجمع كل الكلمات؛ هذه أقرب النتائج (تجمع أغلبها).</p>';document.getElementById('c1').textContent='('+r.ids.length.toLocaleString('ar')+')';if(!r.ids.length){rl.innerHTML='<p class="lnone">لا توجد مادة تحتوي كل هذه الكلمات. جرّب كلمات أقل أو صيغة أخرى للكلمة.</p>';return;}more();});}
-[].forEach.call(document.querySelectorAll('.stabs .chip'),function(b){b.addEventListener('click',function(){tab=b.dataset.t;[].forEach.call(document.querySelectorAll('.stabs .chip'),function(x){x.classList.toggle('on',x===b);});rl.hidden=tab!=='law';rn.hidden=tab!=='lawn';rs.hidden=tab!=='site';mw.hidden=tab!=='law'||!R||shown>=R.ids.length;});});
+S.search(v).then(function(r){if(my!==seq)return;R=r;if(r.partial)rl.innerHTML='<p class="note">لا توجد مادة تجمع كل الكلمات؛ هذه أقرب النتائج (تجمع أغلبها).</p>';document.getElementById('c1').textContent='('+r.ids.length.toLocaleString('ar')+')';if(!r.ids.length){rl.innerHTML='<p class="lnone">لا توجد مادة تحتوي كل هذه الكلمات. جرّب كلمات أقل أو صيغة أخرى للكلمة.</p>';if(!ltab&&tab==='law')Promise.resolve().then(function(){var w=function(){if(my!==seq)return;if(DR){if(DR.ids.length)setTab('doc');}else setTimeout(w,150);};w();});return;}more();});}
+[].forEach.call(document.querySelectorAll('.stabs .chip'),function(b){b.addEventListener('click',function(){ltab=1;setTab(b.dataset.t);});});
+document.getElementById('dmore').addEventListener('click',dmore);
 document.getElementById('more').addEventListener('click',more);
 var t;q.addEventListener('input',function(){clearTimeout(t);t=setTimeout(run,350);});
 fetch('/search-index.json').then(function(r){return r.json();}).then(function(d){D=d;var p=new URLSearchParams(location.search).get('q');if(p){q.value=p;}run();});});
@@ -2377,6 +2384,8 @@ fetch('/search-index.json').then(function(r){return r.json();}).then(function(d)
         f.write_text(h, encoding="utf-8")
 
     build_orders()
+    _sp2 = _iu.spec_from_file_location("docsearch", ROOT / "tools/docsearch.py"); _ds = _iu.module_from_spec(_sp2); _sp2.loader.exec_module(_ds)
+    _ds.build(ROOT, OUT, madda_links)
     build_projects()
     build_bog_principles()
     build_gstc_codices()

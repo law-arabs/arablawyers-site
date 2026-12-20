@@ -182,7 +182,7 @@
     function close() { box.hidden = true; sel = -1; }
     function render() {
       var q = inp.value.trim(), my = ++seq;
-      if (norm(q).length < 2) { close(); return; }
+      if (norm(q).length < 2 && !/[0-9٠-٩]/.test(q)) { close(); return; }
       var ts = toks(q), last = ts[ts.length - 1] || '';
       Promise.all([direct(q), laws(q), search(q), expand(last, false)]).then(function (r) {
         if (my !== seq) return;
@@ -192,11 +192,16 @@
         var hasExact = comp.some(function (e) { return e[0] === last; }), cw = hasExact || /\s$/.test(inp.value) ? [] : comp.map(function (e) { return e[0]; }).filter(function (w) { return w !== last; }).slice(0, 5);
         if (cw.length && ts.length) { var base = q.replace(/\S+$/, ''), lw = norm((q.match(/\S+$/) || [''])[0]), pf = ''; PREF.some(function (p) { if (lw.indexOf(p) === 0 && lw.length - p.length >= 1) { pf = p; return true; } }); base += pf; h += '<div class="lsg lcw"><b>أكمل الكلمة</b><div>' + cw.map(function (w) { return '<a href="#" data-w="' + esc(base + w) + '">' + esc(base + w) + '</a>'; }).join('') + '</div></div>'; }
         var top = res.ids.slice(0, 5);
-        rows(top, res.ts).then(function (rs) {
+        var DS = window.DocSearch, dq = DS ? DS.search(q).then(function (dr) { return DS.rows(dr.ids.slice(0, 4)).then(function (x) { return [dr, x]; }); }).catch(function () { return null; }) : Promise.resolve(null);
+        Promise.all([rows(top, res.ts), dq]).then(function (rr) {
+          var rs = rr[0], dd = rr[1];
           if (my !== seq) return;
+          var hd = dd && dd[1].length ? '<div class="lsg"><b>الأحكام والأوامر والتعاميم</b>' + dd[1].map(function (x) { return '<a href="' + esc(x.url) + '"' + (x.ext ? ' target="_blank" rel="noopener nofollow"' : '') + '><span class="lk">' + esc(x.type) + '</span><span><em>' + DS.mark(x.title, dd[0].ts) + '</em>' + DS.mark(x.sub, dd[0].ts) + '</span></a>'; }).join('') + '</div>' : '';
+          var dall = dd && dd[0].ids.length > 4 ? '<a class="lall" href="/search?q=' + encodeURIComponent(q) + '">كل الأحكام والأوامر المطابقة (' + dd[0].ids.length.toLocaleString('ar') + ') ←</a>' : '';
           var ha = rs.length ? '<div class="lsg"><b>في نصوص المواد</b>' + rs.map(function (x) { return '<a href="' + url(x.L, x.a) + '"><span class="lk">م ' + esc(x.lab) + '</span><span><em>' + esc(x.L[1]) + '</em>' + snip(x.body, res.ts, 110) + '</span></a>'; }).join('') + '</div>' : '';
           var all = '<a class="lall" href="/search?q=' + encodeURIComponent(q) + '">عرض كل النتائج' + (res.ids.length ? ' (' + res.ids.length.toLocaleString('ar') + ' مادة)' : '') + ' ←</a>';
-          box.innerHTML = h + ha + (h || ha ? all : '<p class="lnone">لا نتائج في الأنظمة. جرّب كلمة أقصر أو مرادفًا.</p>');
+          var numq = /[0-9٠-٩]{4,}/.test(q);
+          box.innerHTML = (numq ? hd + dall + h + ha : h + ha + hd) + (h || ha ? all : (hd ? (numq ? '' : dall) : '<p class="lnone">لا نتائج. جرّب كلمة أقصر أو مرادفًا، أو رقم الحكم أو القرار.</p>'));
           box.hidden = false; sel = -1;
         });
       });
