@@ -94,7 +94,7 @@ CF_BEACON = ("<script>(function(){try{if(localStorage.getItem('al_owner')&&!loca
 SEC_HEAD = ('<meta http-equiv="Content-Security-Policy" content="object-src \'none\'; base-uri \'self\'; upgrade-insecure-requests">\n'
             '<meta name="referrer" content="strict-origin-when-cross-origin">\n'
             "<script>if(self!==top){document.documentElement.style.display='none';try{top.location=self.location.href}catch(e){}}</script>")
-VER = __import__("hashlib").md5(b"".join((ROOT / "static" / f).read_bytes() for f in sorted(["style.css", "report.css", "eos.js", "mawarith.js", "mawarith-engine.js", "calc-tools.js", "bk.js", "law.js", "tpl.js", "lib.js", "orders.js", "projects.js", "lsearch.js", "dsearch.js", "auth.js", "owner.js", "request.js", "fx.js"]) if (ROOT / "static" / f).exists())).hexdigest()[:8]
+VER = __import__("hashlib").md5(b"".join((ROOT / "static" / f).read_bytes() for f in sorted(["style.css", "report.css", "eos.js", "mawarith.js", "mawarith-engine.js", "calc-tools.js", "bk.js", "law.js", "tpl.js", "lib.js", "orders.js", "projects.js", "lsearch.js", "dsearch.js", "auth.js", "owner.js", "request.js", "fx.js", "about-motion.js"]) if (ROOT / "static" / f).exists())).hexdigest()[:8]
 AR_MONTHS = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"]
 urls = []
 images = {}
@@ -1639,7 +1639,8 @@ def main():
 <p class="ab-note">المحتوى معلومات قانونية عامة لأغراض التوعية، ولا يُعد استشارة قانونية ولا ينشئ علاقة محامٍ بموكل، ولا ينشأ أي تكليف مهني بمجرد تصفح الموقع أو مراسلتنا.</p>
 <p class="ab-cta"><a class="btn" href="/contact">تواصل مع المكتب</a></p></section>
 <div class="sec-h"><h2>أحدث الكبسولات</h2><a href="/articles/">كل المقالات ←</a></div>
-<div class="grid">{mine}</div>"""
+<div class="grid">{mine}</div>
+<script src="/static/about-motion.js?v={VER}" defer></script>"""
     write("/about", page("/about", f"{LAWYER_FULL}: محامٍ في القضايا الجزائية والتجارية بجدة | {BRAND}", about,
                          f"{LAWYER}، محامٍ مرخص في جدة ومؤسس {COMPANY}، يقود فريقًا قانونيًا متكاملًا في التخصصات كافة، وأبرزها القضايا الجزائية والمنازعات التجارية.",
                          AUTHOR_IMG, [person], "profile", full_title=True))

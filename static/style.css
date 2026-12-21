@@ -1642,3 +1642,30 @@ main.wrap{--gut:clamp(24px,2.4vw,48px)}
 .ab-card.lead{background:linear-gradient(135deg,rgba(240,215,149,.16),rgba(201,162,77,.06))}.ab-card.lead span{color:#eef1f7}
 .ab-strip .ab-h{color:#fff;margin:4px 0 6px}.ab-strip>p{margin:0 0 4px}
 .ab-bar{grid-template-columns:repeat(5,1fr)}@media(max-width:720px){.ab-bar{grid-template-columns:1fr 1fr}}
+/* حركة صفحة عن المحامي (static/about-motion.js) */
+.ab-kb{overflow:hidden;border-radius:20px;border:1px solid rgba(201,162,77,.5);box-shadow:0 0 0 8px rgba(201,162,77,.12),var(--sh);position:relative}
+.ab-kb img{display:block;border:0!important;box-shadow:none!important;border-radius:0!important;animation:amkb 22s ease-in-out infinite alternate;transform-origin:60% 40%}
+@keyframes amkb{from{transform:scale(1)}to{transform:scale(1.09) translate(-1.2%,1%)}}
+.am-on .am{opacity:0;transform:translateY(38px);transition:opacity .9s cubic-bezier(.2,.7,.2,1),transform .9s cubic-bezier(.2,.7,.2,1)}
+.am-on .am.in{opacity:1;transform:none}
+.am-on .ab-row.am>img{transform:translateX(60px) scale(.96);opacity:0;transition:all 1.1s cubic-bezier(.2,.7,.2,1) .15s}
+.am-on .ab-row.rev.am>img{transform:translateX(-60px) scale(.96)}
+.am-on .ab-row.am.in>img{transform:none;opacity:1}
+.am-on .ab-fig.am{transform:scale(.94)}.am-on .ab-fig.am.in{transform:none}
+.am-on .am-i{opacity:0;transform:translateY(22px) scale(.97);transition:opacity .7s ease var(--d,0ms),transform .7s cubic-bezier(.2,.7,.2,1) var(--d,0ms)}
+.am-on .in>.am-i,.am-on .in .am-i{opacity:1;transform:none}
+.am-on .ab-deep h2,.am-on .ab-strip h2,.am-on .ab-row h2{position:relative;padding-bottom:10px}
+.am-on .ab-deep h2::after,.am-on .ab-strip h2::after,.am-on .ab-row h2::after{content:"";position:absolute;bottom:0;inset-inline-start:0;height:3px;width:0;background:var(--goldg,#C9A24D);border-radius:3px;transition:width 1.2s cubic-bezier(.2,.7,.2,1) .4s}
+.am-on .in h2::after{width:90px}
+.am-on .profile-hero.am>img{animation:amring 3.2s ease-in-out infinite}
+@keyframes amring{0%,100%{box-shadow:0 0 0 10px rgba(201,162,77,.15)}50%{box-shadow:0 0 0 18px rgba(201,162,77,.06)}}
+.am-on .profile-hero.in h1{animation:amtxt 1s cubic-bezier(.2,.7,.2,1) both .2s}.am-on .profile-hero.in .role{animation:amtxt 1s cubic-bezier(.2,.7,.2,1) both .4s}
+@keyframes amtxt{from{opacity:0;transform:translateX(-30px)}to{opacity:1;transform:none}}
+.ab-card,.ab-grid>div,.ab-steps li{transition:transform .35s ease,box-shadow .35s ease,border-color .35s ease}
+.ab-card:hover,.ab-grid>div:hover,.ab-steps li:hover{transform:translateY(-6px)!important;box-shadow:0 14px 30px rgba(11,27,51,.22);border-color:var(--gold,#C9A24D)}
+.am-prog{position:fixed;top:0;left:0;right:0;height:4px;background:var(--goldg,#C9A24D);transform-origin:right;transform:scaleX(0);z-index:9999}
+.am-dots{position:fixed;left:18px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:10px;z-index:50}
+.am-dots button{width:11px;height:11px;border-radius:50%;border:2px solid #C9A24D;background:rgba(255,255,255,.8);padding:0;cursor:pointer;transition:all .3s}
+.am-dots button.on{background:#C9A24D;transform:scale(1.35)}
+@media(max-width:900px){.am-dots{display:none}}
+@media print{.am-prog,.am-dots{display:none}.am-on .am,.am-on .am-i{opacity:1!important;transform:none!important}}
