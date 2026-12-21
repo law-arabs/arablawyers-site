@@ -94,7 +94,7 @@ CF_BEACON = ("<script>(function(){try{if(localStorage.getItem('al_owner')&&!loca
 SEC_HEAD = ('<meta http-equiv="Content-Security-Policy" content="object-src \'none\'; base-uri \'self\'; upgrade-insecure-requests">\n'
             '<meta name="referrer" content="strict-origin-when-cross-origin">\n'
             "<script>if(self!==top){document.documentElement.style.display='none';try{top.location=self.location.href}catch(e){}}</script>")
-VER = __import__("hashlib").md5(b"".join((ROOT / "static" / f).read_bytes() for f in sorted(["style.css", "report.css", "eos.js", "mawarith.js", "mawarith-engine.js", "calc-tools.js", "bk.js", "law.js", "tpl.js", "lib.js", "orders.js", "projects.js", "lsearch.js", "dsearch.js", "auth.js", "owner.js", "fx.js"]) if (ROOT / "static" / f).exists())).hexdigest()[:8]
+VER = __import__("hashlib").md5(b"".join((ROOT / "static" / f).read_bytes() for f in sorted(["style.css", "report.css", "eos.js", "mawarith.js", "mawarith-engine.js", "calc-tools.js", "bk.js", "law.js", "tpl.js", "lib.js", "orders.js", "projects.js", "lsearch.js", "dsearch.js", "auth.js", "owner.js", "request.js", "fx.js"]) if (ROOT / "static" / f).exists())).hexdigest()[:8]
 AR_MONTHS = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"]
 urls = []
 images = {}
@@ -149,6 +149,25 @@ NAV_MENU = [("/", "الرئيسية"), ("/articles/", "الكبسولات"),
                          ("/tools/end-of-service", "الحاسبة العمالية", "مكافأة نهاية الخدمة والمستحقات"),
                          ("/bankruptcy/", "دليل الإفلاس", "الإجراءات والأدوات ونص النظام")]),
             ("/categories/", "التصنيفات"), ("/about", "عن المحامي")]
+
+# ---------- الخدمات المدفوعة (content/services.json) ----------
+# live=false: صفحات /services و/subscription و/request مخفية (noindex، خارج القوائم وخريطة الموقع، ونموذج الطلب معطّل).
+# live=true: تظهر في القائمة وخريطة الموقع ويعمل نموذج الطلب. والبناء يرفض live=true ما دام في الملف حقل بين معقوفين [ ]
+# (السجل التجاري، الأسعار، مدد التسليم، اسم المنصة...) حتى لا يُطلق الموقع ببيانات ناقصة.
+_SVF = Path(__file__).parent / "content/services.json"
+SV = json.loads(_SVF.read_text(encoding="utf-8")) if _SVF.exists() else None
+SV_LIVE = bool(SV and SV.get("live"))
+if SV_LIVE:
+    _LG = json.loads((Path(__file__).parent / "content/legal.json").read_text(encoding="utf-8")).get("privacy_services") or []
+    if not _LG:
+        raise SystemExit("services.json: live=true مرفوض قبل إضافة privacy_services في legal.json")
+    _LGE = json.loads((Path(__file__).parent / "content/legal_en.json").read_text(encoding="utf-8")).get("privacy_services") or []
+    _todo = sorted(set(re.findall(r"\[[^\]\n]{1,40}\]", json.dumps([{k: v for k, v in SV.items() if k != "_note"}, _LG, _LGE], ensure_ascii=False))))
+    if _todo:
+        raise SystemExit("services.json: live=true مرفوض قبل استكمال: " + "، ".join(_todo))
+    NAV_MENU.insert(len(NAV_MENU) - 2, ("الخدمات", [("/services", "الخدمات القانونية", "استشارات وصياغة ومراجعة بأتعاب محددة"),
+                                                   ("/request", "اطلب خدمة", "أرسل طلبك ويتواصل معك المحامي"),
+                                                   ("/subscription", "الاشتراك", "الاشتراك الشهري والسنوي")]))
 
 
 TICKER = ""  # شريط الأخبار أعلى كل صفحة، يُبنى في main()
@@ -1484,10 +1503,20 @@ def main():
                              "url": SITE + "/about", "image": SITE + AUTHOR_IMG2, "worksFor": {"@type": "LegalService", "name": COMPANY}, "knowsAbout": ["الأنظمة السعودية"]}}
     images["/about"] = [(AUTHOR_IMG2, LAWYER_FULL), (SAMI_OFFICE, LAWYER_FULL), (SAMI_DESK, LAWYER_FULL)]
     mine = "".join(card(a, cats) for a in arts[:6])
+    # نبذة المحامي (content/lawyer.json): لا تظهر إلا بعد approved=true، والبناء يرفضها ما دامت فيها حقول بين معقوفين
+    LW = json.loads((ROOT / "content/lawyer.json").read_text(encoding="utf-8")) if (ROOT / "content/lawyer.json").exists() else {}
+    bio = ""
+    if LW.get("approved"):
+        _todo = sorted(set(re.findall(r"\[[^\]\n]{1,60}\]", json.dumps({k: v for k, v in LW.items() if k != "_note"}, ensure_ascii=False))))
+        if _todo:
+            raise SystemExit("lawyer.json: approved=true مرفوض قبل استكمال: " + "، ".join(_todo))
+        rows = "".join(f'<li><b>{E(f["label"])}:</b> {E(f["value"])}</li>' for f in LW.get("facts", []) if f.get("value"))
+        bio = (f'<h2>نبذة عن {LAWYER}</h2>' + "".join(f"<p>{E(x)}</p>" for x in LW.get("bio", [])) + (f'<ul class="bio-facts">{rows}</ul>' if rows else ""))
     about = f"""<section class="profile-hero"><img src="{AUTHOR_IMG2}" alt="{LAWYER_FULL}" width="260" height="260" fetchpriority="high" style="border-radius:50%;object-fit:cover">
 <div><p class="kicker">{BRAND}</p><h1>{LAWYER_FULL}</h1><p class="role">{LAWYER_LINE}</p>
 <p>يشرف {LAWYER} على محتوى «{BRAND}»، المنصة التي تنشر يوميًا معلومات قانونية مختصرة ومبسطة عن الأنظمة السعودية، مع ذكر النظام ورقم المادة والمصدر الرسمي.</p>
 <p class="soc-row">{"".join(f'<a href="{u}" rel="noopener" target="_blank">{E(n)}</a>' for n, u in SOCIAL)}</p></div></section>
+{bio}
 <div class="sami-gal" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin:18px 0"><img src="{SAMI_OFFICE}" alt="{LAWYER_FULL} في مكتبه" width="750" height="900" loading="lazy" style="width:100%;height:auto;border-radius:14px"><img src="{SAMI_DESK}" alt="{LAWYER_FULL} أثناء العمل" width="750" height="900" loading="lazy" style="width:100%;height:auto;border-radius:14px"></div>
 <h2>الجهة المشغّلة</h2>
 <p>تدير المنصة {E(COMPANY)}، {COMPANY_KIND}، المقيدة في السجل التجاري بالرقم الوطني الموحد {CR_NO}، ومركزها الرئيس {CITY}. ويتولى إدارتها {LAWYER_FULL}، {LAWYER_LINE}. للتواصل: <a href="tel:{PHONE_INTL}" dir="ltr">{PHONE}</a>.</p>
@@ -1544,6 +1573,14 @@ def main():
     if AUTH_ON and legal.get("privacy_auth"):
         legal["privacy"] = [s for s in legal["privacy"] if s[0] not in {h for h, _ in legal["privacy_auth"]}]
         legal["privacy"][1:1] = legal["privacy_auth"]
+    if SV_LIVE and legal.get("privacy_services"):  # طلبات الخدمة: لا تظهر في سياسة الخصوصية إلا مع إطلاق الخدمات
+        o, n = legal.get("privacy_services_replace") or ["", ""]
+        legal["privacy"] = [[h, t.replace(o, n) if o else t] for h, t in legal["privacy"]]
+        k = len(legal.get("privacy_auth") or []) + 1 if AUTH_ON else 1
+        legal["privacy"][k:k] = legal["privacy_services"]
+    if SV_LIVE and legal.get("terms_services"):  # شروط الخدمات المدفوعة: تُدرج قبل بند النظام الحاكم مع إطلاق الخدمات فقط
+        i = next((n for n, (h, _) in enumerate(legal["terms"]) if h == legal.get("terms_services_before")), len(legal["terms"]))
+        legal["terms"][i:i] = legal["terms_services"]
     if AUTH_ON:
         write("/account", page("/account", "حسابي", '<h1>حسابي</h1><p class="note">إنشاء الحساب اختياري. نحفظ اسمك وبريدك ووسيلة الدخول وما تحفظه من مواد وملاحظات، لتشغيل حسابك وإرسال رسالة الجديد بالبريد (ويمكنك إيقافها من هذه الصفحة)، وتُعالج لدى مزودي الخدمة (Firebase من Google، وResend للبريد) وقد تتم المعالجة خارج المملكة. ويمكنك حذف حسابك وبياناته من هذه الصفحة في أي وقت. التفاصيل وحقوقك في <a href="/privacy">سياسة الخصوصية</a>.</p><div id="al-account" class="al-account"><p>جارٍ التحميل…</p></div>',
                                "المواد التي حفظتها وملاحظاتك في مكتبة الأنظمة.", index=False))
@@ -1566,6 +1603,14 @@ def main():
             auth_h = {h for h, _ in ar0["privacy_auth"]}
             keep = [en for ar, en in zip(ar0["privacy"], EN["privacy"]) if ar[0] not in auth_h]
             EN["privacy"] = keep[:1] + EN["privacy_auth"] + keep[1:]
+        if SV_LIVE and EN.get("privacy_services"):
+            o, n = EN.get("privacy_services_replace") or ["", ""]
+            EN["privacy"] = [[h, t.replace(o, n) if o else t] for h, t in EN["privacy"]]
+            k = len(EN.get("privacy_auth") or []) + 1 if AUTH_ON else 1
+            EN["privacy"][k:k] = EN["privacy_services"]
+        if SV_LIVE and EN.get("terms_services"):
+            i = next((n for n, (h, _) in enumerate(EN["terms"]) if h == "Governing law and jurisdiction"), len(EN["terms"]))
+            EN["terms"][i:i] = EN["terms_services"]
         note = '<p class="mt-note">This English version is provided for convenience. The Arabic text prevails.</p>'
         ar_link = lambda ar: f'<p><a href="{ar}" lang="ar">النص العربي</a></p>'
         def en_upd():
@@ -1600,9 +1645,62 @@ def main():
                 h = re.sub(r'(<a class="lang" id="langbtn" href=")[^"]*(")', lambda m: m.group(1) + "/en" + ar + m.group(2), h, count=1)
                 h = h.replace('<link rel="canonical"', f'<link rel="alternate" hreflang="ar" href="{SITE}{ar}"><link rel="alternate" hreflang="en" href="{SITE}/en{ar}"><link rel="canonical"', 1)
                 fp.write_text(h, encoding="utf-8")
+    # ---------- صفحات الخدمات والاشتراك وطلب الخدمة (SV_LIVE: انظر أعلى الملف) ----------
+    if SV:
+        hid = "" if SV_LIVE else ('<p class="note" role="status">هذه الصفحة غير مفعّلة بعد: الخدمات المدفوعة تبدأ بعد اكتمال متطلبات الإطلاق '
+                                  '(تفعيل بوابة الدفع باسم الشركة واعتماد عقد الأتعاب)، ولا تُقبل طلبات قبل ذلك.</p>')
+        pre = (f'<p class="note">تُقدَّم الخدمات المدفوعة من {E(SV["provider"])} (السجل التجاري: {E(SV["provider_cr"])})، '
+               f'بإشراف {LAWYER}، {LAWYER_LINE}. ولا تقوم علاقة محامٍ بموكل إلا بعد قبول الطلب كتابةً وتوقيع عقد الأتعاب. '
+               + (f'العنوان: {E(SV["address"])}. ' if SV.get("address") else "")
+               + (f'التواصل: {E(SV["contact"])}. ' if SV.get("contact") else "")
+               + (f'طريقة الدفع: {E(SV["payment"])}. ' if SV.get("payment") else "")
+               + 
+               f'وتسري <a href="/terms">الشروط والأحكام</a> و<a href="/privacy">سياسة الخصوصية</a>.</p>')
+        pol = (f'<p class="note">يرد المحامي على الطلب بالقبول أو الاعتذار خلال {E(SV.get("reply_days", ""))}، ثم يُرسل عقد الأتعاب. '
+               f'الإلغاء والاسترداد: {E(SV.get("cancel", ""))} ولا يتضمن أي عمل ضمان نتيجة.</p>')
+        pre += pol
+        cards_sv = "".join(f'<div class="svc-card"><h2>{E(x["title"])}</h2><p>{E(x["desc"])}</p>'
+                           + (f'<p><b>لا تشمل:</b> {E(x["out"])}</p>' if x.get("out") else "")
+                           + (f'<p><b>المستندات المطلوبة:</b> {E(x["docs"])}</p>' if x.get("docs") else "")
+                           + f'<p class="svc-price">الأتعاب: {E(x["price"])}</p><p class="meta">التسليم: {E(x["time"])}</p>'
+                           f'<p><a class="btn ghost" href="/request?s={E(x["id"])}" rel="nofollow">اطلب هذه الخدمة</a></p></div>' for x in SV["services"])
+        write("/services", page("/services", "الخدمات القانونية", f"<h1>الخدمات القانونية</h1>{hid}{pre}<div class=\"svc-grid\">{cards_sv}</div>"
+                                f'<p><a class="btn" href="/request" rel="nofollow">اطلب الخدمة</a></p>', "الخدمات القانونية المدفوعة.", index=SV_LIVE))
+        cards_pl = "".join(f'<div class="svc-card"><h2>{E(x["title"])}</h2><p>{E(x["desc"])}</p><p class="svc-price">{E(x["price"])}</p>'
+                           f'<p><a class="btn ghost" href="/request?s={E(x["id"])}" rel="nofollow">اشترك</a></p></div>' for x in SV["plans"])
+        write("/subscription", page("/subscription", "الاشتراك", f"<h1>الاشتراك</h1>{hid}{pre}<div class=\"svc-grid\">{cards_pl}</div>"
+                                    '<p class="note">يُجدَّد الاشتراك بعد إشعارك قبل التجديد، ويمكنك إلغاؤه فيسري الإلغاء في نهاية المدة الجارية.</p>',
+                                    "الاشتراك الشهري والسنوي.", index=SV_LIVE))
+        # نموذج الطلب: يكتب في Firestore requests/{id} (قواعده في firestore.rules)، ويتابعه المالك من تبويب «الطلبات» في /owner.
+        # لا دفع إلكتروني فيه: يُتفق على الأتعاب ويُوقَّع العقد بعد قبول الطلب.
+        # عقد الأتعاب الإلكتروني للخدمات الثابتة: content/fee-agreement.md (يُضاف عند الإطلاق بعد اعتماده، ولا يُرفع مسودةً إلى المستودع العام).
+        # يُعرض في /fee-agreement (noindex)، ويوافق عليه العميل من «طلباتك» بعد قبول طلبه، ويُحفظ إصدار النص (fee) مع الموافقة.
+        fee_md = ROOT / "content/fee-agreement.md"
+        fee_ver = ""
+        if fee_md.exists():
+            fee_txt = fee_md.read_text(encoding="utf-8")
+            fee_ver = __import__("hashlib").md5(fee_txt.encode()).hexdigest()[:10]
+            write("/fee-agreement", page("/fee-agreement", "عقد الأتعاب للخدمات الثابتة",
+                                         f'{hid}<article class="post">{markdown.markdown(fee_txt)}</article><p class="meta">إصدار النص: {fee_ver}</p>',
+                                         "عقد الأتعاب للخدمات القانونية الثابتة.", index=False))
+            urls[:] = [u for u in urls if u[0] != "/fee-agreement"]
+        elif SV_LIVE:
+            raise SystemExit("services.json: live=true مرفوض قبل إضافة content/fee-agreement.md المعتمد")
+        req_cfg = json.dumps({"live": SV_LIVE, "fee": fee_ver, "services": [{"id": x["id"], "t": x["title"]} for x in SV["services"]],
+                              "plans": [{"id": x["id"], "t": f'{x["title"]} ({x["price"]})'} for x in SV.get("plans", [])]}, ensure_ascii=False)
+        req = (f'<h1>اطلب خدمة قانونية</h1>{hid}{pre}'
+               '<div id="al-req" class="acc-card"><p>جارٍ التحميل…</p><noscript>يتطلب النموذج تفعيل JavaScript.</noscript></div>'
+               '<p class="note">لا تُرسل في الطلب أرقام هوية أو حسابات بنكية أو كلمات مرور. يُعامل الطلب بسرية، '
+               'ولا يُعد إرساله قبولًا للتوكيل ولا التزامًا بأتعاب.</p>'
+               f'<script>window.ALREQ={req_cfg}</script><script src="/static/request.js?v={VER}" defer></script>')
+        write("/request", page("/request", "اطلب خدمة قانونية", req, "أرسل طلب خدمة قانونية.", index=SV_LIVE))
+        if not SV_LIVE:
+            urls[:] = [u for u in urls if u[0] not in ("/services", "/subscription", "/request")]
+        else:
+            urls[:] = [u for u in urls if u[0] != "/request"]
 
     # ---------- تحويل الروابط القديمة ----------
-    for old, new in (("/services", "/about"), ("/consultation", "/contact"), ("/consultations", "/contact"),
+    for old, new in (("/consultation", "/contact"), ("/consultations", "/contact"),
                      ("/lawyer", "/about"), ("/advanced-search", "/articles/")):
         (OUT / f"{old.strip('/')}.html").write_text(
             f'<!DOCTYPE html><html lang="ar"><head><meta charset="utf-8"><title>{NAME}</title>'

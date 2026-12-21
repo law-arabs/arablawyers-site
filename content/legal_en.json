@@ -145,5 +145,53 @@
     "An awareness platform that aims to help individuals and businesses understand their rights and obligations under Saudi laws, through daily illustrated capsules on social media platforms and in-depth articles on this website, reviewed against the official texts published by the Bureau of Experts at the Council of Ministers, the Umm Al-Qura Gazette and the competent authorities.\n\nThe content is general legal information for awareness purposes. It does not constitute legal advice and does not create a lawyer-client relationship, and no professional engagement arises merely from browsing the site or contacting us."
    ]
   ]
- }
+ },
+ "privacy_services": [
+  [
+   "Legal service requests",
+   "If you send a service request from the \"Request a service\" page, we store with your account: the service requested, the subject and details of the request, the names of the other parties if you give them, your mobile number, and the date and status of the request. We use this data to study the request, to check for conflicts of interest before accepting it, to contact you about it, and to prepare the fee agreement. Only the lawyer and those working with him on the request can see it. It is stored in Google's Firebase service, and processing may take place outside the Kingdom. Do not include an ID number, bank account details or confidential documents in the request."
+  ],
+  [
+   "How long request data is kept",
+   "We keep the data of an accepted request for five years from the date it is closed, and the data of a request that was not accepted or that you withdrew for one year from its date. We then delete it or make it no longer identify you, unless a law requires a longer period (for example accounting records and invoices) or it is needed to establish a right or for a pending case. We keep the names of other parties in accepted requests for the same period to check conflicts of interest. You can ask us to delete a request that was not accepted."
+  ]
+ ],
+ "privacy_services_replace": [
+  "We do not ask for an ID number or a mobile number, and we do not collect payment data",
+  "We do not ask for an ID number, we ask for a mobile number only when you request a service as described under legal service requests, and we do not collect payment card data"
+ ],
+ "terms_services": [
+  [
+   "Paid legal services",
+   "The paid services shown on the Legal Services and Subscription pages are provided by Sami Shaker Altalhi Law Firm and Legal Consultancy (CR unified no. 7055757129, Jeddah) and performed by lawyer Sami Shaker Altalhi (licence no. 45232) or under his supervision. The scope, fee and delivery time of each service are those shown on its page when the request is sent. No lawyer-client relationship arises and no work starts until the request is accepted in writing and the client accepts the written fee agreement."
+  ],
+  [
+   "Acceptance and declining",
+   "Every request is reviewed and checked for conflicts of interest before acceptance. The lawyer may decline a request for a conflict, for falling outside the service, or for any professional reason, at no cost to the client. Sending a request is not an engagement and creates no obligation to pay."
+  ],
+  [
+   "Fees, payment and invoice",
+   "Fees are in Saudi riyals and are the total amount due, excluding government and court fees, expert fees and translation unless stated. Payment is made after acceptance and agreement to the fee agreement, through a secure link from a licensed payment gateway in the firm's name; the site does not store card data. An invoice is issued after payment."
+  ],
+  [
+   "Cancellation and refunds",
+   "The right of withdrawal and the refund policy stated on the services page and in the fee agreement apply to every request. A declined request costs the client nothing, and any amount paid before declining is refunded in full by the same payment method."
+  ],
+  [
+   "Subscription",
+   "A monthly or yearly subscription starts on payment; its benefits are used within its term and do not roll over. It is renewed only after notice before the renewal date, and may be cancelled at any time with effect at the end of the current term."
+  ],
+  [
+   "Client obligations",
+   "The client is responsible for the accuracy and completeness of the information and documents provided and must not use the service for any unlawful purpose."
+  ],
+  [
+   "Confidentiality",
+   "The lawyer and those working with him keep the client's information and documents confidential and disclose them only with the client's permission or where the law requires."
+  ],
+  [
+   "Limitation of liability",
+   "No service guarantees any particular outcome. Neither the site nor the firm is liable for decisions taken on the basis of the free content without specific advice. The firm's liability for a paid service is limited to what the law and the fee agreement provide."
+  ]
+ ]
 }
