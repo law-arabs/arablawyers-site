@@ -82,8 +82,12 @@ def html_for(a, fonts, cuts):
     n = len(a["title"])
     fs = 58 if n < 38 else 50 if n < 55 else 44 if n < 70 else 38
     # بلا صورة شخصية (قرار المالك 16 ديسمبر 2026): شارة دائرية فيها أيقونة الموضوع وشعار الموقع
-    ph = (f'<div class="emb"><svg viewBox="0 0 200 200">{icon}</svg></div>'
-          f'<img class="logo" src="data:image/png;base64,{cuts[0]}">')
+    if eg or len(cuts) < 2:
+        ph = (f'<div class="emb"><svg viewBox="0 0 200 200">{icon}</svg></div>'
+              f'<img class="logo" src="data:image/png;base64,{cuts[0]}">')
+    else:  # صورة المحامي سامي الأصلية (بطلب المالك 21 ديسمبر 2026) في دائرة مع الشعار
+        ph = (f'<div class="circle"><img class="pp" src="data:image/jpeg;base64,{cuts[1]}"></div>'
+              f'<img class="logo" src="data:image/png;base64,{cuts[0]}">')
     deco = '<div class="arc"></div>' if layout == 0 else ('<div class="slab"></div>' if layout == 2 else "")
     return f"""<html dir="rtl"><head><meta charset="utf-8"><style>
 @font-face{{font-family:Cairo;font-weight:800;src:url(data:font/woff2;base64,{fonts['c8']})}}
@@ -105,6 +109,7 @@ body:before{{content:"";position:absolute;inset:0;background-image:repeating-lin
 .logo{{position:absolute;left:230px;top:450px;width:90px;height:90px;border-radius:50%;border:3px solid #C9A24D;z-index:3;background:#0A1730}}
 .circle{{position:absolute;left:60px;top:85px;width:430px;height:430px;border-radius:50%;overflow:hidden;border:6px solid #C9A24D;background:radial-gradient(circle at 50% 30%,#2b4a7c,#0B1B33);box-shadow:0 0 0 14px rgba(201,162,77,.15),0 20px 50px rgba(0,0,0,.4);z-index:2}}
 .circle img{{position:absolute;left:50%;transform:translateX(-50%);top:30px;height:470px}}
+.circle img.pp{{left:0;top:0;transform:none;width:100%;height:100%;object-fit:cover}}
 .txt{{position:absolute;right:60px;top:56px;bottom:56px;width:640px;display:flex;flex-direction:column;z-index:3}}
 .tag{{align-self:flex-start;background:#C9A24D;color:#0B1B33;font-weight:800;font-size:24px;padding:2px 22px;border-radius:999px}}
 h1{{font-size:{fs}px;line-height:1.45;margin:22px 0 0;font-weight:800;text-shadow:0 2px 12px rgba(0,0,0,.3)}}
@@ -130,7 +135,7 @@ def main():
         return
     fonts = {"c8": b64(FONTS / "cairo-arabic-800-normal.woff2"), "c6": b64(FONTS / "cairo-arabic-600-normal.woff2"),
              "l8": b64(FONTS / "cairo-latin-800-normal.woff2"), "l6": b64(FONTS / "cairo-latin-600-normal.woff2")}
-    cuts = [b64(ROOT / "static/img/logo-300.png")]
+    cuts = [b64(ROOT / "static/img/logo-300.png"), b64(ROOT / "static/img/sami/sami-portrait.jpg")]
     from PIL import Image
     chrome = shutil.which("google-chrome") or shutil.which("chromium") or "/opt/pw-browsers/chromium/chrome-linux64/chrome"
     with tempfile.TemporaryDirectory() as td:
