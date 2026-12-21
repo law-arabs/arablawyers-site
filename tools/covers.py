@@ -136,11 +136,16 @@ h1{{font-size:{fs}px;line-height:1.45;margin:22px 0 0;font-weight:800;text-shado
 </body></html>"""
 
 
+def custom(a):
+    return str(a.get("custom_images", "")).strip().lower() in ("true", "1", "yes")
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     regen = "--all" in sys.argv
     arts = [meta(f) for f in sorted((ROOT / "content/articles").glob("*.md"))]
-    todo = [a for a in arts if regen or not (OUT / f"{a['slug']}.jpg").exists()]
+    # custom_images: true في رأس المقال = غلاف مصمم يدويًا (مشهد مولّد + هوية)؛ لا يُعاد توليده ولو مع --all
+    todo = [a for a in arts if not custom(a) and (regen or not (OUT / f"{a['slug']}.jpg").exists())]
     if not todo:
         print("no new covers")
         return
