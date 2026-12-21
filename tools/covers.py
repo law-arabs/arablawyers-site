@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""يولّد صور أغلفة المقالات (1200×630) بهوية الموقع وأيقونة الموضوع، دون صورة شخصية.
+"""يولّد صور أغلفة المقالات (1200×630) بهوية الموقع وأيقونة الموضوع، ومع صورة أصلية للمحامي سامي تختلف بحسب نوع المقال (عدا المقالات المصرية).
 
 الاستخدام: python3 tools/covers.py          (يولّد الأغلفة الناقصة فقط)
            python3 tools/covers.py --all    (يعيد توليد الكل)
@@ -41,6 +41,9 @@ KEYWORDS = [("consumer", ["مستهلك", "متجر", "شراء", "consumer"]), 
             ("travel", ["سفر", "طيران", "travel"])]
 CAT_THEME = {"labor-law": "work", "commercial-law": "money", "criminal-law": "court", "civil-law": "court",
              "family-law": "family", "bankruptcy-law": "money", "saudi-regulations": "court", "administrative-law": "court", "egyptian-law": "court"}
+
+
+TYPE_PHOTOS = {}  # لقطات أصلية للمحامي سامي لكل نوع موضوع: static/img/sami/type/<theme>.jpg
 
 
 def theme_for(a):
@@ -85,9 +88,11 @@ def html_for(a, fonts, cuts):
     if eg or len(cuts) < 2:
         ph = (f'<div class="emb"><svg viewBox="0 0 200 200">{icon}</svg></div>'
               f'<img class="logo" src="data:image/png;base64,{cuts[0]}">')
-    else:  # صورة المحامي سامي الأصلية (بطلب المالك 21 ديسمبر 2026) في دائرة مع الشعار
-        ph = (f'<div class="circle"><img class="pp" src="data:image/jpeg;base64,{cuts[1]}"></div>'
-              f'<img class="logo" src="data:image/png;base64,{cuts[0]}">')
+    else:  # صورة المحامي سامي الأصلية بحسب نوع المقال (بطلب المالك 21 ديسمبر 2026): لقطة مختلفة لكل موضوع، دون أي تعديل للوجه
+        tp = TYPE_PHOTOS.get(theme_for(a)) or cuts[1]
+        ph = (f'<div class="pcard"><img class="pp" src="data:image/jpeg;base64,{tp}"></div>'
+              f'<div class="pemb"><svg viewBox="0 0 200 200">{icon}</svg></div>'
+              f'<img class="logo lg2" src="data:image/png;base64,{cuts[0]}">')
     deco = '<div class="arc"></div>' if layout == 0 else ('<div class="slab"></div>' if layout == 2 else "")
     return f"""<html dir="rtl"><head><meta charset="utf-8"><style>
 @font-face{{font-family:Cairo;font-weight:800;src:url(data:font/woff2;base64,{fonts['c8']})}}
@@ -110,6 +115,12 @@ body:before{{content:"";position:absolute;inset:0;background-image:repeating-lin
 .circle{{position:absolute;left:60px;top:85px;width:430px;height:430px;border-radius:50%;overflow:hidden;border:6px solid #C9A24D;background:radial-gradient(circle at 50% 30%,#2b4a7c,#0B1B33);box-shadow:0 0 0 14px rgba(201,162,77,.15),0 20px 50px rgba(0,0,0,.4);z-index:2}}
 .circle img{{position:absolute;left:50%;transform:translateX(-50%);top:30px;height:470px}}
 .circle img.pp{{left:0;top:0;transform:none;width:100%;height:100%;object-fit:cover}}
+.pcard{{position:absolute;left:62px;top:58px;width:410px;height:514px;border-radius:205px 205px 26px 26px;overflow:hidden;border:6px solid #C9A24D;background:#0B1B33;box-shadow:0 0 0 12px rgba(201,162,77,.14),0 24px 60px rgba(0,0,0,.45);z-index:2}}
+.pcard img.pp{{width:100%;height:100%;object-fit:cover;object-position:50% 18%;display:block}}
+.pcard:after{{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 62%,rgba(8,19,38,.55))}}
+.pemb{{position:absolute;left:392px;top:46px;width:104px;height:104px;border-radius:50%;border:3px solid #C9A24D;background:radial-gradient(circle at 50% 35%,#1d3c6e,#0B1B33);z-index:3;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 24px rgba(0,0,0,.4)}}
+.pemb svg{{width:62px;height:62px;fill:none;stroke:#E6C87F;stroke-width:9;stroke-linecap:round;stroke-linejoin:round}}
+.logo.lg2{{left:222px;top:520px;width:86px;height:86px}}
 .txt{{position:absolute;right:60px;top:56px;bottom:56px;width:640px;display:flex;flex-direction:column;z-index:3}}
 .tag{{align-self:flex-start;background:#C9A24D;color:#0B1B33;font-weight:800;font-size:24px;padding:2px 22px;border-radius:999px}}
 h1{{font-size:{fs}px;line-height:1.45;margin:22px 0 0;font-weight:800;text-shadow:0 2px 12px rgba(0,0,0,.3)}}
@@ -136,6 +147,7 @@ def main():
     fonts = {"c8": b64(FONTS / "cairo-arabic-800-normal.woff2"), "c6": b64(FONTS / "cairo-arabic-600-normal.woff2"),
              "l8": b64(FONTS / "cairo-latin-800-normal.woff2"), "l6": b64(FONTS / "cairo-latin-600-normal.woff2")}
     cuts = [b64(ROOT / "static/img/logo-300.png"), b64(ROOT / "static/img/sami/sami-portrait.jpg")]
+    TYPE_PHOTOS.update({f.stem: b64(f) for f in (ROOT / "static/img/sami/type").glob("*.jpg")})
     from PIL import Image
     chrome = shutil.which("google-chrome") or shutil.which("chromium") or "/opt/pw-browsers/chromium/chrome-linux64/chrome"
     with tempfile.TemporaryDirectory() as td:
