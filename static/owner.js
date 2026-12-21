@@ -99,7 +99,7 @@
   }
 
   // ---------- لوحة التحكم ----------
-  var TABS = [['ov', 'نظرة عامة'], ['ct', 'المحتوى'], ['us', 'المستخدمون'], ['dp', 'النشر'], ['st', 'الإعدادات'], ['ln', 'روابط الإدارة']];
+  var TABS = [['ov', 'نظرة عامة'], ['ct', 'المحتوى'], ['us', 'المستخدمون'], ['rq', 'طلبات الخدمة'], ['dp', 'النشر'], ['st', 'الإعدادات'], ['ln', 'روابط الإدارة']];
   var tab = (location.hash || '').replace('#', '') || 'ov';
   function dash() {
     var box = document.getElementById('al-owner'); if (!box) return;
@@ -235,6 +235,39 @@
           '<p class="ow-mu">بصمة هذا الحساب: <code dir="ltr">' + esc(h.slice(0, 16)) + '…</code></p>');
       box.querySelector('.ow-trk').onchange = function () { pref('al_owner_track', !this.checked); box.querySelector('.ow-saved').textContent = 'حُفظ. يسري من الصفحة التالية.'; };
       box.querySelector('.ow-bar-s').onchange = function () { pref('al_owner_hidebar', !this.checked); if (this.checked) drawBar(); else if (bar) { bar.remove(); bar = null; } box.querySelector('.ow-saved').textContent = 'حُفظ.'; };
+    } else if (tab === 'rq') {
+      // طلبات الخدمة من /request (Firestore requests/{id}). المالك يغيّر الحالة والملاحظة الداخلية فقط، وفق firestore.rules.
+      var RS = [['new', 'جديد'], ['review', 'قيد المراجعة'], ['accepted', 'مقبول'], ['paid', 'مدفوع، قيد التنفيذ'], ['done', 'مكتمل'], ['declined', 'معتذر عنه'], ['refunded', 'رُدّ المبلغ']];
+      box.innerHTML = '<p>جارٍ تحميل الطلبات…</p>';
+      ctx.db.collection('requests').orderBy('at', 'desc').limit(500).get().then(function (s) {
+        var R = []; s.forEach(function (d) { var x = d.data(); x.id = d.id; R.push(x); });
+        var n = function (k) { return R.filter(function (x) { return x.status === k; }).length; };
+        box.innerHTML = '<div class="ow-kpis">' + kpi(num(R.length), 'طلبًا', '') + kpi(num(n('new')), 'جديدًا', 'لم يُراجع') + kpi(num(n('review')), 'قيد المراجعة', '') + kpi(num(n('accepted')), 'مقبولًا', num(n('done')) + ' مكتمل') + '</div>' +
+          (R.length ? R.map(function (x) {
+            return '<section class="acc-card ow-c" data-id="' + esc(x.id) + '"><h2>' + esc(x.subject) + '</h2>' +
+              '<p class="ow-mu">' + esc(x.svc) + ' · ' + esc(fmt(x.at, 1)) + ' · ' + esc(x.name || '') + ' · <span dir="ltr">' + esc(x.phone) + '</span> · <span dir="ltr">' + esc(x.email || '') + '</span></p>' +
+              '<p style="white-space:pre-wrap">' + esc(x.details) + '</p>' +
+              (x.parties ? '<p><b>الأطراف الآخرون (لفحص التعارض):</b> ' + esc(x.parties) + '</p>' : '') +
+              (x.startNow ? '<p class="ow-b">طلب العميل البدء في التنفيذ فورًا، وأُشعر بسقوط حق العدول عند اكتمال التنفيذ.</p>' : '<p class="ow-b">لم يطلب البدء الفوري: لا يبدأ التنفيذ قبل انقضاء سبعة أيام من التعاقد.</p>') +
+              (x.withdrawn ? '<p class="ow-b">⚠ أبلغ العميل بالعدول ' + esc(fmt(x.withdrawnAt, 1)) + ': يُرد المبلغ خلال 14 يومًا بطريقة الدفع نفسها.</p>' : '') +
+              (x.agreed ? '<p class="ow-b ok">✓ وافق العميل على عقد الأتعاب ' + esc(fmt(x.agreedAt, 1)) + ' (إصدار ' + esc(x.agreedVer || '') + ')</p>' : '') +
+              '<label>الحالة <select class="rq-s">' + RS.map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === x.status ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label>' +
+              '<label>رابط الدفع (يظهر للعميل بعد موافقته على العقد؛ https فقط)<input class="rq-p" dir="ltr" maxlength="500" value="' + esc(x.payUrl || '') + '"></label>' +
+              '<label>ملاحظة داخلية (لا تظهر للعميل)<textarea class="rq-n" rows="2" maxlength="4000">' + esc(x.note || '') + '</textarea></label>' +
+              '<button type="button" class="btn ghost rq-v">حفظ</button> <small class="rq-m"></small></section>';
+          }).join('') : card('طلبات الخدمة', '<p class="ow-mu">لا طلبات بعد.</p>'));
+        Array.prototype.forEach.call(box.querySelectorAll('.rq-v'), function (b) {
+          b.onclick = function () {
+            var c = b.closest('section'), m = c.querySelector('.rq-m');
+            ctx.db.collection('requests').doc(c.getAttribute('data-id')).update({ status: c.querySelector('.rq-s').value, note: c.querySelector('.rq-n').value, payUrl: c.querySelector('.rq-p').value.trim() })
+              .then(function () { m.textContent = 'حُفظ.'; }).catch(function () { m.textContent = 'تعذر الحفظ.'; });
+          };
+        });
+      }).catch(function (e) {
+        box.innerHTML = card('طلبات الخدمة', (e && e.code) === 'permission-denied'
+          ? '<p>قاعدة البيانات ترفض القراءة: يلزم نشر القواعد الجديدة (firestore.rules) من <a href="https://console.firebase.google.com/project/arablawyers-site/firestore/rules" target="_blank" rel="noopener">وحدة تحكم Firebase</a>.</p>'
+          : '<p>تعذر تحميل الطلبات الآن.</p>');
+      });
     } else if (tab === 'ln') {
       box.innerHTML = LINKS.map(function (g) {
         return card(g[0], '<div class="ow-links">' + g[1].map(function (l) { var ext = /^https?:/.test(l[0]); return '<a href="' + esc(l[0]) + '"' + (ext ? ' target="_blank" rel="noopener"' : '') + '><b>' + esc(l[1]) + '</b>' + (l[2] ? '<small>' + esc(l[2]) + '</small>' : '') + '</a>'; }).join('') + '</div>');

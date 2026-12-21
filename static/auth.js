@@ -283,6 +283,9 @@
   load('firebase-app-compat.js').then(function () { return Promise.all([load('firebase-auth-compat.js'), load('firebase-firestore-compat.js')]); }).then(function () {
     firebase.initializeApp(C.firebase); auth = firebase.auth(); db = firebase.firestore(); auth.languageCode = 'ar';
     auth.onAuthStateChanged(onUser);
+    // لصفحة طلب الخدمة (/static/request.js): نفس الاتصال ونافذة الدخول، دون مفاتيح إضافية
+    window.ALCTX = { auth: auth, db: db, firebase: firebase, login: function () { openModal('سجّل الدخول لإرسال طلبك'); } };
+    document.dispatchEvent(new Event('al-ready'));
     if (pending) openModal();
   }).catch(function () { lock(false); }); // إن تعذر تحميل خدمة الدخول لا يُحجب النص
 })();

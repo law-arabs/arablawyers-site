@@ -37,6 +37,40 @@ service cloud.firestore {
         && str(d, 'label', 300) && str(d, 'note', 10000)
         && (!('at' in d) || d.at is timestamp);
     }
+    // طلب خدمة (/request، static/request.js): ينشئه المستخدم المسجل باسمه وحالته «new»، ويقرأ طلباته فقط.
+    // والمالك وحده يقرأ كل الطلبات ويغيّر الحالة والملاحظة الداخلية (status, note) دون غيرهما. لا يحذف أحد الطلب من الموقع.
+    // وإشعار المالك بالطلبات الجديدة (tools/requests_notify.py) يكتب notified بحساب الخدمة، وهو يتجاوز هذه القواعد.
+    function validRequest(d) {
+      return d.keys().hasOnly(['uid', 'name', 'email', 'svc', 'subject', 'details', 'parties', 'phone', 'startNow', 'status', 'at'])
+        && d.uid == request.auth.uid && d.status == 'new' && d.at == request.time
+        && str(d, 'name', 120) && str(d, 'email', 254) && d.svc is string && d.svc.size() <= 40
+        && d.subject is string && d.subject.size() > 0 && d.subject.size() <= 150
+        && d.details is string && d.details.size() >= 20 && d.details.size() <= 4000
+        && str(d, 'parties', 500) && (!('startNow' in d) || d.startNow is bool)
+        && d.phone is string && d.phone.matches('^[+]?[0-9]{9,15}$');
+    }
+    match /requests/{rid} {
+      allow create: if request.auth != null && validRequest(request.resource.data);
+      allow read: if isOwner() || (request.auth != null && resource.data.uid == request.auth.uid);
+      // العميل يوافق على عقد الأتعاب مرة واحدة بعد قبول طلبه (agreed, agreedAt, agreedVer) ولا يغيّر غير ذلك.
+      allow update: if request.auth != null && resource.data.uid == request.auth.uid
+        && resource.data.status == 'accepted' && !('agreed' in resource.data)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['agreed', 'agreedAt', 'agreedVer'])
+        && request.resource.data.agreed == true && request.resource.data.agreedAt == request.time
+        && request.resource.data.agreedVer is string && request.resource.data.agreedVer.size() <= 20;
+      // والعميل يُبلغ بالعدول عن طلبه كتابةً مرة واحدة (withdrawn, withdrawnAt) ما دام الطلب لم يكتمل ولم يُعتذر عنه (نظام حماية المستهلك م37).
+      allow update: if request.auth != null && resource.data.uid == request.auth.uid
+        && !(resource.data.status in ['done', 'declined']) && !('withdrawn' in resource.data)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['withdrawn', 'withdrawnAt'])
+        && request.resource.data.withdrawn == true && request.resource.data.withdrawnAt == request.time;
+      // والمالك يغيّر الحالة والملاحظة الداخلية ورابط الدفع (https فقط) دون غيرها.
+      allow update: if isOwner()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'note', 'payUrl'])
+        && request.resource.data.status in ['new', 'review', 'accepted', 'paid', 'done', 'declined', 'refunded']
+        && str(request.resource.data, 'note', 4000)
+        && (!('payUrl' in request.resource.data) || (request.resource.data.payUrl is string && request.resource.data.payUrl.size() <= 500
+            && (request.resource.data.payUrl == '' || request.resource.data.payUrl.matches('^https://[^ ]+$'))));
+    }
     match /users/{uid} {
       allow read: if isSelf(uid) || isOwner();
       allow create, update: if isSelf(uid) && validUser(request.resource.data);
