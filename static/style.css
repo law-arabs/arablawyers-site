@@ -1543,3 +1543,16 @@ html.a11y-ul a{text-decoration:underline!important;text-underline-offset:3px}
 .dsr .sr-t strong{color:var(--navy,#14213d)}
 .dsr2{display:inline-block;margin-top:8px;font-size:13px;color:#6b5a2e}
 .sres[hidden],.grid[hidden]{display:none}
+
+/* ملء الشاشة على الشاشات العريضة (21 ديسمبر 2026): المحتوى يمتد بعرض الشاشة، ويبقى سطر القراءة مريحًا */
+@media(min-width:1240px){
+.wrap{max-width:min(96vw,1720px);padding:0 clamp(24px,2.4vw,48px)}
+main.wrap{padding-inline:clamp(24px,2.4vw,48px)}
+.read{max-width:none;grid-template-columns:minmax(0,1fr) 340px;gap:40px}
+.pn,.related{max-width:none}
+.post .content{font-size:18.5px}
+.post .content>p,.post .content>ul,.post .content>ol,.post .content>blockquote,.post .content>h2,.post .content>h3{max-width:88ch}
+.lead,.band-p{max-width:980px}
+.grid{grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
+}
+@media(min-width:1700px){.read{grid-template-columns:minmax(0,1fr) 380px}}

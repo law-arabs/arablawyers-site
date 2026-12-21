@@ -42,8 +42,10 @@ COMPANY_LINE = f"{COMPANY}، {COMPANY_KIND}، سجل تجاري (الرقم ال
 CONTACT_LINE = f"{COMPANY} · {LAWYER}، ترخيص {LAWYER_LIC} · للتواصل {PHONE}"
 CONTACT_HTML = (f'<p class="note contact-line">{html.escape(COMPANY)} · {LAWYER}، ترخيص {LAWYER_LIC} · للتواصل '
                 f'<a href="tel:{PHONE_INTL}" dir="ltr">{PHONE}</a>. محتوى توعوي عام، لا يُغني عن استشارة.</p>')  # لا تظهر على المقالات المصرية
-AUTHOR_IMG = "/static/img/logo-300.png"
-AUTHOR_IMG2 = AUTHOR_IMG
+AUTHOR_IMG = "/static/img/sami/sami-portrait-300.jpg"  # صور المحامي الأصلية بتحسين خفيف، نُشرت بطلب المالك في 21 ديسمبر 2026
+AUTHOR_IMG2 = "/static/img/sami/sami-portrait.jpg"
+SAMI_OFFICE = "/static/img/sami/sami-office.jpg"
+SAMI_DESK = "/static/img/sami/sami-desk.jpg"
 _S = json.loads((Path(__file__).parent / "content/settings.json").read_text(encoding="utf-8"))
 DESC_DEFAULT = f"{BRAND} ({COMPANY}) منصة قانونية بالأنظمة السعودية، يشرف على محتواها {LAWYER}، {LAWYER_LINE}."
 DESC = _S.get("description") or DESC_DEFAULT
@@ -1102,7 +1104,7 @@ def main():
 <p class="note">{a_note}{DISCLAIMER}</p>
 {share(url, a['title'])}
 {FOLLOW}
-<aside class="author"><a href="/about"><img src="{AUTHOR_IMG}" alt="{E(AUTHOR_FULL)}، {AUTHOR_TITLE}" width="56" height="56" loading="lazy"></a><div><strong><a href="/about" rel="author">{a_name}</a></strong><span>{a_title}</span>
+<aside class="author"><a href="/about"><img src="{AUTHOR_IMG if not eg else "/static/img/logo-300.png"}" alt="{LAWYER_FULL if not eg else E(AUTHOR_FULL)}" width="56" height="56" loading="lazy" style="border-radius:50%;object-fit:cover"></a><div><strong><a href="/about" rel="author">{a_name}</a></strong><span>{a_title if eg else f"{a_title} · بإشراف {LAWYER}"}</span>
 <p>{a_note}«{BRAND}»: شرح قانوني مختصر بذكر النص ورقم المادة والمصدر الرسمي.</p></div></aside>
 {"" if eg else CONTACT_HTML}
 </article>
@@ -1440,7 +1442,7 @@ def main():
 <p>الإجراءات السبعة، وتعليق المطالبات، وتصويت الدائنين، وترتيب سداد الديون، والمدد والعقوبات، مع نص النظام ولوائحه وقواعد لجنة الإفلاس.</p>
 <a class="btn" href="/bankruptcy/">افتح الدليل الكامل</a></div>
 <p class="hero-tools"><a href="/bankruptcy/#selector">أي إجراء إفلاس يناسبني؟</a><a href="/tools/bankruptcy-claim">جهّز مطالبتك كدائن</a><a href="/tools/bankruptcy-vote">حاسبة تصويت الدائنين</a><a href="/tools/bankruptcy-distribution">حاسبة توزيع حصيلة التصفية</a><a href="/saudi-laws/{enc('نظام_الإفلاس_ولائحته_التنفيذية')}">نص نظام الإفلاس</a></p></section>
-<section class="me me2"><div class="emb" aria-hidden="true"><span class="ring"></span><img src="/static/img/logo-300.png" alt="" width="150" height="150" loading="lazy"></div>
+<section class="me me2"><div class="emb"><span class="ring" aria-hidden="true"></span><img src="{AUTHOR_IMG}" alt="{LAWYER_FULL}" width="150" height="150" loading="lazy" style="border-radius:50%;object-fit:cover"></div>
 <div><p class="kicker">الإشراف على المحتوى</p><h2>{LAWYER}</h2><p class="role">{LAWYER_LINE}</p>
 <p>يقدّم «{BRAND}» محتوى قانونيًا توعويًا مختصرًا عن الأنظمة السعودية، يذكر فيه النظام ورقم المادة والمصدر الرسمي، بلغة واضحة يفهمها غير المتخصص.</p>
 <p class="me-btns"><a class="btn" href="/about">عن المحامي المشرف</a>{f'<a class="btn ghost" href="{WHATSAPP}" rel="noopener" target="_blank">تواصل عبر واتساب</a>' if WHATSAPP else '<a class="btn ghost" href="/contact">تواصل معنا</a>'}</p></div></section>
@@ -1459,13 +1461,14 @@ def main():
     person = {"@context": "https://schema.org", "@type": "ProfilePage", "url": SITE + "/about", "inLanguage": "ar",
               "mainEntity": {"@type": "Person", "@id": SITE + "/about#person", "name": LAWYER_FULL, "alternateName": LAWYER,
                              "jobTitle": "محامٍ", "description": f"{LAWYER}، {LAWYER_LINE}، ويشرف على محتوى «{BRAND}».",
-                             "url": SITE + "/about", "knowsAbout": ["الأنظمة السعودية"]}}
-    images["/about"] = [(AUTHOR_IMG, BRAND)]
+                             "url": SITE + "/about", "image": SITE + AUTHOR_IMG2, "worksFor": {"@type": "LegalService", "name": COMPANY}, "knowsAbout": ["الأنظمة السعودية"]}}
+    images["/about"] = [(AUTHOR_IMG2, LAWYER_FULL), (SAMI_OFFICE, LAWYER_FULL), (SAMI_DESK, LAWYER_FULL)]
     mine = "".join(card(a, cats) for a in arts[:6])
-    about = f"""<section class="profile-hero"><img src="{AUTHOR_IMG}" alt="{BRAND}" width="260" height="260" fetchpriority="high">
+    about = f"""<section class="profile-hero"><img src="{AUTHOR_IMG2}" alt="{LAWYER_FULL}" width="260" height="260" fetchpriority="high" style="border-radius:50%;object-fit:cover">
 <div><p class="kicker">{BRAND}</p><h1>{LAWYER_FULL}</h1><p class="role">{LAWYER_LINE}</p>
 <p>يشرف {LAWYER} على محتوى «{BRAND}»، المنصة التي تنشر يوميًا معلومات قانونية مختصرة ومبسطة عن الأنظمة السعودية، مع ذكر النظام ورقم المادة والمصدر الرسمي.</p>
 <p class="soc-row">{"".join(f'<a href="{u}" rel="noopener" target="_blank">{E(n)}</a>' for n, u in SOCIAL)}</p></div></section>
+<div class="sami-gal" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin:18px 0"><img src="{SAMI_OFFICE}" alt="{LAWYER_FULL} في مكتبه" width="750" height="900" loading="lazy" style="width:100%;height:auto;border-radius:14px"><img src="{SAMI_DESK}" alt="{LAWYER_FULL} أثناء العمل" width="750" height="900" loading="lazy" style="width:100%;height:auto;border-radius:14px"></div>
 <h2>الجهة المشغّلة</h2>
 <p>تدير المنصة {E(COMPANY)}، {COMPANY_KIND}، المقيدة في السجل التجاري بالرقم الوطني الموحد {CR_NO}، ومركزها الرئيس {CITY}. ويتولى إدارتها {LAWYER_FULL}، {LAWYER_LINE}. للتواصل: <a href="tel:{PHONE_INTL}" dir="ltr">{PHONE}</a>.</p>
 <h2>عن «{BRAND}»</h2>
