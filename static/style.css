@@ -1616,3 +1616,19 @@ main.wrap{--gut:clamp(24px,2.4vw,48px)}
 @media(max-width:720px){.ab-row,.ab-row.rev{grid-template-columns:1fr;gap:16px}.ab-row.rev img{order:0}.ab-row img{max-width:320px;margin:auto}}
 
 .ab-fig{margin:34px 0}.ab-fig img{width:100%;height:auto;aspect-ratio:3/2;object-fit:cover;border-radius:20px;border:1px solid rgba(201,162,77,.5);box-shadow:0 0 0 8px rgba(201,162,77,.12),var(--sh)}.ab-fig figcaption{margin-top:12px;color:var(--muted,#5b6478);font-size:15px;text-align:center}.ab-fig figcaption span{display:inline-block;margin-inline-start:8px;font-size:12px;font-weight:700;color:#A57A28;border:1px solid rgba(201,162,77,.6);border-radius:6px;padding:1px 8px}
+
+.ab-deep{margin:40px 0;padding:30px 30px 24px;background:#fff;border:1px solid var(--line,#e3e6ee);border-top:4px solid var(--gold,#C9A24D);border-radius:20px;box-shadow:var(--sh)}
+.ab-deep h2{margin:4px 0 12px}.ab-deep h3{margin:26px 0 12px;font-size:20px;color:var(--navy,#0B1B33)}
+.ab-lead{font-size:17px;line-height:2}
+.ab-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+.ab-grid div{padding:16px 18px;border-radius:14px;background:#f8f6f0;border:1px solid rgba(201,162,77,.35)}
+.ab-grid b{display:block;font-size:17px;margin-bottom:6px;color:var(--navy,#0B1B33)}.ab-grid span{font-size:15px;line-height:1.85}
+.ab-tl{list-style:none;counter-reset:t;padding:0;margin:0;border-inline-start:3px solid rgba(201,162,77,.5)}
+.ab-tl li{counter-increment:t;position:relative;padding:0 26px 16px}
+.ab-tl li::before{content:counter(t);position:absolute;inset-inline-start:-15px;top:0;width:27px;height:27px;border-radius:50%;background:#0B1B33;color:var(--gold2,#F0D795);font-weight:800;font-size:14px;display:flex;align-items:center;justify-content:center}
+.ab-tl b{display:block}.ab-tl span{font-size:15px;line-height:1.85}
+.ab-twocol{display:grid;grid-template-columns:1fr 1fr;gap:26px}
+.ab-ticks{list-style:none;padding:0;margin:0}.ab-ticks li{position:relative;padding:5px 26px 5px 0;line-height:1.85}
+.ab-ticks li::before{content:"✓";position:absolute;inset-inline-start:0;color:#A57A28;font-weight:800}
+.ab-chips{display:flex;flex-wrap:wrap;gap:8px;margin:0}.ab-chips span{font-size:14px;padding:5px 12px;border-radius:999px;background:#0B1B33;color:#fff;border:1px solid rgba(201,162,77,.6)}
+@media(max-width:720px){.ab-deep{padding:22px 16px}.ab-twocol{grid-template-columns:1fr}}
