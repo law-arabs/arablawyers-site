@@ -290,6 +290,7 @@ def page(path, title, body, description=DESC, image=None, jsonld=None, og_type="
     if AUTH_ON:  # «حسابي» داخل قائمة المكتبة النظامية (لا يضيف عرضًا إلى الرأس)
         navh = navh.replace('<small>نصوص الأنظمة واللوائح بالمواد</small></a>', '<small>نصوص الأنظمة واللوائح بالمواد</small></a><a class="acct" href="/account" rel="nofollow"><b>حسابي</b><small>دخول، والمواد المحفوظة وملاحظاتك</small></a>', 1)
     robots = "index,follow,max-image-preview:large" if index else "noindex,follow"
+    body, ph = page_hero(body)
     return f"""<!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -334,7 +335,7 @@ def page(path, title, body, description=DESC, image=None, jsonld=None, og_type="
 <div class="tbtns"><a class="srch" href="/search" aria-label="بحث" title="بحث"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg></a>
 {'<a class="acct" href="/account" rel="nofollow" aria-label="الحساب"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg><span>دخول</span></a>' if AUTH_ON else ''}<a class="lang" id="langbtn" href="https://arablawyers-xyz.translate.goog{enc(path)}?_x_tr_sl=ar&amp;_x_tr_tl=en&amp;_x_tr_hl=en" hreflang="en" lang="en" rel="nofollow">EN</a></div>
 </div></header>
-<main id="main" class="wrap{' wide' if wide else ''}">
+<main id="main" class="wrap{' wide' if wide else ''}{' ph' if ph else ''}">
 {body}
 </main>
 {footer()}
@@ -348,6 +349,25 @@ def page(path, title, body, description=DESC, image=None, jsonld=None, og_type="
 </body>
 </html>
 """
+
+
+_PH_POST = re.compile(r'\s*(<nav class="crumbs">.*?</nav>)?\s*(<div class="read">\s*<article class="post[^"]*">)\s*(<header class="ph-head">.*?</header>)', re.S)
+_PH_GEN = re.compile(r'\s*(<nav class="crumbs">.*?</nav>)?\s*(<article class="(?:post|order)[^"]*">)?\s*(<h1[^>]*>.*?</h1>)\s*(<p class="lead">.*?</p>)?', re.S)
+
+
+def page_hero(body):
+    """شريط عنوان بعرض الشاشة كاملة: مسار التنقل والعنوان والتمهيد في شريط ملون أعلى الصفحة."""
+    if body.lstrip().startswith('<section class="profile-hero"'):
+        return body, True
+    m = _PH_POST.match(body)
+    if m:
+        return (f'<section class="phero"><div class="phi">{m.group(1) or ""}{m.group(3)}</div></section>\n'
+                f'{m.group(2)}' + body[m.end():]), True
+    m = _PH_GEN.match(body)
+    if m:
+        return (f'<section class="phero"><div class="phi">{m.group(1) or ""}<header class="ph-head">{m.group(3)}{m.group(4) or ""}</header></div></section>\n'
+                f'{m.group(2) or ""}' + body[m.end():]), True
+    return body, False
 
 
 def crumbs(items):
