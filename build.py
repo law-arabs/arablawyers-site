@@ -1500,8 +1500,8 @@ def main():
     person = {"@context": "https://schema.org", "@type": "ProfilePage", "url": SITE + "/about", "inLanguage": "ar",
               "mainEntity": {"@type": "Person", "@id": SITE + "/about#person", "name": LAWYER_FULL, "alternateName": LAWYER,
                              "jobTitle": "محامٍ", "description": f"{LAWYER}، {LAWYER_LINE}، ويشرف على محتوى «{BRAND}».",
-                             "url": SITE + "/about", "image": SITE + AUTHOR_IMG2, "worksFor": {"@type": "LegalService", "name": COMPANY}, "knowsAbout": ["الأنظمة السعودية"]}}
-    images["/about"] = [(AUTHOR_IMG2, LAWYER_FULL), (SAMI_OFFICE, LAWYER_FULL), (SAMI_DESK, LAWYER_FULL)]
+                             "url": SITE + "/about", "image": SITE + AUTHOR_IMG2, "worksFor": {"@type": "LegalService", "name": COMPANY}, "knowsAbout": ["القضايا الجزائية", "نظام الإجراءات الجزائية", "القضايا التجارية والعقود", "القضايا العمالية", "الأنظمة السعودية"]}}
+    images["/about"] = [(AUTHOR_IMG2, LAWYER_FULL), (SAMI_OFFICE, LAWYER_FULL), ("/static/img/sami/type/court.jpg", LAWYER_FULL), ("/static/img/sami/type/work.jpg", LAWYER_FULL)]
     mine = "".join(card(a, cats) for a in arts[:6])
     # نبذة المحامي (content/lawyer.json): لا تظهر إلا بعد approved=true، والبناء يرفضها ما دامت فيها حقول بين معقوفين
     LW = json.loads((ROOT / "content/lawyer.json").read_text(encoding="utf-8")) if (ROOT / "content/lawyer.json").exists() else {}
@@ -1517,7 +1517,30 @@ def main():
 <p>يشرف {LAWYER} على محتوى «{BRAND}»، المنصة التي تنشر يوميًا معلومات قانونية مختصرة ومبسطة عن الأنظمة السعودية، مع ذكر النظام ورقم المادة والمصدر الرسمي.</p>
 <p class="soc-row">{"".join(f'<a href="{u}" rel="noopener" target="_blank">{E(n)}</a>' for n, u in SOCIAL)}</p></div></section>
 {bio}
-<div class="sami-gal" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin:18px 0"><img src="{SAMI_OFFICE}" alt="{LAWYER_FULL} في مكتبه" width="750" height="900" loading="lazy" style="width:100%;height:auto;border-radius:14px"><img src="{SAMI_DESK}" alt="{LAWYER_FULL} أثناء العمل" width="750" height="900" loading="lazy" style="width:100%;height:auto;border-radius:14px"></div>
+<section class="ab-row"><img src="{SAMI_OFFICE}" alt="{LAWYER_FULL} في مكتبه بجدة" width="750" height="900" loading="lazy">
+<div><p class="ab-k">نبذة</p><h2>محامٍ سعودي في مكتبه بجدة</h2>
+<p>{LAWYER_FULL} محامٍ سعودي، {LAWYER_LINE}، ومؤسس «{E(COMPANY)}» ومقرها {CITY}. يمارس الترافع وتقديم الاستشارات أمام المحاكم والجهات القضائية في المملكة، ويتركز جانب كبير من عمله في القضاء الجزائي.</p>
+<p>ويشرف على المحتوى القانوني في «{BRAND}»، الذي يُراجَع على النصوص النظامية الرسمية قبل نشره.</p></div></section>
+<section class="ab-strip"><p class="ab-k">مجالات الممارسة</p><div class="ab-cards">
+<div class="ab-card lead"><b>القضايا الجزائية</b><span>التمثيل في مرحلتي التحقيق والمحاكمة، وإعداد المذكرات الدفاعية ولوائح الاعتراض على الأحكام.</span></div>
+<div class="ab-card"><b>القضايا التجارية والعقود</b><span>صياغة العقود ومراجعتها، والمطالبات والنزاعات التجارية.</span></div>
+<div class="ab-card"><b>القضايا العمالية</b><span>نزاعات العامل وصاحب العمل أمام المحاكم العمالية.</span></div>
+<div class="ab-card"><b>القضايا المدنية والتعويض</b><span>المطالبات المدنية والتعويض عن الضرر وفق نظام المعاملات المدنية.</span></div>
+</div></section>
+<section class="ab-row rev"><img src="/static/img/sami/type/court.jpg" alt="{LAWYER_FULL} أثناء دراسة ملف قضية" width="840" height="1050" loading="lazy">
+<div><p class="ab-k">في القضاء الجزائي</p><h2>الدفاع يبدأ من أول إجراء</h2>
+<p>في القضايا الجزائية تبدأ حماية حقوق المتهم من مرحلة الاستدلال والتحقيق، لا من جلسة المحاكمة وحدها. لذلك يقوم العمل على متابعة الملف من بدايته: مراجعة محاضر الضبط والتحقيق، والتحقق من سلامة الإجراءات وفق نظام الإجراءات الجزائية، ثم بناء الدفاع على الأدلة والنصوص.</p></div></section>
+<section class="ab-strip"><p class="ab-k">منهج العمل</p><ol class="ab-steps">
+<li><b>دراسة الملف</b><span>قراءة الوقائع والمستندات كاملة قبل أي رأي.</span></li>
+<li><b>التحقق من النص</b><span>الرجوع إلى النظام ولائحته وتعديلاته من مصادرها الرسمية.</span></li>
+<li><b>الصياغة</b><span>مذكرات ولوائح محكمة تربط كل دفع بدليله وسنده.</span></li>
+<li><b>المتابعة</b><span>متابعة الجلسات والمواعيد النظامية حتى نهاية القضية.</span></li>
+</ol></section>
+<section class="ab-row"><img src="/static/img/sami/type/work.jpg" alt="{LAWYER_FULL} أثناء العمل على مذكرة" width="840" height="1050" loading="lazy">
+<div><p class="ab-k">الترخيص والجهة</p><h2>بيانات موثّقة</h2>
+<ul class="ab-facts"><li><b>الترخيص:</b> مرخص بمزاولة مهنة المحاماة برقم {LAWYER_LIC} وتاريخ {LAWYER_LIC_DATE}</li>
+<li><b>الشركة:</b> {E(COMPANY)}</li><li><b>السجل التجاري:</b> الرقم الوطني الموحد {CR_NO}</li><li><b>المقر:</b> {CITY}</li>
+<li><b>التواصل:</b> <a href="tel:{PHONE_INTL}" dir="ltr">{PHONE}</a></li></ul></div></section>
 <h2>الجهة المشغّلة</h2>
 <p>تدير المنصة {E(COMPANY)}، {COMPANY_KIND}، المقيدة في السجل التجاري بالرقم الوطني الموحد {CR_NO}، ومركزها الرئيس {CITY}. ويتولى إدارتها {LAWYER_FULL}، {LAWYER_LINE}. للتواصل: <a href="tel:{PHONE_INTL}" dir="ltr">{PHONE}</a>.</p>
 <h2>عن «{BRAND}»</h2>
