@@ -19,8 +19,8 @@
   }
   // الوثيقة الكاملة للتقرير
   function doc(o) {
-    return '<header class="rh"><a class="rb" href="https://arablawyers.xyz/"><img src="/static/img/logo-104.png" alt="" width="52" height="52"><span><b>كبسولات قانونية</b><span>arablawyers.xyz</span></span></a><div class="rt"><h1>' + o.title + '</h1><span>نتيجة تقديرية بتاريخ ' + today() + '</span></div><img class="rq" src="/static/img/site-qr.png" alt="arablawyers.xyz" width="58" height="58"></header>' +
-      o.body + '<footer class="rf"><b>أُعدّت هذه النتيجة بحاسبات موقع كبسولات قانونية: https://arablawyers.xyz</b><br>' + (o.disclaimer || 'نتيجة تقديرية للتوعية العامة، ولا تغني عن الصك أو الحكم أو قرار الجهة المختصة.') + '<br>رابط المسألة: <span dir="ltr">' + (o.url || location.href).slice(0, 160) + (String(o.url || '').length > 160 ? '…' : '') + '</span></footer>';
+    return '<header class="rh"><a class="rb" href="https://arablawyers.xyz/"><img src="/static/img/logo-104.png" alt="" width="52" height="52"><span><b>الطلحي للمحاماة</b><span>arablawyers.xyz</span></span></a><div class="rt"><h1>' + o.title + '</h1><span>نتيجة تقديرية بتاريخ ' + today() + '</span></div><img class="rq" src="/static/img/site-qr.png" alt="arablawyers.xyz" width="58" height="58"></header>' +
+      o.body + '<footer class="rf"><b>أُعدّت هذه النتيجة بحاسبات موقع الطلحي للمحاماة: https://arablawyers.xyz</b><br>' + (o.disclaimer || 'نتيجة تقديرية للتوعية العامة، ولا تغني عن الصك أو الحكم أو قرار الجهة المختصة.') + '<br>رابط المسألة: <span dir="ltr">' + (o.url || location.href).slice(0, 160) + (String(o.url || '').length > 160 ? '…' : '') + '</span></footer>';
   }
   function print(o) {
     var w = null;

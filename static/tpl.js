@@ -110,7 +110,7 @@
       '<h2 class="tp-t">' + E(t.title) + '</h2>' + t.render(v) +
       '<p>وتقبلوا وافر التحية والتقدير.</p>' +
       '<div class="tp-sign"><p><b>' + E(t.sign) + ':</b> ' + blank(v.name || v.cr) + '</p><p><b>التوقيع:</b> ........................</p></div>' +
-      (document.getElementById('tp_src').checked ? '<p class="tp-from">نموذج إرشادي عام من موقع كبسولات قانونية arablawyers.xyz، ويُراجع قبل استعماله بحسب الحالة.</p>' : '');
+      (document.getElementById('tp_src').checked ? '<p class="tp-from">نموذج إرشادي عام من موقع الطلحي للمحاماة arablawyers.xyz، ويُراجع قبل استعماله بحسب الحالة.</p>' : '');
   }
   function upd() { prev.innerHTML = letter(vals()); }
   form.addEventListener('input', upd); form.addEventListener('change', upd); upd();

@@ -76,8 +76,9 @@ def html_for(a, fonts, cuts):
     cat = CATS.get(a.get("category"), "")
     title = html.escape(a["title"])
     eg = a.get("jurisdiction") == "eg"
-    name = "إعداد: فريق كبسولات قانونية"
-    role = "توعية قانونية بالأنظمة" + ("" if eg else " السعودية")
+    name = "إعداد: فريق الطلحي للمحاماة"
+    role = ("توعية قانونية بالأنظمة" if eg else "المحامي سامي الطلحي · ترخيص 45232")
+    site = "arablawyers.xyz" + ("" if eg else " · 0533349886")
     n = len(a["title"])
     fs = 58 if n < 38 else 50 if n < 55 else 44 if n < 70 else 38
     # بلا صورة شخصية (قرار المالك 16 ديسمبر 2026): شارة دائرية فيها أيقونة الموضوع وشعار الموقع
@@ -115,7 +116,7 @@ h1{{font-size:{fs}px;line-height:1.45;margin:22px 0 0;font-weight:800;text-shado
 </style></head><body>
 {bg_svg(theme_for(a), 1200, 630)}<div class="frame"></div>{deco}{ph}
 <div class="txt"><span class="tag">{cat}</span><h1>{title}</h1><div class="bar"></div>
-<div class="who"><div class="name">{name}</div><div class="role">{role}</div><div class="site">arablawyers.xyz · كبسولات قانونية</div></div></div>
+<div class="who"><div class="name">{name}</div><div class="role">{role}</div><div class="site">{site}</div></div></div>
 </body></html>"""
 
 
