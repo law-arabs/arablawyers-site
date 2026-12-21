@@ -1501,7 +1501,7 @@ def main():
               "mainEntity": {"@type": "Person", "@id": SITE + "/about#person", "name": LAWYER_FULL, "alternateName": LAWYER,
                              "jobTitle": "محامٍ", "description": f"{LAWYER}، {LAWYER_LINE}، ويشرف على محتوى «{BRAND}».",
                              "url": SITE + "/about", "image": SITE + AUTHOR_IMG2, "worksFor": {"@type": "LegalService", "name": COMPANY}, "knowsAbout": ["القضايا الجزائية", "نظام الإجراءات الجزائية", "القضايا التجارية والعقود", "القضايا العمالية", "الأنظمة السعودية"]}}
-    images["/about"] = [(AUTHOR_IMG2, LAWYER_FULL), (SAMI_OFFICE, LAWYER_FULL), ("/static/img/sami/type/court.jpg", LAWYER_FULL), ("/static/img/sami/type/work.jpg", LAWYER_FULL)]
+    images["/about"] = [(AUTHOR_IMG2, LAWYER_FULL), (SAMI_OFFICE, LAWYER_FULL), ("/static/img/sami/type/court.jpg", LAWYER_FULL), ("/static/img/sami/type/work.jpg", LAWYER_FULL), ("/static/img/sami/ai/yard.jpg", LAWYER_FULL + " (صورة مُنشأة بالذكاء الاصطناعي)"), ("/static/img/sami/ai/meeting.jpg", LAWYER_FULL + " (صورة مُنشأة بالذكاء الاصطناعي)"), ("/static/img/sami/ai/team.jpg", LAWYER_FULL + " (صورة مُنشأة بالذكاء الاصطناعي)")]
     mine = "".join(card(a, cats) for a in arts[:6])
     # نبذة المحامي (content/lawyer.json): لا تظهر إلا بعد approved=true، والبناء يرفضها ما دامت فيها حقول بين معقوفين
     LW = json.loads((ROOT / "content/lawyer.json").read_text(encoding="utf-8")) if (ROOT / "content/lawyer.json").exists() else {}
@@ -1521,6 +1521,7 @@ def main():
 <div><p class="ab-k">نبذة</p><h2>محامٍ سعودي في مكتبه بجدة</h2>
 <p>{LAWYER_FULL} محامٍ سعودي، {LAWYER_LINE}، ومؤسس «{E(COMPANY)}» ومقرها {CITY}. يمارس الترافع وتقديم الاستشارات أمام المحاكم والجهات القضائية في المملكة، ويتركز جانب كبير من عمله في القضاء الجزائي.</p>
 <p>ويشرف على المحتوى القانوني في «{BRAND}»، الذي يُراجَع على النصوص النظامية الرسمية قبل نشره.</p></div></section>
+<figure class="ab-fig"><img src="/static/img/sami/ai/yard.jpg" alt="{LAWYER_FULL} في ساحة المكتب (صورة مُنشأة بالذكاء الاصطناعي)" width="1248" height="832" loading="lazy"><figcaption>في ساحة المكتب بجدة. <span>صورة مُنشأة بالذكاء الاصطناعي</span></figcaption></figure>
 <section class="ab-strip"><p class="ab-k">مجالات الممارسة</p><div class="ab-cards">
 <div class="ab-card lead"><b>القضايا الجزائية</b><span>التمثيل في مرحلتي التحقيق والمحاكمة، وإعداد المذكرات الدفاعية ولوائح الاعتراض على الأحكام.</span></div>
 <div class="ab-card"><b>القضايا التجارية والعقود</b><span>صياغة العقود ومراجعتها، والمطالبات والنزاعات التجارية.</span></div>
@@ -1530,12 +1531,14 @@ def main():
 <section class="ab-row rev"><img src="/static/img/sami/type/court.jpg" alt="{LAWYER_FULL} أثناء دراسة ملف قضية" width="840" height="1050" loading="lazy">
 <div><p class="ab-k">في القضاء الجزائي</p><h2>الدفاع يبدأ من أول إجراء</h2>
 <p>في القضايا الجزائية تبدأ حماية حقوق المتهم من مرحلة الاستدلال والتحقيق، لا من جلسة المحاكمة وحدها. لذلك يقوم العمل على متابعة الملف من بدايته: مراجعة محاضر الضبط والتحقيق، والتحقق من سلامة الإجراءات وفق نظام الإجراءات الجزائية، ثم بناء الدفاع على الأدلة والنصوص.</p></div></section>
+<figure class="ab-fig"><img src="/static/img/sami/ai/meeting.jpg" alt="{LAWYER_FULL} يدير اجتماع عمل (صورة مُنشأة بالذكاء الاصطناعي)" width="1248" height="832" loading="lazy"><figcaption>في أحد اجتماعات دراسة القضايا مع الفريق. <span>صورة مُنشأة بالذكاء الاصطناعي</span></figcaption></figure>
 <section class="ab-strip"><p class="ab-k">منهج العمل</p><ol class="ab-steps">
 <li><b>دراسة الملف</b><span>قراءة الوقائع والمستندات كاملة قبل أي رأي.</span></li>
 <li><b>التحقق من النص</b><span>الرجوع إلى النظام ولائحته وتعديلاته من مصادرها الرسمية.</span></li>
 <li><b>الصياغة</b><span>مذكرات ولوائح محكمة تربط كل دفع بدليله وسنده.</span></li>
 <li><b>المتابعة</b><span>متابعة الجلسات والمواعيد النظامية حتى نهاية القضية.</span></li>
 </ol></section>
+<figure class="ab-fig"><img src="/static/img/sami/ai/team.jpg" alt="{LAWYER_FULL} مع زملائه في المكتب (صورة مُنشأة بالذكاء الاصطناعي)" width="1248" height="832" loading="lazy"><figcaption>مع الزملاء: كل ملف يُدرس بعمل جماعي قبل الترافع فيه. <span>صورة مُنشأة بالذكاء الاصطناعي</span></figcaption></figure>
 <section class="ab-row"><img src="/static/img/sami/type/work.jpg" alt="{LAWYER_FULL} أثناء العمل على مذكرة" width="840" height="1050" loading="lazy">
 <div><p class="ab-k">الترخيص والجهة</p><h2>بيانات موثّقة</h2>
 <ul class="ab-facts"><li><b>الترخيص:</b> مرخص بمزاولة مهنة المحاماة برقم {LAWYER_LIC} وتاريخ {LAWYER_LIC_DATE}</li>
