@@ -172,6 +172,10 @@ def render(chrome, td, doc, w, h, dest):
     Image.open(png).convert("RGB").crop((0, 0, w, h)).save(dest, quality=82, optimize=True, progressive=True)
 
 
+def custom(a):
+    return str(a.get("custom_images", "")).strip().lower() in ("true", "1", "yes")
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     regen = "--all" in sys.argv
@@ -181,7 +185,9 @@ def main():
         s = fpath.read_text(encoding="utf-8")
         a["body"] = re.split(r"\n---\n", s, maxsplit=1)[1] if s.startswith("---") else s
         arts.append(a)
-    todo = [(a, p) for a in arts for p in plan(a) if regen or not (OUT / p[0]).exists()]
+    # custom_images: true = فواصل الأقسام مصممة يدويًا؛ يُولَّد الملخص المصوّر وحده
+    todo = [(a, p) for a in arts for p in plan(a)
+            if not (p[1] == "banner" and custom(a)) and (regen or not (OUT / p[0]).exists())]
     if not todo:
         print("no new inline images")
         return
