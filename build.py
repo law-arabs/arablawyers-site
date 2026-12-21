@@ -335,7 +335,7 @@ def page(path, title, body, description=DESC, image=None, jsonld=None, og_type="
 <div class="tbtns"><a class="srch" href="/search" aria-label="بحث" title="بحث"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg></a>
 {'<a class="acct" href="/account" rel="nofollow" aria-label="الحساب"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg><span>دخول</span></a>' if AUTH_ON else ''}<a class="lang" id="langbtn" href="https://arablawyers-xyz.translate.goog{enc(path)}?_x_tr_sl=ar&amp;_x_tr_tl=en&amp;_x_tr_hl=en" hreflang="en" lang="en" rel="nofollow">EN</a></div>
 </div></header>
-<main id="main" class="wrap{' wide' if wide else ''}{' ph' if ph else ''}">
+<main id="main" class="wrap{' wide' if wide else ''}{' hasph' if ph else ''}">
 {body}
 </main>
 {footer()}
