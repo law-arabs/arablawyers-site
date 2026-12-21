@@ -64,7 +64,7 @@ AUTH_FREE = int(_A.get("free_articles") or 10)
 AUTH_JS = ('<script>window.ALAUTH=' + json.dumps({"firebase": AUTH_CFG, "facebook": bool(_A.get("facebook")), "tools": bool(_A.get("gate_tools")), "owners": _A.get("owners") or [], "news": _A.get("newsletter") or "off", "ver": "{VER}"}, ensure_ascii=False) + '</script>'
            '<script src="/static/auth.js?v={VER}" defer></script>') if AUTH_ON else ""
 _FOLLOW_ORDER = ("تيليجرام", "يوتيوب", "X", "إنستغرام", "تيك توك", "فيسبوك")
-FOLLOW = ('<aside class="follow"><p><strong>كبسولة قانونية جديدة كل يوم.</strong> تابع «' + BRAND + '» على منصتك المفضلة:</p><div class="fl">'
+FOLLOW = ('<aside class="follow"><p><strong>كل يوم كبسولة قانونية تهمك.</strong> تابع "' + BRAND + '" على منصتك المفضلة:</p><div class="fl">'
           + "".join(f'<a href="{u}" rel="noopener" target="_blank">{n}</a>' for k in _FOLLOW_ORDER for n, u in SOCIAL if n == k)
           + (f'<a class="wa" href="{WHATSAPP}" rel="noopener" target="_blank">واتساب للتواصل</a>' if WHATSAPP else "") + '</div></aside>')
 TOOLS_HTML = ('<section class="tools" aria-label="الحاسبات القانونية">'
@@ -235,7 +235,7 @@ def footer():
             + btn("ul", "إبراز الروابط", sv('<path d="M6 4v7a6 6 0 0 0 12 0V4M4 21h16"/>'), ' aria-pressed="false"')
             + btn("rs", "إعادة الضبط", sv('<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>')))
     return f"""<footer class="foot">
-<div class="wrap fcta"><div><b>كبسولة قانونية جديدة كل يوم</b><span>معلومة نظامية موثقة بالمادة والمصدر الرسمي، على منصتك المفضلة.</span></div>
+<div class="wrap fcta"><div><b>عندك سؤال عن حقك في النظام السعودي؟</b><span>كل يوم كبسولة موثقة بالمادة والمصدر الرسمي، وللتواصل المباشر اتصل بنا.</span></div>
 <div class="fsoc">{f'<a class="wa" href="{WHATSAPP}" rel="noopener" target="_blank">{ico("wa", 16)} راسلنا عبر واتساب</a>' if WHATSAPP else f'<a class="wa" href="tel:{PHONE_INTL}">اتصل بنا {PHONE}</a>'}</div></div>
 <div class="wrap fgrid">
 <div class="fcol fabout"><a class="brand" href="/"><img src="/static/img/logo-104.png" alt="" width="52" height="52" loading="lazy"><span>{BRAND}<small>{OLD_NAME}</small></span></a>
