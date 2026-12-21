@@ -26,7 +26,7 @@ from urllib.parse import quote
 
 ROOT = Path(__file__).resolve().parent.parent
 SITE = "https://arablawyers.xyz"
-BRAND = "كبسولات قانونية"
+BRAND = "الطلحي للمحاماة"
 TAG = "digest-last"
 MAX_PER_SECTION = 12
 AR_MONTHS = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"]
@@ -135,7 +135,7 @@ SECTIONS = [("articles", "💡 كبسولات جديدة", f"{SITE}/articles/"),
 def subject(new):
     lab = {"laws": "أنظمة ولوائح", "orders": "أوامر وقرارات", "articles": "كبسولات", "projects": "مشاريع أنظمة"}
     parts = [f"{lab[k]} ({len(new[k])})" for k in ("laws", "orders", "articles", "projects") if new[k]]
-    return "الجديد في كبسولات قانونية: " + "، ".join(parts)
+    return "الجديد في الطلحي للمحاماة: " + "، ".join(parts)
 
 
 def render(new, unsub_url):

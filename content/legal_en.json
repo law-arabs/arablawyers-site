@@ -2,7 +2,7 @@
  "privacy": [
   [
    "Who operates the site?",
-   "Legal Capsules (كبسولات قانونية), formerly Arab Lawyers, is supervised by Lawyer Sami Shaker Al-Talhi, licensed to practise law under licence no. 45232, who is the controller of the personal data processed by the site under the Personal Data Protection Law and its Implementing Regulations. For privacy enquiries or to exercise your rights, use the contact details on the \"Contact Us\" page."
+   "Altalhi Law (الطلحي للمحاماة), formerly Legal Capsules, is operated by Sami Shaker Al-Talhi Law Firm and Legal Consultancy (a single-member professional limited liability company, unified national number 7055757129, Jeddah), managed by Lawyer Sami Shaker Al-Talhi, licensed to practise law under licence no. 45232 dated 20/02/1445 AH, who supervises the content. The company is the controller of the personal data processed by the site under the Personal Data Protection Law and its Implementing Regulations, having taken over that role from the lawyer in his individual capacity when its commercial registration was issued on 20 December 2026. For privacy enquiries or to exercise your rights, call +966 53 334 9886 or use the \"Contact Us\" page."
   ],
   [
    "What data do we collect?",
@@ -58,7 +58,7 @@
  "disclaimer": [
   [
    "Nature of the content",
-   "The content published on Legal Capsules (كبسولات قانونية), including capsules, summaries of laws and judgments, and templates, is general legal information for awareness purposes, drawn from the official sources cited with each item. It does not constitute legal advice and does not create a lawyer-client relationship. How the law applies depends on the facts and timing of each case, so consult a licensed lawyer before taking any action. We take care to keep the content up to date, but we do not guarantee that it is free of errors or that it reflects the latest statutory amendment."
+   "The content published on Altalhi Law (الطلحي للمحاماة), including capsules, summaries of laws and judgments, and templates, is general legal information for awareness purposes, drawn from the official sources cited with each item. It does not constitute legal advice and does not create a lawyer-client relationship. How the law applies depends on the facts and timing of each case, so consult a licensed lawyer before taking any action. We take care to keep the content up to date, but we do not guarantee that it is free of errors or that it reflects the latest statutory amendment."
   ],
   [
    "Professional relationship",
@@ -84,11 +84,11 @@
  "terms": [
   [
    "Acceptance of the terms",
-   "By using the Legal Capsules (كبسولات قانونية) website (arablawyers.xyz), you agree to these terms. If you do not agree to them, please do not use the site."
+   "By using the Altalhi Law (الطلحي للمحاماة) website (arablawyers.xyz), you agree to these terms. If you do not agree to them, please do not use the site."
   ],
   [
    "The operator",
-   "The Legal Capsules website is supervised and operated by Lawyer Sami Shaker Al-Talhi in his individual capacity, licensed to practise law under licence no. 45232."
+   "The website is owned and operated by Sami Shaker Al-Talhi Law Firm and Legal Consultancy (a single-member professional limited liability company, unified national number 7055757129, Jeddah), managed by Lawyer Sami Shaker Al-Talhi, licensed to practise law under licence no. 45232 dated 20/02/1445 AH, who supervises the content."
   ],
   [
    "Nature of the service",
@@ -104,7 +104,7 @@
   ],
   [
    "Intellectual property",
-   "The capsules, articles, designs, images and logo are produced by the site, and all rights in them are reserved. Limited quotation from them is permitted for non-commercial purposes, provided it is attributed to Legal Capsules and a link to the page is included. They may not be copied in full, republished or used commercially without written permission. Official statutory texts belong to their respective authorities."
+   "The capsules, articles, designs, images and logo are produced by the site, and all rights in them are reserved. Limited quotation from them is permitted for non-commercial purposes, provided it is attributed to Altalhi Law and a link to the page is included. They may not be copied in full, republished or used commercially without written permission. Official statutory texts belong to their respective authorities."
   ],
   [
    "Acceptable use",
@@ -131,13 +131,17 @@
    "For enquiries about these terms or to request permission to republish, use the contact details on the \"Contact Us\" page."
   ]
  ],
- "updated": "2026-12-17",
+ "updated": "2026-12-21",
  "about": {
   "title": "About the Supervising Lawyer",
-  "lead": "Lawyer Sami Shaker Al-Talhi supervises the content of Legal Capsules (كبسولات قانونية), a platform that publishes concise, simplified legal information on Saudi laws every day, citing the law, the article number and the official source.",
+  "lead": "Lawyer Sami Shaker Al-Talhi supervises the content of Altalhi Law (الطلحي للمحاماة), a platform that publishes concise, simplified legal information on Saudi laws every day, citing the law, the article number and the official source.",
   "sections": [
    [
-    "About Legal Capsules",
+    "The operator",
+    "Altalhi Law is operated by Sami Shaker Al-Talhi Law Firm and Legal Consultancy, a single-member professional limited liability company registered under unified national number 7055757129, with its head office in Jeddah. It is managed by Lawyer Sami Shaker Awad Al-Talhi, licensed to practise law under licence no. 45232 dated 20/02/1445 AH. Contact: +966 53 334 9886."
+   ],
+   [
+    "About Altalhi Law",
     "An awareness platform that aims to help individuals and businesses understand their rights and obligations under Saudi laws, through daily illustrated capsules on social media platforms and in-depth articles on this website, reviewed against the official texts published by the Bureau of Experts at the Council of Ministers, the Umm Al-Qura Gazette and the competent authorities.\n\nThe content is general legal information for awareness purposes. It does not constitute legal advice and does not create a lawyer-client relationship, and no professional engagement arises merely from browsing the site or contacting us."
    ]
   ]

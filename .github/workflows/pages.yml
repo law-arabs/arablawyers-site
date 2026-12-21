@@ -21,10 +21,10 @@ jobs:
       - run: pip install markdown==3.7 pyyaml pillow
       - name: Generate missing article covers
         continue-on-error: true
-        run: python tools/covers.py
+        run: python tools/covers.py --all
       - name: Generate missing in-article images
         continue-on-error: true
-        run: python tools/inline.py
+        run: python tools/inline.py --all
       - run: python build.py
       - uses: actions/upload-pages-artifact@v3
         with:
@@ -38,3 +38,17 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
+  indexnow:
+    needs: [build, deploy]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: github-pages
+          path: _art
+      - name: Notify search engines (IndexNow)
+        continue-on-error: true
+        run: |
+          mkdir -p _site && tar -xf _art/artifact.tar -C _site
+          python3 tools/indexnow.py

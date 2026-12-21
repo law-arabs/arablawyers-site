@@ -72,6 +72,11 @@ background:radial-gradient(circle at 85% 10%,rgba(230,200,127,.16),transparent 4
 </style></head><body>"""
 
 
+def brand_line(a):
+    """سطر الهوية أسفل الصورة؛ بلا رقم تواصل على الموضوعات المصرية."""
+    return "الطلحي للمحاماة · arablawyers.xyz" + ("" if a.get("jurisdiction") == "eg" else " · للتواصل 0533349886")
+
+
 def summary_height(a):
     ttl, pts = summary_points(a["body"])
     if not pts:
@@ -111,9 +116,9 @@ li p{{margin:{4 if not numbered else 0}px 0 0;font-size:{21 if not numbered else
 .who img{{width:76px;height:76px;border-radius:50%;object-fit:cover;background:#0A1730;border:2px solid #C9A24D}}
 .who span{{font-size:18px;color:#E6C87F;font-weight:800;line-height:1.3}}.who small{{display:block;color:#C8D1E2;font-weight:600;font-size:14px}}
 </style>{bg_svg(th, 1200, H)}<div class="frame"></div>
-<div class="who"><span>{name}<small>كبسولات قانونية</small></span><img src="data:image/png;base64,{LOGO}"></div>
+<div class="who"><span>{name}<small>{"الطلحي للمحاماة" if a.get("jurisdiction") == "eg" else "الطلحي للمحاماة · 0533349886"}</small></span><img src="data:image/png;base64,{LOGO}"></div>
 <div class="wrap"><div class="kick">{html.escape(CATS.get(a.get('category'), ''))}</div><h1 class="gold">{ttl}</h1>
-<p class="sub">{html.escape(a['title'])}</p><ul>{items}</ul></div><div class="brand">arablawyers.xyz</div></body></html>"""
+<p class="sub">{html.escape(a['title'])}</p><ul>{items}</ul></div><div class="brand">{brand_line(a)}</div></body></html>"""
 
 
 def banner_html(a, f, heading, idx):
@@ -137,7 +142,7 @@ h2{{font-size:{fs}px;line-height:1.4;margin:14px 0 0;font-weight:800;text-shadow
 </style>{bg_svg(th, 1200, 420)}<div class="frame"></div>
 <div class="ic"><svg viewBox="0 0 200 200"><defs><linearGradient id="gg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F0D795"/><stop offset=".5" stop-color="#C9A24D"/><stop offset="1" stop-color="#A57A28"/></linearGradient></defs>{icon}</svg></div>
 <div class="tx"><span class="lab">{lab}</span><h2>{html.escape(plain(heading))}</h2><div class="bar"></div></div>
-<div class="brand">كبسولات قانونية · arablawyers.xyz</div></body></html>"""
+<div class="brand">{brand_line(a)}</div></body></html>"""
 
 
 def plan(a):

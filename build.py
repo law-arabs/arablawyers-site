@@ -16,11 +16,18 @@ from consolidate import consolidate  # noqa: E402
 ROOT = Path(__file__).parent
 OUT = ROOT / "_site"
 SITE = "https://arablawyers.xyz"
-BRAND = "كبسولات قانونية"
-NAME = BRAND  # الاسم الظاهر (قرار المالك 15 ديسمبر 2026)
-OLD_NAME = "المحامون العرب"  # الاسم السابق، يظهر سطرًا فرعيًا صغيرًا
+BRAND = "الطلحي للمحاماة"
+NAME = BRAND  # الاسم الظاهر (21 ديسمبر 2026 بعد صدور السجل التجاري)
+OLD_NAME = "كبسولات قانونية"  # اسم سلسلة المحتوى اليومي والاسم السابق، يظهر سطرًا فرعيًا صغيرًا
+# بيانات الشركة من السجل التجاري وعقد التأسيس (صدر السجل 20/12/2026)
+COMPANY = "شركة سامي شاكر الطلحي للمحاماة والاستشارات القانونية"
+COMPANY_KIND = "شركة مهنية ذات مسؤولية محدودة من شخص واحد"
+CR_NO = "7055757129"
+CITY = "جدة"
+PHONE = "0533349886"
+PHONE_INTL = "+966533349886"
 # الهوية العامة (17 ديسمبر 2026): المحتوى يُنسب إلى فريق المنصة، ويشرف عليه المحامي المرخص بصفته الفردية
-# إلى حين صدور السجل التجاري. لا يُنشر رقم هوية ولا تاريخ ميلاد ولا عنوان وطني ولا صورة ترخيص.
+# وتدير المنصة الشركة المهنية. لا يُنشر رقم هوية ولا تاريخ ميلاد ولا عنوان وطني ولا صورة ترخيص.
 AUTHOR = f"فريق {BRAND}"
 AUTHOR_TITLE = "منصة توعية قانونية بالأنظمة السعودية"
 AUTHOR_FULL = AUTHOR
@@ -29,11 +36,16 @@ EG_TITLE = AUTHOR_TITLE
 LAWYER = "المحامي سامي شاكر الطلحي"
 LAWYER_FULL = "المحامي سامي شاكر عواض الطلحي"
 LAWYER_LIC = "45232"
-LAWYER_LINE = f"مرخص بمزاولة مهنة المحاماة برقم {LAWYER_LIC}"
+LAWYER_LIC_DATE = "20/02/1445هـ"
+LAWYER_LINE = f"مرخص بمزاولة مهنة المحاماة برقم {LAWYER_LIC} وتاريخ {LAWYER_LIC_DATE}"
+COMPANY_LINE = f"{COMPANY}، {COMPANY_KIND}، سجل تجاري (الرقم الوطني الموحد) {CR_NO}، {CITY}"
+CONTACT_LINE = f"{COMPANY} · {LAWYER}، ترخيص {LAWYER_LIC} · للتواصل {PHONE}"
+CONTACT_HTML = (f'<p class="note contact-line">{html.escape(COMPANY)} · {LAWYER}، ترخيص {LAWYER_LIC} · للتواصل '
+                f'<a href="tel:{PHONE_INTL}" dir="ltr">{PHONE}</a>. محتوى توعوي عام، لا يُغني عن استشارة.</p>')  # لا تظهر على المقالات المصرية
 AUTHOR_IMG = "/static/img/logo-300.png"
 AUTHOR_IMG2 = AUTHOR_IMG
 _S = json.loads((Path(__file__).parent / "content/settings.json").read_text(encoding="utf-8"))
-DESC_DEFAULT = f"{BRAND} منصة توعية قانونية بالأنظمة السعودية، يشرف على محتواها {LAWYER}، {LAWYER_LINE}."
+DESC_DEFAULT = f"{BRAND} ({COMPANY}) منصة قانونية بالأنظمة السعودية، يشرف على محتواها {LAWYER}، {LAWYER_LINE}."
 DESC = _S.get("description") or DESC_DEFAULT
 HERO = _S.get("hero_text") or "معلومة قانونية مختصرة كل يوم عن الأنظمة السعودية، مع ذكر النظام ورقم المادة والمصدر الرسمي، بلغة واضحة يفهمها الجميع."
 WHATSAPP = _S.get("whatsapp") or ""  # رقم الأعمال المعتمد يُضاف في content/settings.json عند اعتماده
@@ -222,10 +234,11 @@ def footer():
             + btn("rs", "إعادة الضبط", sv('<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>')))
     return f"""<footer class="foot">
 <div class="wrap fcta"><div><b>كبسولة قانونية جديدة كل يوم</b><span>معلومة نظامية موثقة بالمادة والمصدر الرسمي، على منصتك المفضلة.</span></div>
-<div class="fsoc">{f'<a class="wa" href="{WHATSAPP}" rel="noopener" target="_blank">{ico("wa", 16)} راسلنا عبر واتساب</a>' if WHATSAPP else '<a class="wa" href="/contact">تواصل معنا</a>'}</div></div>
+<div class="fsoc">{f'<a class="wa" href="{WHATSAPP}" rel="noopener" target="_blank">{ico("wa", 16)} راسلنا عبر واتساب</a>' if WHATSAPP else f'<a class="wa" href="tel:{PHONE_INTL}">اتصل بنا {PHONE}</a>'}</div></div>
 <div class="wrap fgrid">
 <div class="fcol fabout"><a class="brand" href="/"><img src="/static/img/logo-104.png" alt="" width="52" height="52" loading="lazy"><span>{BRAND}<small>{OLD_NAME}</small></span></a>
 <p>{E(DESC)}</p><p class="fby"><a href="/about"><span><strong>{LAWYER}</strong><small>{LAWYER_LINE}، يشرف على المحتوى</small></span></a></p>
+<p class="fco"><small>{E(COMPANY_LINE)}</small><br><a href="tel:{PHONE_INTL}" dir="ltr">{PHONE}</a></p>
 <div class="fbadges" id="trust-badges">{badges}</div></div>
 <nav class="fcol" aria-label="استكشف"><h3>استكشف</h3><ul>{li(FOOT_EXPLORE)}</ul></nav>
 <nav class="fcol" aria-label="المكتبة النظامية"><h3>المكتبة النظامية</h3><ul>{li(FOOT_LIB)}</ul></nav>
@@ -1091,6 +1104,7 @@ def main():
 {FOLLOW}
 <aside class="author"><a href="/about"><img src="{AUTHOR_IMG}" alt="{E(AUTHOR_FULL)}، {AUTHOR_TITLE}" width="56" height="56" loading="lazy"></a><div><strong><a href="/about" rel="author">{a_name}</a></strong><span>{a_title}</span>
 <p>{a_note}«{BRAND}»: شرح قانوني مختصر بذكر النص ورقم المادة والمصدر الرسمي.</p></div></aside>
+{"" if eg else CONTACT_HTML}
 </article>
 {side}
 </div>
@@ -1431,8 +1445,11 @@ def main():
 <p>يقدّم «{BRAND}» محتوى قانونيًا توعويًا مختصرًا عن الأنظمة السعودية، يذكر فيه النظام ورقم المادة والمصدر الرسمي، بلغة واضحة يفهمها غير المتخصص.</p>
 <p class="me-btns"><a class="btn" href="/about">عن المحامي المشرف</a>{f'<a class="btn ghost" href="{WHATSAPP}" rel="noopener" target="_blank">تواصل عبر واتساب</a>' if WHATSAPP else '<a class="btn ghost" href="/contact">تواصل معنا</a>'}</p></div></section>
 """
-    org = {"@context": "https://schema.org", "@type": "Organization", "name": NAME, "alternateName": OLD_NAME, "url": SITE + "/",
-           "logo": SITE + "/static/img/logo.png", "sameAs": [u for _, u in SOCIAL]}
+    org = {"@context": "https://schema.org", "@type": ["Organization", "LegalService"], "name": NAME, "legalName": COMPANY, "alternateName": OLD_NAME, "url": SITE + "/",
+           "logo": SITE + "/static/img/logo.png", "image": SITE + "/static/img/logo.png", "telephone": PHONE_INTL, "areaServed": "SA",
+           "address": {"@type": "PostalAddress", "addressLocality": CITY, "addressCountry": "SA"},
+           "identifier": {"@type": "PropertyValue", "propertyID": "الرقم الوطني الموحد للسجل التجاري", "value": CR_NO},
+           "founder": {"@type": "Person", "name": LAWYER_FULL}, "sameAs": [u for _, u in SOCIAL]}
     images["/"] = [("/static/img/logo-300.png", BRAND)]
     web = {"@context": "https://schema.org", "@type": "WebSite", "name": NAME, "alternateName": OLD_NAME, "url": SITE + "/", "inLanguage": "ar",
            "potentialAction": {"@type": "SearchAction", "target": SITE + "/search?q={search_term_string}",
@@ -1449,6 +1466,8 @@ def main():
 <div><p class="kicker">{BRAND}</p><h1>{LAWYER_FULL}</h1><p class="role">{LAWYER_LINE}</p>
 <p>يشرف {LAWYER} على محتوى «{BRAND}»، المنصة التي تنشر يوميًا معلومات قانونية مختصرة ومبسطة عن الأنظمة السعودية، مع ذكر النظام ورقم المادة والمصدر الرسمي.</p>
 <p class="soc-row">{"".join(f'<a href="{u}" rel="noopener" target="_blank">{E(n)}</a>' for n, u in SOCIAL)}</p></div></section>
+<h2>الجهة المشغّلة</h2>
+<p>تدير المنصة {E(COMPANY)}، {COMPANY_KIND}، المقيدة في السجل التجاري بالرقم الوطني الموحد {CR_NO}، ومركزها الرئيس {CITY}. ويتولى إدارتها {LAWYER_FULL}، {LAWYER_LINE}. للتواصل: <a href="tel:{PHONE_INTL}" dir="ltr">{PHONE}</a>.</p>
 <h2>عن «{BRAND}»</h2>
 <p>منصة توعوية تهدف إلى مساعدة الأفراد والمنشآت على فهم حقوقهم والتزاماتهم في الأنظمة السعودية، عبر كبسولات مصورة يومية على المنصات ومقالات موسعة على هذا الموقع، تُراجَع على النصوص الرسمية المنشورة لدى هيئة الخبراء بمجلس الوزراء وجريدة أم القرى والجهات المختصة.</p>
 <p>المحتوى معلومات قانونية عامة لأغراض التوعية، ولا يُعد استشارة قانونية ولا ينشئ علاقة محامٍ بموكل، ولا ينشأ أي تكليف مهني بمجرد تصفح الموقع أو مراسلتنا.</p>
@@ -2417,6 +2436,7 @@ fetch('/search-index.json').then(function(r){return r.json();}).then(function(d)
     (OUT / ".well-known" / "security.txt").write_text(
         f"Contact: {SITE}/contact\n" + (f"Contact: {WHATSAPP}\n" if WHATSAPP else "") + f"Expires: {_exp}T00:00:00Z\nPreferred-Languages: ar, en\n"
         f"Canonical: {SITE}/.well-known/security.txt\nPolicy: {SITE}/terms\n", encoding="utf-8")
+    (OUT / "8efa954ddd22fb4c63a984c1c7bc7f14.txt").write_text("8efa954ddd22fb4c63a984c1c7bc7f14", encoding="utf-8")  # مفتاح IndexNow
     (OUT / "robots.txt").write_text(f"User-agent: *\nAllow: /\nDisallow: /owner\nDisallow: /admin/\n\nSitemap: {SITE}/sitemap.xml\n", encoding="utf-8")
     print(f"built {len(urls)} pages: {len(arts)} articles, {len(laws)} laws")
 

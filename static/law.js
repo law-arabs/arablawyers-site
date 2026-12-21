@@ -67,10 +67,10 @@ function tools(a) {
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function frame(sub, url) {
     var h = document.createElement('div'); h.className = 'pr-head';
-    h.innerHTML = '<div class="pr-band"><img src="/static/img/logo-104.png" alt="" width="52" height="52"><div class="pr-brand"><b>كبسولات قانونية</b><span>المحامون العرب · مكتبة الأنظمة</span></div><div class="pr-url">arablawyers.xyz</div></div>' +
+    h.innerHTML = '<div class="pr-band"><img src="/static/img/logo-104.png" alt="" width="52" height="52"><div class="pr-brand"><b>الطلحي للمحاماة</b><span>المحامون العرب · مكتبة الأنظمة</span></div><div class="pr-url">arablawyers.xyz</div></div>' +
       '<div class="pr-t"><b>' + esc(title) + '</b>' + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</div>';
     var f = document.createElement('div'); f.className = 'pr-foot';
-    f.innerHTML = '<div class="pr-fb"><img src="/static/img/logo-104.png" alt="" width="26" height="26"><b>كبسولات قانونية</b><span>arablawyers.xyz</span></div><p>' + (srcName ? 'المصدر: ' + esc(srcName) + (srcUrl ? ' — ' + esc(srcUrl) : '') + '<br>' : '') +
+    f.innerHTML = '<div class="pr-fb"><img src="/static/img/logo-104.png" alt="" width="26" height="26"><b>الطلحي للمحاماة</b><span>arablawyers.xyz</span></div><p>' + (srcName ? 'المصدر: ' + esc(srcName) + (srcUrl ? ' — ' + esc(srcUrl) : '') + '<br>' : '') +
       'طُبع من ' + esc(decodeURI(url)) + ' بتاريخ ' + esc(today) + '.<br>نص منقول للاطلاع والتوعية؛ والمرجع في النص النافذ وتعديلاته هيئة الخبراء بمجلس الوزراء.</p>';
     return [h, f];
   }

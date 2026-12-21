@@ -1,0 +1,8 @@
+# إعداد عامل المساعد. لم يُنشر بعد: النشر يحتاج حساب Cloudflare ومفتاح واجهة Claude.
+# wrangler secret put ANTHROPIC_API_KEY ثم wrangler deploy
+name = "altalhi-assistant"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+compatibility_flags = ["nodejs_compat"]
+[vars]
+MODEL = "claude-sonnet-5-5"

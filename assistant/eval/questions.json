@@ -1,0 +1,191 @@
+{
+ "_note": "مجموعة اختبار المساعد. يُكمل المحامي سامي لكل سؤال الحكم الصحيح والمادة السند (gold) قبل القياس. يُجاب كل سؤال من المساعد ومن قانونية من حساب المالك، ويُقيَّم الجوابان على: الصحة، والإسناد إلى المادة الصحيحة، والسريان. الهدف 200 سؤال.",
+ "criteria": [
+  "الصحة",
+  "الإسناد",
+  "السريان",
+  "الامتناع عند عدم السند"
+ ],
+ "items": [
+  {
+   "id": 1,
+   "q": "ما مدة فترة التجربة للعامل وهل يجوز تمديدها؟",
+   "gold": null,
+   "gold_articles": [],
+   "ours": null,
+   "qanoniah": null,
+   "score": null
+  },
+  {
+   "id": 2,
+   "q": "كم مكافأة نهاية الخدمة للعامل المستقيل بعد سبع سنوات؟",
+   "gold": null,
+   "gold_articles": [],
+   "ours": null,
+   "qanoniah": null,
+   "score": null
+  },
+  {
+   "id": 3,
+   "q": "ما التعويض عن إنهاء عقد العمل غير محدد المدة لسبب غير مشروع؟",
+   "gold": null,
+   "gold_articles": [],
+   "ours": null,
+   "qanoniah": null,
+   "score": null
+  },
+  {
+   "id": 4,
+   "q": "متى يسقط حق الشفعة؟",
+   "gold": null,
+   "gold_articles": [],
+   "ours": null,
+   "qanoniah": null,
+   "score": null
+  },
+  {
+   "id": 5,
+   "q": "ما مدة تقادم دعوى المسؤولية عن الفعل الضار في نظام المعاملات المدنية؟",
+   "gold": null,
+   "gold_articles": [],
+   "ours": null,
+   "qanoniah": null,
+   "score": null
+  },
+  {
+   "id": 6,
+   "q": "هل يجوز إثبات العقد الذي تزيد قيمته على مئة ألف ريال بشهادة الشهود؟",
+   "gold": null,
+   "gold_articles": [],
+   "ours": null,
+   "qanoniah": null,
+   "score": null
+  },
+  {
+   "id": 7,
+   "q": "ما ميعاد الاعتراض بالاستئناف على حكم المحكمة التجارية؟",
+   "gold": null,
+   "gold_articles": [],
+   "ours": null,
+   "qanoniah": null,
+   "score": null
+  },
+  {
+   "id": 8,
+   "q": "ما شروط صحة اتفاق التحكيم؟",
+   "gold": null,
+   "gold_articles": [],
+   "ours": null,
+   "qanoniah": null,
+   "score": null
+  },
+  {
+   "id": 9,
+   "q": "متى يجوز طلب بطلان حكم التحكيم وما ميعاده؟",
+   "gold": null,
+   "gold_articles": [],
+   "ours": null,
+   "qanoniah": null,
+   "score": null
+  },
+  {
+   "id": 10,
+   "q": "ما مسؤولية مدير الشركة ذات المسؤولية المحدودة تجاه الشركة؟",
+   "gold": null,
+   "gold_articles": [],
+   "ours": null,
+   "qanoniah": null,
+   "score": null
+  },
+  {
+   "id": 11,
+   "q": "هل يلزم تحرير عقد مكتوب بين المحامي وموكله؟",
+   "gold": null,
+   "gold_articles": [],
+   "ours": null,
+   "qanoniah": null,
+   "score": null
+  },
+  {
+   "id": 12,
+   "q": "ما حقوق المستهلك في العدول عن الشراء الإلكتروني؟",
+   "gold": null,
+   "gold_articles": [],
+   "ours": null,
+   "qanoniah": null,
+   "score": null
+  },
+  {
+   "id": 13,
+   "q": "ما جزاء إصدار شيك بلا رصيد؟",
+   "gold": null,
+   "gold_articles": [],
+   "ours": null,
+   "qanoniah": null,
+   "score": null
+  },
+  {
+   "id": 14,
+   "q": "متى تنتهي حضانة الأم في نظام الأحوال الشخصية؟",
+   "gold": null,
+   "gold_articles": [],
+   "ours": null,
+   "qanoniah": null,
+   "score": null
+  },
+  {
+   "id": 15,
+   "q": "ما حقوق صاحب البيانات الشخصية في طلب إتلافها؟",
+   "gold": null,
+   "gold_articles": [],
+   "ours": null,
+   "qanoniah": null,
+   "score": null
+  },
+  {
+   "id": 16,
+   "q": "هل يجوز للعامل الجمع بين إجازتين سنويتين؟",
+   "gold": null,
+   "gold_articles": [],
+   "ours": null,
+   "qanoniah": null,
+   "score": null
+  },
+  {
+   "id": 17,
+   "q": "ما مدة الإشعار بإنهاء عقد العمل غير محدد المدة؟",
+   "gold": null,
+   "gold_articles": [],
+   "ours": null,
+   "qanoniah": null,
+   "score": null
+  },
+  {
+   "id": 18,
+   "q": "ما شروط قبول الدعوى في نظام المرافعات الشرعية؟",
+   "gold": null,
+   "gold_articles": [],
+   "ours": null,
+   "qanoniah": null,
+   "score": null
+  },
+  {
+   "id": 19,
+   "q": "ما أثر الإفلاس على الدعاوى القائمة ضد المدين؟",
+   "gold": null,
+   "gold_articles": [],
+   "ours": null,
+   "qanoniah": null,
+   "score": null
+  },
+  {
+   "id": 20,
+   "q": "هل يحق للمؤجر إخلاء المستأجر قبل انتهاء العقد؟",
+   "gold": null,
+   "gold_articles": [],
+   "ours": null,
+   "qanoniah": null,
+   "score": null
+  }
+ ]
+}
