@@ -1560,7 +1560,7 @@ main.wrap{padding-inline:clamp(24px,2.4vw,48px)}
 body{overflow-x:clip}
 main.wrap{--gut:24px}
 @media(max-width:640px){main.wrap{--gut:16px}}
-main.ph{padding-top:0!important}
+main.hasph{padding-top:0!important}
 .phero{margin:0 calc(50% - 50vw) 34px;padding:26px calc(50vw - 50% + var(--gut)) 36px;background:radial-gradient(circle at 88% 0%,rgba(244,182,49,.20),transparent 42%),radial-gradient(circle at 8% 100%,rgba(106,75,196,.22),transparent 45%),var(--navyg);color:#D3DCEC;position:relative;border-bottom:3px solid #F4B631}
 .phero .crumbs{color:#AEBBD3;margin:0 0 14px}.phero .crumbs a{color:#DCE4F2}.phero .crumbs a:hover{color:#FFD66B}
 .phero .ph-head{margin:0;padding:0;border:0;background:none}
@@ -1569,12 +1569,12 @@ main.ph{padding-top:0!important}
 .phero .meta,.phero .meta span,.phero .meta time{color:#AEBBD3!important}.phero .meta a{color:#FFD66B!important}
 .phero .meta{border:0!important;padding:0!important;margin:10px 0 0}
 .phero .tag{background:rgba(244,182,49,.16);color:#FFD66B;border:1px solid rgba(244,182,49,.55)}
-main.ph>.profile-hero{margin:0 calc(50% - 50vw) 34px;border-radius:0;border-inline:0;border-top:0;padding:44px calc(50vw - 50% + var(--gut)) 46px;box-shadow:none;border-bottom:3px solid #F4B631}
+main.hasph>.profile-hero{margin:0 calc(50% - 50vw) 34px;border-radius:0;border-inline:0;border-top:0;padding:44px calc(50vw - 50% + var(--gut)) 46px;box-shadow:none;border-bottom:3px solid #F4B631}
 .read>.post{padding-top:30px}
 @media(min-width:1240px){
 main.wrap{--gut:clamp(24px,2.4vw,48px)}
 .top>.wrap,.tick>.wrap,.foot .wrap{max-width:none;padding-inline:clamp(24px,2.4vw,48px)}
 .phero{padding-top:34px;padding-bottom:44px}
 }
-@media(max-width:640px){.phero{padding-top:18px;padding-bottom:24px;margin-bottom:22px}.phero .crumbs{font-size:12.5px;margin-bottom:8px}main.ph>.profile-hero{padding-top:28px;padding-bottom:30px}}
+@media(max-width:640px){.phero{padding-top:18px;padding-bottom:24px;margin-bottom:22px}.phero .crumbs{font-size:12.5px;margin-bottom:8px}main.hasph>.profile-hero{padding-top:28px;padding-bottom:30px}}
 @media print{.phero{margin:0 0 12px!important;padding:0!important;background:none!important;color:#000!important;border:0!important}.phero h1,.phero .lead,.phero .excerpt{color:#000!important}}
