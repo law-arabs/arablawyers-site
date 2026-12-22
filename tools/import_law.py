@@ -2,7 +2,7 @@
 """ينقل نص نظام أو لائحة من جريدة أم القرى (uqn.gov.sa) إلى مكتبة الأنظمة في الموقع، آليًا دون إعادة كتابة.
 
 الاستخدام:
-  python3 tools/import_law.py --id 4002491          نقل صفحة بعينها (أو --id p23125 لصفحات الأرشيف details?p=)؛ وأضف --rules لقبول «القواعد» الصادرة بموجب نظام
+  python3 tools/import_law.py --id 4002491          نقل صفحة بعينها (أو --id p23125 لصفحات الأرشيف details?p=)؛ وأضف --rules لقبول «القواعد» الصادرة بموجب نظام، و--approved لصفحة «مشروع نظام» بعد التحقق من قرار الموافقة ومرسومه المنشورين معها
   python3 tools/import_law.py --auto 2              نقل أحدث نظامين/لائحتين لم يُنقلا بعد (يمسح المعرفات تنازليًا)
 
 ضمانات الدقة:
@@ -222,7 +222,7 @@ def first_seq(arts):
     return arts
 
 
-def import_id(uid, quiet=False, rules=False, first=False, anytitle=False):
+def import_id(uid, quiet=False, rules=False, first=False, anytitle=False, approved=False):
     idx = json.loads(INDEX.read_text(encoding="utf-8"))
     url, lid = _url(uid)
     if any(str(L["id"]) == str(lid) or L.get("sourceUrl") == url for L in idx):
@@ -231,6 +231,12 @@ def import_id(uid, quiet=False, rules=False, first=False, anytitle=False):
     title, dates, body = page_meta(s)
     if not title or not body:
         return "لا يوجد نص"
+    # أم القرى تنشر أحيانًا النظام المعتمد بعنوان «مشروع نظام ...» بجوار قرار «الموافقة على مشروع نظام ...»
+    # ومرسومه. ولأن «مشروع» قد يكون مسودة فعلًا، لا يُقبل إلا بالخيار --approved بعد التحقق من قرار الموافقة
+    # والمرسوم المنشورين معه، ويُحذف لفظ «مشروع» من العنوان وحده.
+    m = re.match(r"^مشروع\s+((?:نظام|النظام|اللائحة|لائحة|تنظيم)\b.*)$", title)
+    if m and approved:
+        title = m.group(1).strip()
     if not anytitle and not re.match(r"^(نظام|النظام|اللائحة|لائحة|تنظيم)\b", title) and not (rules and re.match(r"^(القواعد|قواعد)\b", title)):
         return f"ليس نظامًا أو لائحة: {title}"
     secs, chaps, arts = parse(lines_of(body))
@@ -296,7 +302,7 @@ def auto(n, budget=80):
 if __name__ == "__main__":
     a = sys.argv[1:]
     if a[:1] == ["--id"]:
-        print(import_id(a[1], rules="--rules" in a, first="--first-seq" in a, anytitle="--any-title" in a))
+        print(import_id(a[1], rules="--rules" in a, first="--first-seq" in a, anytitle="--any-title" in a, approved="--approved" in a))
     elif a[:1] == ["--auto"]:
         print("imported", auto(int(a[1]) if len(a) > 1 else 2, int(a[2]) if len(a) > 2 else 80))
     else:
