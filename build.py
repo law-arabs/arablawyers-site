@@ -153,6 +153,7 @@ NAV_MENU = [("/", "الرئيسية"), ("/articles/", "الكبسولات"),
                                   ("/law-projects/", "مشاريع الأنظمة", "المشروعات المطروحة لأخذ المرئيات"),
                                   ("/bog-principles/", "مبادئ الإدارية العليا", "مبادئ ديوان المظالم بروابطها الرسمية"),
                                   ("/gstc-codices/", "مدونات اللجان الضريبية", "مبادئ وقرارات اللجان الزكوية والضريبية والجمركية"),
+                                  ("/bfc-codex/", "المبادئ المصرفية والتمويلية", "مدونة لجان المنازعات المصرفية والتمويلية"),
                                   ("/templates/", "النماذج الإرشادية", "نماذج خطابات وطلبات جاهزة")]),
             ("الأدوات", [("/tools/", "كل الحاسبات", "حاسبات قانونية دقيقة ومجانية"),
                          ("/tools/mawarith", "حاسبة المواريث", "نصيب كل وارث مع الحل المفصل"),
@@ -229,7 +230,7 @@ ico = lambda i, n=18: f'<svg width="{n}" height="{n}" aria-hidden="true"><use hr
 EXT = '<svg class="ext" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>'
 FOOT_EXPLORE = [("/", "الرئيسية"), ("/articles/", "الكبسولات القانونية"), ("/categories/", "التصنيفات"), ("/about", "عن المحامي المشرف"), ("/search", "البحث في الموقع"), ("/contact", "تواصل معنا")]
 FOOT_LIB = [("/saudi-laws/", "الأنظمة واللوائح"), ("/orders/", "الأوامر والتعاميم"), ("/law-projects/", "مشاريع الأنظمة"),
-            ("/bog-principles/", "مبادئ الإدارية العليا"), ("/gstc-codices/", "مدونات اللجان الضريبية"), ("/templates/", "النماذج الإرشادية")]
+            ("/bog-principles/", "مبادئ الإدارية العليا"), ("/gstc-codices/", "مدونات اللجان الضريبية"), ("/bfc-codex/", "المبادئ المصرفية والتمويلية"), ("/templates/", "النماذج الإرشادية")]
 FOOT_TOOLS = [("/tools/", "كل الحاسبات"), ("/tools/mawarith", "حاسبة المواريث"), ("/tools/end-of-service", "الحاسبة العمالية"),
               ("/bankruptcy/", "دليل الإفلاس"), ("/tools/bankruptcy-distribution", "توزيع حصيلة التصفية"), ("/tools/bankruptcy-vote", "تصويت الدائنين")]
 # روابط رسمية (مواقع الجهات نفسها؛ الموقع غير تابع لأي منها)
@@ -968,6 +969,30 @@ def build_gstc_codices():
     write("/gstc-codices/", page("/gstc-codices/", "مدونات القرارات والمبادئ للجان الزكوية والضريبية والجمركية", body,
                                  f"فهرس {len(P)} مدونة رسمية لمبادئ لجان الاستئناف الزكوية والضريبية والجمركية وقراراتها والدفوع المثارة أمامها، بروابط ملفاتها في موقع الأمانة العامة للجان.",
                                  jsonld=[crld]))
+
+
+def build_bfc_codex():
+    """مدونة المبادئ المصرفية والتمويلية: فهرس موضوعاتها وصفحاتها في الملف الرسمي."""
+    f = ROOT / "content" / "bfc-codex.json"
+    if not f.exists():
+        return
+    D = json.loads(f.read_text(encoding="utf-8"))
+    pdf = D["base"] + quote(D["file"])
+    secs = "".join(
+        f'<section class="bgp" id="b{i}"><h2>{E(s["name"])} <small>({len(s["items"])} موضوعًا)</small></h2><ol class="olist">'
+        + "".join(f'<li><a href="{E(pdf)}#page={x["page"]}" rel="noopener" target="_blank">{E(x["title"])}</a><small class="meta"> · صفحة {x["page"]} من الملف</small></li>' for x in s["items"])
+        + "</ol></section>" for i, s in enumerate(D["sections"]))
+    toc = "".join(f'<a class="chip" href="#b{i}">{E(s["name"])} <small>{len(s["items"])}</small></a>' for i, s in enumerate(D["sections"]))
+    cr, crld = crumbs([("الرئيسية", "/"), ("المبادئ المصرفية والتمويلية", None)])
+    body = f"""{cr}<h1>{E(D["title"])}</h1>
+<p class="lead">المدونة الرسمية التي أصدرتها {E(D["issuer"])} عام {E(D["year"])}هـ، وفيها مبادئ مستخلصة من قرارات اللجان من عام 1408هـ إلى مطلع عام 1443هـ، مع أرقام القرارات. اختر الموضوع لفتح موضعه في الملف الرسمي.</p>
+<form class="libbar" role="search" action="/search"><input name="q" type="search" placeholder="ابحث داخل نص المدونة، مثال: خطاب الضمان" aria-label="بحث داخل المدونة"><button class="btn" type="submit">بحث</button></form>
+<div class="chips">{toc}</div>
+{secs}
+<p class="note">المصدر: <a href="{E(D["source"])}" rel="noopener" target="_blank">إصدارات {E(D["issuer"])}</a>. ملف المدونة كبير (نحو 100 ميغابايت) وقد يتأخر فتحه. هذه الصفحة فهرس للموضوعات فقط، والعبرة بالملف الرسمي. صدرت المدونة عام {E(D["year"])}هـ، فيُراجع ما استجد بعدها من أنظمة وتعليمات قبل الاستناد إلى المبدأ.</p>"""
+    write("/bfc-codex/", page("/bfc-codex/", D["title"], body,
+                              "فهرس موضوعات مدونة المبادئ القضائية في المنازعات المصرفية والتمويلية، بروابط مواضعها في الملف الرسمي للجان المنازعات المصرفية والتمويلية.",
+                              jsonld=[crld]))
 
 
 def owner_stats(arts, cats, laws, precs):
@@ -2665,6 +2690,7 @@ fetch('/search-index.json').then(function(r){return r.json();}).then(function(d)
     build_projects()
     build_bog_principles()
     build_gstc_codices()
+    build_bfc_codex()
 
     if AUTH_ON:
         owner_stats(arts, cats, laws, precs)
