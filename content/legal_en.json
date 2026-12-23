@@ -10,7 +10,7 @@
   ],
   [
    "Hosting and operational logs",
-   "The site is hosted by a third-party provider (GitHub Pages), which may record technical operational data such as IP address and browser type for security and operational purposes in accordance with its own policy. Processing may take place outside the Kingdom."
+   "The website is hosted by Cloudflare, with a backup copy on GitHub Pages. Both providers may log technical operating data such as IP address and browser type for security and operation under their own policies. Processing may take place outside the Kingdom."
   ],
   [
    "Visitor statistics",
@@ -204,6 +204,20 @@
   [
    "Limitation of liability",
    "No service guarantees any particular outcome. Neither the site nor the firm is liable for decisions taken on the basis of the free content without specific advice. The firm's liability for a paid service is limited to what the law and the fee agreement provide."
+  ]
+ ],
+ "privacy_assistant": [
+  [
+   "The legal assistant",
+   "The assistant is an optional artificial intelligence tool that answers questions about general rules from the texts on this website. We use your account to apply the daily usage limit, on the basis of performing the website terms you accepted (Article 6(2) of the Personal Data Protection Law). For this purpose we store only how many times you used it that day, linked to a code derived from your account number and not to your name or email. Without signing in you cannot use the assistant, but search and reading remain open to you."
+  ],
+  [
+   "How is your question processed?",
+   "Before sending, your browser hides what appears to be a name, ID number, mobile number or account number, then shows you the text to review, hide anything left and confirm. The hiding is automatic and may miss a name, so do not write anything that identifies a person, or any health, criminal or other sensitive data. Only the text you confirmed is sent, without your name or email, through our server at Cloudflare to the Claude model of the American company Anthropic, so processing takes place outside the Kingdom. No automated decision about you is made on the basis of the answer."
+  ],
+  [
+   "How long are the question and answer kept?",
+   "We do not store your question or the answer, and both disappear when you close the page. According to its published policy, Anthropic deletes inputs and outputs within 30 days, except content flagged as violating its usage policy, which may be kept for up to two years, or content it must keep by law. Its commercial terms do not allow it to train its models on this content. Because we do not store your question, we cannot retrieve it for you. You can exercise your rights over your account data from the \"My account\" page or by contacting us."
   ]
  ]
 }
