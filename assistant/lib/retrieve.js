@@ -118,12 +118,13 @@ export class Library {
       const li = findLaw(meta.laws, law);
       if (li < 0) continue;
       const doc = await this.document({ law: meta.laws[li][0] });
-      const hit = doc.items.find((x) => x.article === String(n));
-      out.push(hit ? { ...hit, score: 1e3, cover: 1 } : {
+      // قد يحمل الرقم مادتين: الأصلية ومادة أضيفت لاحقًا بالرقم نفسه (نظام العمل 233–235)
+      const hits = doc.items.filter((x) => x.article === String(n));
+      out.push(...(hits.length ? hits.map((x) => ({ ...x, score: 1e3, cover: 1 })) : [{
         kind: "absent", title: `لا توجد مادة برقم (${n}) في ${meta.laws[li][1]}`, score: 1e3, cover: 1,
         text: `عدد مواد ${meta.laws[li][1]} في مكتبة الموقع ${meta.laws[li][4]} مادة، وليس فيها مادة برقم (${n}).`,
         url: `${this.site}/saudi-laws/${encodeURIComponent(meta.laws[li][0])}`,
-      });
+      }]));
     }
     return out;
   }
