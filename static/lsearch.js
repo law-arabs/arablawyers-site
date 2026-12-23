@@ -86,6 +86,16 @@
 
   // بحث كامل: كل كلمة تطابق أولها (عقد ← عقده، عقدها)، والنتيجة ما احتوى الكلمات كلها
   function search(q) {
+    var neg = []; q = q.replace(/(^|\s)[-–]\s*(\S+)/g, function (m, a, w) { neg = neg.concat(toks(w)); return ' '; }).replace(/["«»“”]/g, ' ');
+    return search0(q).then(function (R) {
+      if (!neg.length || !R.ids.length) return R;
+      return Promise.all(neg.map(function (w) { return expand(w, false); })).then(function (ls) {
+        var bad = {}; ls.forEach(function (l) { l.forEach(function (e) { dec(e[1]).forEach(function (i) { bad[i] = 1; }); }); });
+        R.ids = R.ids.filter(function (i) { return !bad[i]; }); return R;
+      });
+    });
+  }
+  function search0(q) {
     var ts = toks(q), nd = ts.filter(function (w) { return !/^\d+$/.test(w); });
     if (nd.length && nd.length < ts.length && /(نظام|لائحه|لائحة|تنظيم|قواعد)/.test(q)) ts = nd;
     return meta().then(function () {
@@ -176,7 +186,7 @@
     });
   }
 
-  window.LawSearch = { meta: meta, search: search, laws: laws, direct: direct, rows: rows, snip: snip, mark: mark, esc: esc, url: url, toks: toks, KIND: KIND, badge: badge };
+  window.LawSearch = { meta: meta, search: search, lawOf: function (i) { return lawOf(i); }, expand: expand, laws: laws, direct: direct, rows: rows, snip: snip, mark: mark, esc: esc, url: url, toks: toks, KIND: KIND, badge: badge };
 
   // ---------- الاقتراحات الفورية: لكل حقل يحمل data-ls ----------
   function attach(inp) {

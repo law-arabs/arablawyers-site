@@ -190,5 +190,29 @@
     return '<div class="sr dsr"><a href="' + esc(x.url) + '"' + tgt + '><span class="sr-h"><b>' + esc(x.type) + '</b> · ' + mark(x.sub, ts) + '</span><span class="sr-t"><strong>' + mark(x.title, ts) + '</strong>' + (x.snip ? ' — ' + mark(x.snip, ts) : '') + (x.ext ? ' ↗' : '') + '</span></a>' +
       (x.url2 ? '<a class="dsr2" href="' + esc(x.url2) + '">المادة التي استند إليها وأحكامها في الموقع ←</a>' : '') + '</div>';
   }
-  window.DocSearch = { search: phrase, rawSearch: search, refine: refine, facets: facets, rows: rows, row: row, mark: mark, esc: esc, toks: toks, meta: meta };
+  // «هل تقصد»: لكل كلمة لا تبدأ بها كلمة في الفهرس، أقرب كلمة بفرق حرف واحد (حذف أو إضافة أو إبدال أو تبديل متجاورين)، والأكثر ورودًا
+  function ed1(a, b) {
+    if (Math.abs(a.length - b.length) > 1 || a === b) return false;
+    var i = 0; while (i < a.length && a[i] === b[i]) i++;
+    if (a.length === b.length) return a.slice(i + 1) === b.slice(i + 1) || (a[i] === b[i + 1] && a[i + 1] === b[i] && a.slice(i + 2) === b.slice(i + 2));
+    return a.length > b.length ? a.slice(i + 1) === b.slice(i) : a.slice(i) === b.slice(i + 1);
+  }
+  function suggest(q) {
+    var raw = q.replace(/["«»“”]/g, ' ').split(/\s+/).filter(Boolean), changed = false;
+    return Promise.all(raw.map(function (w) {
+      if (/^[-–]/.test(w)) return Promise.resolve(w);
+      var n = norm(w).replace(/[^0-9a-z\u0621-\u064A]/g, ''), st = stem(n);
+      if (st.length < 3 || /^\d+$/.test(st) || STOP[n]) return Promise.resolve(w);
+      var keys = [key(st)]; if (st.length > 2) keys.push(key(st.charAt(1) + st.charAt(0) + st.slice(2)));
+      return Promise.all(keys.map(shard)).then(function (ms) {
+        for (var k in ms[0]) if (k.indexOf(st) === 0) return w;
+        var best = null, bl = 0;
+        ms.forEach(function (m) { for (var k in m) { var c = String(typeof m[k] === 'string' ? m[k] : m[k][0]).length; if (c > bl && ed1(st, k)) { best = k; bl = c; } } });
+        if (!best) return w;
+        changed = true; var pre = n.slice(0, n.length - st.length);
+        return pre + best;
+      });
+    })).then(function (ws) { return changed ? ws.join(' ') : null; });
+  }
+  window.DocSearch = { suggest: suggest, search: phrase, rawSearch: search, refine: refine, facets: facets, rows: rows, row: row, mark: mark, esc: esc, toks: toks, meta: meta };
 })();
