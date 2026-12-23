@@ -50,3 +50,8 @@ jobs:
           python tools/check_host.py --limits
       - if: steps.cfg.outputs.ready == 'true'
         run: npx --yes wrangler@4.177.0 deploy --config cloudflare/wrangler.jsonc
+      - name: Check the deployed copy
+        if: steps.cfg.outputs.ready == 'true'
+        run: |
+          sleep 20
+          python tools/check_host.py --base https://arablawyers-site.arablawyers-com.workers.dev
