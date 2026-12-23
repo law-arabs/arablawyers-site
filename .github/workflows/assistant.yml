@@ -76,3 +76,11 @@ jobs:
           else
             echo "::warning::السر ANTHROPIC_API_KEY غير موجود، فالمساعد يرد بأنه غير مفعّل"
           fi
+      # 401 بلا دخول يعني أن العامل يعمل ومفتاحه موضوع وبابه مغلق
+      - name: Check the worker is up and closed
+        run: |
+          for i in 1 2 3 4 5; do
+            code=$(curl -s -o /tmp/r -w '%{http_code}' -X POST https://altalhi-assistant.arablawyers-com.workers.dev/v1/run -H 'Origin: https://arablawyers.xyz' -H 'Content-Type: application/json' -d '{"task":"ask","question":"ما مدة فترة التجربة؟"}')
+            echo "$code $(cat /tmp/r)"; [ "$code" = 401 ] && exit 0; sleep 5
+          done
+          exit 1
