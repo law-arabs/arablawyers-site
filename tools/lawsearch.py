@@ -2,7 +2,7 @@
 
 يُستدعى من build.py: build(laws, out_dir).
 المخرجات في <out>/ls/:
-  meta.json      الأنظمة [slug, title, kind, startId, count] وعلامات المواد (مرساة كل مادة) وعدد المستندات
+  meta.json      الأنظمة [slug, title, kind, startId, count, حالة السريان إن تُحقق منها (legal_links.Links.meta)] وعلامات المواد (مرساة كل مادة) وعدد المستندات
   i/<key>.json   فهارس مقسّمة بأول حرفين من الكلمة بعد التطبيع: {كلمة: "ترحيلات base36 مفصولة بفاصلة"}
   t/<n>.json     نصوص مواد النظام رقم n (للمقتطفات والتظليل)
 التطبيع والتجذيع الخفيف هنا مطابقان لـ static/lsearch.js؛ أي تعديل يُجرى في الموضعين.
@@ -55,7 +55,7 @@ def b36(n):
             return s
 
 
-def build(laws, out, law_title, law_kind):
+def build(laws, out, law_title, law_kind, status=None):
     """laws: قائمة كما في build.py (d['meta'] و d['getArticles'])."""
     (out / "ls" / "i").mkdir(parents=True, exist_ok=True)
     (out / "ls" / "t").mkdir(parents=True, exist_ok=True)
@@ -85,7 +85,7 @@ def build(laws, out, law_title, law_kind):
             for w in set(tokens(body)) | title_toks:
                 post[w].append(gid)
             gid += 1
-        meta_laws.append([L["slug"], title, L.get("boeKind") or law_kind(title), start, len(arts)])
+        meta_laws.append([L["slug"], title, L.get("boeKind") or law_kind(title), start, len(arts), *filter(None, [status and status(L["id"])])])
         (out / "ls" / "t" / f"{li}.json").write_text(json.dumps(texts, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     shards = defaultdict(dict)
     for w, ids in post.items():

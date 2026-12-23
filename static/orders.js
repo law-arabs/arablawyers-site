@@ -22,7 +22,7 @@
     var t = nz(q.value.trim()), i = nz(iss.value.trim()), n = nn(num.value.trim());
     R = D.filter(function (d) {
       return (!typ || d.t === typ) && (!tp.value || d.p.indexOf(tp.value) > -1) && (!yr.value || d.h.slice(0, 4) === yr.value) &&
-        (!fl.value || d.f === fl.value) && (!vl.value || d.v === vl.value) && (!i || nz(d.i).indexOf(i) > -1) && (!n || nn(d.n).indexOf(n) > -1) && (!t || nz(d.s).indexOf(t) > -1);
+        (!fl.value || d.f === fl.value) && (!vl.value || (d.v || 'غير محدد') === vl.value) && (!i || nz(d.i).indexOf(i) > -1) && (!n || nn(d.n).indexOf(n) > -1) && (!t || nz(d.s).indexOf(t) > -1);
     });
     ol.innerHTML = ''; shown = 0; page();
     cnt.textContent = 'النتائج: ' + R.length.toLocaleString('ar-SA'); sync();

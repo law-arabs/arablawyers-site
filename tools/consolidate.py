@@ -120,6 +120,17 @@ def replace_para(text, k, new):
     return "\n".join(lines[:start] + [new] + lines[end:])
 
 
+def _instruction(head, b):
+    """نص التعديل أمرٌ بتغيير جزء (إحلال عبارة، إضافة فقرة) أو يبدأ من فقرة لاحقة أو مكررة: ليس نصًا بديلًا للمادة كلها."""
+    first = re.sub(r"^[-–\s\"“”«]+", "", b.strip())
+    m = re.match(r"^\(?\s*(\d+)\s*[-–)/.(]|^\(?\s*(\d+)\s*\(?\s*مكرر", first)
+    if m and int(m.group(1) or m.group(2)) != 1 or re.match(r"^.{0,14}مكرر", first):
+        return True
+    if re.match(r"(?:إحلال|بإحلال|حذف|بحذف|إضافة|بإضافة|استبدال|إلغاء|تعديل|يستبدل|تستبدل|تحذف|يحذف|تضاف|يضاف|إلى نهايتها)(?![ء-ي])", first):
+        return True
+    return bool(re.search(r"إضافة", head) and not re.search(r"(?:لتكون|لتصبح|ليكون|ليصبح)[^:]{0,40}النص", head))
+
+
 def classify(lines, n):
     if re.match(r"^[-–\s]*صدر\b", lines[0]) and len(lines) > 1:
         # «صدر المرسوم ... بالموافقة على تعديلات بعض المواد» ثم «وعُدلت هذه المادة ...»: الحكم للسطر الثاني
@@ -145,7 +156,7 @@ def classify(lines, n):
         b = _body(lines)
         if b:
             b = _strip_head(b, n)
-            if b:
+            if b and not _instruction(head, b):
                 return "full", b
     return "partial", None
 
