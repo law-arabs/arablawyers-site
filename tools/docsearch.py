@@ -141,6 +141,28 @@ def collect(root, madda):
                          F("قرار المحكمة العليا" if sup else ("حكم ابتدائي نهائي" if it.get("level") == "first-final" else "حكم استئنافي"),
                            court, it.get("city"), sorted({c[0] for c in e["cites"]}))))
 
+    # مجموعة الأحكام القضائية لوزارة العدل بنصوصها الكاملة (content/moj-ahkam، tools/moj_ahkam.py)
+    titles = {}
+    try:
+        for x in json.loads((C / "laws-index.json").read_text(encoding="utf-8")):
+            if x.get("titleAr", "").startswith("نظام "):
+                titles[x["titleAr"]] = LS.norm(x["titleAr"])
+    except Exception:
+        pass
+    for f in sorted((C / "moj-ahkam").glob("*.json.gz")):
+        for d in json.loads(gzip.decompress(f.read_bytes())):
+            kw, court, num = d.get("kw", []), d.get("court", ""), d.get("no", "")
+            title = "، ".join(kw[:3])[:140] or d.get("topic") or "حكم في دعوى " + d["cls"]
+            sub = " · ".join(filter(None, ["بنصه الكامل", court, f"القضية {num}" if num else "", ("قرار الاستئناف " + d["ap"]) if d.get("ap") else "", hfmt(d.get("apd"))]))
+            body = "\n".join(["الكلمات الدالة: " + " - ".join(kw)] + d.get("basis", []) + d["text"])
+            words = " ".join(["حكم قضائي سابقه", d["cls"], court, d.get("apc", ""), d.get("topic", ""), body])
+            nb = LS.norm(" ".join(d.get("basis", [])))
+            laws = sorted(t for t, n in titles.items() if re.search(re.escape(n) + r"(?![ء-ي])", nb))
+            day = d.get("apd") or d.get("date") or ""
+            docs.append((hsort(day) or (day[:4] + "0000" if day else ""), [0, title, sub, "", f"/ahkam/{d['id']}", 0], title + " " + d.get("topic", "") + " " + court, words,
+                         [x for x in [num, d.get("ap"), d.get("deed")] if x], ("a", d["id"], body), mentioned(words),
+                         F("حكم " + {"جزائية": "جزائي", "حقوقية": "حقوقي", "إنهائية": "إنهائي", "أحوال شخصية": "أحوال شخصية"}[d["cls"]], court, court.split(" ب", 1)[1] if " ب" in court else "", laws)))
+
     # الأوامر والمراسيم والقرارات والتعاميم
     od = C / "orders"
     try:

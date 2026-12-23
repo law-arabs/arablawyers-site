@@ -4,7 +4,7 @@
 الاستخدام: python3 build.py
 إضافة مقال جديد: أنشئ ملفًا في content/articles/<slug>.md بالرأس نفسه المستخدم في بقية المقالات.
 """
-import html, json, os, re, shutil, datetime
+import collections, gzip, html, json, os, re, shutil, datetime
 from pathlib import Path
 from urllib.parse import quote, unquote
 import markdown
@@ -154,6 +154,7 @@ NAV = [("/", "الرئيسية"), ("/articles/", "الكبسولات"), ("/saudi
 # القائمة العلوية مجمّعة: (رابط، اسم) أو (اسم المجموعة، [(رابط، اسم، وصف)])
 NAV_MENU = [("/", "الرئيسية"), ("/articles/", "الكبسولات"),
             ("المكتبة النظامية", [("/saudi-laws/", "الأنظمة السعودية", "نصوص الأنظمة واللوائح بالمواد"),
+                                  ("/ahkam/", "الأحكام القضائية", "أحكام المحاكم بنصوصها الكاملة"),
                                   ("/orders/", "الأوامر والتعاميم", "الأوامر الملكية والمراسيم والقرارات"),
                                   ("/law-projects/", "مشاريع الأنظمة", "المشروعات المطروحة لأخذ المرئيات"),
                                   ("/bog-principles/", "مبادئ الإدارية العليا", "مبادئ ديوان المظالم بروابطها الرسمية"),
@@ -244,7 +245,7 @@ SOC_ID = {"فيسبوك": "fb", "X": "x", "إنستغرام": "ig", "يوتيو�
 ico = lambda i, n=18: f'<svg width="{n}" height="{n}" aria-hidden="true"><use href="/static/img/social.svg#{i}"/></svg>'
 EXT = '<svg class="ext" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>'
 FOOT_EXPLORE = [("/", "الرئيسية"), ("/articles/", "الكبسولات القانونية"), ("/categories/", "التصنيفات"), ("/about", "عن المحامي المشرف"), ("/search", "البحث في الموقع"), ("/contact", "تواصل معنا")]
-FOOT_LIB = [("/saudi-laws/", "الأنظمة واللوائح"), ("/orders/", "الأوامر والتعاميم"), ("/law-projects/", "مشاريع الأنظمة"),
+FOOT_LIB = [("/saudi-laws/", "الأنظمة واللوائح"), ("/ahkam/", "الأحكام القضائية"), ("/orders/", "الأوامر والتعاميم"), ("/law-projects/", "مشاريع الأنظمة"),
             ("/bog-principles/", "مبادئ الإدارية العليا"), ("/gstc-codices/", "مدونات اللجان الضريبية"), ("/bfc-codex/", "المبادئ المصرفية والتمويلية"), ("/templates/", "النماذج الإرشادية"), ("/en/laws", "الأنظمة بالإنجليزية")]
 FOOT_TOOLS = [("/tools/", "كل الحاسبات"), ("/tools/mawarith", "حاسبة المواريث"), ("/tools/end-of-service", "الحاسبة العمالية"), ("/tools/deadlines", "حاسبة المهل النظامية"),
               ("/bankruptcy/", "دليل الإفلاس"), ("/tools/bankruptcy-distribution", "توزيع حصيلة التصفية"), ("/tools/bankruptcy-vote", "تصويت الدائنين")] + ([("/law-office", OF["name"])] if OF else [])
@@ -1167,6 +1168,104 @@ def build_bfc_codex():
     write("/bfc-codex/", page("/bfc-codex/", D["title"], body,
                               "فهرس موضوعات مدونة المبادئ القضائية في المنازعات المصرفية والتمويلية، بروابط مواضعها في الملف الرسمي للجان المنازعات المصرفية والتمويلية.",
                               jsonld=[crld]))
+
+
+AHKAM_PDF = "https://www.moj.gov.sa/ar-sa/ministry/versions/Documents/backupFiles3/AhkamGroup_{}/{}.pdf#page={}"
+
+
+def build_ahkam():
+    """مجموعة الأحكام القضائية لوزارة العدل (1434هـ و1435هـ): صفحة لكل حكم بنصه الكامل، وفهرس بالتصفية (content/moj-ahkam، tools/moj_ahkam.py)."""
+    files = sorted((ROOT / "content" / "moj-ahkam").glob("*.json.gz"))
+    if not files:
+        return
+    D = [d for f in files for d in json.loads(gzip.decompress(f.read_bytes()))]
+    D.sort(key=lambda d: (d.get("apd") or d.get("date") or "", d["id"]), reverse=True)
+    CH = "2026-12-23"  # تاريخ النقل من الملفات الرسمية ومطابقتها
+
+    def title(d):
+        ks = d.get("kw") or [d.get("topic") or f"حكم في دعوى {d['cls']}"]
+        t = ks[0]
+        for k in ks[1:]:
+            if len(t) + len(k) > 95:
+                break
+            t += "، " + k
+        return clip(t, 130).rstrip(".")
+    # الأحكام المشابهة: أكثرها اشتراكًا في الكلمات الدالة النادرة ضمن نوع القضية نفسه
+    norm = lambda x: re.sub("[أإآ]", "ا", re.sub("[\u064B-\u0652\u0640]", "", x)).replace("ة", "ه").replace("ى", "ي")
+    words = {d["id"]: {w for w in re.findall(r"[ء-ي]{3,}", norm(" ".join(d.get("kw", []) + [d.get("topic", "")])))} for d in D}
+    inv = collections.defaultdict(list)
+    for i, d in enumerate(D):
+        for w in words[d["id"]]:
+            inv[w].append(i)
+
+    def similar(i):
+        sc = collections.Counter()
+        for w in words[D[i]["id"]]:
+            if len(inv[w]) < 250:
+                for j in inv[w]:
+                    if j != i and D[j]["cls"] == D[i]["cls"]:
+                        sc[j] += 1 / len(inv[w]) ** .5
+        return [D[j] for j, x in sorted(sc.items(), key=lambda x: (-x[1], x[0]))[:5] if x > .25]
+    T = {d["id"]: title(d) for d in D}
+    idx = []
+    for i, d in enumerate(D):
+        path, y = f"/ahkam/{d['id']}", d["v"][:4]
+        src = AHKAM_PDF.format(y, d["v"][5:], d["p"])
+        hd = lambda h: hdate(h) if len(h) > 4 else h + "هـ"
+        idx.append({"i": d["id"], "t": T[d["id"]], "c": d["cls"], "o": d.get("court", ""), "p": d.get("topic", ""), "n": d.get("no", ""),
+                    "a": d.get("ap", ""), "d": d.get("apd") or d.get("date", ""), "k": " ".join(d.get("kw", []))})
+        ap = " ".join(filter(None, [d.get("apc"), ("رقم " + d["ap"]) if d.get("ap") else "", ("وتاريخ " + hd(d["apd"])) if d.get("apd") else ""]))
+        rows = [("مآل الحكم", "مصدَّق من محكمة الاستئناف" if d.get("ok") else ""), ("قرار الاستئناف", ap), ("المحكمة", d.get("court")),
+                ("رقم القضية", (d.get("no") or "") + ((" (سنة " if len(d["date"]) == 4 else " (") + hd(d["date"]) + ")" if d.get("no") and d.get("date") and y == "1435" else "")),
+                ("رقم الصك", (d.get("deed") or "") + (" وتاريخ " + hd(d["date"]) if d.get("deed") and d.get("date") else "")), ("نوع القضية", d["cls"] + " (تصنيف الموقع)"), ("الموضوع في المجموعة", d.get("topic"))]
+        meta = "".join(f"<tr><th>{E(k)}</th><td>{E(v)}</td></tr>" for k, v in rows if v)
+        kw = "".join(f'<a class="chip" href="/search?q={quote(k)}">{E(k)}</a>' for k in d.get("kw", []) if len(k) < 60)
+        basis = "".join(f"<li>{E(b)}</li>" for b in d.get("basis", []))
+        sim = "".join(f'<li><a href="/ahkam/{x["id"]}">{E(T[x["id"]])}</a><span class="om">{E(x.get("court") or "حكم قضائي")}</span></li>' for x in similar(i))
+        cr, crld = crumbs([("الرئيسية", "/"), ("الأحكام القضائية", "/ahkam/"), (d["cls"], None)])
+        cut = '<p class="note">يبدأ نص هذا الحكم في الملف الرسمي من هذا الموضع، وما قبله غير وارد فيه.</p>' if d.get("cut") else ""
+        body = f"""{cr}<article class="order"><h1>{E(T[d["id"]])}</h1>
+<p class="lead">حكم قضائي {E("من " + d["court"] if d.get("court") else "منشور")} بنصه الكامل، من مجموعة الأحكام القضائية لعام {y}هـ.</p><div class="dmeta"><span class="dm-k">{E(d["cls"])}</span>{f'<span>القضية {E(d["no"])}</span>' if d.get("no") else ""}{f'<span>{E(d["court"])}</span>' if d.get("court") else ""}{'<span class="dm-ok">مصدَّق من الاستئناف</span>' if d.get("ok") else ""}</div>
+<table class="otab">{meta}</table>
+{'<h2>الكلمات الدالة</h2><div class="chips">' + kw + '</div>' if kw else ''}
+{'<h2>السند الشرعي أو النظامي</h2><ul>' + basis + '</ul>' if basis else ''}
+<h2>نص الحكم</h2>
+{cut}<div class="obody hkm">{"".join(f"<p>{E(p)}</p>" for p in d["text"])}</div>
+{'<h2>أحكام مشابهة</h2><ol class="olist">' + sim + '</ol>' if sim else ''}
+<p class="note"><b>المصدر:</b> <a href="{E(src)}" rel="noopener" target="_blank">مجموعة الأحكام القضائية لعام {y}هـ، المجلد {d["v"][5:]}، الصفحة {d["p"]} من الملف</a>، وزارة العدل. آخر تحقق: {ardate(CH)}. النص مستخرج آليًا من الملف الرسمي وقُسمت فقراته للقراءة، وأسماء الأطراف محجوبة، والعبرة بالأصل. وأرقام المواد المذكورة هي أرقامها في الأنظمة النافذة وقت نظر الدعوى، وقد صدر نظاما المرافعات الشرعية (م/1) والإجراءات الجزائية (م/2) في 22/1/1435هـ، فقد لا تطابق أرقامها اليوم.</p>
+<p><a href="/contact" rel="nofollow">أبلغ عن خطأ في هذا الحكم أو اطلب حجب بيان فيه</a> · <a href="/ahkam/">كل الأحكام القضائية ←</a></p></article>"""
+        desc = f"حكم قضائي {'من ' + d['court'] if d.get('court') else ''}{' في القضية رقم ' + d['no'] if d.get('no') else ''} بنصه الكامل: {T[d['id']]}."
+        write(path, page(path, T[d["id"]][:90], body, re.sub(r"\s+", " ", desc), jsonld=[crld], og_type="article"), CH)
+    (OUT / "ahkam").mkdir(parents=True, exist_ok=True)
+    (OUT / "ahkam" / "index.json").write_text(json.dumps(idx, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    cc = collections.Counter(d["cls"] for d in D)
+    chips = f'<button type="button" class="chip on" data-t="" aria-pressed="true">الكل ({len(D):,})</button>' + "".join(
+        f'<button type="button" class="chip" data-t="{E(c)}" aria-pressed="false">{E(c)} ({n:,})</button>' for c, n in cc.most_common())
+    opt = lambda xs: "".join(f'<option value="{E(x)}">{E(x)} ({n})</option>' for x, n in xs)
+    courts = sorted(collections.Counter(d["court"] for d in D if d.get("court")).items(), key=lambda x: (-x[1], x[0]))
+    tops = sorted(collections.Counter(d["topic"] for d in D if d.get("topic")).items())
+    years = sorted({(d.get("apd") or d.get("date") or "")[:4] for d in D} - {""}, reverse=True)
+    first = "".join(f'<li><a href="/ahkam/{d["id"]}"><b>{E(T[d["id"]])}</b></a><span class="om">{E(" · ".join(filter(None, [d["cls"], d.get("court")])))}</span></li>' for d in D[:40])
+    cr, crld = crumbs([("الرئيسية", "/"), ("الأحكام القضائية", None)])
+    body = f"""{cr}<h1>الأحكام القضائية بنصوصها الكاملة</h1>
+<p class="lead">{len(D):,} حكمًا جزائيًا وحقوقيًا وإنهائيًا وفي الأحوال الشخصية، بوقائعها وأسبابها ومنطوقها وما انتهت إليه محكمة الاستئناف، من مجموعتي الأحكام القضائية لعامي 1434هـ و1435هـ الصادرتين عن وزارة العدل.</p>
+<form class="libbar" role="search" action="/search"><input name="q" type="search" placeholder="ابحث داخل نصوص الأحكام، مثال: ضمان عيوب البناء" aria-label="بحث داخل نصوص الأحكام"><button class="btn" type="submit">بحث في النصوص</button></form>
+<div class="ofilt" role="search">
+<div class="ktabs" role="group" aria-label="نوع القضية">{chips}</div>
+<div class="orow">
+<label>بحث في الموضوع والكلمات الدالة<input id="aq" type="search" placeholder="مثال: حضانة"></label>
+<label>المحكمة<select id="ao"><option value="">كل المحاكم</option>{opt(courts)}</select></label>
+<label>الموضوع (أحكام 1435هـ)<select id="ap"><option value="">كل الموضوعات</option>{opt(tops)}</select></label>
+<label>رقم القضية أو القرار<input id="an" inputmode="numeric" placeholder="مثال: 34371132"></label>
+<label>السنة (هجري)<select id="ay"><option value="">كل السنوات</option>{"".join(f'<option value="{y}">{y}هـ</option>' for y in years)}</select></label>
+</div><p id="ac" class="meta" aria-live="polite"></p></div>
+<ol id="al" class="olist">{first}</ol>
+<p><button type="button" id="am" class="btn" hidden>عرض المزيد</button></p>
+<p class="note">المصدر: <a href="https://www.moj.gov.sa/" rel="noopener" target="_blank">وزارة العدل</a>، مجموعة الأحكام القضائية لعام 1434هـ ولعام 1435هـ، ورابط الملف الرسمي وصفحته في كل حكم. أسماء الأطراف محجوبة. ونوع القضية تصنيف من الموقع لتيسير البحث. والأحكام للاطلاع، ولا يلزم حكم في دعوى قاضيًا في غيرها.</p>
+<script src="/static/ahkam.js?v={VER}" defer></script>"""
+    write("/ahkam/", page("/ahkam/", "الأحكام القضائية بنصوصها الكاملة", body,
+                          "أحكام المحاكم السعودية الجزائية والحقوقية والأحوال الشخصية والإنهائية بنصوصها الكاملة من مجموعات وزارة العدل، مع تصفية بالنوع والمحكمة والموضوع والسنة.",
+                          jsonld=[crld]))
 
 
 def owner_stats(arts, cats, laws, precs):
@@ -3207,6 +3306,7 @@ fetch('/search-index.json').then(function(r){return r.json();}).then(function(d)
     build_bog_principles()
     build_gstc_codices()
     build_bfc_codex()
+    build_ahkam()
 
     if AUTH_ON:
         owner_stats(arts, cats, laws, precs)

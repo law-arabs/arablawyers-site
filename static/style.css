@@ -1883,3 +1883,7 @@ main:has(>.law-art.madda)>h2 small{display:inline-grid;place-items:center;min-wi
 .olist>li>a{text-decoration:none}.olist>li>a b{color:#0A2350;line-height:1.8}
 .olist>li:hover>a b{color:#1E4FA8}
 .olist .om{display:block;margin-top:4px;font-size:13.5px;color:var(--muted)}
+/* الأحكام الكاملة (/ahkam/): الفقرة الأولى نص عادي لا ديباجة */
+.obody.hkm>p:first-child{text-align:start;font-weight:400;color:inherit}
+.obody.hkm p{margin:0 0 1em}
+article.order>h2{margin-top:14px}
