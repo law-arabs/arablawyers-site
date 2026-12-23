@@ -7,10 +7,10 @@ vocab(readFileSync(new URL("../../static/redact-vocab.txt", import.meta.url), "u
 const S = JSON.parse(readFileSync(new URL("./redact-sample.json", import.meta.url)));
 function measure(title, personal, general) {
   let names = 0, nums = 0, full = 0, lost = 0; const missN = [], missD = [], over = [];
-  for (const { t, name = [], num = [] } of personal) {
+  for (const { t, name = [], num = [], solo } of personal) {
     const out = run(t).text;
     for (const x of name) { names++; if (out.includes(x)) missN.push([x, out]); }
-    if (name.length > 1) { full++; if (name.every((x) => out.includes(x))) lost++; }
+    if (name.length > 1 && !solo) { full++; if (name.every((x) => out.includes(x))) lost++; }
     for (const x of num) { nums++; if (out.includes(x)) missD.push([x, out]); }
   }
   for (const t of general) { const out = run(t).text; if (out !== t) over.push(out); }
