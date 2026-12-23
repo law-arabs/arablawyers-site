@@ -9,6 +9,7 @@
 import datetime
 import json
 import re
+from pathlib import Path
 
 from consolidate import consolidate
 
@@ -82,6 +83,8 @@ def build(laws, out, reviewed=lambda i: None):
     dest.mkdir(parents=True, exist_ok=True)
     meta, n = [], 0
     eff, by = final_provisions(laws)
+    done = Path(__file__).resolve().parent.parent / "content/uqn-amendments.json"
+    put = {(str(e["law"]), s) for e in (json.loads(done.read_text(encoding="utf-8")) if done.exists() else []) for s in [e["src"], *e.get("with", [])]}
     for li, d in enumerate(laws):
         L = d["meta"]
         row = {"chk": (L.get("updatedAt") or "")[:10]}
@@ -90,7 +93,8 @@ def build(laws, out, reviewed=lambda i: None):
         for k, v in (("url", L.get("sourceUrl")), ("st", L.get("boeStatus"))):
             if v:
                 row[k] = v
-        if L.get("amendments"):
+        # ما أُدمج في المواد (tools/uqn_amend.py) لا يُعد ناقصًا
+        if any((str(L["id"]), "p" + a["url"].rsplit("=", 1)[-1]) not in put for a in L.get("amendments") or []):
             row["miss"] = 1
         if li in eff:
             on = starts_on(eff[li][1], L.get("uqnDate"))
@@ -111,7 +115,7 @@ def build(laws, out, reviewed=lambda i: None):
         meta.append(row)
         changed = {}
         for i, x in enumerate(d["getArticles"] if isinstance(d["getArticles"], list) else []):
-            c = consolidate(x, L["id"]) if L.get("importedFrom") == "boe" else {"state": "orig"}
+            c = consolidate(x, L["id"]) if L.get("importedFrom") == "boe" or x.get("amendAr") else {"state": "orig"}
             if c["state"] in ("orig", "info"):
                 continue
             head = c["events"][-1][0].strip(" -–") if c["events"] else ""
