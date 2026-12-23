@@ -40,10 +40,20 @@ jobs:
           node-version: "22"
       - if: steps.cfg.outputs.ready == 'true'
         run: pip install markdown==3.7 pyyaml pillow
-      - if: steps.cfg.outputs.ready == 'true'
+      # صور المقالات يستغرق توليدها أكثر من ثلاث دقائق، فتُستعاد ما لم يتغير مقال أو صورة أو أداة توليد
+      - name: Cache article images
+        id: imgs
+        if: steps.cfg.outputs.ready == 'true'
+        uses: actions/cache@v4
+        with:
+          path: |
+            static/img/covers
+            static/img/inline
+          key: article-images-${{ hashFiles('content/articles/**', 'tools/covers.py', 'tools/inline.py', 'tools/bgthemes.py', 'static/img/**', 'static/fonts/**') }}
+      - if: steps.cfg.outputs.ready == 'true' && steps.imgs.outputs.cache-hit != 'true'
         continue-on-error: true
         run: python tools/covers.py --all
-      - if: steps.cfg.outputs.ready == 'true'
+      - if: steps.cfg.outputs.ready == 'true' && steps.imgs.outputs.cache-hit != 'true'
         continue-on-error: true
         run: python tools/inline.py --all
       - if: steps.cfg.outputs.ready == 'true'
@@ -54,6 +64,10 @@ jobs:
           python tools/check_host.py --limits --manifest manifest.json
       - if: steps.cfg.outputs.ready == 'true'
         run: npx --yes wrangler@4.177.0 deploy --config cloudflare/wrangler.jsonc
+      - name: Notify search engines (IndexNow)
+        if: steps.cfg.outputs.ready == 'true'
+        continue-on-error: true
+        run: python tools/indexnow.py
       - if: steps.cfg.outputs.ready == 'true'
         uses: actions/upload-artifact@v4
         with:
