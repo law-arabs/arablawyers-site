@@ -1869,3 +1869,17 @@ main:has(>.law-art.madda)>h2 small{display:inline-grid;place-items:center;min-wi
 .mref{list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:10px}
 .mref li a{display:block;height:100%;padding:12px 16px;border-radius:14px;background:#fff;border:1px solid #DCE3EF;text-decoration:none;font-weight:700;line-height:1.8}
 .mref li a:hover{border-color:#F4B631;box-shadow:0 10px 22px rgba(10,35,80,.08)}
+/* ===================== v12: الفهارس (مكتبة الأنظمة والأوامر والمبادئ) ===================== */
+.card.law-c{position:relative;overflow:hidden;transition:transform .2s,box-shadow .2s,border-color .2s}
+.card.law-c::before{content:"";position:absolute;inset-inline:0;top:0;height:4px;background:var(--kc,#1E4FA8)}
+.card.law-c[data-k="b"]{--kc:linear-gradient(90deg,#9A6A00,#F4B631)}.card.law-c[data-k="n"]{--kc:#0A2350}.card.law-c[data-k="l"]{--kc:#1E4FA8}.card.law-c[data-k="t"]{--kc:#2E8B6E}
+.card.law-c:hover{transform:translateY(-4px);box-shadow:0 18px 36px rgba(10,35,80,.12);border-color:#C9D5EA}
+.card.law-c .ph-i{display:inline-grid;place-items:center;width:38px;height:38px;border-radius:12px;background:#EEF3FC;color:#1E4FA8;font-size:20px;font-weight:800}
+.card.law-c[data-k="t"] .ph-i{background:#E6F5EF;color:#1F6E55}.card.law-c[data-k="b"] .ph-i{background:#FFF4D6;color:#7A5200}
+.olist{list-style:none;padding:0!important;background:none!important;border:0!important;box-shadow:none!important}
+.olist>li{position:relative;padding:11px 18px!important;padding-inline-start:22px!important;margin:0 0 8px!important;background:#fff;border:1px solid #E1E7F1!important;border-radius:14px;transition:border-color .15s,box-shadow .15s,transform .15s}
+.olist>li::before{content:"";position:absolute;inset-inline-start:0;top:12px;bottom:12px;width:4px;border-radius:4px;background:linear-gradient(#F4B631,#E08A00)}
+.olist>li:hover{border-color:#C9D5EA!important;box-shadow:0 10px 24px rgba(10,35,80,.08);transform:translateY(-1px)}
+.olist>li>a{text-decoration:none}.olist>li>a b{color:#0A2350;line-height:1.8}
+.olist>li:hover>a b{color:#1E4FA8}
+.olist .om{display:block;margin-top:4px;font-size:13.5px;color:var(--muted)}
