@@ -4,7 +4,7 @@
    للإيقاف الكامل: يُستبدل المحتوى بما يحذف الذاكرة ويلغي التسجيل. */
 var VER = '__VER__', PAGES = 'al-pages', STATIC = 'al-static-' + VER, MAX_PAGES = 60;
 var CORE = ['/offline', '/static/style.css?v=' + VER, '/static/fx.js?v=' + VER, '/static/pwa.js?v=' + VER, '/static/fonts/cairo-arabic-400-normal.woff2', '/static/img/logo-104.png'];
-var PRIVATE = /^\/(account|assistant|owner|request|admin|subscription)(\/|\.|$)/;
+var PRIVATE = /^\/(account|assistant|owner|request|admin|subscription|office|client)(\/|\.|$)/;
 
 self.addEventListener('install', function (e) { e.waitUntil(caches.open(STATIC).then(function (c) { return c.addAll(CORE); }).then(function () { return self.skipWaiting(); })); });
 self.addEventListener('activate', function (e) {

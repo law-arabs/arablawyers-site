@@ -257,9 +257,10 @@
     box.querySelector('.del').onclick = function () {
       if (!window.confirm('سيُحذف حسابك وكل ما حفظته نهائيًا. هل تريد المتابعة؟')) return;
       if (!window.ALDESK) { say('لم يكتمل تحميل الصفحة، فأعد فتحها ثم احذف.'); return; }
-      ALDESK.wipeAll().then(function () { return ALDESK.wipe(col()); }).then(function () { return db.collection('users').doc(user.uid).delete(); })
+      // عضو المكتب يغادره أو يغلقه من /office أولًا، حتى لا يبقى مكتب بلا مدير
+      db.collection('offices').where('uids', 'array-contains', user.uid).get().then(function (o) { if (!o.empty) throw { code: 'office' }; return ALDESK.wipeAll(); }).then(function () { return ALDESK.wipe(col()); }).then(function () { return db.collection('users').doc(user.uid).delete(); })
         .then(function () { return user.delete(); })
-        .catch(function (e) { say(e && e.code === 'auth/requires-recent-login' ? 'لأسباب أمنية سجّل الخروج ثم الدخول مجددًا، ثم أعد الحذف.' : 'تعذر الحذف، حاول مرة أخرى.'); });
+        .catch(function (e) { say(e && e.code === 'office' ? 'أنت عضو في مكتب ببرنامج إدارة المكتب. غادره أو أغلقه من إعداداته (/office) ثم احذف حسابك.' : e && e.code === 'auth/requires-recent-login' ? 'لأسباب أمنية سجّل الخروج ثم الدخول مجددًا، ثم أعد الحذف.' : 'تعذر الحذف، حاول مرة أخرى.'); });
     };
   }
   // ---- النشرة البريدية ----
@@ -270,6 +271,9 @@
   }
   var unsub = /[?&]unsub=1/.test(location.search) && !!document.getElementById('al-account');
   if (unsub && !localStorage.getItem(KEY)) setTimeout(function () { openModal('سجّل دخولك لإيقاف رسائل البريد'); }, 0);
+  // العودة إلى برنامج المكتب أو صفحة العميل بعد الدخول، ولا يُقبل غيرهما
+  var NEXT = document.getElementById('al-account') ? (location.search.match(/[?&]next=(\/office|\/client)(?:&|$)/) || [])[1] : '';
+  if (NEXT && !localStorage.getItem(KEY)) setTimeout(function () { openModal('سجّل دخولك للمتابعة'); }, 0);
   function newsFlow() {
     if (NEWS === 'off' || !user) return;
     if (unsub) {
@@ -303,7 +307,7 @@
     if (u.metadata && u.metadata.creationTime) prof.since = new Date(u.metadata.creationTime);
     newsPref = undefined;
     db.collection('users').doc(u.uid).get().then(function (d) { var x = d.exists ? d.data() : {}; newsPref = x.news; alertsPref = x.alerts; })
-      .catch(function () {}).then(function () { return db.collection('users').doc(u.uid).set(prof, { merge: true }); }).catch(function () {}).then(function () { if (user === u) newsFlow(); });
+      .catch(function () {}).then(function () { return db.collection('users').doc(u.uid).set(prof, { merge: true }); }).catch(function () {}).then(function () { if (user !== u) return; if (NEXT) setTimeout(function () { location.replace(NEXT); }, u.emailVerified ? 0 : 2500); else newsFlow(); }); // المهلة حتى تُرسل رسالة تأكيد البريد للحساب الجديد
     col().get().then(function (s) { s.forEach(function (d) { var x = d.data(); items[x.law + '#' + x.aid] = x; }); db.collection('users').doc(u.uid).set({ saved: s.size }, { merge: true }).catch(function () {}); }).catch(function () {}).then(function () { if (user !== u) return; decorate(); account(); deskOn(u); });
   }
 

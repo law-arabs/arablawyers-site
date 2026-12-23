@@ -3,6 +3,8 @@
 
 - المتابعة (users/{uid}/follows): وثيقة بعينها، أو موضوع، أو عبارة في العنوان.
 - المواد المحفوظة (users/{uid}/items): إذا تغيّر نص مادة حفظها المشترك في المكتبة نُبّه إليها ولو لم يتابع النظام.
+- مكاتب المحاماة (offices): تذكير العضو بعدد مواعيده ومهامه وتواريخها إذا فعّله المكتب، وتذكير عميل المكتب بجلسته وبالمستجد إذا وافق
+  من صفحة قضيته (portal.ok). المحتوى معمّى فلا تُذكر أي تفاصيل، والرسالة منفصلة عن رسالة المتابعة.
 - المواعيد (users/{uid}/deadlines): قبل الموعد بسبعة أيام وثلاثة ويوم وفي يومه، بتوقيت الرياض.
 يُرسل للبريد الموثق وحده، ما لم يوقف صاحبه التنبيهات (users/{uid}.alerts = false)، ولو أوقف رسالة الجديد.
 التغيّر يُقاس بين وسم alerts-last وHEAD على ما هو معروض في المكتبة؛ فالعبارة «تغيّر النص المعروض» لا «عُدّل النظام»،
@@ -258,6 +260,86 @@ def load_users(owners_only, need_items):
         page = page.get_next_page()
 
 
+# ---------- برنامج إدارة المكتب: تذكير الأعضاء والعملاء ----------
+def office_mail(title, paras, link, label, foot):
+    """رسالة قصيرة بلا أي تفصيل من القضية: (html، نص)"""
+    P = "".join(f'<p style="margin:0 0 12px;font-size:16px;line-height:1.9">{E(x)}</p>' for x in paras)
+    body = f'''<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{E(title)}</title></head>
+<body style="margin:0;padding:20px 10px;background:#F4F6FB;font-family:Tahoma,Arial,sans-serif;direction:rtl"><table role="presentation" align="center" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px;background:#fff;border-radius:16px;text-align:right" dir="rtl"><tr><td style="padding:24px">
+<h1 style="margin:0 0 14px;font-size:20px;color:#0A2350">{E(title)}</h1>{P}
+{f'<p style="margin:18px 0"><a href="{link}" style="display:inline-block;background:#1E4FA8;color:#fff;text-decoration:none;font-weight:700;padding:12px 20px;border-radius:12px">{E(label)}</a></p>' if link else ""}
+<p style="margin:18px 0 0;color:#6b7280;font-size:13px;line-height:1.9">{E(foot)} <a href="{UNSUB}" style="color:#1E4FA8">إيقاف التنبيهات</a></p></td></tr></table></body></html>'''
+    return body, "\n".join([title, "", *paras, "", link or "", foot, "لإيقاف التنبيهات: " + UNSUB])
+
+
+def cnt(n, one, two, few, many):
+    return one if n == 1 else two if n == 2 else f"{n} {few}" if n <= 10 else f"{n} {many}"
+
+
+def member_mail(c):
+    """c: {أيام: {"event": n, "task": n}}"""
+    rows = []
+    for n in sorted(c):
+        x = [cnt(c[n]["event"], "موعد", "موعدان", "مواعيد", "موعدًا")] if c[n].get("event") else []
+        x += [cnt(c[n]["task"], "مهمة", "مهمتان", "مهام", "مهمة")] if c[n].get("task") else []
+        rows.append(f"{WHEN[n]}: " + " و".join(x))
+    return ("تذكير بمواعيد مكتبك " + WHEN[min(c)], *office_mail("مواعيدك ومهامك في المكتب", rows + ["افتح برنامج المكتب لمعرفة التفاصيل، وتحقق من المواعيد في أوراق القضية."],
+            G.SITE + "/office#cal", "افتح المكتب", "وصلتك هذه الرسالة لأن مكتبك فعّل تذكير أعضائه."))
+
+
+def client_mail(office, dates, fresh):
+    who = office or "مكتب المحاماة الذي يتولى قضيتك"
+    ps = [f"لديك جلسة {WHEN[n]}، {G.ardate(d)}." for n, d in dates] + (["نشر المكتب مستجدًا في صفحة قضيتك."] if fresh else [])
+    return ((f"تذكير بجلسة {WHEN[dates[0][0]]}" if dates else "مستجد في قضيتك") + f": {clip(who, 60)}", *office_mail(who, ps + ["افتح التفاصيل من الرابط الخاص الذي أرسله لك المكتب، أو تواصل معه مباشرة."],
+            "", "", "وصلتك هذه الرسالة لأنك وافقت عليها من صفحة قضيتك."))
+
+
+def office_jobs(owners_only, today):
+    """[(الاسم، البريد، العنوان، html، نص)]، ودالة تثبّت وقت آخر إرسال للمستجدات (system/alerts، لا يقرؤه أحد من المتصفح)."""
+    from firebase_admin import auth as fauth, firestore
+    db = firestore.client()
+    now = datetime.datetime.now(datetime.timezone.utc)
+    dates = {(today + datetime.timedelta(days=n)).isoformat(): n for n in WHEN}
+    off = {d.id for d in db.collection("users").select(["alerts"]).stream() if (d.to_dict() or {}).get("alerts") is False}
+    owners = set(json.loads((G.ROOT / "content/auth.json").read_text(encoding="utf-8")).get("owners") or [])
+    jobs, live = [], {}
+
+    def person(get, key):
+        try:
+            u = get(key)
+        except (fauth.UserNotFoundError, ValueError):
+            return None
+        em = (u.email or "").strip().lower()
+        ok = em and u.email_verified and not u.disabled and u.uid not in off and (not owners_only or hashlib.sha256(em.encode()).hexdigest() in owners)
+        return (u.display_name or "", em) if ok else None
+    for o in db.collection("offices").select(["until", "uids", "rem", "closing"]).stream():
+        x = o.to_dict() or {}
+        live[o.id] = bool(x.get("until") and x["until"] > now and not x.get("closing"))
+        if not live[o.id] or not x.get("rem"):
+            continue
+        per = {}
+        for r in o.reference.collection("recs").where("rd", "in", list(dates)).select(["t", "rd", "ru", "del"]).stream():
+            d = r.to_dict()
+            for uid in (d.get("ru") or []) if not d.get("del") else []:
+                if uid in x["uids"]:
+                    k = per.setdefault(uid, {}).setdefault(dates[d["rd"]], {})
+                    k[d["t"]] = k.get(d["t"], 0) + 1
+        for uid, c in per.items():
+            p = person(fauth.get_user, uid)
+            if p:
+                jobs.append((*p, *member_mail(c)))
+    st = db.collection("system").document("alerts")
+    last = (st.get().to_dict() or {}).get("last") or now
+    for s in db.collection("portal").where("ok", "==", True).select(["oid", "email", "rd", "on", "nt"]).stream():
+        d = s.to_dict()
+        due = sorted((dates[x], x) for x in d.get("rd") or [] if x in dates)
+        fresh = bool(d.get("nt") and d["nt"] > last)
+        p = person(fauth.get_user_by_email, d["email"]) if (due or fresh) and live.get(d["oid"]) else None
+        if p:
+            jobs.append((*p, *client_mail(d.get("on"), due, fresh)))
+    return jobs, lambda: st.set({"last": now})
+
+
 def main():
     ap = argparse.ArgumentParser()
     g = ap.add_mutually_exclusive_group(required=True)
@@ -287,6 +369,14 @@ def main():
         o, f = G.send([(name, em)], ("[تجربة] " if a.test else "") + subject(*r), h, t, UNSUB)
         ok, fail = ok + o, fail + f
     print(f"تنبيهات أُرسلت: {ok}، وتعذر: {fail}.")
+    jobs, mark = office_jobs(a.test, today)
+    ofail = 0
+    for name, em, sub, h, t in jobs:
+        ofail += G.send([(name, em)], ("[تجربة] " if a.test else "") + sub, h, t, UNSUB)[1]
+    print(f"تنبيهات المكاتب: {len(jobs)}، وتعذر: {ofail}.")
+    if a.send and not (ofail and ofail == len(jobs)):
+        mark()
+    fail += ofail
     if a.send and not (fail and not ok):
         G.git("tag", "-f", TAG, "HEAD")
     if fail:

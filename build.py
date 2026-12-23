@@ -109,7 +109,7 @@ CF_BEACON = ("<script>(function(){try{if(localStorage.getItem('al_owner')&&!loca
 SEC_HEAD = ('<meta http-equiv="Content-Security-Policy" content="object-src \'none\'; base-uri \'self\'; upgrade-insecure-requests">\n'
             '<meta name="referrer" content="strict-origin-when-cross-origin">\n'
             "<script>if(self!==top){document.documentElement.style.display='none';try{top.location=self.location.href}catch(e){}}</script>")
-VER = __import__("hashlib").md5(b"".join((ROOT / "static" / f).read_bytes() for f in sorted(["style.css", "report.css", "eos.js", "mawarith.js", "mawarith-engine.js", "calc-tools.js", "bk.js", "law.js", "tpl.js", "lib.js", "orders.js", "projects.js", "lsearch.js", "dsearch.js", "auth.js", "desk.js", "docx.js", "deadlines.js", "pwa.js", "owner.js", "request.js", "redact.js", "assistant.js", "assistant.css", "fx.js", "about-motion.js"]) if (ROOT / "static" / f).exists())).hexdigest()[:8]
+VER = __import__("hashlib").md5(b"".join((ROOT / "static" / f).read_bytes() for f in sorted(["style.css", "report.css", "eos.js", "mawarith.js", "mawarith-engine.js", "calc-tools.js", "bk.js", "law.js", "tpl.js", "lib.js", "orders.js", "projects.js", "lsearch.js", "dsearch.js", "auth.js", "desk.js", "docx.js", "deadlines.js", "pwa.js", "owner.js", "request.js", "redact.js", "assistant.js", "assistant.css", "fx.js", "about-motion.js", "office.js", "office-core.js", "office-ui.js", "client.js", "office.css"]) if (ROOT / "static" / f).exists())).hexdigest()[:8]
 AR_MONTHS = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"]
 urls = []
 images = {}
@@ -187,6 +187,15 @@ if SV_LIVE:
                                                    ("/subscription", "الاشتراك", "الاشتراك الشهري والسنوي")]))
 
 
+# ---------- برنامج إدارة مكاتب المحاماة (content/office.json): الاسم في موضع واحد ----------
+OF = json.loads((Path(__file__).parent / "content/office.json").read_text(encoding="utf-8")) if AUTH_ON and SV_LIVE else None
+if OF:
+    OF["terms"] = [(h, t.replace("{name}", OF["name"])) for h, t in OF["terms"]]
+    OF["ver"] = __import__("hashlib").md5(json.dumps(OF["terms"], ensure_ascii=False).encode()).hexdigest()[:10]
+    OF["line"] = {x["id"]: x["line"].replace("{name}", OF["name"]) for x in OF["plans"]}
+    NAV_MENU[-3][1].append(("/law-office", OF["name"], "القضايا والمواعيد والأتعاب وصفحة لعملائك"))
+
+
 TICKER = ""  # شريط الأخبار أعلى كل صفحة، يُبنى في main()
 
 
@@ -238,7 +247,7 @@ FOOT_EXPLORE = [("/", "الرئيسية"), ("/articles/", "الكبسولات ا
 FOOT_LIB = [("/saudi-laws/", "الأنظمة واللوائح"), ("/orders/", "الأوامر والتعاميم"), ("/law-projects/", "مشاريع الأنظمة"),
             ("/bog-principles/", "مبادئ الإدارية العليا"), ("/gstc-codices/", "مدونات اللجان الضريبية"), ("/bfc-codex/", "المبادئ المصرفية والتمويلية"), ("/templates/", "النماذج الإرشادية"), ("/en/laws", "الأنظمة بالإنجليزية")]
 FOOT_TOOLS = [("/tools/", "كل الحاسبات"), ("/tools/mawarith", "حاسبة المواريث"), ("/tools/end-of-service", "الحاسبة العمالية"), ("/tools/deadlines", "حاسبة المهل النظامية"),
-              ("/bankruptcy/", "دليل الإفلاس"), ("/tools/bankruptcy-distribution", "توزيع حصيلة التصفية"), ("/tools/bankruptcy-vote", "تصويت الدائنين")]
+              ("/bankruptcy/", "دليل الإفلاس"), ("/tools/bankruptcy-distribution", "توزيع حصيلة التصفية"), ("/tools/bankruptcy-vote", "تصويت الدائنين")] + ([("/law-office", OF["name"])] if OF else [])
 # روابط رسمية (مواقع الجهات نفسها؛ الموقع غير تابع لأي منها)
 FOOT_OFFICIAL = [("https://laws.boe.gov.sa/", "هيئة الخبراء بمجلس الوزراء"), ("https://uqn.gov.sa/", "جريدة أم القرى"),
                  ("https://laws.moj.gov.sa/", "البوابة القانونية لوزارة العدل"), ("https://najiz.sa/", "منصة ناجز"),
@@ -1195,6 +1204,102 @@ def owner_stats(arts, cats, laws, precs):
     (OUT / "data/owner-stats.json").write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
 
 
+def office_app(path, title, scripts, body=""):
+    """صفحة مستقلة لبرنامج المكتب أو صفحة العميل: بلا رأس الموقع ولا سكربت خارجي ولا إحصاءات، وبسياسة محتوى صارمة."""
+    csp = ("default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; manifest-src 'self'; worker-src 'self'; "
+           "connect-src 'self' https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com; base-uri 'none'; form-action 'none'")
+    cfg = {"name": OF["name"], "short": OF["short"], "days": OF["trial_days"], "seats": OF["trial_seats"], "terms": OF["ver"], "ai": bool(json.loads((ROOT / "content/assistant.json").read_text(encoding="utf-8")).get("offices"))}
+    js = "".join(f'<script src="/static/{f}?v={VER}" defer></script>\n' for f in ["vendor/firebase/firebase-app-compat.js", "vendor/firebase/firebase-auth-compat.js", "vendor/firebase/firebase-firestore-compat.js", "office-core.js", "office-ui.js"] + scripts)
+    f = OUT / f"{path.strip('/')}.html"
+    f.write_text(f"""<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="{csp}">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{E(title)}</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0A2350">
+<meta name="al-fb" content="{E(json.dumps(AUTH_CFG))}">
+<meta name="al-of" content="{E(json.dumps(cfg, ensure_ascii=False))}">
+<link rel="icon" href="/static/img/favicon.png">
+<link rel="apple-touch-icon" href="/static/img/apple-touch-icon.png">
+<link rel="manifest" href="/office.webmanifest"><meta name="apple-mobile-web-app-title" content="{E(OF["short"])}">
+<link rel="stylesheet" href="/static/office.css?v={VER}">
+{js}</head>
+<body>
+<div id="app"><div class="au"><p>جارٍ التحميل…</p><noscript><p>تحتاج هذه الصفحة إلى تفعيل JavaScript.</p></noscript></div></div>
+<div id="pr"></div>
+</body>
+</html>
+""", encoding="utf-8")
+
+
+def build_office():
+    """برنامج إدارة مكاتب المحاماة: صفحة التعريف والشروط والبرنامج وصفحة العميل والتثبيت على الجوال."""
+    n = E(OF["name"])
+    price = {x["id"]: x for x in SV["plans"]}
+    feats = [
+        ("العملاء والقضايا", ["بطاقة لكل عميل بوكالته وتاريخ انتهائها، ولكل قضية بخصومها ومحكمتها ومرحلتها والمحامي المسؤول", "فحص تعارض المصالح آليًا عند إضافة عميل أو خصم", "قضايا مقيّدة لا يراها إلا المحامون"]),
+        ("الجلسات والمهل", ["تقويم بالتاريخين، وتصدير إلى تقويم جوالك", "تذكير بالبريد قبل الموعد بسبعة أيام وثلاثة ويوم وفي اليوم نفسه", "تسجيل ما تم في كل جلسة، وتقرير للقضية يُطبع أو يُنزَّل Word"]),
+        ("المتدربون والمسودات", ["مهام موزعة على الأعضاء بمواعيدها", "يكتب المتدرب المسودة ويطلب اعتمادها، ولا يعتمدها إلا محامٍ باسمه", "تحديد المحامي المشرف على كل متدرب"]),
+        ("الأتعاب والحسابات", ["اتفاقات الأتعاب ودفعاتها والمتأخر منها", "سندات قبض وكشف حساب لكل عميل، ومصروفات وأمانات", "ساعات العمل بعداد أو يدويًا، وتقارير للمقبوض والأرصدة"]),
+        ("صفحة لكل عميل", ["يرى العميل مواعيد جلساته ومرحلة قضيته وما تختاره من مستجدات", "تعاين ما سيراه قبل النشر", "يصله بالبريد تنبيه بالجلسة أو المستجد إن وافق"]),
+        ("بياناتك لك", ["تصدير كامل متى شئت، ولو انتهى الاشتراك", "استيراد العملاء والقضايا من جداول Excel بصيغة CSV", "سجل بمن أضاف وعدّل وحذف وصدّر"]),
+    ]
+    faq = [
+        ("من يستطيع الاطلاع على بيانات عملائي؟", "أعضاء مكتبك بحسب أدوارهم. تُعمّى السجلات في متصفحك بمفتاح لا يصل إلينا، فلا نستطيع قراءة أسماء عملائك ولا قضاياك ولا مبالغك. ونرى للتشغيل بريد الأعضاء وأدوارهم، وبريد العملاء المضافين إلى صفحة العميل، وأعداد السجلات وأوقاتها، وتواريخ التذكير والجلسات المنشورة للعملاء."),
+        ("تدير الموقع شركة محاماة، فماذا عن تعارض المصالح؟", "لهذا صُمم البرنامج بحيث لا نطّلع على المحتوى أصلًا، والتزمنا في الشروط بألا نستعمل بيانات التشغيل في أي نزاع أو لاستقطاب عملائك."),
+        ("ماذا لو نسيت عبارة السر؟", "تستعيد الدخول برمز الاسترداد الذي يظهر عند إنشاء المكتب. احفظه خارج الجهاز، فإذا فُقدت العبارة والرمز معًا لم يستطع أحد استعادة البيانات، ولا نحن."),
+        ("أين تُحفظ البيانات؟", "تُحفظ السجلات المعمّاة في قاعدة بيانات بمنطقة الدمام. أما خدمة الدخول التي تحفظ اسمك وبريدك فقد تعالجهما خارج المملكة."),
+        ("هل يرتبط البرنامج بناجز؟", "لا في هذا الإصدار. تُدخل القضايا يدويًا أو تستوردها من جدول."),
+        ("هل يصدر فواتير ضريبية؟", "لا. السندات وكشوف الحساب فيه مستندات داخلية."),
+        ("هل أرفع مستندات القضايا إليه؟", "لا تُرفع الملفات. تسجّل بيانات المستند ومكان حفظه أو رابطه في تخزين مكتبك، وهل أصله لديكم أم رُدّ."),
+        ("كيف يعمل على الجوال؟", "افتح /office من متصفح جوالك ثم اختر «إضافة إلى الشاشة الرئيسية»، فيُفتح كتطبيق مستقل. وهو يحتاج إلى اتصال بالإنترنت."),
+    ]
+    shot = lambda f, alt: f'<figure class="of-sh"><img src="/static/img/office/{f}.webp" alt="{E(alt)}" width="1280" height="800" loading="lazy"><figcaption>{E(alt)}</figcaption></figure>' if (ROOT / f"static/img/office/{f}.webp").exists() else ""
+    pl = "".join(f'<div class="svc-card"><h3>{E(price[x["id"]]["title"])}</h3><p>{E(x["line"].replace("{name}", OF["name"]))}</p><p class="svc-price">{E(price[x["id"]]["price"])}</p><p><a class="btn ghost" href="/request?s={E(x["id"])}" rel="nofollow">اشترك</a></p></div>' for x in OF["plans"])
+    body = f"""<h1>{n}</h1>
+<p class="lead">قضايا مكتبك وعملاؤه وجلساته وأتعابه في مكان واحد، وصفحة يتابع منها كل عميل قضيته. يناسب المحامي المنفرد وشركة المحاماة، ويعمل من المتصفح والجوال.</p>
+<p><a class="btn" href="/office" rel="nofollow">أنشئ مكتبك</a> <a class="btn ghost" href="/office?demo=1" rel="nofollow">جرّبه ببيانات افتراضية</a></p>
+<p class="meta">تجربة {OF["trial_days"]} يومًا حتى {OF["trial_seats"]} مستخدمين، دون بيانات دفع.</p>
+{shot("dash", "الشاشة الرئيسية ببيانات افتراضية: جلسات الأسبوعين القادمين والمهام والدفعات المتأخرة")}
+<h2>ما الذي يديره؟</h2>
+<div class="svc-grid">{"".join(f'<div class="svc-card"><h3>{E(h)}</h3><ul>{"".join(f"<li>{E(x)}</li>" for x in xs)}</ul></div>' for h, xs in feats)}</div>
+{shot("case", "ملف قضية ببيانات افتراضية: الجلسات والمهام وصفحة العميل والمسودات والأتعاب")}
+<h2>كل عضو يرى ما يخص عمله</h2>
+<div class="tw"><table class="bk-tbl"><thead><tr><th>الدور</th><th>ما يستطيعه</th></tr></thead><tbody>
+<tr><td>مدير المكتب</td><td>كل شيء، ومنه الأعضاء وسجل العمليات والحسابات والحذف النهائي</td></tr>
+<tr><td>محامٍ</td><td>كل القضايا ومنها المقيّدة، واعتماد المسودات، والنشر للعميل. لا يرى الحسابات</td></tr>
+<tr><td>محامٍ متدرب</td><td>الإضافة والتعديل في غير المقيّد، وطلب اعتماد المسودات من محامٍ</td></tr>
+<tr><td>إداري</td><td>العملاء والمواعيد والمهام والمستندات في غير المقيّد</td></tr>
+<tr><td>محاسب</td><td>الأتعاب والمقبوضات والمصروفات، وقراءة العملاء والقضايا غير المقيّدة</td></tr></tbody></table></div>
+<h2>صفحة العميل</h2>
+<p>تنشئ للعميل رابطًا خاصًا من ملف القضية. لا تُفتح الصفحة إلا بالرابط وبالدخول ببريده معًا، ولا يرى فيها إلا ما نشرته له. <a href="/client?demo=1" rel="nofollow">شاهد مثالًا</a>.</p>
+{shot("client", "صفحة العميل ببيانات افتراضية: رسائل المكتب ومواعيد الجلسات")}
+<h2>الاشتراك</h2>
+<p>البرنامج مشمول في الاشتراكين القائمين دون زيادة في السعر. بعد السداد نفعّل المدة على مكتبك نفسه، فلا تعيد إدخال شيء. وإذا انتهى الاشتراك بقيت القراءة والتصدير متاحة.</p>
+<div class="svc-grid">{pl}</div>
+<h2>أسئلة شائعة</h2>
+{"".join(f"<h3>{E(q)}</h3><p>{E(a)}</p>" for q, a in faq)}
+<p class="note">التذكيرات والتقارير وسيلة مساعدة، ولا تغني عن التحقق من المواعيد في أوراق القضية ومنصات الجهات القضائية. وتسري <a href="/office-terms">شروط البرنامج ومعالجة البيانات</a> و<a href="/privacy">سياسة الخصوصية</a>.</p>"""
+    write("/law-office", page("/law-office", OF["name"], body, "إدارة قضايا مكتب المحاماة وعملائه وجلساته وأتعابه، مع صفحة لكل عميل وتذكير بالمواعيد وبيانات معمّاة لا يقرؤها غير المكتب.",
+                              jsonld=[{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in faq]}],
+                              extra_head="<style>.of-sh{margin:22px 0}.of-sh img{width:100%;height:auto;border:1px solid #dfe5ef;border-radius:16px}.of-sh figcaption{font-size:14px;color:#5a6477;margin-top:6px}</style>"))
+    terms = "".join(f"<h2>{i}. {E(h)}</h2><p>{E(t)}</p>" for i, (h, t) in enumerate(OF["terms"], 1))
+    write("/office-terms", page("/office-terms", f"شروط {OF['name']} ومعالجة البيانات", f'<h1>شروط {n} ومعالجة البيانات</h1>{terms}<p class="meta">إصدار النص: {OF["ver"]}</p>', "شروط استعمال برنامج إدارة مكاتب المحاماة واتفاق معالجة البيانات بين المكتب والمشغّل."))
+    office_app("/office", OF["name"], ["docx.js", "office.js"])
+    office_app("/client", "متابعة قضيتي", ["client.js"])
+    (OUT / "office.webmanifest").write_text(json.dumps({
+        "id": "/office", "name": OF["name"], "short_name": OF["short"], "lang": "ar", "dir": "rtl", "start_url": "/office", "scope": "/", "display": "standalone",
+        "background_color": "#0A2350", "theme_color": "#0A2350", "categories": ["business", "productivity"],
+        "icons": [{"src": "/static/img/icon-192.png", "sizes": "192x192", "type": "image/png"}, {"src": "/static/img/icon-512.png", "sizes": "512x512", "type": "image/png"},
+                  {"src": "/static/img/icon-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}],
+        "shortcuts": [{"name": t, "url": f"/office#{v}"} for t, v in (("المواعيد", "cal"), ("القضايا", "cases"), ("المهام", "tasks"))],
+    }, ensure_ascii=False), encoding="utf-8")
+
+
 def main():
     if OUT.exists():
         shutil.rmtree(OUT)
@@ -2046,11 +2151,15 @@ def main():
                            f'<p><a class="btn ghost" href="/request?s={E(x["id"])}" rel="nofollow">اطلب هذه الخدمة</a></p></div>' for x in SV["services"])
         write("/services", page("/services", "الخدمات القانونية", f"<h1>الخدمات القانونية</h1>{hid}{pre}<div class=\"svc-grid\">{cards_sv}</div>"
                                 f'<p><a class="btn" href="/request" rel="nofollow">اطلب الخدمة</a></p>', "الخدمات القانونية المدفوعة.", index=SV_LIVE))
-        cards_pl = "".join(f'<div class="svc-card"><h2>{E(x["title"])}</h2><p>{E(x["desc"])}</p><p class="svc-price">{E(x["price"])}</p>'
+        cards_pl = "".join(f'<div class="svc-card"><h2>{E(x["title"])}</h2><p>{E(x["desc"])}</p>'
+                           + (f'<p>{E(OF["line"][x["id"]])} <a href="/law-office">تفاصيل البرنامج</a></p>' if OF and x["id"] in OF["line"] else "")
+                           + f'<p class="svc-price">{E(x["price"])}</p>'
                            f'<p><a class="btn ghost" href="/request?s={E(x["id"])}" rel="nofollow">اشترك</a></p></div>' for x in SV["plans"])
         write("/subscription", page("/subscription", "الاشتراك", f"<h1>الاشتراك</h1>{hid}{pre}<div class=\"svc-grid\">{cards_pl}</div>"
                                     '<p class="note">يُجدَّد الاشتراك بعد إشعارك قبل التجديد، ويمكنك إلغاؤه فيسري الإلغاء في نهاية المدة الجارية.</p>',
                                     "الاشتراك الشهري والسنوي.", index=SV_LIVE))
+        if OF:
+            build_office()
         # نموذج الطلب: يكتب في Firestore requests/{id} (قواعده في firestore.rules)، ويتابعه المالك من تبويب «الطلبات» في /owner.
         # لا دفع إلكتروني فيه: يُتفق على الأتعاب ويُوقَّع العقد بعد قبول الطلب.
         # عقد الأتعاب الإلكتروني للخدمات الثابتة: content/fee-agreement.md (يُضاف عند الإطلاق بعد اعتماده، ولا يُرفع مسودةً إلى المستودع العام).
