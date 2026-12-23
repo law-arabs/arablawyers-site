@@ -6,7 +6,7 @@
   var A = window.ALASK || {}, box = document.getElementById('al-ask'); if (!box) return;
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
   var $ = function (q, r) { return (r || box).querySelector(q); }, all = function (q, r) { return Array.prototype.slice.call((r || box).querySelectorAll(q)); };
-  var C = null, user = null, pro = false, cur = 'ask', laws = null, last = null;
+  var C = null, user = null, pro = false, office = false, cur = 'ask', laws = null, last = null;
 
   var FACTS = { k: 'facts', t: 'الوقائع والطلبات', rows: 9, max: 30000, req: 1, ph: 'اكتب الوقائع بترتيبها الزمني، وما لديك من مستندات، وما تطلبه.' };
   var SIDE = { k: 'side', t: 'الطرف الذي نمثله', line: 1, ph: 'مثال: المؤجر' };
@@ -155,13 +155,17 @@
       return '<li id="ask-s' + s.n + '" value="' + s.n + '">' + (s.url ? '<a href="' + esc(s.url) + '" target="_blank" rel="noopener">' + esc(s.title) + '</a>' : esc(s.title)) + ' <small>' + KIND[s.kind] + (s.sub ? ' · ' + esc(s.sub) : '') + '</small>' +
         (s.status ? '<span class="ask-st">' + esc(s.status) + '</span>' : '') + (s.origin || s.checked ? '<small>' + (s.origin ? 'نقلًا عن ' + esc(s.origin) : '') + (s.checked ? (s.origin ? '، ' : '') + 'آخر تحديث للنسخة ' + esc(s.checked) : '') + '</small>' : '') + '</li>'; }).join('') + '</ol></div>';
     h += '<div class="ask-acts"><button type="button" class="btn sm" data-a="new">' + (cur === 'ask' ? 'سؤال جديد' : 'طلب جديد') + '</button>' +
-      (o.sections && o.sections.length ? '<button type="button" class="btn ghost sm" data-a="copy">نسخ</button>' + (draft ? '<button type="button" class="btn ghost sm" data-a="word">تنزيل Word</button>' : '') : '') + '</div>';
+      (o.sections && o.sections.length ? '<button type="button" class="btn ghost sm" data-a="copy">نسخ</button>' + (draft ? '<button type="button" class="btn ghost sm" data-a="word">تنزيل Word</button>' + (office ? '<button type="button" class="btn ghost sm" data-a="office">احفظ في مسودات المكتب</button>' : '') : '') : '') + '</div>';
     if (cur === 'summary') h += '<form class="ask-f ask-more"><label for="ask-fu">اسأل عن الوثيقة نفسها</label><input id="ask-fu" maxlength="500"><p class="ask-msg" role="alert"></p><button class="btn sm">متابعة</button></form>';
     box.innerHTML = h + '</section>';
     all('.ask-c').forEach(function (b) { b.onclick = function () { quote(b, o); }; });
     $('[data-a=new]').onclick = function () { last = null; form(); };
     if ($('[data-a=copy]')) $('[data-a=copy]').onclick = function () { var b = this; navigator.clipboard.writeText(plain(o)).then(function () { b.textContent = 'نُسخ'; }, function () { b.textContent = 'تعذر النسخ'; }); };
     if ($('[data-a=word]')) $('[data-a=word]').onclick = function () { word(o, T); };
+    if ($('[data-a=office]')) $('[data-a=office]').onclick = function () {
+      var src = (o.sources || []).filter(function (s) { return s.url; }).map(function (s) { return { t: s.title, u: s.url }; });
+      try { sessionStorage.setItem('al_office_draft', JSON.stringify({ title: Redact.restore(o.title || T.t, last.map), text: plain(o), src: src })); location.href = '/office#drafts'; } catch (e) { this.textContent = 'تعذر الحفظ'; }
+    };
     if ($('.ask-more')) $('.ask-more').onsubmit = function (e) { e.preventDefault(); var q = $('#ask-fu').value.trim(); if (q.length < 6) return say('اكتب السؤال كاملًا.'); var v = {}; for (var k in last.v) v[k] = last.v[k]; v.question = q; review(v, []); };
     box.scrollIntoView({ block: 'start' });
   }
@@ -249,7 +253,7 @@
   function start() {
     C = window.ALCTX;
     C.auth.onAuthStateChanged(function (u) {
-      user = u; pro = false;
+      user = u; pro = false; office = false;
       if (!u) {
         box.innerHTML = '<section class="ask-rev"><p>سجّل الدخول لاستعمال المساعد. الحساب مجاني، ونستعمله لضبط حد الاستخدام اليومي.</p><button type="button" class="btn">تسجيل الدخول / إنشاء حساب</button></section>';
         $('button').onclick = C.login; return;
@@ -257,6 +261,12 @@
       if (!u.emailVerified) { box.innerHTML = '<section class="ask-rev"><p>أكّد بريدك من الرسالة التي وصلتك، ثم أعد تحميل الصفحة.</p></section>'; return; }
       hash((u.email || '').trim().toLowerCase()).then(function (h) {
         pro = (A.pro || []).indexOf(h) >= 0;
+        // عضو مكتب مشترك: يسأل العامل، فهو الذي يتحقق من الترخيص والاشتراك
+        if (pro || !A.offices) return;
+        return u.getIdToken().then(function (t) { return fetch(A.endpoint + '/v1/me', { method: 'POST', headers: { Authorization: 'Bearer ' + t } }); })
+          .then(function (r) { return r.ok ? r.json() : {}; }).then(function (m) { pro = !!m.pro; office = !!m.office; }).catch(function () {});
+      }).then(function () {
+        if (user !== u) return;
         if (!A.live && !pro) { box.innerHTML = '<section class="ask-rev"><p>المساعد قيد الإعداد ولم يُفتح للعموم بعد. يمكنك الآن <a href="/search">البحث في الأنظمة والأحكام</a>.</p></section>'; return; }
         form();
       });

@@ -5,6 +5,7 @@ import CFG from "../content/assistant.json";
 import { BadRequest, UNITS, isPro, run, validate } from "./lib/assistant.js";
 import { sha256, verifyUser } from "./lib/auth.js";
 import { claude, cost, outOfCredit } from "./lib/llm.js";
+import { officeOf } from "./lib/office.js";
 import { Library } from "./lib/retrieve.js";
 export { Quota } from "./lib/quota.js";
 
@@ -29,13 +30,18 @@ export default {
   async fetch(request, env, ctx) {
     const origin = request.headers.get("Origin") || "", h = cors(origin);
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: h });
-    if (request.method !== "POST" || new URL(request.url).pathname !== "/v1/run") return fail(h, 404, "غير موجود");
+    const path = new URL(request.url).pathname;
+    if (request.method !== "POST" || (path !== "/v1/run" && path !== "/v1/me")) return fail(h, 404, "غير موجود");
     if (!ORIGINS.has(origin)) return fail(h, 403, "الطلب من غير الموقع");
     if (!env.ANTHROPIC_API_KEY) return fail(h, 503, "المساعد غير مفعّل بعد");
 
     const user = await verifyUser(request.headers.get("Authorization"), AUTH.firebase.projectId);
     if (!user) return fail(h, 401, "سجّل الدخول بحساب بريده موثق");
-    const pro = AUTH.owners.includes(user.hash) || CFG.pro.includes(user.hash);
+    const staff = AUTH.owners.includes(user.hash) || CFG.pro.includes(user.hash);
+    const office = !staff && CFG.offices ? await officeOf(user.uid, request.headers.get("Authorization"), AUTH.firebase.projectId) : null;
+    const pro = staff || !!office, month = library.today().slice(0, 7);
+    const purse = office && env.QUOTA.get(env.QUOTA.idFromName("o:" + office.id)); // رصيد المكتب وحده
+    if (path === "/v1/me") return Response.json({ pro, trainee: !!office?.trainee, office: !!office, ...(office && { used: Math.min(100, Math.round((100 * (await purse.spend(month))) / office.cap)) }) }, { headers: h });
     if (!CFG.live && !pro) return fail(h, 403, "المساعد غير متاح للعموم بعد");
 
     let req;
@@ -45,15 +51,15 @@ export default {
       req = validate(JSON.parse(raw));
     } catch (e) { return fail(h, 400, e instanceof BadRequest ? e.message : "طلب غير صالح"); }
     // التحليل والصياغة لحالة بعينها: للمحامي المرخص وحده
-    if (isPro(req.task) && !pro) return fail(h, 403, "هذه الخدمة لمحامي المكتب");
+    if (isPro(req.task) && !pro) return fail(h, 403, "الصياغة ومراجعة العقود لمحامٍ تحققنا من ترخيصه، أو لمتدرب يشرف عليه");
 
     const day = library.today(), units = UNITS[req.task];
     const mine = env.QUOTA.get(env.QUOTA.idFromName("u:" + (await sha256(user.uid)))), site = env.QUOTA.get(env.QUOTA.idFromName("site"));
-    const month = day.slice(0, 7);
     if ((await site.spend(month)) >= CFG.limits.usd) return fail(h, 503, PAUSED);
+    if (office && (await purse.spend(month)) >= office.cap) return fail(h, 429, "بلغ مكتبك حد هذا الشهر. يتجدد أول الشهر القادم، ولمدير المكتب طلب زيادته");
     const q = await mine.take(day, units, pro ? CFG.limits.pro : CFG.limits.user);
     if (!q.ok) return fail(h, 429, "بلغت حد اليوم. يتجدد بعد منتصف الليل بتوقيت الرياض", { left: q.left });
-    if (!(await site.take(day, units, CFG.limits.site)).ok) { await mine.give(day, units); return fail(h, 429, "بلغ الموقع سقف اليوم. حاول غدًا"); }
+    if (!office && !(await site.take(day, units, CFG.limits.site)).ok) { await mine.give(day, units); return fail(h, 429, "بلغ الموقع سقف اليوم. حاول غدًا"); }
 
     // سطر لكل مرحلة ثم النتيجة، حتى لا يبدو الانتظار توقفًا
     const { readable, writable } = new TransformStream(), w = writable.getWriter(), enc = new TextEncoder();
@@ -64,10 +70,10 @@ export default {
       try {
         send({ result: { ...(await run(req, { library, llm, progress: (stage) => send({ stage }) })), left: q.left } });
       } catch (e) {
-        await Promise.all([mine.give(day, units), site.give(day, units)]);
+        await Promise.all([mine.give(day, units), !office && site.give(day, units)]);
         console.error("run", req.task, e?.kind || e?.status || e?.name); // نوع الخطأ وحده
         send({ error: e instanceof BadRequest ? e.message : outOfCredit(e) ? PAUSED : e?.kind === "refusal" ? "تعذر الجواب عن هذا الطلب" : "تعذر إتمام الطلب الآن. حاول بعد قليل" });
-      } finally { if (spent) await site.spend(month, spent); await w.close().catch(() => {}); }
+      } finally { if (spent) await Promise.all([site.spend(month, spent), purse?.spend(month, spent)]); await w.close().catch(() => {}); }
     })());
     return new Response(readable, { headers: { ...h, "Content-Type": "application/x-ndjson; charset=utf-8" } });
   },
