@@ -70,7 +70,7 @@ def build(laws, out, law_title, law_kind, status=None):
         title_toks = set(tokens(title))
         for x in arts:
             n = x.get("articleNumber")
-            a = f"a{n}m" if x.get("bis") else f"a{n}"
+            a = f"a{n}" + ("m" if x.get("bis") else "x" if x.get("dup") else "")  # كما في build.py: المادة المضافة برقم مكرر معرّفها a234x
             lab = f"{n} {x['bis']}" if x.get("bis") else str(n)
             text, amend = x.get("contentAr") or "", x.get("amendAr") or ""
             if L.get("importedFrom") == "boe" or amend:  # النص الساري كما في صفحة النظام، لا النص الأصلي

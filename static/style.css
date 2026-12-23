@@ -1787,3 +1787,4 @@ main img{max-width:100%}
 .dcard .lstat{margin:12px 0 0;padding:12px 0 0;border:0!important;border-top:1px solid var(--line)!important;background:none!important;box-shadow:none;border-radius:0;font-size:13.5px}
 .dcard .lstat ul{padding-inline-start:18px}
 .dcard .prw{order:0}
+.dl-warn{border-inline-start:4px solid #B5651D;font-size:15px;line-height:1.9;color:#3d2c0a}
