@@ -63,7 +63,7 @@
         '<br><small>' + span(s) + ' من ' + esc(fmt(o.from)) + (o.spec ? ' (تقديري، بافتراض أن الخطوة السابقة تمت في آخر يومها)' : '') + '، وفق <a href="' + esc(url(s)) + '">' + esc(s.a) + '</a>.</small>' +
         (o.ext ? '<br><small class="warn">يوافق عطلة، فيمتد إلى أول يوم عمل بعدها (' + esc(fmt(o.ext)) + ') متى انطبقت المادة (22) من نظام المرافعات الشرعية. والأحوط الإيداع قبل العطلة.</small>' : '') + '</li>';
     });
-    H += '</ol>' + (r.note ? '<p>' + esc(r.note) + '</p>' : '') + '<p class="warn">تحقق من تاريخ بدء المهلة من صك الحكم أو محضر التبليغ نفسه، فالخطأ فيه يغيّر النتيجة كلها. ولم تُحسب العطل الرسمية إلا الجمعة والسبت وما أدخلته أنت.</p>';
+    H += '</ol>' + (r.note ? '<p>' + esc(r.note) + '</p>' : '') + '<p class="warn"><b>نتيجة للاسترشاد وليست استشارة قانونية.</b> اقرأ نص المادة وتحقق من تعديلاتها قبل الاعتماد على الموعد. وتحقق من تاريخ بدء المهلة من صك الحكم أو محضر التبليغ نفسه، فالخطأ فيه يغيّر النتيجة كلها. ولم تُحسب العطل الرسمية إلا الجمعة والسبت وما أدخلته أنت.</p>';
     return H;
   }
   $('dlgo').addEventListener('click', function () {
@@ -76,7 +76,7 @@
     box.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   });
   function list() { return last.out.filter(function (o) { return o.s.kind !== 'done' && !o.spec; }) // لا يُحفظ موعد مبني على تاريخ مفترض
-    .map(function (o) { return { title: o.s.t + ' (' + last.r.t + ')', date: iso(o.end), basis: span(o.s) + ' من ' + fmt(o.from) + '، ' + o.s.a + '.', url: '/tools/deadlines' }; }); }
+    .map(function (o) { return { title: o.s.t + ' (' + last.r.t + ')', date: iso(o.end), basis: span(o.s) + ' من ' + fmt(o.from) + '، ' + o.s.a + '. موعد استرشادي، فتحقق منه.', url: '/tools/deadlines' }; }); }
   function desk(fn) {
     if (!window.ALCTX) return C.toast('الحفظ غير متاح الآن.');
     ALCTX.need('سجّل دخولك لحفظ الموعد', function () { if (window.ALDESK && ALDESK.isReady()) fn(); else document.addEventListener('al-desk', fn, { once: true }); });

@@ -2738,6 +2738,7 @@ def main():
 <article class="post calc">
 <h1>حاسبة المهل النظامية: مواعيد الاعتراض والتظلم والدعاوى</h1>
 <p class="lead">اختر الإجراء واكتب تاريخ بدء المهلة، فتظهر لك مواعيده بالميلادي والهجري مع المادة التي تقررها. ثم احفظ الموعد في ملف قضيتك أو في تقويمك، ويصلك تذكير به على بريدك.</p>
+<p class="note dl-warn" role="note"><b>للاسترشاد فقط:</b> الحاسبة أداة مساعدة، وليست استشارة قانونية، ولا يُعتمد عليها وحدها في حفظ حق أو ميعاد. اقرأ نص المادة المبيّن مع كل مهلة، وتحقق من تعديلاته ومن تاريخ التبليغ في أوراقك، وراجع محاميًا قبل فوات الموعد بوقت كافٍ. وقد تسري على حالتك مهلة أقصر أو نص خاص.</p>
 <form id="dlf" class="eos" onsubmit="return false">
 <fieldset><legend>1. الإجراء</legend><label>ما الذي تريد حساب مهلته؟<select id="dlr"><option value="">اختر…</option>{dl_opts}</select></label></fieldset>
 <fieldset><legend>2. التواريخ</legend><label><span id="dlfrom">تاريخ بدء المهلة</span><input type="date" id="dls"></label><div id="dlask"></div>

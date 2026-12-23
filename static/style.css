@@ -1730,3 +1730,4 @@ main img{max-width:100%}
 .rels ul{columns:1}
 .t-of{background:#E3F4EA!important;color:#0B5B34!important}.t-mt{background:#FFF3D1!important;color:#6B4A00!important}.i-en small{color:var(--muted,#5b6577);line-height:1.8}
 .en-laws,.en-key{list-style:none;padding:0;display:grid;gap:10px}.en-laws{grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}.en-laws li{border:1px solid #dfe5f0;border-radius:12px;padding:12px 14px}.en-laws li[hidden]{display:none}.en-laws small{display:block;margin-top:4px;line-height:1.8}#enq{width:min(420px,100%);padding:10px 14px;border:1px solid #c9d2e3;border-radius:10px;font:inherit}
+.dl-warn{border-inline-start:4px solid #B5651D;font-size:15px;line-height:1.9;color:#3d2c0a}
