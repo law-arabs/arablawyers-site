@@ -9,7 +9,8 @@ permissions:
   contents: read
 concurrency:
   group: cloudflare
-  cancel-in-progress: true
+  # لا يُلغى نشر جارٍ: الدمج المتتابع كان يمنع وصول أي نسخة إلى الموقع الحي
+  cancel-in-progress: false
 jobs:
   deploy:
     runs-on: ubuntu-latest
