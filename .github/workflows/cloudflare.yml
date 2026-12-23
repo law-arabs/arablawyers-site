@@ -1,5 +1,5 @@
-# النشر على Cloudflare بالتوازي مع GitHub Pages. لا يعمل حتى يُضاف السر
-# CLOUDFLARE_API_TOKEN، ولا يغيّر النطاق. الشرح: docs/CLOUDFLARE.md
+# النشر على Cloudflare، وهو المستضيف الحي لـarablawyers.xyz (مسار arablawyers.xyz/* في لوحة Cloudflare).
+# لا يعمل دون السر CLOUDFLARE_API_TOKEN. الشرح: docs/CLOUDFLARE.md
 name: Deploy to Cloudflare
 on:
   push:
@@ -50,8 +50,8 @@ jobs:
           python tools/check_host.py --limits
       - if: steps.cfg.outputs.ready == 'true'
         run: npx --yes wrangler@4.177.0 deploy --config cloudflare/wrangler.jsonc
-      - name: Check the deployed copy
+      - name: Check the live site
         if: steps.cfg.outputs.ready == 'true'
         run: |
           sleep 20
-          python tools/check_host.py --base https://arablawyers-site.arablawyers-com.workers.dev
+          python tools/check_host.py --base https://arablawyers.xyz
