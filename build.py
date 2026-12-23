@@ -2209,7 +2209,7 @@ def main():
     if ASK["live"]:
         ev = json.loads((ROOT / "assistant/eval/questions.json").read_text(encoding="utf-8"))["items"]
         if any(not x["approved"] for x in ev):
-            raise SystemExit("content/assistant.json: لا يُطلق المساعد قبل اعتماد المحامي لأجوبة assistant/eval/questions.json كلها")
+            raise SystemExit("content/assistant.json: لا يُطلق المساعد قبل اعتماد كل أجوبة assistant/eval/questions.json (approved)")
         if "المساعد النظامي" not in (ROOT / "content/legal.json").read_text(encoding="utf-8"):
             raise SystemExit("content/assistant.json: لا يُطلق المساعد قبل إضافة بيانه إلى سياسة الخصوصية (docs/ASSISTANT.md)")
     if AUTH_ON:

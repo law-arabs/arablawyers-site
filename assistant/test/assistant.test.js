@@ -69,6 +69,17 @@ test("المادة الملغاة لا يُبنى عليها حكم إلا بي�
 test("رقم مادة غير موجود في النظام: يُبلغ النموذج بعدم وجودها", async () => {
   const s = await library.retrieve({ question: "ما نص المادة 400 من نظام العمل؟" });
   assert.equal(s[0].kind, "absent");
+  assert.match(s[0].text, /آخر مواد نظام العمل .*\(222\)/);
+});
+test("تاريخ بدء العمل الوارد في بيان السريان يجوز ذكره، وغيره لا", () => {
+  const s = { id: "S1", kind: "article", article: "271", law: "نظام المعاملات التجارية", title: "المادة (271) من نظام المعاملات التجارية", text: "يعمل بهذا النظام بعد مضي (مائة وثمانين) يومًا من تاريخ نشره", validity: { effect: { article: "271", text: "", on: "2027-05-13", inForce: false } } };
+  const p = (text) => problems({ text, cites: [{ src: "S1", quote: "يعمل بهذا النظام بعد مضي" }] }, new Map([["S1", s]]));
+  assert.deepEqual(p("لم يبدأ العمل به، ويبدأ في 13 مايو 2027 بحسب تاريخ النشر."), []);
+  assert.equal(p("يبدأ العمل به في 2028.").length, 1);
+});
+test("تُضم المادة المجاورة لغير النتيجة الأولى أيضًا", async () => {
+  const s = await library.retrieve({ question: "متى يسقط حق الشفعة؟", terms: ["سقوط الشفعة"], laws: [] });
+  assert.ok(s.some((x) => x.article === "667"));
 });
 test("النظام الجديد الذي لم يبدأ العمل به لا يجعل القديم ملغى", async () => {
   const s = (await library.retrieve({ question: "فسخ المستهلك العقد في التجارة الإلكترونية" })).find((x) => x.article === "13");

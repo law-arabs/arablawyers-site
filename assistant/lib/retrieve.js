@@ -131,9 +131,11 @@ export class Library {
       const doc = await this.document({ law: meta.laws[li][0] });
       // قد يحمل الرقم مادتين: الأصلية ومادة أضيفت لاحقًا بالرقم نفسه (نظام العمل 233–235)
       const hits = doc.items.filter((x) => x.article === String(n));
+      // رقم آخر مادة لا عدد الصفوف: فقد يكون في النظام «مكرر» ومواد أُعيد ترقيمها
+      const last = Math.max(0, ...doc.items.map((x) => (/^\d+$/.test(x.article) ? Number(x.article) : 0)));
       out.push(...(hits.length ? hits.map((x) => ({ ...x, score: 1e3, cover: 1 })) : [{
         kind: "absent", title: `لا توجد مادة برقم (${n}) في ${meta.laws[li][1]}`, score: 1e3, cover: 1,
-        text: `عدد مواد ${meta.laws[li][1]} في مكتبة الموقع ${meta.laws[li][4]} مادة، وليس فيها مادة برقم (${n}).`,
+        text: `${last ? `آخر مواد ${meta.laws[li][1]} في مكتبة الموقع المادة (${last})، و` : ""}ليس في النظام مادة برقم (${n}).`,
         url: `${this.site}/saudi-laws/${encodeURIComponent(meta.laws[li][0])}`,
       }]));
     }
@@ -184,11 +186,11 @@ export class Library {
     };
     const out = pool.map(([g, s]) => read(g, s)).filter(Boolean);
     const best = cut(out.sort((a, b) => b.score - a.score || (b.validity.source ? 1 : 0) - (a.validity.source ? 1 : 0)), k, 5000, 0, 0.3);
-    // أحكام المسألة الواحدة متتالية غالبًا: تُضم المادتان المجاورتان لأعلى نتيجة إن كان فيهما شيء من ألفاظ البحث.
+    // أحكام المسألة الواحدة متتالية غالبًا: تُضم المادتان المجاورتان لكل من أعلى ثلاث نتائج إن كان فيهما شيء من ألفاظ البحث.
     // والنظام المسمى في السؤال إن لم يبدأ العمل به تُضم مادة نفاذه.
     if (!around) return best.map(({ g, ...x }) => x);
     const more = [];
-    if (best[0]) for (const g of [best[0].g - 1, best[0].g + 1]) if (sc.has(g) && lawOf(g) === lawOf(best[0].g)) more.push(g);
+    for (const x of best.slice(0, 3)) for (const g of [x.g - 1, x.g + 1]) if (sc.has(g) && lawOf(g) === lawOf(x.g)) more.push(g);
     for (const L of asked) {
       const li = meta.laws.indexOf(L), eff = status?.[li]?.eff;
       if (!eff || !(status[li].on > this.today()) || !T.get(li)) continue;
@@ -220,7 +222,7 @@ export class Library {
     full.sort((a, b) => b.score - a.score);
     // ما لا نص له إلا عنوانه (المبادئ والمدونات والمشاريع) يُذكر مرجعًا، ولا يُقتبس إلا عنوانه
     for (const d of full) if (!d.text) d.text = d.title;
-    return [...cut(full.filter((d) => d.kind === "judgment"), nj, 3500, 0.45, 0.5), ...cut(full.filter((d) => d.kind !== "judgment" && d.kind !== "project"), no, 3500, 0.6, 0.6)];
+    return [...cut(full.filter((d) => d.kind === "judgment"), nj, 3500, 0.45, 0.5), ...cut(full.filter((d) => d.kind !== "judgment" && d.kind !== "project"), no, 5200, 0.6, 0.6)];
   }
 
   /** نص وثيقة واحدة كاملة لملخصها أو لمقارنتها: {law: slug} أو {order: uid} */
