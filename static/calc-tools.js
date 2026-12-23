@@ -88,13 +88,19 @@
   }
   var BAR = '<div class="ct-bar" role="group" aria-label="حفظ النتيجة ومشاركتها">' +
     '<button type="button" data-ct="print">🖨 طباعة</button><button type="button" data-ct="pdf">⬇ تحميل PDF</button>' +
-    '<button type="button" data-ct="share">↗ مشاركة المسألة</button><button type="button" data-ct="copy">🔗 نسخ الرابط</button></div>';
+    '<button type="button" data-ct="share">↗ مشاركة المسألة</button><button type="button" data-ct="copy">🔗 نسخ الرابط</button><button type="button" data-ct="case">📁 حفظ في ملف قضية</button></div>';
+  // حفظ المسألة في حساب المشترك (static/desk.js): المدخلات في الرابط نفسه، فتُفتح كما هي
+  function toCase(o) {
+    if (!window.ALCTX) return toast('الحفظ غير متاح الآن.');
+    var h = (/#s=.+$/.exec(o.url || '') || [''])[0]; if (h.length > 20000) return toast('المسألة أكبر من الحد المسموح للحفظ. نزّلها ملف PDF.');
+    window.ALCTX.need('سجّل دخولك لحفظ المسألة', function () { window.ALDESK.saveDraft({ kind: 'calc', key: location.pathname, title: o.title, data: h, url: location.pathname }); });
+  }
   // get: دالة تعيد {title, body, url, file, disclaimer}
   function bind(box, get) {
     box.addEventListener('click', function (e) {
       var b = e.target.closest('[data-ct]'); if (!b) return;
       var o = get(), a = b.getAttribute('data-ct');
-      if (a === 'print') print(o); else if (a === 'pdf') pdf(o, b); else if (a === 'share') share(o); else copy(o.url);
+      if (a === 'case') toCase(o); else if (a === 'print') print(o); else if (a === 'pdf') pdf(o, b); else if (a === 'share') share(o); else copy(o.url);
     });
   }
   // حفظ حالة المدخلات في الرابط واسترجاعها

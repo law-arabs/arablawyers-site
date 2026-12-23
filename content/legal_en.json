@@ -36,19 +36,27 @@
  "privacy_auth": [
   [
    "What data do we collect?",
-   "The site is open for reading without an account. If you create an optional account, we store your name, your email address and your sign-in method (Google, Facebook or email), the date the account was created and your last sign-in, and the items you save and the notes you write on them. The site administrator can see the account record (name, email address, sign-in method, the two dates and the number of saved items) in order to manage the site, but not the content of your saved items or notes. We do not ask for an ID number or a mobile number, and we do not collect payment data. The guidance templates and calculators run in your browser and do not send what you type into them to us."
+   "The site is open for reading without an account. If you create an optional account, we store your name, your email address and your sign-in method (Google, Facebook or email), the date the account was created and your last sign-in, and what you choose to save: articles and documents, notes and highlights, case files, deadlines, templates and calculator results you choose to save, and the laws and topics you follow. The site administrator can see the account record (name, email address, sign-in method, the two dates and the number of saved items) in order to manage the site, but not the content of your saved items, notes or case files. We do not ask for an ID number or a mobile number, and we do not collect payment data. The guidance templates and calculators run in your browser, and what you type into them is stored in your account only if you press \"Save to a case file\"."
   ],
   [
    "Account and registration",
-   "Accounts are managed through Google's Firebase service, which handles sign-in verification and stores account data and saved items; processing may take place outside the Kingdom. When you sign in with a Google or Facebook account, we receive only your name and email address from them, and we have no access to your password, posts or contacts. We use this data only to operate your account and display your saved items. We do not sell it, and we send you nothing except the updates email described below, which you can turn off. Your browser stores technical data to keep you signed in (local storage), and it is not used for tracking or advertising."
+   "Accounts are managed through Google's Firebase service, which handles sign-in verification and stores account data and saved items; processing may take place outside the Kingdom. When you sign in with a Google or Facebook account, we receive only your name and email address from them, and we have no access to your password, posts or contacts. We use this data only to operate your account and display your saved items. We do not sell it, and we send you nothing except the updates email and the follow and deadline alerts described below, each of which you can turn off. Your browser stores technical data to keep you signed in (local storage), and it is not used for tracking or advertising."
   ],
   [
    "Email updates",
    "When you create an account, we send one email to your address on each day that new content is added to the site: newly published laws and regulations, orders and decisions, draft laws put forward for public comment, and capsules. The email is sent through an email service provider that processes your address solely for the purpose of sending it, and it is not sent to an unverified address. Each email contains a link to stop these emails, and you can stop or reactivate them from \"My Account\" at any time."
   ],
   [
+   "Files shared with a team",
+   "A case file is private to you unless you create a shared file from it and add its members by email. The members can then see the items in the shared file, the notes written in it, the name of whoever added each item, and the members' email addresses. Your private notes, highlights and deadlines are not copied to it. We use the email addresses you add only to allow access to the file and we do not write to them, so add only people with whom you may share it. The owner can delete the file or change its members, and any member can leave it."
+  ],
+  [
+   "Follow and deadline alerts",
+   "If you follow a law or a topic, save an article or record a deadline, we send an alert to your verified email when the text in our library changes or something related is issued, and a reminder before the deadline. For this purpose the automated sending service reads what you follow, which articles you saved (not your notes on them), and the titles and dates of your deadlines. You can turn these alerts off from \"My Account\" without turning off the updates email. Reminders are an additional aid that may be delayed or fail to arrive, so do not rely on them alone to protect statutory time limits."
+  ],
+  [
    "Deleting your account",
-   "From the \"My Account\" page, you can permanently delete your account and everything you have saved at any time, without needing to contact us."
+   "From the \"My Account\" page, you can permanently delete your account and everything you have saved, including case files and the shared files you own, at any time, without needing to contact us."
   ],
   [
    "Cookies",
@@ -131,7 +139,7 @@
    "For enquiries about these terms or to request permission to republish, use the contact details on the \"Contact Us\" page."
   ]
  ],
- "updated": "2026-12-21",
+ "updated": "2026-12-23",
  "about": {
   "title": "About the Supervising Lawyer",
   "lead": "Lawyer Sami Shaker Al-Talhi supervises the content of Altalhi Law (الطلحي للمحاماة), a platform that publishes concise, simplified legal information on Saudi laws every day, citing the law, the article number and the official source.",
