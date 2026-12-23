@@ -1,0 +1,77 @@
+# المساعد الذكي (assistant/). الشرح: docs/ASSISTANT.md
+#   test   : مع كل تعديل يمس المساعد.
+#   eval   : قياس الأجوبة بالنموذج الفعلي، وله كلفة. لا يعمل إلا يدويًا أو بوسم assistant-eval على طلب الدمج.
+#   deploy : بعد الدمج في main. ينشر العامل ويضع المفتاح في أسراره.
+name: Assistant
+on:
+  push:
+    branches: [main]
+    paths: ["assistant/**", "content/assistant.json", "content/auth.json", "static/redact.js", ".github/workflows/assistant.yml"]
+  pull_request:
+    types: [opened, synchronize, reopened, labeled]
+    paths: ["assistant/**", "content/assistant.json", "static/redact.js", ".github/workflows/assistant.yml"]
+  workflow_dispatch:
+    inputs:
+      only:
+        description: "أرقام أسئلة بعينها، بينها فاصلة (فارغ: الكل)"
+        default: ""
+permissions:
+  contents: read
+jobs:
+  test:
+    if: github.event.action != 'labeled'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - run: npm ci && npm test
+        working-directory: assistant
+  eval:
+    if: github.event_name == 'workflow_dispatch' || (github.event.action == 'labeled' && github.event.label.name == 'assistant-eval')
+    runs-on: ubuntu-latest
+    concurrency: { group: assistant-eval }
+    env:
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      ONLY: ${{ inputs.only }}
+    steps:
+      - name: Check the key
+        run: test -n "$ANTHROPIC_API_KEY" || { echo "::error::السر ANTHROPIC_API_KEY غير موجود في أسرار المستودع"; exit 1; }
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - run: pip install markdown==3.7 pyyaml pillow && python build.py
+      - run: npm ci && node eval/run.js
+        working-directory: assistant
+      - if: always()
+        run: cat assistant/eval/out/summary.md >> "$GITHUB_STEP_SUMMARY"
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: assistant-eval
+          path: assistant/eval/out
+          retention-days: 30
+  deploy:
+    if: github.event_name == 'push'
+    needs: test
+    runs-on: ubuntu-latest
+    concurrency: { group: assistant-deploy }
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - run: npm ci && npx wrangler deploy
+        working-directory: assistant
+      - name: Set the model key
+        working-directory: assistant
+        run: |
+          if [ -n "$ANTHROPIC_API_KEY" ]; then
+            printf '%s' "$ANTHROPIC_API_KEY" | npx wrangler secret put ANTHROPIC_API_KEY
+          else
+            echo "::warning::السر ANTHROPIC_API_KEY غير موجود، فالمساعد يرد بأنه غير مفعّل"
+          fi

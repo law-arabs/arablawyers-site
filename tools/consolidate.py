@@ -142,6 +142,9 @@ def classify(lines, n):
         b = _body(lines)
         if b:
             b = _strip_head(b, n)
+            first = re.match(r"^\(?(\d+)\s*(\(?مكرر\)?)?\s*[-–.)]", (b or "").translate(NUM_AR))
+            if first and (first.group(1) != "1" or first.group(2)):
+                return "partial", None  # يبدأ من فقرة لاحقة («3 (مكرر)- ...»): فقرات مضافة أو معدلة لا نص كامل
             if b:
                 return "full", b
     return "partial", None

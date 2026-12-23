@@ -1,8 +1,19 @@
-# إعداد عامل المساعد. لم يُنشر بعد: النشر يحتاج حساب Cloudflare ومفتاح واجهة Claude.
-# wrangler secret put ANTHROPIC_API_KEY ثم wrangler deploy
+# عامل المساعد الذكي. ينشره .github/workflows/assistant.yml، ولا يُنشر يدويًا.
 name = "altalhi-assistant"
+account_id = "c85655bc5aacf462341d6cf36117a734"
 main = "worker.js"
 compatibility_date = "2026-12-01"
 compatibility_flags = ["nodejs_compat"]
-[vars]
-MODEL = "claude-sonnet-5-5"
+workers_dev = true
+
+# لا سجلات للطلبات: السؤال لا يُحفظ
+[observability]
+enabled = false
+
+[[durable_objects.bindings]]
+name = "QUOTA"
+class_name = "Quota"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Quota"]

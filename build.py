@@ -104,7 +104,7 @@ CF_BEACON = ("<script>(function(){try{if(localStorage.getItem('al_owner')&&!loca
 SEC_HEAD = ('<meta http-equiv="Content-Security-Policy" content="object-src \'none\'; base-uri \'self\'; upgrade-insecure-requests">\n'
             '<meta name="referrer" content="strict-origin-when-cross-origin">\n'
             "<script>if(self!==top){document.documentElement.style.display='none';try{top.location=self.location.href}catch(e){}}</script>")
-VER = __import__("hashlib").md5(b"".join((ROOT / "static" / f).read_bytes() for f in sorted(["style.css", "report.css", "eos.js", "mawarith.js", "mawarith-engine.js", "calc-tools.js", "bk.js", "law.js", "tpl.js", "lib.js", "orders.js", "projects.js", "lsearch.js", "dsearch.js", "auth.js", "owner.js", "request.js", "fx.js", "about-motion.js"]) if (ROOT / "static" / f).exists())).hexdigest()[:8]
+VER = __import__("hashlib").md5(b"".join((ROOT / "static" / f).read_bytes() for f in sorted(["style.css", "report.css", "eos.js", "mawarith.js", "mawarith-engine.js", "calc-tools.js", "bk.js", "law.js", "tpl.js", "lib.js", "orders.js", "projects.js", "lsearch.js", "dsearch.js", "auth.js", "owner.js", "request.js", "redact.js", "assistant.js", "assistant.css", "fx.js", "about-motion.js"]) if (ROOT / "static" / f).exists())).hexdigest()[:8]
 AR_MONTHS = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"]
 urls = []
 images = {}
@@ -1428,6 +1428,8 @@ def main():
     import importlib.util as _iu
     _sp = _iu.spec_from_file_location("lawsearch", ROOT / "tools/lawsearch.py"); _ls = _iu.module_from_spec(_sp); _sp.loader.exec_module(_ls)
     _ls.build(laws, OUT, law_title, law_kind)
+    import assistant_index  # سريان المواد للمساعد الذكي (/ls/c/)
+    assistant_index.build(laws, OUT)
 
     # ---------- الصفحات ----------
     soc_list = "".join(f'<li><a href="{u}" rel="noopener" target="_blank">{E(n)}</a></li>' for n, u in SOCIAL)
@@ -1740,6 +1742,22 @@ def main():
         write("/owner", page("/owner", "لوحة تحكم المالك", '<div id="al-owner" class="ow"><p>جارٍ التحقق من الحساب…</p></div>',
                              "لوحة تحكم مالك الموقع.", index=False, wide=True))
         urls[:] = [u for u in urls if u[0] != "/owner"]
+    # المساعد الذكي: مخفي (noindex وخارج القوائم وخريطة الموقع) حتى live=true في content/assistant.json
+    ASK = json.loads((ROOT / "content/assistant.json").read_text(encoding="utf-8"))
+    if ASK["live"]:
+        ev = json.loads((ROOT / "assistant/eval/questions.json").read_text(encoding="utf-8"))["items"]
+        if any(not x["approved"] for x in ev):
+            raise SystemExit("content/assistant.json: لا يُطلق المساعد قبل اعتماد المحامي لأجوبة assistant/eval/questions.json كلها")
+        if "المساعد النظامي" not in (ROOT / "content/legal.json").read_text(encoding="utf-8"):
+            raise SystemExit("content/assistant.json: لا يُطلق المساعد قبل إضافة بيانه إلى سياسة الخصوصية (docs/ASSISTANT.md)")
+    if AUTH_ON:
+        ask_cfg = json.dumps({"live": ASK["live"], "endpoint": ASK["endpoint"], "pro": sorted(set(ASK["pro"]) | set(_A.get("owners") or []))})
+        write("/assistant", page("/assistant", "المساعد النظامي", '<h1>المساعد النظامي</h1><p class="lead">يجيب من نصوص الأنظمة والأحكام والقرارات المنشورة في الموقع، ومع كل فقرة نصها الأصلي ورابطه. وما لا يجد له سندًا يقول ذلك.</p>'
+                                 '<div id="al-ask"><p>جارٍ التحميل…</p><noscript>يتطلب المساعد تفعيل JavaScript.</noscript></div>'
+                                 f'<script>window.ALASK={ask_cfg}</script><script src="/static/redact.js?v={VER}" defer></script><script src="/static/assistant.js?v={VER}" defer></script>',
+                                 "اسأل عن الأنظمة السعودية وتصلك النصوص بروابطها وحالة سريانها.", index=bool(ASK["live"]), extra_head=f'<link rel="stylesheet" href="/static/assistant.css?v={VER}">'))
+        if not ASK["live"]:
+            urls[:] = [u for u in urls if u[0] != "/assistant"]
     for key, title in (("privacy", "سياسة الخصوصية"), ("disclaimer", "إخلاء المسؤولية"), ("terms", "الشروط والأحكام")):
         secs = "".join(f"<h2>{E(h)}</h2><p>{E(t)}</p>" for h, t in legal[key])
         upd = f'<p class="meta">آخر تحديث: {ardate(legal["updated"])}</p>' if legal.get("updated") else ""
