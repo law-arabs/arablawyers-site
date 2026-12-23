@@ -2,13 +2,15 @@
 
 يُستدعى من build.py: build(laws, out_dir).
 المخرجات في <out>/ls/:
-  meta.json      الأنظمة [slug, title, kind, startId, count] وعلامات المواد (مرساة كل مادة) وعدد المستندات
+  meta.json      الأنظمة [slug, title, kind, startId, count, حالة السريان إن تُحقق منها (legal_links.Links.meta)] وعلامات المواد (مرساة كل مادة) وعدد المستندات
   i/<key>.json   فهارس مقسّمة بأول حرفين من الكلمة بعد التطبيع: {كلمة: "ترحيلات base36 مفصولة بفاصلة"}
   t/<n>.json     نصوص مواد النظام رقم n (للمقتطفات والتظليل)
 التطبيع والتجذيع الخفيف هنا مطابقان لـ static/lsearch.js؛ أي تعديل يُجرى في الموضعين.
 """
 import json, re
 from collections import defaultdict
+
+from consolidate import consolidate
 
 TASHKEEL = re.compile(r"[ً-ْٰـ]")
 NONWORD = re.compile(r"[^0-9a-zء-ي]+")
@@ -53,7 +55,7 @@ def b36(n):
             return s
 
 
-def build(laws, out, law_title, law_kind):
+def build(laws, out, law_title, law_kind, status=None):
     """laws: قائمة كما في build.py (d['meta'] و d['getArticles'])."""
     (out / "ls" / "i").mkdir(parents=True, exist_ok=True)
     (out / "ls" / "t").mkdir(parents=True, exist_ok=True)
@@ -70,13 +72,20 @@ def build(laws, out, law_title, law_kind):
             n = x.get("articleNumber")
             a = f"a{n}m" if x.get("bis") else f"a{n}"
             lab = f"{n} {x['bis']}" if x.get("bis") else str(n)
-            body = " ".join(filter(None, [x.get("titleAr") or "", x.get("contentAr") or "", x.get("amendAr") or ""]))
+            text, amend = x.get("contentAr") or "", x.get("amendAr") or ""
+            if L.get("importedFrom") == "boe":  # النص الساري كما في صفحة النظام، لا النص الأصلي
+                c = consolidate(x, L["id"])
+                if c["state"] == "merged":
+                    text, amend = c["cur"], ""
+                elif c["state"] == "repealed":
+                    text = "أُلغيت هذه المادة."
+            body = " ".join(filter(None, [x.get("titleAr") or "", text, amend]))
             anchors.append(a)
             texts.append([lab, x.get("titleAr") or "", body])
             for w in set(tokens(body)) | title_toks:
                 post[w].append(gid)
             gid += 1
-        meta_laws.append([L["slug"], title, L.get("boeKind") or law_kind(title), start, len(arts)])
+        meta_laws.append([L["slug"], title, L.get("boeKind") or law_kind(title), start, len(arts), *filter(None, [status and status(L["id"])])])
         (out / "ls" / "t" / f"{li}.json").write_text(json.dumps(texts, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     shards = defaultdict(dict)
     for w, ids in post.items():

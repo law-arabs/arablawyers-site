@@ -75,10 +75,12 @@ export const TASKS = {
 export function status(v) {
   if (!v) return "";
   const out = [];
-  if (v.state === "repealed") out.push(`ملغاة${v.by ? " (" + v.by + ")" : ""}`);
+  if (v.law?.state === "ملغى") out.push(`النظام كله ملغى${v.law.by ? "، وحل محله " + v.law.by : ""}`);
+  else if (v.state === "repealed") out.push(`ملغاة${v.by ? " (" + v.by + ")" : ""}`);
   else if (v.state === "merged") out.push(`معدّلة، والنص المعروض بعد آخر تعديل${v.by ? " (" + v.by.replace(/[:؛\s]+$/, "") + ")" : ""}`);
   else if (v.state === "unmerged") out.push("دخلها تعديل جزئي مبين في حاشية النص، والعبرة بما بعد التعديل");
-  for (const b of v.replacedBy || []) out.push(b.inForce === false
+  if (v.law?.state === "تحقق") out.push(`يلزم التحقق من سريانه${v.law.by ? "، فقد صدر " + v.law.by : ""}`);
+  if (v.law?.state !== "ملغى") for (const b of v.replacedBy || []) out.push(b.inForce === false
     ? `نص ${b.law} في المادة (${b.article}) على إلغاء هذا النظام أو الحلول محله، ولم يبدأ العمل به بعد، ويبدأ في ${b.on} بحسب تاريخ النشر`
     : `حل محل هذا النظام ${b.law} بنص المادة (${b.article})${b.on ? "، وبدأ العمل به في " + b.on : ""}`);
   if (v.effect?.inForce === false) out.push(`لم يبدأ العمل بهذا النظام، ويبدأ في ${v.effect.on} بحسب تاريخ النشر والمادة (${v.effect.article})`);

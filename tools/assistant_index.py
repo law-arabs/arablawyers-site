@@ -1,7 +1,7 @@
 """فهرس السريان للمساعد الذكي: _site/ls/c/ (يُستدعى من build.py بعد lawsearch.py وبالترتيب نفسه للأنظمة).
 
   meta.json   لكل نظام: {"src": جهة النقل، "url": رابطها، "st": حالته عند المصدر، "chk": تاريخ آخر نقل أو مطابقة، "miss": 1 إن كانت له تعديلات غير مضمّنة،
-              "eff": [المادة، جملة بدء العمل كما وردت]، "on": تاريخ بدء العمل ميلاديًا إن أمكن حسابه من تاريخ النشر في أم القرى، "c": 1 إن وُجد له ملف <n>.json، "by": [[موضع النظام الذي نص على إلغائه أو الحلول محله، المادة]]}
+              "eff": [المادة، جملة بدء العمل كما وردت]، "on": تاريخ بدء العمل ميلاديًا إن أمكن حسابه من تاريخ النشر في أم القرى، "c": 1 إن وُجد له ملف <n>.json، "lx": [ملغى|تحقق، اسم البديل] من المراجعة اليدوية، "by": [[موضع النظام الذي نص على إلغائه أو الحلول محله، المادة]]}
   <n>.json    مواد النظام رقم n التي مسّها تعديل: {موضع المادة: [الحالة، النص الساري، سطر أداة آخر تعديل]}
               الحالة: merged (النص الساري في العنصر الثاني)، repealed (ملغاة)، unmerged (تعديل جزئي لم يُدمج، فالنص الأصلي مع حاشيته)
 والتصنيف كله من tools/consolidate.py، وهو ما تعرضه صفحة النظام نفسها.
@@ -38,7 +38,7 @@ def starts_on(sentence, published):
         return day if re.search(r"(?:من|اعتبارا من|ابتداء من) تاريخ نشر", t) else None
     n = after.group(1).strip()
     days = int(n) if n.isdigit() else NUM.get(n)
-    return day + datetime.timedelta(days=days) if days else None
+    return day + datetime.timedelta(days=days + 1) if days else None  # «بعد مضي» المدة: اليوم التالي لانقضائها، كما في legal_links.py
 
 
 def decrees(text):
@@ -77,7 +77,7 @@ def final_provisions(laws):
     return eff, by
 
 
-def build(laws, out):
+def build(laws, out, reviewed=lambda i: None):
     dest = out / "ls" / "c"
     dest.mkdir(parents=True, exist_ok=True)
     meta, n = [], 0
@@ -102,11 +102,17 @@ def build(laws, out):
                 row["on"] = on.isoformat()
         if li in by:
             row["by"] = by[li]
+        # الحالة المراجعة يدويًا (content/law-status.json عبر legal_links.py) مقدمة على المستخرج آليًا
+        lx = reviewed(L["id"]) or {}
+        if lx.get("st") == "لم ينفذ بعد":
+            row["on"] = lx["from"]
+        elif lx.get("st") in ("ملغى", "تحقق"):
+            row["lx"] = [lx["st"], lx.get("by", "")]
         meta.append(row)
         changed = {}
         for i, x in enumerate(d["getArticles"] if isinstance(d["getArticles"], list) else []):
-            c = consolidate(x) if L.get("importedFrom") == "boe" else {"state": "orig"}
-            if c["state"] == "orig":
+            c = consolidate(x, L["id"]) if L.get("importedFrom") == "boe" else {"state": "orig"}
+            if c["state"] in ("orig", "info"):
                 continue
             head = c["events"][-1][0].strip(" -–") if c["events"] else ""
             changed[i] = [c["state"], c["cur"] if c["state"] == "merged" else "", head[:300]]

@@ -22,6 +22,13 @@
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function url(L, a) { return '/saudi-laws/' + encodeURIComponent(L[0]) + (a ? '#' + a : ''); }
 
+  // حالة السريان (الحقل السادس): الملغى والنسخة المكررة يتأخران في الترتيب، ويظهر وسمهما
+  function old(L) { return L[5] && /^(ملغى|نسخة|تحقق)$/.test(L[5].st); }
+  function badge(L) {
+    var s = L[5] || {}, t = s.st === 'ملغى' ? 'غير سارٍ' : s.st === 'لم ينفذ بعد' ? s.st : s.st === 'تحقق' ? 'صدر أحدث منه' : s.st === 'ساري' && s.by ? 'صدر بديله' : '';
+    return t ? ' <i class="vt">' + t + '</i>' : '';
+  }
+
   var M = null, Mp = null, SH = {}, TX = {};
   function meta() {
     if (!Mp) Mp = fetch('/ls/meta.json').then(function (r) { return r.json(); }).then(function (d) {
@@ -101,7 +108,7 @@
         ids.forEach(function (i) {
           var li = lawOf(i), L = M.laws[li];
           if (tm[li] === undefined) tm[li] = ts.filter(function (w) { return L.tk.some(function (x) { return x.indexOf(w) === 0; }); }).length;
-          sc[i] = 2 * exact.filter(function (s) { return s[i]; }).length + Math.log(1 + per[li]) / Math.LN2 + 3 * tm[li] + (L[2] === 'لائحة' ? 0 : 0.7) + Math.min(L[4], 400) / 400;
+          sc[i] = 2 * exact.filter(function (s) { return s[i]; }).length + Math.log(1 + per[li]) / Math.LN2 + 3 * tm[li] + (L[2] === 'لائحة' ? 0 : 0.7) + Math.min(L[4], 400) / 400 - (old(L) ? 3 : 0);
         });
         ids.sort(function (a, b) { return sc[b] - sc[a] || a - b; });
         return rerank(ids, ts).then(function (ids) { return { ids: ids, ts: ts, words: words, partial: partial }; });
@@ -120,7 +127,7 @@
         var hit = L.nt.indexOf(qn) > -1 ? 3 : (ts.length && ts.every(function (w) { return L.tk.some(function (x) { return x.indexOf(w) === 0; }); }) ? 1 : 0);
         if (!hit) return;
         // الأولوية: تطابق العبارة، ثم ما يبدأ اسمه بها، ثم الأنظمة الكبرى (عدد المواد)، ثم الاسم الأقصر
-        r.push([hit * 10 + (L.nt.indexOf(qn) === 0 ? 2 : 0) + (L[2] === 'لائحة' ? 0 : 1) + Math.min(L[4], 300) / 100 - L[1].length / 200, i]);
+        r.push([hit * 10 + (L.nt.indexOf(qn) === 0 ? 2 : 0) + (L[2] === 'لائحة' ? 0 : 1) + Math.min(L[4], 300) / 100 - L[1].length / 200 - (old(L) ? 8 : 0), i]);
       });
       r.sort(function (a, b) { return b[0] - a[0]; });
       return r.slice(0, 8).map(function (x) { return x[1]; });
@@ -169,7 +176,7 @@
     });
   }
 
-  window.LawSearch = { meta: meta, search: search, laws: laws, direct: direct, rows: rows, snip: snip, mark: mark, esc: esc, url: url, toks: toks, KIND: KIND };
+  window.LawSearch = { meta: meta, search: search, laws: laws, direct: direct, rows: rows, snip: snip, mark: mark, esc: esc, url: url, toks: toks, KIND: KIND, badge: badge };
 
   // ---------- الاقتراحات الفورية: لكل حقل يحمل data-ls ----------
   function attach(inp) {
@@ -188,7 +195,7 @@
         if (my !== seq) return;
         var d = r[0], ls = r[1], res = r[2], comp = r[3], h = '';
         if (d) h += '<div class="lsg"><b>انتقال مباشر</b><a href="' + url(d.L, d.a) + '"><span class="lk">§</span><span>المادة (' + esc(d.n) + ') من ' + esc(d.L[1]) + '</span></a></div>';
-        if (ls.length) h += '<div class="lsg"><b>الأنظمة واللوائح</b>' + ls.slice(0, 5).map(function (i) { var L = M.laws[i]; return '<a href="' + url(L) + '"><span class="lk">' + esc(KIND[L[2]] || L[2]) + '</span><span>' + mark(L[1], ts) + '</span><small>' + L[4] + ' مادة</small></a>'; }).join('') + '</div>';
+        if (ls.length) h += '<div class="lsg"><b>الأنظمة واللوائح</b>' + ls.slice(0, 5).map(function (i) { var L = M.laws[i]; return '<a href="' + url(L) + '"><span class="lk">' + esc(KIND[L[2]] || L[2]) + '</span><span>' + mark(L[1], ts) + badge(L) + '</span><small>' + L[4] + ' مادة</small></a>'; }).join('') + '</div>';
         var hasExact = comp.some(function (e) { return e[0] === last; }), cw = hasExact || /\s$/.test(inp.value) ? [] : comp.map(function (e) { return e[0]; }).filter(function (w) { return w !== last; }).slice(0, 5);
         if (cw.length && ts.length) { var base = q.replace(/\S+$/, ''), lw = norm((q.match(/\S+$/) || [''])[0]), pf = ''; PREF.some(function (p) { if (lw.indexOf(p) === 0 && lw.length - p.length >= 1) { pf = p; return true; } }); base += pf; h += '<div class="lsg lcw"><b>أكمل الكلمة</b><div>' + cw.map(function (w) { return '<a href="#" data-w="' + esc(base + w) + '">' + esc(base + w) + '</a>'; }).join('') + '</div></div>'; }
         var top = res.ids.slice(0, 5);
@@ -198,7 +205,7 @@
           if (my !== seq) return;
           var hd = dd && dd[1].length ? '<div class="lsg"><b>الأحكام والأوامر والتعاميم</b>' + dd[1].map(function (x) { return '<a href="' + esc(x.url) + '"' + (x.ext ? ' target="_blank" rel="noopener nofollow"' : '') + '><span class="lk">' + esc(x.type) + '</span><span><em>' + DS.mark(x.title, dd[0].ts) + '</em>' + DS.mark(x.sub, dd[0].ts) + '</span></a>'; }).join('') + '</div>' : '';
           var dall = dd && dd[0].ids.length > 4 ? '<a class="lall" href="/search?q=' + encodeURIComponent(q) + '">كل الأحكام والأوامر المطابقة (' + dd[0].ids.length.toLocaleString('ar') + ') ←</a>' : '';
-          var ha = rs.length ? '<div class="lsg"><b>في نصوص المواد</b>' + rs.map(function (x) { return '<a href="' + url(x.L, x.a) + '"><span class="lk">م ' + esc(x.lab) + '</span><span><em>' + esc(x.L[1]) + '</em>' + snip(x.body, res.ts, 110) + '</span></a>'; }).join('') + '</div>' : '';
+          var ha = rs.length ? '<div class="lsg"><b>في نصوص المواد</b>' + rs.map(function (x) { return '<a href="' + url(x.L, x.a) + '"><span class="lk">م ' + esc(x.lab) + '</span><span><em>' + esc(x.L[1]) + badge(x.L) + '</em>' + snip(x.body, res.ts, 110) + '</span></a>'; }).join('') + '</div>' : '';
           var all = '<a class="lall" href="/search?q=' + encodeURIComponent(q) + '">عرض كل النتائج' + (res.ids.length ? ' (' + res.ids.length.toLocaleString('ar') + ' مادة)' : '') + ' ←</a>';
           var numq = /[0-9٠-٩]{4,}/.test(q);
           box.innerHTML = (numq ? hd + dall + h + ha : h + ha + hd) + (h || ha ? all : (hd ? (numq ? '' : dall) : '<p class="lnone">لا نتائج. جرّب كلمة أقصر أو مرادفًا، أو رقم الحكم أو القرار.</p>'));

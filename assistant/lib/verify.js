@@ -91,7 +91,7 @@ export function strength(sources) {
   const cases = sources.filter((s) => ["judgment", "principle", "codex"].includes(s.kind));
   const weak = arts.filter((s) => {
     const v = s.validity || {};
-    return v.state === "repealed" || v.state === "unmerged" || v.missing || v.effect?.inForce === false || v.replacedBy?.some((b) => b.inForce !== false);
+    return v.state === "repealed" || v.state === "unmerged" || v.law || v.missing || v.effect?.inForce === false || v.replacedBy?.some((b) => b.inForce !== false);
   });
   if (arts.length && weak.length === arts.length) return { level: "check", label: "نص يلزم التحقق من سريانه" };
   if (arts.length && cases.length) return { level: "high", label: "نص نظامي وتطبيق قضائي" };

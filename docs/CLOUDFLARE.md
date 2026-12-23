@@ -4,7 +4,7 @@
 
 ## ما أُعد
 - `cloudflare/wrangler.jsonc` و`cloudflare/_headers`: إعداد الاستضافة ورؤوس الأمان. عنوان المعاينة workers.dev لا يُفهرس.
-- `.github/workflows/cloudflare.yml`: ينشر مع كل push إلى main بالتوازي مع GitHub Pages، ويتخطى النشر ما لم يُضف السر.
+- `.github/workflows/cloudflare.yml`: ينشر مع كل push إلى main، ويتخطى النشر ما لم يُضف السر.
 - `tools/check_host.py`: `--limits` لحدود الملفات، و`--base <عنوان>` يطابق كل روابط sitemap.xml مع `_site`.
 
 ## على صاحب الحساب
@@ -12,11 +12,10 @@
 2. إنشاء رمز API للحساب بصلاحيتي Workers Scripts: Edit وAccount Settings: Read فقط.
 3. إضافة السر CLOUDFLARE_API_TOKEN في GitHub (Settings > Secrets and variables > Actions). لا يُرسل الرمز في محادثة ولا يُكتب في ملف. معرّف الحساب ليس سرًّا، وهو في wrangler.jsonc.
 
-## التحويل
-1. تشغيل «Deploy to Cloudflare» يدويًا، ثم `python3 tools/check_host.py --base https://<عنوان المعاينة>` على بناء من الإصدار نفسه.
-2. حفظ نسخة من سجلات DNS الحالية، وإبقاء سجلات البريد والتوثيق (MX وTXT) كما هي.
-3. ربط arablawyers.xyz وwww بالخدمة نطاقًا مخصصًا بدل سجلات GitHub Pages.
-4. إعادة الفحص على https://arablawyers.xyz، وتجربة الدخول بالحساب والبحث ولوحة التحرير.
-5. بعد ثبات الموقع يُوقف نشر Pages (pages.yml)، ويُنقل إشعار IndexNow إلى cloudflare.yml، وتُحدّث لوحة المالك.
+## التحويل (تم 23 ديسمبر 2026)
+- النطاق محوَّل بمسار (Route) `arablawyers.xyz/*` في لوحة Cloudflare: Workers & Pages > arablawyers-site > Domains. لم تتغير سجلات DNS.
+- `www.arablawyers.xyz` يبقى على GitHub Pages الذي يحوّله إلى النطاق الرئيسي.
+- يفحص cloudflare.yml الموقع الحي بعد كل نشر، ويطابق كل روابط sitemap.xml مع البناء نفسه. الفحص من بناء محلي مختلف يُظهر «differs» بلا خلل.
+- نشر Pages (pages.yml) باقٍ للرجوع ولإشعار IndexNow. لا يُوقف قبل نقل الإشعار إلى cloudflare.yml وتحويل www بقاعدة في Cloudflare.
 
-الرجوع: إعادة سجلات DNS المحفوظة. ولذلك يبقى نشر GitHub Pages عاملًا حتى يثبت الموقع الجديد.
+الرجوع: حذف المسار `arablawyers.xyz/*` من الصفحة نفسها، فيعود الموقع إلى GitHub Pages فورًا.

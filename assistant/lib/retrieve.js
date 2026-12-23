@@ -226,6 +226,7 @@ function validity(law, change, meta, status, today) {
   if (law?.by?.length) v.replacedBy = law.by.map(([li, n]) => { const on = status[li]?.on; return { law: meta.laws[li][1], article: n, ...(on && { on, inForce: on <= today }) }; });
   if (law?.eff) v.effect = { article: law.eff[0], text: law.eff[1], ...(law.on && { on: law.on, inForce: law.on <= today }) };
   if (law?.miss) v.missing = true;
+  if (law?.lx) { v.law = { state: law.lx[0], by: law.lx[1] }; if (law.lx[0] === "ملغى") v.state = "repealed"; }
   return v;
 }
 
