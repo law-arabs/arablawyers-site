@@ -389,7 +389,7 @@ def page(path, title, body, description=DESC, image=None, jsonld=None, og_type="
 
 
 _PH_POST = re.compile(r'\s*(<nav class="crumbs">.*?</nav>)?\s*(<div class="read">\s*<article class="post[^"]*">)\s*(<header class="ph-head">.*?</header>)', re.S)
-_PH_GEN = re.compile(r'\s*(<nav class="crumbs">.*?</nav>)?\s*(<article class="(?:post|order)[^"]*">)?\s*(<h1[^>]*>.*?</h1>)\s*(<p class="lead">.*?</p>)?', re.S)
+_PH_GEN = re.compile(r'\s*(<nav class="crumbs">.*?</nav>)?\s*(<article class="(?:post|order)[^"]*">)?\s*(<h1[^>]*>.*?</h1>)\s*(<p class="lead">.*?</p>)?\s*(<div class="dmeta">.*?</div>)?', re.S)
 
 
 def page_hero(body):
@@ -402,7 +402,7 @@ def page_hero(body):
                 f'{m.group(2)}' + body[m.end():]), True
     m = _PH_GEN.match(body)
     if m:
-        return (f'<section class="phero"><div class="phi">{m.group(1) or ""}<header class="ph-head">{m.group(3)}{m.group(4) or ""}</header></div></section>\n'
+        return (f'<section class="phero"><div class="phi">{m.group(1) or ""}<header class="ph-head">{m.group(3)}{m.group(4) or ""}{m.group(5) or ""}</header></div></section>\n'
                 f'{m.group(2) or ""}' + body[m.end():]), True
     return body, False
 
@@ -1558,17 +1558,27 @@ def main():
                 "نظام_الأحوال_الشخصية": '<a class="toolcta" href="/tools/mawarith">حاسبة المواريث: احسب نصيب كل وارث وفق أحكام الميراث في هذا النظام ←</a>'}.get(L["slug"], "")
         if "الإفلاس" in L["slug"]:
             lcta = '<a class="toolcta" href="/bankruptcy/">دليل الإفلاس: الإجراءات السبعة وحقوق المدين والدائن، وأداة اختيار الإجراء المناسب ←</a>'
-        body = f"""{cr}<h1>{E(title)}</h1>{law_validity(L)}<p class="lead">{E(L.get('descriptionAr') or '')}</p>{lcta}
-<ul class="info">{''.join(info)}<li><b>عدد المواد المعروضة:</b> {len(arts_l)}</li></ul>{src}{regs_box}
-{share(SITE + "/saudi-laws/" + enc(L['slug']), title, "شارك هذا النظام:")}
+        kind_l = L.get("boeKind") or law_kind(title)
+        n_prec = sum(len(v) for v in precs.get(L["slug"], {}).values())
+        vt = re.sub(r"<[^>]+>", "", vtag(L["id"]))
+        dmeta = ('<div class="dmeta">' + f'<span class="dm-k">{E(KIND_LABEL[kind_l])}</span><span>{len(arts_l)} مادة</span>'
+                 + (f'<span>{n_prec:,} حكمًا قضائيًا مرتبطًا</span>' if n_prec else '')
+                 + (f'<span>{nmerged} مادة معدّلة مدموجة</span>' if nmerged else '')
+                 + (f'<span class="dm-w">{E(vt)}</span>' if vt else '<span class="dm-ok">لم نقف على ما يلغيه</span>') + '</div>')
+        toc_h = ('<details class="toc" open><summary>فهرس الأبواب</summary><ol>' + ''.join(toc) + '</ol></details>') if toc else ''
+        body = f"""{cr}<h1>{E(title)}</h1><p class="lead">{E(L.get('descriptionAr') or '')}</p>{dmeta}
+<div class="dview"><aside class="dside" aria-label="بطاقة الوثيقة"><div class="dsin">
+<details class="dcard" open><summary class="dck">بطاقة الوثيقة وحالة النص</summary><ul class="info">{''.join(info)}<li><b>عدد المواد المعروضة:</b> {len(arts_l)}</li></ul>{src}{law_status(L2)}</details>
+{toc_h}
+{share(SITE + "/saudi-laws/" + enc(L['slug']), title, "شارك:")}
+</div></aside><div class="dmain">{law_validity(L)}{lcta}
 {('<p class="note"><b>تعديلات لاحقة منشورة:</b> ' + '، '.join('<a href="' + E(a['url']) + '" rel="nofollow noopener" target="_blank">' + E(a['title']) + '</a>' for a in L['amendments']) + '. النص أدناه هو نص الإصدار الأول قبل هذه التعديلات.</p>') if L.get('amendments') else ''}
 {'<p class="note">يتضمن النص الرسمي جداول أو ملاحق لا تُعرض هنا، ويُرجع إليها في <a href="' + E(L['sourceUrl']) + '" rel="nofollow noopener" target="_blank">النص الرسمي</a>.</p>' if L.get('hasAnnex') else ''}
-{law_status(L2)}{consol_banner}{rel_box("law", L["id"], "أوامر وقرارات وأنظمة عدّلت هذه الوثيقة أو ألغتها أو ذُكر فيها ذلك")}
-{('<details class="toc" open><summary>فهرس الأبواب</summary><ol>' + ''.join(toc) + '</ol></details>') if toc else ''}
+{consol_banner}{regs_box}{rel_box("law", L["id"], "أوامر وقرارات وأنظمة عدّلت هذه الوثيقة أو ألغتها أو ذُكر فيها ذلك")}
 <div class="lawbar" role="search"><input id="lq" type="search" placeholder="ابحث في نص النظام" aria-label="بحث في نص النظام"><span class="lgo"><input id="ln" type="number" min="1" inputmode="numeric" placeholder="المادة" aria-label="رقم المادة"><button type="button" id="lgo">اذهب</button></span><small id="lcnt" aria-live="polite"></small></div>
 <div class="law" data-law="{E(L['slug'])}" data-cite="{E(law_cite(L))}" data-fp="{law_fps[L['slug']]}">{''.join(out)}</div>
 <script src="/static/law.js?v={VER}" defer></script>
-{share(SITE + "/saudi-laws/" + enc(L['slug']), title, "شارك هذا النظام:")}"""
+{share(SITE + "/saudi-laws/" + enc(L['slug']), title, "شارك هذا النظام:")}</div></div>"""
         ld = {"@context": "https://schema.org", "@type": "Legislation", "name": title, "legislationJurisdiction": "SA",
               "inLanguage": "ar", **({"legislationIdentifier": L["decreeNumber"]} if L.get("decreeNumber") else {})}
         if AUTH_GATE != "none" and (AUTH_GATE == "full" or len(arts_l) > AUTH_FREE):
@@ -1929,7 +1939,7 @@ def main():
         if "المساعد النظامي" not in (ROOT / "content/legal.json").read_text(encoding="utf-8"):
             raise SystemExit("content/assistant.json: لا يُطلق المساعد قبل إضافة بيانه إلى سياسة الخصوصية (docs/ASSISTANT.md)")
     if AUTH_ON:
-        ask_cfg = json.dumps({"live": ASK["live"], "endpoint": ASK["endpoint"], "pro": sorted(set(ASK["pro"]) | set(_A.get("owners") or []))})
+        ask_cfg = json.dumps({"live": ASK["live"], "offices": bool(ASK.get("offices")), "endpoint": ASK["endpoint"], "pro": sorted(set(ASK["pro"]) | set(_A.get("owners") or []))})
         write("/assistant", page("/assistant", "المساعد النظامي", '<h1>المساعد النظامي</h1><p class="lead">يجيب من نصوص الأنظمة والأحكام والقرارات المنشورة في الموقع، ومع كل فقرة نصها الأصلي ورابطه. وما لا يجد له سندًا يقول ذلك.</p>'
                                  '<div id="al-ask"><p>جارٍ التحميل…</p><noscript>يتطلب المساعد تفعيل JavaScript.</noscript></div>'
                                  f'<script>window.ALASK={ask_cfg}</script><script src="/static/redact.js?v={VER}" defer></script><script src="/static/assistant.js?v={VER}" defer></script>',

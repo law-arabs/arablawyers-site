@@ -205,3 +205,25 @@ function tools(a) {
     el.classList.add('flash'); setTimeout(function () { el.classList.remove('flash'); }, 1600);
   });
 })();
+// الفهرس الجانبي: إبراز الباب الجاري، وطيّ الفهرس على الشاشات الضيقة
+(function () {
+  var toc = document.querySelector('.dside .toc'), dc = document.querySelector('.dside .dcard');
+  if (window.matchMedia('(max-width:1099px)').matches) { if (toc) toc.removeAttribute('open'); if (dc) dc.removeAttribute('open'); }
+  if (!toc) return;
+  var links = Array.prototype.slice.call(toc.querySelectorAll('a[href^="#"]'));
+  var heads = links.map(function (a) { return document.getElementById(decodeURIComponent(a.getAttribute('href').slice(1))); });
+  if (!heads.some(Boolean) || !('IntersectionObserver' in window)) return;
+  var cur = -1, box = toc.closest('.dsin');
+  function mark() {
+    var y = 170, k = -1;
+    for (var i = 0; i < heads.length; i++) { if (heads[i] && heads[i].getBoundingClientRect().top <= y) k = i; }
+    if (k === cur) return; cur = k;
+    links.forEach(function (a, i) { a.classList.toggle('on', i === k); });
+    if (k >= 0 && box && box.scrollHeight > box.clientHeight) {
+      var a = links[k], t = a.offsetTop - box.clientHeight / 2;
+      box.scrollTo({ top: Math.max(0, t), behavior: 'smooth' });
+    }
+  }
+  var raf = 0; window.addEventListener('scroll', function () { if (!raf) raf = requestAnimationFrame(function () { raf = 0; mark(); }); }, { passive: true });
+  mark();
+})();
