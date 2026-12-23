@@ -166,7 +166,10 @@ NAV_MENU = [("/", "الرئيسية"), ("/articles/", "الكبسولات"),
                          ("/tools/mawarith", "حاسبة المواريث", "نصيب كل وارث مع الحل المفصل"),
                          ("/tools/end-of-service", "الحاسبة العمالية", "مكافأة نهاية الخدمة والمستحقات"),
                          ("/tools/deadlines", "حاسبة المهل", "مواعيد الاعتراض والتظلم والدعاوى"),
-                         ("/bankruptcy/", "دليل الإفلاس", "الإجراءات والأدوات ونص النظام")]),
+                         ("/bankruptcy/", "دليل الإفلاس", "الإجراءات والأدوات ونص النظام"),
+                         ("/commercial/", "المركز التجاري", "المواد والأحكام والمهل والنماذج"),
+                         ("/evidence/", "مركز الإثبات", "مواد الإثبات وتطبيقاتها القضائية"),
+                         ("/labor/", "المركز العمالي", "نظام العمل والمهل والحاسبات")]),
             ("/categories/", "التصنيفات"), ("/about", "عن المحامي")]
 
 # ---------- الخدمات المدفوعة (content/services.json) ----------
@@ -249,6 +252,7 @@ FOOT_EXPLORE = [("/", "الرئيسية"), ("/articles/", "الكبسولات ا
 FOOT_LIB = [("/saudi-laws/", "الأنظمة واللوائح"), ("/ahkam/", "الأحكام القضائية"), ("/orders/", "الأوامر والتعاميم"), ("/circulars/", "فهرس التعاميم"), ("/law-projects/", "مشاريع الأنظمة"),
             ("/bog-principles/", "مبادئ الإدارية العليا"), ("/gstc-codices/", "مدونات اللجان الضريبية"), ("/bfc-codex/", "المبادئ المصرفية والتمويلية"), ("/templates/", "النماذج الإرشادية"), ("/en/laws", "الأنظمة بالإنجليزية")]
 FOOT_TOOLS = [("/tools/", "كل الحاسبات"), ("/tools/mawarith", "حاسبة المواريث"), ("/tools/end-of-service", "الحاسبة العمالية"), ("/tools/deadlines", "حاسبة المهل النظامية"),
+              ("/commercial/", "المركز التجاري"), ("/evidence/", "مركز الإثبات"), ("/labor/", "المركز العمالي"),
               ("/bankruptcy/", "دليل الإفلاس"), ("/tools/bankruptcy-distribution", "توزيع حصيلة التصفية"), ("/tools/bankruptcy-vote", "تصويت الدائنين")] + ([("/law-office", OF["name"])] if OF else [])
 # روابط رسمية (مواقع الجهات نفسها؛ الموقع غير تابع لأي منها)
 FOOT_OFFICIAL = [("https://laws.boe.gov.sa/", "هيئة الخبراء بمجلس الوزراء"), ("https://uqn.gov.sa/", "جريدة أم القرى"),
@@ -3327,7 +3331,11 @@ fetch('/search-index.json').then(function(r){return r.json();}).then(function(d)
                 amd = f'<div class="notes amend"><b>تعديل لم يُدمج في النص أعلاه (كما نُشر رسميًا):</b><br>{para(x["amendAr"])}</div>'
             notes = f'<h2>ما يتصل بها من اللائحة التنفيذية</h2><div class="notes">{para(x["notesAr"])}</div>' if x.get("notesAr") else ""
             refs = cites.get((L["slug"], n), {})
-            refl = "".join(f'<li><a href="{enc(u)}">{E(nm)}</a></li>' for u, nm in sorted(refs.items(), key=lambda kv: kv[1]))
+            _rl = lambda f: "".join(f'<li><a href="{enc(u)}">{E(nm)}</a></li>' for u, nm in sorted(refs.items(), key=lambda kv: kv[1]) if f(u))
+            _tool = lambda u: u.startswith(("/tools/", "/templates/"))
+            refl, tooll = _rl(lambda u: not _tool(u)), _rl(_tool)
+            _hub = {"labor": ("labor", "المركز العمالي"), "evidence": ("evidence", "مركز الإثبات"), "commercial-courts": ("commercial", "المركز التجاري"), "companies": ("commercial", "المركز التجاري")}.get(key)
+            hubl = f'<p><a href="/{_hub[0]}/">{_hub[1]}: كل المواد والأحكام والنماذج ←</a></p>' if _hub else ""
             prech = PREC.render_madda(lprec.get(n), n)
             nav = []
             if i > 0:
@@ -3342,7 +3350,8 @@ fetch('/search-index.json').then(function(r){return r.json();}).then(function(d)
 {notes}
 {prech}
 {f'<h2>تشرحها على الموقع</h2><ul class="mref">{refl}</ul>' if refl else ""}
-{cta}
+{f'<h2>أدوات ونماذج متصلة بالمادة</h2><ul class="mref">{tooll}</ul>' if tooll else ""}
+{cta}{hubl}
 <nav class="mnav">{"".join(nav)}</nav>
 {law_status(L)}
 {share(SITE + path, f"المادة ({n}) من {short}", "شارك هذه المادة:")}"""
@@ -3359,6 +3368,11 @@ fetch('/search-index.json').then(function(r){return r.json();}).then(function(d)
             if s2 == slug:
                 h = h.replace(f'<a href="#a{n}">المادة ({n})</a>', f'<a href="#a{n}">المادة ({n})</a><a class="mpg" href="{mp}">شرحها وروابطها</a>', 1)
         f.write_text(h, encoding="utf-8")
+
+    _sph = _iu.spec_from_file_location("hubs", ROOT / "tools/hubs.py"); _hb = _iu.module_from_spec(_sph); _sph.loader.exec_module(_hb)
+    _hb.build({"laws": laws, "precs": precs, "arts": arts, "deadlines": json.loads((ROOT / "content/deadlines.json").read_text(encoding="utf-8")), "madda_links": madda_links,
+               "prec": PREC, "law_title": law_title, "enc": enc, "crumbs": crumbs, "share": share, "page": page, "write": write, "today": TODAY, "site": SITE, "out": OUT,
+               "later": {"/bfc-codex/", "/circulars/", "/ahkam/"}})  # صفحات تُبنى بعد هذه
 
     build_orders()
     _sp2 = _iu.spec_from_file_location("docsearch", ROOT / "tools/docsearch.py"); _ds = _iu.module_from_spec(_sp2); _sp2.loader.exec_module(_ds)
