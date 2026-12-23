@@ -140,6 +140,7 @@ export class Library {
       while (a < b) { const m = (a + b + 1) >> 1; if (meta.laws[m][3] <= g) a = m; else b = m - 1; }
       return a;
     };
+    const asked = new Set(); // أنظمة ذُكر اسمها كاملًا في السؤال
     // ترجيح النظام المسمى في السؤال أو في خطة البحث
     const boost = meta.laws.map((L) => {
       const base = L[2] === "نظام" ? 1.1 : 1;
@@ -147,6 +148,7 @@ export class Library {
       if (!t.length) return base;
       const frac = (S) => t.filter((w) => S.has(w)).length / t.length;
       const h = Math.max(0, ...hint.map((S) => { const c = [...S].filter((w) => t.includes(w)).length / S.size; return Math.min(c, frac(S)); }));
+      if (frac(q) >= 0.99) asked.add(L);
       return base * (1 + 0.9 * h + (frac(q) >= 0.99 ? 0.5 : 0));
     });
     const pool = [...sc].map(([g, s]) => [g, s * boost[lawOf(g)]]).sort((a, b) => b[1] - a[1]).slice(0, 80);
@@ -156,10 +158,9 @@ export class Library {
       Promise.all(need.map(async (li) => [li, await this.get(`/ls/t/${li}.json`)])).then((x) => new Map(x)),
       Promise.all(need.filter((li) => status?.[li]?.c).map(async (li) => [li, await this.get(`/ls/c/${li}.json`)])).then((x) => new Map(x)),
     ]);
-    const out = [];
-    for (const [g, s] of pool) {
+    const read = (g, s) => {
       const li = lawOf(g), L = meta.laws[li], row = T.get(li)?.[g - L[3]];
-      if (!row || !row[2]) continue;
+      if (!row || !row[2]) return null;
       const change = C.get(li)?.[g - L[3]], v = validity(status?.[li], change, meta, status, this.today());
       const text = change?.[0] === "merged" ? change[1] : row[2];
       const r = rerank(s, L[1] + " " + text, idfs);
@@ -167,10 +168,24 @@ export class Library {
       if (v.state === "repealed") r.score *= 0.35;
       if (v.replacedBy?.some((b) => b.inForce !== false)) r.score *= 0.7;
       if (v.effect?.inForce === false) r.score *= 0.7;
-      out.push({ kind: "article", law: L[1], article: row[0], title: `المادة (${row[0]}) من ${L[1]}`, text, validity: v,
-        url: `${this.site}/saudi-laws/${encodeURIComponent(L[0])}#${meta.a[g]}`, ...r });
+      return { g, kind: "article", law: L[1], article: row[0], title: `المادة (${row[0]}) من ${L[1]}`, text, validity: v,
+        url: `${this.site}/saudi-laws/${encodeURIComponent(L[0])}#${meta.a[g]}`, ...r };
+    };
+    const out = pool.map(([g, s]) => read(g, s)).filter(Boolean);
+    const best = cut(out.sort((a, b) => b.score - a.score || (b.validity.source ? 1 : 0) - (a.validity.source ? 1 : 0)), k, 5000, 0, 0.3);
+    // أحكام المسألة الواحدة متتالية غالبًا: تُضم المادتان المجاورتان لأعلى نتيجة إن كان فيهما شيء من ألفاظ البحث.
+    // والنظام المسمى في السؤال إن لم يبدأ العمل به تُضم مادة نفاذه.
+    const more = [];
+    if (best[0]) for (const g of [best[0].g - 1, best[0].g + 1]) if (sc.has(g) && lawOf(g) === lawOf(best[0].g)) more.push(g);
+    for (const L of asked) {
+      const li = meta.laws.indexOf(L), eff = status?.[li]?.eff;
+      if (!eff || !(status[li].on > this.today()) || !T.get(li)) continue;
+      const i = T.get(li).findIndex((x) => x[0] === String(eff[0]));
+      if (i >= 0) more.push(L[3] + i);
     }
-    return cut(out.sort((a, b) => b.score - a.score || (b.validity.source ? 1 : 0) - (a.validity.source ? 1 : 0)), k, 5000, 0, 0.3);
+    const had = new Set(best.map((x) => x.g));
+    const near = [...new Set(more)].filter((g) => !had.has(g)).map((g) => read(g, 0)).filter((x) => x && x.validity.state !== "repealed");
+    return [...best, ...near.map((x) => (x.text.length > 5000 ? { ...x, text: x.text.slice(0, 5000), truncated: true } : x))].map(({ g, ...x }) => x);
   }
 
   async documents(words, nj, no) {
