@@ -142,7 +142,7 @@ if(/translate\.goog$/.test(h)||/[?&]_x_tr_tl=/.test(location.search)){
  var n=document.createElement('div');n.className='mt-note notranslate';n.setAttribute('translate','no');
  n.textContent='Machine translation for convenience. The Arabic text prevails.';document.querySelector('main').prepend(n);}
 else{var p=location.pathname.replace(/\.html$/,'').replace(/\/$/,'')||'/';
- if(/^\/en\//.test(p)){b.textContent='عربي';b.setAttribute('lang','ar');b.removeAttribute('hreflang');b.href=p.slice(3);}
+ if(/^\/en\//.test(p)){b.textContent='عربي';b.setAttribute('lang','ar');b.removeAttribute('hreflang');b.href=p=='/en/laws'?'/saudi-laws/':p.slice(3);}
  else if({'/privacy':1,'/terms':1,'/disclaimer':1,'/about':1}[p]){b.href='/en'+p;}
  else{b.href='https://arablawyers-xyz.translate.goog'+location.pathname+'?_x_tr_sl=ar&_x_tr_tl=en&_x_tr_hl=en';}}
 })();
@@ -236,7 +236,7 @@ ico = lambda i, n=18: f'<svg width="{n}" height="{n}" aria-hidden="true"><use hr
 EXT = '<svg class="ext" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>'
 FOOT_EXPLORE = [("/", "الرئيسية"), ("/articles/", "الكبسولات القانونية"), ("/categories/", "التصنيفات"), ("/about", "عن المحامي المشرف"), ("/search", "البحث في الموقع"), ("/contact", "تواصل معنا")]
 FOOT_LIB = [("/saudi-laws/", "الأنظمة واللوائح"), ("/orders/", "الأوامر والتعاميم"), ("/law-projects/", "مشاريع الأنظمة"),
-            ("/bog-principles/", "مبادئ الإدارية العليا"), ("/gstc-codices/", "مدونات اللجان الضريبية"), ("/bfc-codex/", "المبادئ المصرفية والتمويلية"), ("/templates/", "النماذج الإرشادية")]
+            ("/bog-principles/", "مبادئ الإدارية العليا"), ("/gstc-codices/", "مدونات اللجان الضريبية"), ("/bfc-codex/", "المبادئ المصرفية والتمويلية"), ("/templates/", "النماذج الإرشادية"), ("/en/laws", "الأنظمة بالإنجليزية")]
 FOOT_TOOLS = [("/tools/", "كل الحاسبات"), ("/tools/mawarith", "حاسبة المواريث"), ("/tools/end-of-service", "الحاسبة العمالية"), ("/tools/deadlines", "حاسبة المهل النظامية"),
               ("/bankruptcy/", "دليل الإفلاس"), ("/tools/bankruptcy-distribution", "توزيع حصيلة التصفية"), ("/tools/bankruptcy-vote", "تصويت الدائنين")]
 # روابط رسمية (مواقع الجهات نفسها؛ الموقع غير تابع لأي منها)
@@ -703,6 +703,23 @@ def law_status(L):
 def rtime(text):
     n = max(1, round(len(re.findall(r"\S+", text)) / 180))
     return {1: "دقيقة واحدة", 2: "دقيقتان"}.get(n, f"{n} دقائق" if n <= 10 else f"{n} دقيقة")
+
+
+# الأنظمة التي نشرت هيئة الخبراء ترجمتها الإنجليزية (content/laws-en.json، يُجمع من مجلد Laws الإنجليزي في موقع الهيئة).
+# التسمية قاعدة ملزمة: «رسمية» لترجمة الهيئة وحدها، و«آلية» لترجمة المتصفح. لا يُنقل نص الترجمة، بل يُحال إلى صفحتها.
+LAWS_EN = json.loads((ROOT / "content/laws-en.json").read_text(encoding="utf-8"))
+_EN_BY_SLUG = {s: x for x in LAWS_EN["laws"] for s in x["slugs"]}
+BOE_EN = "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/%s/2"
+MT_URL = "https://arablawyers-xyz.translate.goog%s?_x_tr_sl=ar&_x_tr_tl=en&_x_tr_hl=en"
+
+
+def en_row(L):
+    x = _EN_BY_SLUG.get(L["slug"])
+    mt = f'<a href="{E(MT_URL % enc("/saudi-laws/" + L["slug"]))}" rel="nofollow noopener">ترجمة هذه الصفحة</a> <span class="tag t-mt">آلية</span>'
+    if not x:
+        return f"<li><b>بالإنجليزية:</b> {mt}</li>"
+    return (f'<li class="i-en"><b>بالإنجليزية:</b> <a href="{BOE_EN % x["id"]}" rel="nofollow noopener" target="_blank"><span lang="en" dir="ltr">{E(x["en"])}</span></a> <span class="tag t-of">رسمية</span>'
+            f' · {mt}<br><small>الترجمة الرسمية منشورة في موقع هيئة الخبراء، وقد لا تشمل آخر التعديلات. والعبرة بالنص العربي.</small></li>')
 
 
 def law_cite(L):
@@ -1378,6 +1395,7 @@ def main():
         info = [f"<li><b>{lab}:</b> {E(str(L[k]))}</li>" for k, lab in
                 (("decreeNumber", "المرسوم الملكي"), ("hijriDecreeDate", "التاريخ"), ("issuingAuthority", "جهة الإصدار"), ("uqnDate", "النشر في جريدة أم القرى")) if L.get(k)]
         src = f'<p><a href="{E(L["sourceUrl"])}" rel="nofollow noopener" target="_blank">النص الرسمي</a></p>' if L.get("sourceUrl") else ""
+        info.append(en_row(L))
         par_slug = LX.parent.get(L["slug"])
         if par_slug:
             info.append(f'<li><b>النظام الأم:</b> <a href="/saudi-laws/{enc(par_slug)}">{E(LX.by_slug[par_slug]["title"])}</a></li>')
@@ -1559,7 +1577,7 @@ def main():
     write("/saudi-laws/", page("/saudi-laws/", "مكتبة الأنظمة السعودية مصنفة كتصنيف هيئة الخبراء",
                                f"""{cr}<h1>مكتبة الأنظمة السعودية</h1><p class="lead">{len(laws)} نظامًا ولائحة مرتبة بالأبواب والمواد، ومقسمة على مجالات التصنيف المعتمد في موقع هيئة الخبراء بمجلس الوزراء، ونوع الوثيقة: أنظمة، ولوائح وما في حكمها، وتنظيمات.</p>
 <div class="libbar" role="search"><input id="lf" type="search" data-ls placeholder="ابحث باسم النظام أو بكلمات من نص المادة" aria-label="بحث في الأنظمة"><div class="ktabs" role="group" aria-label="نوع الوثيقة">{ktabs}</div></div>
-<p class="hero-tools"><a href="/orders/">📜 الأوامر الملكية والمراسيم والقرارات والتعاميم</a><a href="/law-projects/">📝 مشاريع الأنظمة المطروحة لأخذ المرئيات</a><a href="/bog-principles/">⚖️ مبادئ المحكمة الإدارية العليا</a><a href="/gstc-codices/">🧾 مدونات اللجان الزكوية والضريبية والجمركية</a>{'<a href="#pdf">📄 ' + PDF_FOLDER + '</a>' if PDF_FOLDER in lfold else ''}</p>
+<p class="hero-tools"><a href="/en/laws">🌐 الأنظمة بالإنجليزية (ترجمات رسمية)</a><a href="/orders/">📜 الأوامر الملكية والمراسيم والقرارات والتعاميم</a><a href="/law-projects/">📝 مشاريع الأنظمة المطروحة لأخذ المرئيات</a><a href="/bog-principles/">⚖️ مبادئ المحكمة الإدارية العليا</a><a href="/gstc-codices/">🧾 مدونات اللجان الزكوية والضريبية والجمركية</a>{'<a href="#pdf">📄 ' + PDF_FOLDER + '</a>' if PDF_FOLDER in lfold else ''}</p>
 <details class="toc ftoc" open><summary>المجالات ({len(fsecs)})</summary><div class="chips">{"".join(ftoc)}</div></details>
 <p id="lfc" class="meta" aria-live="polite"></p>
 {"".join(fsecs)}
@@ -1926,6 +1944,24 @@ def main():
         for key, title in (("privacy", "Privacy Policy"), ("disclaimer", "Disclaimer"), ("terms", "Terms and Conditions")):
             secs = "".join(f"<h2>{E(h)}</h2>{paras(t)}" for h, t in EN[key])
             en_page(f"/en/{key}", f"/{key}", title, f"<h1>{title}</h1>{en_upd()}{secs}", EN[key][0][1][:160])
+        slug_t = {d["meta"]["slug"]: law_title(d["meta"]["titleAr"]) for d in laws}
+        def en_li(x):
+            ar = " · ".join(f'<a href="/saudi-laws/{enc(s)}" lang="ar" dir="rtl">{E(slug_t[s])}</a>' for s in x["slugs"][:1])
+            return (f'<li data-t="{E((x["en"] + " " + x["ar"]).lower())}"><a href="{BOE_EN % x["id"]}" rel="nofollow noopener" target="_blank"><b>{E(x["en"])}</b></a>'
+                    f'<small>Issued {E(x["issued"])} AH{" · Arabic text on this site: " + ar if ar else ""}</small></li>')
+        def en_gone(x):  # ملغى لدى الهيئة، أو انقضى أجل نفاذ بديله بحسب content/law-status.json
+            v = LL.law(LL.by_slug[x["slugs"][0]]) if LL and x["slugs"] else None
+            return x.get("repealed") or bool(v and v["k"] == "repealed" and v["done"])
+        live = sorted((x for x in LAWS_EN["laws"] if not en_gone(x)), key=lambda x: x["en"].lower())
+        en_page("/en/laws", "/saudi-laws/", "Saudi Laws in English: Official Translations", f"""<h1>Saudi Laws in English</h1>
+<p class="lead">{len(live)} Saudi laws whose English translation is published by the Bureau of Experts at the Council of Ministers. Each title opens the Bureau's own page, where the translated document can be downloaded.</p>
+<ul class="en-key"><li><span class="tag t-of">Official</span> Translation published by the Bureau of Experts. It may predate the latest amendments, so check the status of each article in the Arabic text.</li>
+<li><span class="tag t-mt">Machine</span> Any other page of this site can be read in English through automatic translation (the EN button). It is a reading aid and must not be relied on or quoted.</li></ul>
+<p><input id="enq" type="search" placeholder="Filter by title, e.g. labor" aria-label="Filter laws by title"> <small id="enc" aria-live="polite"></small></p>
+<ul class="en-laws" id="enl">{"".join(en_li(x) for x in live)}</ul>
+<p class="meta">List checked against the Bureau's website on {LAWS_EN["checked"]}. This site is not affiliated with the Bureau.</p>
+<script>(function(){{var q=document.getElementById('enq'),l=[].slice.call(document.querySelectorAll('#enl>li')),c=document.getElementById('enc');q.addEventListener('input',function(){{var v=q.value.trim().toLowerCase(),n=0;l.forEach(function(x){{var on=!v||x.getAttribute('data-t').indexOf(v)>-1;x.hidden=!on;if(on)n++}});c.textContent=v?n+' found':''}})}})()</script>""",
+                f"{len(live)} Saudi laws with official English translations by the Bureau of Experts, linked to the Arabic text of each law.")
         A = EN.get("about") or {}
         if A:
             secs = "".join(f"<h2>{E(h)}</h2>{paras(t)}" for h, t in A.get("sections", []))
