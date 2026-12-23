@@ -103,8 +103,19 @@ export class Library {
     const words = [...W].slice(0, 28).map(([w, weight]) => ({ w, weight }));
     if (!words.length) return [];
     const [N, A, D] = await Promise.all([this.named(plan.question), this.articles(words, plan, laws), this.documents(words, judgments, others)]);
-    const direct = new Set(N.map((x) => x.url));
-    return [...N, ...A.filter((x) => !direct.has(x.url)), ...D].map((s, i) => ({ ...s, id: `S${i + 1}` }));
+    const direct = new Set(N.map((x) => x.url)), have = new Set(A.map((x) => x.url));
+    // ألفاظ الواقعة قد تغلب على القاعدة العامة التي تحكمها («الفسخ بعد الإعذار» في سؤال عن الإيجار)،
+    // فتُبحث كل عبارة من الخطة وحدها أيضًا وتُضم أعلى موادها
+    const single = [];
+    for (const t of (plan.terms || []).slice(0, 10)) {
+      const w = [...new Set(tokens(t))].filter((x) => !ASK.has(x)).map((x) => ({ w: x, weight: 1 }));
+      if (w.length > 1) single.push(this.articles(w, { question: t, laws: plan.laws }, 2, { pool: 24, near: false }));
+    }
+    const extra = [];
+    const named = (plan.laws || []).map((x) => norm(x).replace(/\s+/g, " ").trim()); // من الأنظمة التي رجحتها الخطة وحدها
+    const each = await Promise.all(single);
+    for (const x of [...each.map((l) => l[0]), ...each.map((l) => l[1])]) if (x && named.includes(norm(x.law).trim()) && x.cover >= 0.6 && x.validity.state !== "repealed" && !have.has(x.url) && extra.length < 5) { have.add(x.url); extra.push(x); }
+    return [...N, ...[...A, ...extra].filter((x) => !direct.has(x.url)), ...D].map((s, i) => ({ ...s, id: `S${i + 1}` }));
   }
 
   /** المواد المسماة برقمها ونظامها في السؤال. فإن لم توجد مادة بالرقم عاد بيان بذلك حتى لا يُخترع نصها. */
@@ -129,7 +140,7 @@ export class Library {
     return out;
   }
 
-  async articles(words, plan, k) {
+  async articles(words, plan, k, { pool: size = 80, near: around = true } = {}) {
     const meta = await this.get("/ls/meta.json");
     if (!meta) return [];
     const { sc, idfs } = await this.score("ls", words, meta.n);
@@ -151,7 +162,7 @@ export class Library {
       if (frac(q) >= 0.99) asked.add(L);
       return base * (1 + 0.9 * h + (frac(q) >= 0.99 ? 0.5 : 0));
     });
-    const pool = [...sc].map(([g, s]) => [g, s * boost[lawOf(g)]]).sort((a, b) => b[1] - a[1]).slice(0, 80);
+    const pool = [...sc].map(([g, s]) => [g, s * boost[lawOf(g)]]).sort((a, b) => b[1] - a[1]).slice(0, size);
     const need = [...new Set(pool.map(([g]) => lawOf(g)))];
     const status = await this.get("/ls/c/meta.json");
     const [T, C] = await Promise.all([
@@ -175,6 +186,7 @@ export class Library {
     const best = cut(out.sort((a, b) => b.score - a.score || (b.validity.source ? 1 : 0) - (a.validity.source ? 1 : 0)), k, 5000, 0, 0.3);
     // أحكام المسألة الواحدة متتالية غالبًا: تُضم المادتان المجاورتان لأعلى نتيجة إن كان فيهما شيء من ألفاظ البحث.
     // والنظام المسمى في السؤال إن لم يبدأ العمل به تُضم مادة نفاذه.
+    if (!around) return best.map(({ g, ...x }) => x);
     const more = [];
     if (best[0]) for (const g of [best[0].g - 1, best[0].g + 1]) if (sc.has(g) && lawOf(g) === lawOf(best[0].g)) more.push(g);
     for (const L of asked) {
