@@ -180,3 +180,11 @@ image:
 ## الاستضافة على Cloudflare
 - الإعداد في cloudflare/ والنشر في .github/workflows/cloudflare.yml، والشرح والرجوع في docs/CLOUDFLARE.md. النطاق على Cloudflare منذ 23 ديسمبر 2026، وGitHub Pages نسخة احتياطية تُنشر معه.
 - قبل أي إضافة كبيرة بعد البناء: `python3 tools/check_host.py --limits`. النصوص الكاملة للأحكام لا تُضاف صفحات ثابتة، بل إلى قاعدة بيانات.
+
+## أدوات المشترك (23 ديسمبر 2026)
+- static/desk.js: ملفات القضايا والتظليل والملاحظات والمتابعة والمواعيد والملفات المشتركة والتصدير (Word عبر static/docx.js، وPDF، وJSON)، فوق static/auth.js. البيانات في users/{uid}/items|folders|follows|deadlines|drafts وshared/{sid}/items. أي حقل جديد يُضاف إلى firestore.rules ويُنشر من وحدة تحكم Firebase **قبل** نشر الكود. فحص القواعد: tools/tests/rules.test.js.
+- حاسبة المهل /tools/deadlines: القواعد في content/deadlines.json، ولكل مهلة نظامها ومادتها، ويتوقف البناء إذا غابت المادة من المكتبة. لا تُضاف مهلة ولا تُعدَّل إلا من نص المادة النافذ، ويُحدَّث checked. راجع القواعد كلما عُدّل نظام مذكور فيها.
+- النماذج: TPLS في build.py وstatic/tpl.js. رقم الهوية يُترك فراغًا في النموذج عمدًا فلا يُطلب ولا يُحفظ. لا يُكتب عن نموذج إنه «راجعه المحامي» إلا بعد مراجعته فعلًا.
+- التنبيهات tools/alerts.py (ضمن digest.yml، الوسم alerts-last): رسالة واحدة لكل مشترك بما تغيّر نصه مما يتابعه أو حفظه (قبل/الآن)، والجديد في موضوعاته، والتذكير بمواعيده قبل 7 و3 أيام ويوم وفي اليوم نفسه. لا تقرأ الملاحظات. الإيقاف: users/{uid}.alerts=false أو /account?unsub=1a. معاينة: `python3 tools/alerts.py --preview /tmp/a.html --base HEAD~5`.
+- الأنظمة بالإنجليزية: content/laws-en.json (روابط ترجمات هيئة الخبراء من مجلد Laws/Folders/2، ولا تُدرج إلا وثيقة ظهر لها زر Translated document؛ يُجمع من متصفح المالك) وصفحة /en/laws. وسم «رسمية» لترجمة الجهة الرسمية وحدها، و«آلية» لترجمة المتصفح. لا يُنقل نص الترجمة ولا تُكتب ترجمة مادة يدويًا.
+- التثبيت على الجوال: static/sw.js (يُنسخ إلى /sw.js) وstatic/pwa.js و/manifest.webmanifest و/offline. الصفحات من الشبكة أولًا، والمحفوظ عند الانقطاع فقط. لا تُحفظ صفحات /account و/owner و/request و/admin و/subscription؛ وأي صفحة خاصة جديدة تُضاف إلى PRIVATE.

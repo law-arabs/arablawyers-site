@@ -26,6 +26,8 @@
       '<label class="chk"><input type="checkbox" name="ok" required> اطلعتُ على <a href="/terms" target="_blank">الشروط والأحكام</a> و<a href="/privacy" target="_blank">سياسة الخصوصية</a>، وأعلم أن الطلب لا يُعد توكيلًا قبل قبوله وتوقيع عقد الأتعاب.</label>' +
       '<p class="req-msg" role="status"></p><button type="submit" class="btn">إرسال الطلب</button></form><div class="req-mine"></div>';
     var f = box.querySelector('form'), msg = box.querySelector('.req-msg');
+    // نص جاهز من ملف قضية (static/desk.js): يراجعه المستخدم ولا يُرسل إلا بضغطه
+    try { var pre = /[?&]from=case/.test(location.search) && JSON.parse(sessionStorage.getItem('al_req') || 'null'); if (pre) { f.subject.value = String(pre.subject || '').slice(0, 150); f.details.value = String(pre.details || '').slice(0, 4000); msg.textContent = 'جهّزنا النص من ملف القضية. راجعه، واكتب سؤالك، واحذف ما لا تريد إرساله.'; } } catch (x) {}
     f.onsubmit = function (e) {
       e.preventDefault();
       var d = { svc: f.svc.value, subject: f.subject.value.trim(), details: f.details.value.trim(), phone: f.phone.value.replace(/[^\d+]/g, ''), parties: f.parties.value.trim() };
@@ -36,7 +38,7 @@
       C.db.collection('requests').add({ uid: user.uid, name: (user.displayName || '').slice(0, 120), email: (user.email || '').slice(0, 254),
         svc: d.svc, subject: d.subject.slice(0, 150), details: d.details.slice(0, 4000), parties: d.parties.slice(0, 500), phone: d.phone, startNow: !!f.startNow.checked, status: 'new',
         at: C.firebase.firestore.FieldValue.serverTimestamp() })
-        .then(function () { f.reset(); msg.textContent = 'وصل طلبك. سيتواصل معك المحامي على الجوال أو البريد بعد مراجعته.'; mine(); })
+        .then(function () { f.reset(); sessionStorage.removeItem('al_req'); msg.textContent = 'وصل طلبك. سيتواصل معك المحامي على الجوال أو البريد بعد مراجعته.'; mine(); })
         .catch(function () { msg.textContent = 'تعذر إرسال الطلب الآن. حاول لاحقًا أو راسلنا من صفحة التواصل.'; })
         .then(function () { b.disabled = false; });
     };
