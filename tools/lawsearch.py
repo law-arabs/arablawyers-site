@@ -10,6 +10,8 @@
 import json, re
 from collections import defaultdict
 
+from consolidate import consolidate
+
 TASHKEEL = re.compile(r"[ً-ْٰـ]")
 NONWORD = re.compile(r"[^0-9a-zء-ي]+")
 PREFIXES = ("وبال", "وكال", "فبال", "فال", "وال", "بال", "كال", "لل", "ال")
@@ -70,7 +72,14 @@ def build(laws, out, law_title, law_kind):
             n = x.get("articleNumber")
             a = f"a{n}m" if x.get("bis") else f"a{n}"
             lab = f"{n} {x['bis']}" if x.get("bis") else str(n)
-            body = " ".join(filter(None, [x.get("titleAr") or "", x.get("contentAr") or "", x.get("amendAr") or ""]))
+            text, amend = x.get("contentAr") or "", x.get("amendAr") or ""
+            if L.get("importedFrom") == "boe":  # النص الساري كما في صفحة النظام، لا النص الأصلي
+                c = consolidate(x, L["id"])
+                if c["state"] == "merged":
+                    text, amend = c["cur"], ""
+                elif c["state"] == "repealed":
+                    text = "أُلغيت هذه المادة."
+            body = " ".join(filter(None, [x.get("titleAr") or "", text, amend]))
             anchors.append(a)
             texts.append([lab, x.get("titleAr") or "", body])
             for w in set(tokens(body)) | title_toks:

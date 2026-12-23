@@ -1262,7 +1262,7 @@ def main():
                          + "".join(f"<li>{h}</li>" for _, _, h in ld_items) + '</ul></details>')
         toc, out, cur_s, cur_c = [], [], None, None
         last = 1  # مستوى آخر عنوان هيكلي، ليبقى ترتيب العناوين متسلسلًا
-        cons = {id(x): consolidate(x) for x in arts_l} if L.get("importedFrom") == "boe" else {}
+        cons = {id(x): consolidate(x, L["id"]) for x in arts_l} if L.get("importedFrom") == "boe" else {}
         nmerged = sum(1 for c in cons.values() if c["state"] in ("merged", "repealed"))
         nunmerged = sum(1 for c in cons.values() if c["state"] == "unmerged")
         valid = {} if L.get("seqNumbers") else {x["articleNumber"]: f'a{x["articleNumber"]}' for x in arts_l
@@ -1278,7 +1278,7 @@ def main():
             xr_out[n0] = tg
             for t0 in tg:
                 xr_in.setdefault(t0, set()).add(n0)
-        snip = {x["articleNumber"]: (x.get("contentAr") or "").strip().replace("\n", " ") for x in arts_l if x["articleNumber"] in valid}
+        snip = {x["articleNumber"]: ((cons.get(id(x)) or {}).get("cur") or x.get("contentAr") or "").strip().replace("\n", " ") for x in arts_l if x["articleNumber"] in valid}
         for ai, x in enumerate(arts_l):
             if x.get("sectionId") != cur_s and x.get("sectionId") in secs:
                 cur_s = x["sectionId"]
@@ -1298,7 +1298,7 @@ def main():
             panels = []  # (المفتاح، العنوان، العدد، المحتوى)
             notes = ""
             cs = cons.get(id(x)) or {"state": "orig"}
-            orig_html = X(para(x["contentAr"])) if (x.get("contentAr") or "").strip() else "<i>لا يورد موقع هيئة الخبراء نصًا لهذه المادة، وانظر الحاشية أدناه.</i>"
+            orig_html = X(para(x["contentAr"].split("\nتعديلات المادة")[0])) if (x.get("contentAr") or "").strip() else "<i>لا يورد موقع هيئة الخبراء نصًا لهذه المادة، وانظر الحاشية أدناه.</i>"
             badge = ""
             if cs["state"] in ("merged", "repealed"):
                 hist = "".join(f'<div class="notes amend">{para(ev[1])}</div>' for ev in cs["events"])
@@ -1308,12 +1308,18 @@ def main():
                 body_html = f'<p class="v-cur">{cur_html}</p><p class="v-org">{orig_html}</p>'
                 panels.append(("hist", "نص الإضافة" if added else "التعديلات السابقة", len(cs["events"]),
                                ("" if added else f'<p class="h-orig"><b>النص الأصلي قبل التعديل:</b><br>{orig_html}</p>') + hist))
+                if cs.get("info"):
+                    notes += '<p class="note">في حواشي هذه المادة حكم لا يغيّر نصها (كتفسير أو مادة مستقلة مضافة)، تجده في «التعديلات السابقة» أدناه.</p>'
+            elif cs["state"] == "info":
+                body_html = f"<p>{orig_html}</p>"
+                notes += '<div class="notes amend"><b>حاشية هيئة الخبراء على المادة</b><small> (لا تغيّر نص المادة أعلاه):</small><br>' + para(x["amendAr"]) + "</div>"
             else:
                 body_html = f"<p>{orig_html}</p>"
                 if x.get("amendAr"):
                     badge = ' <span class="abadge">معدّلة</span>'
-                    notes += ('<div class="notes amend"><b>تعديل لم يُدمج في النص أعلاه (كما أوردته هيئة الخبراء)</b>'
-                              '<small> — تعديل جزئي (فقرة أو عبارة) لا يُدمج آليًا، فاقرأ المادة مع تعديلها:</small><br>' + para(x["amendAr"]) + "</div>")
+                    why = ("لم تنشر الهيئة نص التعديل في هذا الموضع" if (cs.get("why") or "").startswith("الحاشية تذكر") else "لم يتيسر دمجه بيقين")
+                    notes += (f'<div class="notes amend"><b>تعديل لم يُدمج في النص أعلاه</b><small> ({why}؛ فاقرأ المادة مع تعديلها كما أوردته هيئة الخبراء):</small><br>'
+                              + para(x["amendAr"]) + "</div>")
             pitems = precs.get(L["slug"], {}).get(n) if isinstance(n, int) else None
             mk = MADDA_KEYS.get(L["slug"])
             if pitems:
@@ -1367,11 +1373,11 @@ def main():
         L2, consol_banner = L, ""
         if nmerged or nunmerged:
             L2 = dict(L, textStatus=dict(L.get("textStatus") or {}, text=(
-                f"النص المعروض صيغة موحدة غير رسمية: دُمج فيه آليًا ما أوردته الهيئة نصًا بديلًا كاملًا لمادة أو إلغاءً لها ({nmerged} مادة)، "
-                f"وبقيت التعديلات الجزئية ظاهرة تحت موادها دون دمج ({nunmerged} مادة). والعبرة بالنص المنشور في الجريدة الرسمية."), url=L.get("sourceUrl"), urlTitle="النص في هيئة الخبراء"))
+                f"النص المعروض صيغة موحدة غير رسمية: دُمجت فيه التعديلات والإلغاءات التي أوردتها الهيئة في حواشيها ({nmerged} مادة)"
+                + (f"، وبقي ما لم يمكن دمجه بيقين ظاهرًا تحت مادته ({nunmerged} مادة)" if nunmerged else "") + ". والعبرة بالنص المنشور في الجريدة الرسمية."), url=L.get("sourceUrl"), urlTitle="النص في هيئة الخبراء"))
             if nmerged:
                 consol_banner = ('<div class="consol"><p><b>النص المحدَّث (صيغة موحدة غير رسمية).</b> تُعرض كل مادة بآخر صيغة لها بعد تعديلاتها، '
-                                 'وتحت المادة المعدلة زر لنصها الأصلي وتعديلاتها السابقة بتواريخها وأدواتها. ما كان تعديلًا جزئيًا لفقرة أو عبارة يبقى ظاهرًا تحت مادته دون دمج. '
+                                 'وتحت المادة المعدلة زر لنصها الأصلي وتعديلاتها السابقة بتواريخها وأدواتها. وما لم يمكن دمجه بيقين يبقى ظاهرًا تحت مادته مع بيان ذلك. '
                                  'والمرجع النص المنشور في الجريدة الرسمية.</p>'
                                  '<button type="button" class="vtog" aria-pressed="false">عرض النص الأصلي قبل التعديلات</button></div>')
         path = f"/saudi-laws/{L['slug']}"
@@ -2649,6 +2655,13 @@ fetch('/search-index.json').then(function(r){return r.json();}).then(function(d)
             path = f"/madda/{key}/{n}"
             madda_links[(L["slug"], n)] = path
             t = f' – {E(x["articleTitleAr"])}' if x.get("articleTitleAr") else ""
+            cs = consolidate(x, L["id"]) if L.get("importedFrom") == "boe" else {"state": "orig"}
+            cur = cs["cur"] if cs["state"] == "merged" else "أُلغيت هذه المادة." if cs["state"] == "repealed" else x["contentAr"]
+            amd = ""
+            if cs["state"] in ("merged", "repealed"):
+                amd = f'<p class="note">النص بعد دمج التعديلات التي أوردتها هيئة الخبراء (صيغة موحدة غير رسمية)، ونصوص التعديلات في <a href="{enc(lawp)}#a{n}">صفحة النظام</a>.</p>'
+            elif cs["state"] == "unmerged":
+                amd = f'<div class="notes amend"><b>تعديل لم يُدمج في النص أعلاه (كما أوردته هيئة الخبراء):</b><br>{para(x["amendAr"])}</div>'
             notes = f'<h2>ما يتصل بها من اللائحة التنفيذية</h2><div class="notes">{para(x["notesAr"])}</div>' if x.get("notesAr") else ""
             refs = cites.get((L["slug"], n), {})
             refl = "".join(f'<li><a href="{enc(u)}">{E(nm)}</a></li>' for u, nm in sorted(refs.items(), key=lambda kv: kv[1]))
@@ -2662,7 +2675,7 @@ fetch('/search-index.json').then(function(r){return r.json();}).then(function(d)
             cr, crld = crumbs([("الرئيسية", "/"), ("الأنظمة السعودية", "/saudi-laws/"), (ltitle, lawp), (f"المادة ({n})", None)])
             body = f"""{cr}<h1>المادة ({n}) من {E(short)}</h1>
 <p class="lead">نص المادة ({n}) من {E(ltitle)} كما في مكتبة الأنظمة{"، مع روابط ما يشرحها في الموقع" if refl else ""}{("، " + PREC.count_phrase(len(lprec[n]))) if lprec.get(n) else ""}.</p>
-<section class="law-art madda"><h2 class="ah">نص المادة ({n}){t}</h2><p>{para(x["contentAr"])}</p></section>
+<section class="law-art madda"><h2 class="ah">نص المادة ({n}){t}</h2><p>{para(cur)}</p>{amd}</section>
 {notes}
 {prech}
 {f'<h2>تشرحها على الموقع</h2><ul class="mref">{refl}</ul>' if refl else ""}
@@ -2674,7 +2687,7 @@ fetch('/search-index.json').then(function(r){return r.json();}).then(function(d)
                   "legislationIdentifier": f"المادة {n}", "url": SITE + path, "legislationJurisdiction": "المملكة العربية السعودية",
                   "isPartOf": {"@type": "Legislation", "name": ltitle, "url": SITE + enc(lawp)}}
             write(path, page(path, f"المادة {n} من {short}: النص الكامل", body,
-                             f"نص المادة ({n}) من {short}: {x['contentAr']}", jsonld=[crld, ld]), TODAY)
+                             f"نص المادة ({n}) من {short}: {cur}", jsonld=[crld, ld]), TODAY)
     # روابط «صفحة المادة» في صفحات الأنظمة
     for slug in {s for s, _ in madda_links}:
         f = OUT / "saudi-laws" / f"{slug}.html"

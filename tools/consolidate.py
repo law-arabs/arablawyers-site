@@ -4,15 +4,18 @@
   full    : نص بديل كامل للمادة (عُدلت هذه المادة ... بالنص الآتي: "...")، أو جزؤها الخاص بها من تعديل جماعي لعدة مواد.
   repeal  : إلغاء المادة أو حذفها أو إلغاء الباب الذي هي فيه.
   partial : تعديل فقرة أو عبارة أو إضافة فقرة أو غير ذلك مما لا يُدمج آليًا.
-ولا يُدمج إلا البديل الكامل والإلغاء، وبترتيب زمني صاعد يُتحقق منه بسنوات أدوات التعديل. فإن بقي بعد آخر بديل كامل
-تعديل جزئي، أو اضطرب الترتيب، أو تعذر استخراج النص البديل، لم يُدمج شيء وعُرض الأصل مع التعديلات كما هي.
+البديل الكامل والإلغاء يُدمجان هنا بترتيب زمني صاعد يُتحقق منه بسنوات أدوات التعديل. وما عداهما (تعديل فقرة أو عبارة،
+أو ترتيب مضطرب، أو نص متعذر الاستخراج) يُحال إلى partial_ops: بوصفة مراجعة من content/boe-amend-recipes.txt، وإلا بقواعده.
+وما تعذر بعد ذلك لا يُدمج منه شيء، ويُعرض الأصل مع التعديلات كما هي وسبب عدم الدمج (why).
 """
+import hashlib
 import re
 
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import partial_ops  # noqa: E402
 from import_law import ordinal  # noqa: E402
 
 TRIG = re.compile(r"^[-–\s]*(تم|صدر|عُ?دلت|عدّلت|أُ?ضيفت|اُضيفت|أُ?لغيت|اُلغيت|حُ?ذفت|إضافة|تعديل|إلغاء|الغاء|استبدال|حذف)\b")
@@ -147,8 +150,37 @@ def classify(lines, n):
     return "partial", None
 
 
-def consolidate(x):
-    """يرجع dict: state (orig|merged|repealed|unmerged)، وcur (النص الساري)، وevents [(سطر الأداة، النص كاملًا، النوع)]."""
+def _recipes():
+    """وصفات content/boe-amend-recipes.txt: {(معرف النظام، رقم المادة، بصمة الحاشية): الأوامر}."""
+    out = {}
+    p = Path(__file__).resolve().parent.parent / "content/boe-amend-recipes.txt"
+    for ln in p.read_text(encoding="utf-8").splitlines():
+        m = re.match(r"^(\d+)/(\d+) @(\w+) (.+)$", ln)
+        if m:
+            out[int(m.group(1)), int(m.group(2)), m.group(3)] = m.group(4)
+    return out
+
+
+RECIPES = _recipes()
+
+
+def _partial(x, res, lid):
+    """التعديل الجزئي (عبارة أو فقرة): بوصفة مراجعة، وإلا بقواعد partial_ops. ما تعذر يبقى unmerged ومعه سببه."""
+    note = x["amendAr"]
+    rec = RECIPES.get((lid, x.get("articleNumber"), hashlib.md5(" ".join(note.split()).encode()).hexdigest()[:8]))
+    try:
+        cur, n, info = partial_ops.recipe(res["cur"], note, rec) if rec else partial_ops.apply(res["cur"], note)
+    except partial_ops.Stop as e:
+        return {**res, "why": str(e).split(":")[0]}
+    if not n:
+        return {**res, "state": "info"}  # حاشية لا تغيّر نص المادة (تفسير، أو مادة مستقلة مضافة، أو إعادة ترتيب)
+    if not cur:
+        return {**res, "state": "repealed", "cur": ""}
+    return {**res, "state": "merged", "cur": cur, "info": info}
+
+
+def consolidate(x, lid=None):
+    """يرجع dict: state (orig|merged|repealed|unmerged|info)، وcur (النص الساري)، وevents [(سطر الأداة، النص كاملًا، النوع)]."""
     amend = x.get("amendAr") or ""
     n = x.get("articleNumber")
     content = x.get("contentAr") or ""
@@ -188,4 +220,5 @@ def consolidate(x):
         state = "unmerged"
     if state == "unmerged":
         cur = x.get("contentAr") or ""
+        return _partial(x, {"state": state, "cur": cur, "events": evs}, lid)
     return {"state": state, "cur": cur, "events": evs}
