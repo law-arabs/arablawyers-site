@@ -56,8 +56,10 @@ def manifest(out):
 
 
 def digest(body):
-    # سكربت كشف الروبوتات تحقنه Cloudflare في بعض الطلبات، وليس من الموقع
-    return hashlib.sha256(re.sub(rb"<script[^>]*>(?:(?!</script>).)*?/cdn-cgi/(?:(?!</script>).)*?</script>", b"", body, flags=re.S)).hexdigest()
+    # سكربتا كشف الروبوتات والإحصاء تحقنهما Cloudflare عند التقديم، وليسا من الموقع
+    body = re.sub(rb"<script[^>]*>(?:(?!</script>).)*?/cdn-cgi/(?:(?!</script>).)*?</script>", b"", body, flags=re.S)
+    body = re.sub(rb'<script[^>]*\ssrc="https://static\.cloudflareinsights\.com/[^>]*></script>\n?', b"", body)
+    return hashlib.sha256(body).hexdigest()
 
 
 def check(base, src, wait=0):

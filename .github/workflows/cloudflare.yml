@@ -18,6 +18,7 @@ jobs:
       ready: ${{ steps.cfg.outputs.ready }}
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      PYTHONHASHSEED: "0" # ترتيب ثابت بين مرات البناء، فلا تُرفع ملفات لم يتغير محتواها
     steps:
       - name: Check secrets
         id: cfg
