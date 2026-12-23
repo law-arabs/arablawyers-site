@@ -109,7 +109,7 @@ CF_BEACON = ("<script>(function(){try{if(localStorage.getItem('al_owner')&&!loca
 SEC_HEAD = ('<meta http-equiv="Content-Security-Policy" content="object-src \'none\'; base-uri \'self\'; upgrade-insecure-requests">\n'
             '<meta name="referrer" content="strict-origin-when-cross-origin">\n'
             "<script>if(self!==top){document.documentElement.style.display='none';try{top.location=self.location.href}catch(e){}}</script>")
-VER = __import__("hashlib").md5(b"".join((ROOT / "static" / f).read_bytes() for f in sorted(["style.css", "report.css", "eos.js", "mawarith.js", "mawarith-engine.js", "calc-tools.js", "bk.js", "law.js", "tpl.js", "lib.js", "orders.js", "projects.js", "lsearch.js", "dsearch.js", "auth.js", "desk.js", "docx.js", "deadlines.js", "pwa.js", "owner.js", "request.js", "fx.js", "about-motion.js"]) if (ROOT / "static" / f).exists())).hexdigest()[:8]
+VER = __import__("hashlib").md5(b"".join((ROOT / "static" / f).read_bytes() for f in sorted(["style.css", "report.css", "eos.js", "mawarith.js", "mawarith-engine.js", "calc-tools.js", "bk.js", "law.js", "tpl.js", "lib.js", "orders.js", "projects.js", "lsearch.js", "dsearch.js", "auth.js", "desk.js", "docx.js", "deadlines.js", "pwa.js", "owner.js", "request.js", "redact.js", "assistant.js", "assistant.css", "fx.js", "about-motion.js"]) if (ROOT / "static" / f).exists())).hexdigest()[:8]
 AR_MONTHS = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"]
 urls = []
 images = {}
@@ -389,7 +389,7 @@ def page(path, title, body, description=DESC, image=None, jsonld=None, og_type="
 
 
 _PH_POST = re.compile(r'\s*(<nav class="crumbs">.*?</nav>)?\s*(<div class="read">\s*<article class="post[^"]*">)\s*(<header class="ph-head">.*?</header>)', re.S)
-_PH_GEN = re.compile(r'\s*(<nav class="crumbs">.*?</nav>)?\s*(<article class="(?:post|order)[^"]*">)?\s*(<h1[^>]*>.*?</h1>)\s*(<p class="lead">.*?</p>)?', re.S)
+_PH_GEN = re.compile(r'\s*(<nav class="crumbs">.*?</nav>)?\s*(<article class="(?:post|order)[^"]*">)?\s*(<h1[^>]*>.*?</h1>)\s*(<p class="lead">.*?</p>)?\s*(<div class="dmeta">.*?</div>)?', re.S)
 
 
 def page_hero(body):
@@ -402,7 +402,7 @@ def page_hero(body):
                 f'{m.group(2)}' + body[m.end():]), True
     m = _PH_GEN.match(body)
     if m:
-        return (f'<section class="phero"><div class="phi">{m.group(1) or ""}<header class="ph-head">{m.group(3)}{m.group(4) or ""}</header></div></section>\n'
+        return (f'<section class="phero"><div class="phi">{m.group(1) or ""}<header class="ph-head">{m.group(3)}{m.group(4) or ""}{m.group(5) or ""}</header></div></section>\n'
                 f'{m.group(2) or ""}' + body[m.end():]), True
     return body, False
 
@@ -1558,17 +1558,27 @@ def main():
                 "نظام_الأحوال_الشخصية": '<a class="toolcta" href="/tools/mawarith">حاسبة المواريث: احسب نصيب كل وارث وفق أحكام الميراث في هذا النظام ←</a>'}.get(L["slug"], "")
         if "الإفلاس" in L["slug"]:
             lcta = '<a class="toolcta" href="/bankruptcy/">دليل الإفلاس: الإجراءات السبعة وحقوق المدين والدائن، وأداة اختيار الإجراء المناسب ←</a>'
-        body = f"""{cr}<h1>{E(title)}</h1>{law_validity(L)}<p class="lead">{E(L.get('descriptionAr') or '')}</p>{lcta}
-<ul class="info">{''.join(info)}<li><b>عدد المواد المعروضة:</b> {len(arts_l)}</li></ul>{src}{regs_box}
-{share(SITE + "/saudi-laws/" + enc(L['slug']), title, "شارك هذا النظام:")}
+        kind_l = L.get("boeKind") or law_kind(title)
+        n_prec = sum(len(v) for v in precs.get(L["slug"], {}).values())
+        vt = re.sub(r"<[^>]+>", "", vtag(L["id"]))
+        dmeta = ('<div class="dmeta">' + f'<span class="dm-k">{E(KIND_LABEL[kind_l])}</span><span>{len(arts_l)} مادة</span>'
+                 + (f'<span>{n_prec:,} حكمًا قضائيًا مرتبطًا</span>' if n_prec else '')
+                 + (f'<span>{nmerged} مادة معدّلة مدموجة</span>' if nmerged else '')
+                 + (f'<span class="dm-w">{E(vt)}</span>' if vt else '<span class="dm-ok">لم نقف على ما يلغيه</span>') + '</div>')
+        toc_h = ('<details class="toc" open><summary>فهرس الأبواب</summary><ol>' + ''.join(toc) + '</ol></details>') if toc else ''
+        body = f"""{cr}<h1>{E(title)}</h1><p class="lead">{E(L.get('descriptionAr') or '')}</p>{dmeta}
+<div class="dview"><aside class="dside" aria-label="بطاقة الوثيقة"><div class="dsin">
+<details class="dcard" open><summary class="dck">بطاقة الوثيقة وحالة النص</summary><ul class="info">{''.join(info)}<li><b>عدد المواد المعروضة:</b> {len(arts_l)}</li></ul>{src}{law_status(L2)}</details>
+{toc_h}
+{share(SITE + "/saudi-laws/" + enc(L['slug']), title, "شارك:")}
+</div></aside><div class="dmain">{law_validity(L)}{lcta}
 {('<p class="note"><b>تعديلات لاحقة منشورة:</b> ' + '، '.join('<a href="' + E(a['url']) + '" rel="nofollow noopener" target="_blank">' + E(a['title']) + '</a>' for a in L['amendments']) + '. النص أدناه هو نص الإصدار الأول قبل هذه التعديلات.</p>') if L.get('amendments') else ''}
 {'<p class="note">يتضمن النص الرسمي جداول أو ملاحق لا تُعرض هنا، ويُرجع إليها في <a href="' + E(L['sourceUrl']) + '" rel="nofollow noopener" target="_blank">النص الرسمي</a>.</p>' if L.get('hasAnnex') else ''}
-{law_status(L2)}{consol_banner}{rel_box("law", L["id"], "أوامر وقرارات وأنظمة عدّلت هذه الوثيقة أو ألغتها أو ذُكر فيها ذلك")}
-{('<details class="toc" open><summary>فهرس الأبواب</summary><ol>' + ''.join(toc) + '</ol></details>') if toc else ''}
+{consol_banner}{regs_box}{rel_box("law", L["id"], "أوامر وقرارات وأنظمة عدّلت هذه الوثيقة أو ألغتها أو ذُكر فيها ذلك")}
 <div class="lawbar" role="search"><input id="lq" type="search" placeholder="ابحث في نص النظام" aria-label="بحث في نص النظام"><span class="lgo"><input id="ln" type="number" min="1" inputmode="numeric" placeholder="المادة" aria-label="رقم المادة"><button type="button" id="lgo">اذهب</button></span><small id="lcnt" aria-live="polite"></small></div>
 <div class="law" data-law="{E(L['slug'])}" data-cite="{E(law_cite(L))}" data-fp="{law_fps[L['slug']]}">{''.join(out)}</div>
 <script src="/static/law.js?v={VER}" defer></script>
-{share(SITE + "/saudi-laws/" + enc(L['slug']), title, "شارك هذا النظام:")}"""
+{share(SITE + "/saudi-laws/" + enc(L['slug']), title, "شارك هذا النظام:")}</div></div>"""
         ld = {"@context": "https://schema.org", "@type": "Legislation", "name": title, "legislationJurisdiction": "SA",
               "inLanguage": "ar", **({"legislationIdentifier": L["decreeNumber"]} if L.get("decreeNumber") else {})}
         if AUTH_GATE != "none" and (AUTH_GATE == "full" or len(arts_l) > AUTH_FREE):
@@ -1606,6 +1616,8 @@ def main():
     import importlib.util as _iu
     _sp = _iu.spec_from_file_location("lawsearch", ROOT / "tools/lawsearch.py"); _ls = _iu.module_from_spec(_sp); _sp.loader.exec_module(_ls)
     _ls.build(laws, OUT, law_title, law_kind, LL.meta)
+    import assistant_index  # سريان المواد للمساعد الذكي (/ls/c/)
+    assistant_index.build(laws, OUT, LL.meta)
 
     # ---------- الصفحات ----------
     soc_list = "".join(f'<li><a href="{u}" rel="noopener" target="_blank">{E(n)}</a></li>' for n, u in SOCIAL)
@@ -1918,6 +1930,22 @@ def main():
         write("/owner", page("/owner", "لوحة تحكم المالك", '<div id="al-owner" class="ow"><p>جارٍ التحقق من الحساب…</p></div>',
                              "لوحة تحكم مالك الموقع.", index=False, wide=True))
         urls[:] = [u for u in urls if u[0] != "/owner"]
+    # المساعد الذكي: مخفي (noindex وخارج القوائم وخريطة الموقع) حتى live=true في content/assistant.json
+    ASK = json.loads((ROOT / "content/assistant.json").read_text(encoding="utf-8"))
+    if ASK["live"]:
+        ev = json.loads((ROOT / "assistant/eval/questions.json").read_text(encoding="utf-8"))["items"]
+        if any(not x["approved"] for x in ev):
+            raise SystemExit("content/assistant.json: لا يُطلق المساعد قبل اعتماد المحامي لأجوبة assistant/eval/questions.json كلها")
+        if "المساعد النظامي" not in (ROOT / "content/legal.json").read_text(encoding="utf-8"):
+            raise SystemExit("content/assistant.json: لا يُطلق المساعد قبل إضافة بيانه إلى سياسة الخصوصية (docs/ASSISTANT.md)")
+    if AUTH_ON:
+        ask_cfg = json.dumps({"live": ASK["live"], "offices": bool(ASK.get("offices")), "endpoint": ASK["endpoint"], "pro": sorted(set(ASK["pro"]) | set(_A.get("owners") or []))})
+        write("/assistant", page("/assistant", "المساعد النظامي", '<h1>المساعد النظامي</h1><p class="lead">يجيب من نصوص الأنظمة والأحكام والقرارات المنشورة في الموقع، ومع كل فقرة نصها الأصلي ورابطه. وما لا يجد له سندًا يقول ذلك.</p>'
+                                 '<div id="al-ask"><p>جارٍ التحميل…</p><noscript>يتطلب المساعد تفعيل JavaScript.</noscript></div>'
+                                 f'<script>window.ALASK={ask_cfg}</script><script src="/static/redact.js?v={VER}" defer></script><script src="/static/assistant.js?v={VER}" defer></script>',
+                                 "اسأل عن الأنظمة السعودية وتصلك النصوص بروابطها وحالة سريانها.", index=bool(ASK["live"]), extra_head=f'<link rel="stylesheet" href="/static/assistant.css?v={VER}">'))
+        if not ASK["live"]:
+            urls[:] = [u for u in urls if u[0] != "/assistant"]
     for key, title in (("privacy", "سياسة الخصوصية"), ("disclaimer", "إخلاء المسؤولية"), ("terms", "الشروط والأحكام")):
         secs = "".join(f"<h2>{E(h)}</h2><p>{E(t)}</p>" for h, t in legal[key])
         upd = f'<p class="meta">آخر تحديث: {ardate(legal["updated"])}</p>' if legal.get("updated") else ""
@@ -2720,6 +2748,7 @@ def main():
 <article class="post calc">
 <h1>حاسبة المهل النظامية: مواعيد الاعتراض والتظلم والدعاوى</h1>
 <p class="lead">اختر الإجراء واكتب تاريخ بدء المهلة، فتظهر لك مواعيده بالميلادي والهجري مع المادة التي تقررها. ثم احفظ الموعد في ملف قضيتك أو في تقويمك، ويصلك تذكير به على بريدك.</p>
+<p class="note dl-warn" role="note"><b>للاسترشاد فقط:</b> الحاسبة أداة مساعدة، وليست استشارة قانونية، ولا يُعتمد عليها وحدها في حفظ حق أو ميعاد. اقرأ نص المادة المبيّن مع كل مهلة، وتحقق من تعديلاته ومن تاريخ التبليغ في أوراقك، وراجع محاميًا قبل فوات الموعد بوقت كافٍ. وقد تسري على حالتك مهلة أقصر أو نص خاص.</p>
 <form id="dlf" class="eos" onsubmit="return false">
 <fieldset><legend>1. الإجراء</legend><label>ما الذي تريد حساب مهلته؟<select id="dlr"><option value="">اختر…</option>{dl_opts}</select></label></fieldset>
 <fieldset><legend>2. التواريخ</legend><label><span id="dlfrom">تاريخ بدء المهلة</span><input type="date" id="dls"></label><div id="dlask"></div>
@@ -2905,29 +2934,49 @@ def main():
 <form class="hsearch big" role="search" onsubmit="return false"><input id="q" type="search" name="q" data-ls placeholder="مثال: فسخ العقد، نظام العمل 77، رقم حكم أو قرار" aria-label="بحث" autofocus></form>
 <div id="sdir"></div>
 <div class="stabs" role="tablist"><button type="button" class="chip on" data-t="law">في نصوص الأنظمة <small id="c1"></small></button><button type="button" class="chip" data-t="lawn">أسماء الأنظمة <small id="c3"></small></button><button type="button" class="chip" data-t="doc">الأحكام والأوامر والتعاميم <small id="c4"></small></button><button type="button" class="chip" data-t="site">الكبسولات والصفحات <small id="c2"></small></button></div>
+<div id="dflt" class="ofilt dflt" hidden role="group" aria-label="تصفية الأحكام والأوامر"><div class="orow"><label>النوع<select id="fs"></select></label><label>الجهة أو المحكمة<select id="fo"></select></label><label>المدينة<select id="fc"></select></label><label>النظام المستند إليه<select id="fl"></select></label></div><div class="orow"><label>السريان<select id="fv"></select></label><label>من سنة (هـ)<input id="fy1" type="number" inputmode="numeric" min="1300" max="1500" placeholder="1440"></label><label>إلى سنة (هـ)<input id="fy2" type="number" inputmode="numeric" min="1300" max="1500" placeholder="1448"></label><label>الترتيب<select id="fsort"><option value="">الأقرب للبحث</option><option value="new">الأحدث</option><option value="old">الأقدم</option></select></label><button type="button" class="chip" id="freset">إلغاء التصفية</button></div><p class="note">تلميح: ضع الجملة بين علامتي تنصيص "…" لمطابقتها بلفظها، واكتب -كلمة لاستبعاد ما فيه هذه الكلمة.</p></div>
+<div id="lflt" class="ofilt dflt" hidden role="group" aria-label="تصفية نتائج الأنظمة"><div class="orow"><label>نوع الوثيقة<select id="lk"></select></label><label>النظام أو اللائحة<select id="ll"></select></label><label>الحالة<select id="lst"></select></label><button type="button" class="chip" id="lreset">إلغاء التصفية</button></div></div>
 <div id="r-law" class="sres"></div><div id="r-lawn" class="sres" hidden></div><div id="r-doc" class="sres" hidden></div><div id="r-site" class="grid" hidden></div>
 <p id="dmore-w" hidden><button type="button" class="btn ghost" id="dmore">عرض مزيد</button></p>
 <p id="more-w" hidden><button type="button" class="btn ghost" id="more">عرض مزيد من المواد</button></p>
 <script src="/static/dsearch.js?v=VERX" defer></script><script src="/static/lsearch.js?v=VERX" defer></script>
 <script>
-document.addEventListener('DOMContentLoaded',function(){var S=window.LawSearch,DS=window.DocSearch,q=document.getElementById('q'),D=[],R=null,DR=null,dshown=0,shown=0,seq=0,tab='law',ltab=0;
+document.addEventListener('DOMContentLoaded',function(){var S=window.LawSearch,DS=window.DocSearch,q=document.getElementById('q'),D=[],R=null,DR=null,DV=[],RV=[],LC=null,dnote='',dshown=0,shown=0,seq=0,tab='law',ltab=0;
 var rl=document.getElementById('r-law'),rn=document.getElementById('r-lawn'),rs=document.getElementById('r-site'),mw=document.getElementById('more-w'),dir=document.getElementById('sdir'),rd=document.getElementById('r-doc'),dw=document.getElementById('dmore-w');
-function setTab(t){tab=t;[].forEach.call(document.querySelectorAll('.stabs .chip'),function(x){x.classList.toggle('on',x.dataset.t===t);});rl.hidden=t!=='law';rn.hidden=t!=='lawn';rs.hidden=t!=='site';rd.hidden=t!=='doc';mw.hidden=t!=='law'||!R||shown>=R.ids.length;dw.hidden=t!=='doc'||!DR||dshown>=DR.ids.length;}
-function dmore(){var ids=DR.ids.slice(dshown,dshown+20);dshown+=ids.length;DS.rows(ids).then(function(rows){rd.insertAdjacentHTML('beforeend',rows.map(function(x){return DS.row(x,DR.ts);}).join(''));dw.hidden=dshown>=DR.ids.length||tab!=='doc';});}
+function setTab(t){tab=t;[].forEach.call(document.querySelectorAll('.stabs .chip'),function(x){x.classList.toggle('on',x.dataset.t===t);});rl.hidden=t!=='law';rn.hidden=t!=='lawn';rs.hidden=t!=='site';rd.hidden=t!=='doc';document.getElementById('lflt').hidden=t!=='law'||!R||R.ids.length<2;document.getElementById('dflt').hidden=t!=='doc'||!DR||!DR.ids.length;mw.hidden=t!=='law'||!R||shown>=R.ids.length;dw.hidden=t!=='doc'||!DR||dshown>=DR.ids.length;}
+function dmore(){var ids=DV.slice(dshown,dshown+20);dshown+=ids.length;DS.rows(ids).then(function(rows){rd.insertAdjacentHTML('beforeend',rows.map(function(x){return DS.row(x,DR.ts);}).join(''));dw.hidden=dshown>=DV.length||tab!=='doc';});}
+var FS=['fs','fo','fc','fl','fv'],FK={fs:'s',fo:'o',fc:'c',fl:'l',fv:'v'},FL={fs:'كل الأنواع',fo:'كل الجهات',fc:'كل المدن',fl:'كل الأنظمة',fv:'الكل'};
+function flt(){var o={};FS.forEach(function(id){o[FK[id]]=document.getElementById(id).value;});o.y1=document.getElementById('fy1').value;o.y2=document.getElementById('fy2').value;return o;}
+function applyF(){if(!DR)return;var my2=seq;DS.refine(DR.ids,flt(),document.getElementById('fsort').value).then(function(x){if(my2!==seq)return;DV=x.ids;
+FS.forEach(function(id){var el=document.getElementById(id),cur=el.value,k=FK[id],c=x.cnt[k],names=k==='v'?['غير معروف','سارية','غير سارية']:x.F[k];var keys=Object.keys(c).filter(function(v){return k!=='v'||v!=='0';}).sort(function(a,b){return c[b]-c[a];});
+el.innerHTML='<option value="">'+FL[id]+'</option>'+keys.map(function(v){return '<option value="'+v+'"'+(v===cur?' selected':'')+'>'+DS.esc(names[+v]||'غير محدد')+' ('+c[v].toLocaleString('ar')+')</option>';}).join('');el.parentNode.hidden=keys.length<(cur?1:2)&&!cur;});
+document.getElementById('c4').textContent='('+(DV.length===DR.ids.length?'':DV.length.toLocaleString('ar')+' من ')+DR.ids.length.toLocaleString('ar')+')';
+rd.innerHTML=DV.length?dnote:'<p class="lnone">لا نتائج بهذه التصفية.</p>';dshown=0;if(DV.length)dmore();else dw.hidden=true;});}
+FS.concat(['fsort']).forEach(function(id){document.getElementById(id).addEventListener('change',applyF);});['fy1','fy2'].forEach(function(id){var t2;document.getElementById(id).addEventListener('input',function(){clearTimeout(t2);t2=setTimeout(applyF,400);});});
+document.getElementById('freset').addEventListener('click',function(){FS.concat(['fy1','fy2','fsort']).forEach(function(id){document.getElementById(id).value='';});applyF();});
 function n(s){return (s||'').replace(/[ً-ْـ]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').toLowerCase();}
 function site(v){var w=n(v).split(/\s+/).filter(Boolean);if(!w.length)return[];return D.filter(function(x){var h=n(x.t+' '+x.d+' '+x.c);return w.every(function(k){return h.indexOf(k)>-1;});});}
-function more(){var ids=R.ids.slice(shown,shown+20);shown+=ids.length;S.rows(ids,R.ts).then(function(rows){rl.insertAdjacentHTML('beforeend',rows.map(function(x){return '<a class="sr" href="'+S.url(x.L,x.a)+'"><span class="sr-h"><b>المادة ('+S.esc(x.lab)+')</b> · '+S.esc(x.L[1])+(x.title?' · '+S.esc(x.title):'')+'</span><span class="sr-t">'+S.snip(x.body,R.ts,260)+'</span></a>';}).join(''));mw.hidden=shown>=R.ids.length||tab!=='law';});}
+function more(){var ids=RV.slice(shown,shown+20);shown+=ids.length;S.rows(ids,R.ts).then(function(rows){rl.insertAdjacentHTML('beforeend',rows.map(function(x){return '<a class="sr" href="'+S.url(x.L,x.a)+'"><span class="sr-h"><b>المادة ('+S.esc(x.lab)+')</b> · '+S.esc(x.L[1])+(x.title?' · '+S.esc(x.title):'')+'</span><span class="sr-t">'+S.snip(x.body,R.ts,260)+'</span></a>';}).join(''));mw.hidden=shown>=RV.length||tab!=='law';});}
+var LK={'أساسي':'نظام أساسي','نظام':'نظام','لائحة':'لائحة','تنظيم':'تنظيم'};
+function lstat(li){var c=LC&&LC[li]||{};if(c.lx&&c.lx[0]==='ملغى')return 'ملغى';if(c.st)return c.st==='ساري'?'ساري':c.st;return 'غير محدد';}
+function applyL(){if(!R)return;var my3=seq;Promise.all([S.meta(),LC?null:fetch('/ls/c/meta.json').then(function(r){return r.ok?r.json():[];}).then(function(d){LC=d;}).catch(function(){LC=[];})]).then(function(z){if(my3!==seq)return;var M=z[0],k=document.getElementById('lk').value,l=document.getElementById('ll').value,st=document.getElementById('lst').value;
+var ck={},cl={},cs={};RV=R.ids.filter(function(i){var li=S.lawOf(i),L=M.laws[li],a=!k||L[2]===k,b=!l||String(li)===l,c=!st||lstat(li)===st;if(b&&c)ck[L[2]]=(ck[L[2]]||0)+1;if(a&&c)cl[li]=(cl[li]||0)+1;if(a&&b)cs[lstat(li)]=(cs[lstat(li)]||0)+1;return a&&b&&c;});
+function fill(id,c,name,all){var el=document.getElementById(id),cur=el.value,ks=Object.keys(c).sort(function(x,y){return c[y]-c[x];}).slice(0,id==='ll'?60:20);el.innerHTML='<option value="">'+all+'</option>'+ks.map(function(v){return '<option value="'+S.esc(v)+'"'+(v===cur?' selected':'')+'>'+S.esc(name(v))+' ('+c[v].toLocaleString('ar')+')</option>';}).join('');el.parentNode.hidden=ks.length<2&&!cur;}
+fill('lk',ck,function(v){return LK[v]||v;},'كل الأنواع');fill('ll',cl,function(v){return M.laws[+v][1];},'كل الأنظمة واللوائح');fill('lst',cs,function(v){return v;},'كل الحالات');
+document.getElementById('lflt').hidden=tab!=='law'||R.ids.length<2;document.getElementById('c1').textContent='('+(RV.length===R.ids.length?'':RV.length.toLocaleString('ar')+' من ')+R.ids.length.toLocaleString('ar')+')';
+[].forEach.call(rl.querySelectorAll('.sr'),function(e){e.remove();});shown=0;if(RV.length)more();else mw.hidden=true;});}
+['lk','ll','lst'].forEach(function(id){document.getElementById(id).addEventListener('change',applyL);});document.getElementById('lreset').addEventListener('click',function(){['lk','ll','lst'].forEach(function(id){document.getElementById(id).value='';});applyL();});
 function run(){var v=q.value.trim(),my=++seq;history.replaceState(null,'',v?'?q='+encodeURIComponent(v):location.pathname);
-rl.innerHTML='';rn.innerHTML='';rd.innerHTML='';dir.innerHTML='';shown=0;dshown=0;DR=null;mw.hidden=true;dw.hidden=true;document.getElementById('c4').textContent='';if(!ltab&&tab!=='law')setTab('law');
+rl.innerHTML='';rn.innerHTML='';rd.innerHTML='';dir.innerHTML='';shown=0;dshown=0;DR=null;DV=[];RV=[];document.getElementById('dflt').hidden=true;document.getElementById('lflt').hidden=true;mw.hidden=true;dw.hidden=true;document.getElementById('c4').textContent='';if(!ltab&&tab!=='law')setTab('law');
 var st=site(v);document.getElementById('c2').textContent=v?'('+st.length+')':'';
 rs.innerHTML=st.map(function(x){return '<a class="card" href="'+x.u+'"><div class="cb"><span class="tag">'+S.esc(x.c)+'</span><h3>'+S.esc(x.t)+'</h3><p>'+S.esc(x.d)+'</p></div></a>';}).join('')||(v?'<p class="lnone">لا نتائج في الكبسولات والصفحات.</p>':'');
 if(n(v).length<1||!v){document.getElementById('c1').textContent='';document.getElementById('c3').textContent='';return;}
 var isnum=/[0-9٠-٩]{4,}/.test(v)&&!/[ء-ي]{3,}/.test(v.replace(/(حكم|قرار|رقم|تعميم|امر|أمر|مرسوم|ملكي|سامي|م\/)/g,''));
-DS.search(v).then(function(r){if(my!==seq)return;DR=r;document.getElementById('c4').textContent='('+r.ids.length.toLocaleString('ar')+')';if(!r.ids.length){rd.innerHTML='<p class="lnone">لا يطابق هذا البحث حكمًا أو أمرًا أو تعميمًا'+(/["«“]/.test(v)?' بهذا اللفظ؛ احذف علامتي التنصيص لعرض الأقرب':'. جرّب الرقم وحده أو كلمات أقل')+'.</p>';return;}if(r.partial)rd.innerHTML='<p class="note">لا مستند يجمع كل الكلمات؛ هذه أقرب النتائج.</p>';else if(r.exact)rd.innerHTML='<p class="note">وردت العبارة بلفظها متصلة في '+r.exact.toLocaleString('ar')+' مستند، وهي في أول القائمة. ضع العبارة بين علامتي تنصيص "…" لعرضها وحدها.</p>';dmore();if(!ltab&&r.exact&&!isnum)setTimeout(function(){if(my===seq&&!ltab&&(!R||R.ids.length<r.exact*3))setTab('doc');},300);if(!ltab&&(isnum||r.sc[r.ids[0]]>=80))S.direct(v).then(function(d){if(my===seq&&!d&&!ltab)setTab('doc');});});
+DS.search(v).then(function(r){if(my!==seq)return;DR=r;if(r.ids.length<3||r.partial)DS.suggest(v).then(function(sg){if(my!==seq||!sg)return;var w2=function(){if(my!==seq)return;if(!R)return setTimeout(w2,150);if(R.partial||DR.partial||R.ids.length+DR.ids.length<5)dir.insertAdjacentHTML('beforeend','<p class="dym">هل تقصد: <a href="?q='+encodeURIComponent(sg)+'" id="dyml">'+DS.esc(sg)+'</a>؟</p>');var a=document.getElementById('dyml');if(a)a.addEventListener('click',function(e){e.preventDefault();q.value=sg;run();});};w2();});document.getElementById('c4').textContent='('+r.ids.length.toLocaleString('ar')+')';if(!r.ids.length){rd.innerHTML='<p class="lnone">لا يطابق هذا البحث حكمًا أو أمرًا أو تعميمًا'+(/["«“]/.test(v)?' بهذا اللفظ؛ احذف علامتي التنصيص لعرض الأقرب':'. جرّب الرقم وحده أو كلمات أقل')+'.</p>';return;}dnote=r.partial?'<p class="note">لا مستند يجمع كل الكلمات؛ هذه أقرب النتائج.</p>':(r.exact?'<p class="note">وردت العبارة بلفظها متصلة في '+r.exact.toLocaleString('ar')+' مستند، وهي في أول القائمة. ضع العبارة بين علامتي تنصيص "…" لعرضها وحدها.</p>':'');document.getElementById('dflt').hidden=tab!=='doc';applyF();if(!ltab&&r.exact&&!isnum)setTimeout(function(){if(my===seq&&!ltab&&(!R||R.ids.length<r.exact))setTab('doc');},300);if(!ltab&&(isnum||r.sc[r.ids[0]]>=80))S.direct(v).then(function(d){if(my===seq&&!d&&!ltab)setTab('doc');});});
 if(n(v).length<2){document.getElementById('c1').textContent='';document.getElementById('c3').textContent='';return;}
 S.direct(v).then(function(d){if(my===seq&&d)dir.innerHTML='<a class="toolcta" href="'+S.url(d.L,d.a)+'">انتقل إلى المادة ('+S.esc(d.n)+') من '+S.esc(d.L[1])+' ←</a>';});
 S.laws(v).then(function(ls){if(my!==seq)return;document.getElementById('c3').textContent='('+ls.length+')';S.meta().then(function(M){rn.innerHTML=ls.map(function(i){var L=M.laws[i];return '<a class="sr" href="'+S.url(L)+'"><span class="sr-h"><b>'+S.esc(S.KIND[L[2]]||L[2])+'</b> · '+L[4]+' مادة</span><span class="sr-t">'+S.mark(L[1],S.toks(v))+'</span></a>';}).join('')||'<p class="lnone">لا يطابق اسمُ نظام هذا البحث؛ راجع نتائج النصوص.</p>';});});
-S.search(v).then(function(r){if(my!==seq)return;R=r;if(r.partial)rl.innerHTML='<p class="note">لا توجد مادة تجمع كل الكلمات؛ هذه أقرب النتائج (تجمع أغلبها).</p>';document.getElementById('c1').textContent='('+r.ids.length.toLocaleString('ar')+')';if(!r.ids.length){rl.innerHTML='<p class="lnone">لا توجد مادة تحتوي كل هذه الكلمات. جرّب كلمات أقل أو صيغة أخرى للكلمة.</p>';if(!ltab&&tab==='law')Promise.resolve().then(function(){var w=function(){if(my!==seq)return;if(DR){if(DR.ids.length)setTab('doc');}else setTimeout(w,150);};w();});return;}more();});}
+S.search(v).then(function(r){if(my!==seq)return;R=r;if(r.partial)rl.innerHTML='<p class="note">لا توجد مادة تجمع كل الكلمات؛ هذه أقرب النتائج (تجمع أغلبها).</p>';document.getElementById('c1').textContent='('+r.ids.length.toLocaleString('ar')+')';if(!r.ids.length){rl.innerHTML='<p class="lnone">لا توجد مادة تحتوي كل هذه الكلمات. جرّب كلمات أقل أو صيغة أخرى للكلمة.</p>';if(!ltab&&tab==='law')Promise.resolve().then(function(){var w=function(){if(my!==seq)return;if(DR){if(DR.ids.length)setTab('doc');}else setTimeout(w,150);};w();});return;}applyL();});}
 [].forEach.call(document.querySelectorAll('.stabs .chip'),function(b){b.addEventListener('click',function(){ltab=1;setTab(b.dataset.t);});});
 document.getElementById('dmore').addEventListener('click',dmore);
 document.getElementById('more').addEventListener('click',more);
