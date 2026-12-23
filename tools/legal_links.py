@@ -119,6 +119,18 @@ def delay(t):
     return int(w) if w.isdigit() else WORDS.get(w)
 
 
+APPROVE = re.compile(r"^(?:الموافقة على|اعتماد|إصدار|إقرار)\s+(?:تعديل\s+|تحديث\s+)?")
+
+
+def norm(s):
+    s = re.sub("[\u064b-\u0652ـ]", "", s.replace("_", " "))
+    s = re.sub("[أإآ]", "ا", s).replace("ة", "ه").replace("ى", "ي")
+    s = re.sub(r"[()«»\"“”،.\-–:]", " ", s)
+    s = re.sub(r"\b(?:1[34]|20)\d\d\s*(?:هـ|ه|م)?(?=\s|$)", " ", s)
+    s = re.sub(r"(?<![ء-ي])(?:المعدله|لعام|المحدثه|في المملكه العربيه السعوديه|السعودي)(?![ء-ي])", " ", s)
+    return re.sub(r"\s+", " ", s).strip()
+
+
 def pub_date(law):
     m = re.search(r"\((\d+)-(\d+)-(\d{4})م\)", law.get("uqnDate") or "")
     return datetime.date(int(m[3]), int(m[2]), int(m[1])) if m else None
@@ -153,6 +165,19 @@ class Links:
             if k[0] and k[1] and not (SELF.match(d["title"]) and d["number"] in d["title"]):
                 self.okey[u] = k
                 self.key[k].append(("ord", u, tool_type(d["type"])))
+        # نظام منقول من أم القرى بلا رقم أداته: يؤخذ من قرار الموافقة عليه بالاسم نفسه المنشور في المدة ذاتها
+        nm = defaultdict(list)
+        for i, x in self.laws.items():
+            if pub_date(x) and x.get("importedFrom") == "uqn":
+                nm[norm(x["titleAr"])].append(i)
+        for u, k in self.okey.items():
+            d = self.orders[u]
+            t = APPROVE.sub("", d["title"])
+            if t == d["title"] or not d.get("greg"):
+                continue
+            for i in nm.get(norm(t), ()):
+                if abs((pub_date(self.laws[i]) - datetime.date.fromisoformat(d["greg"])).days) <= 45:
+                    self.key[k].append(("law", i, tool_type(d["type"])))
         self.inb = defaultdict(list)   # الهدف: [(النوع، المصدر، رقم المادة، النص)]
         for u, d in self.orders.items():
             self._scan(OPER.sub(" ¶ ", clean(d["body"])), ("ord", u), None, self.okey.get(u))

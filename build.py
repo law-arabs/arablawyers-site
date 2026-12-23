@@ -13,6 +13,7 @@ import sys as _sys
 _sys.path.insert(0, str(Path(__file__).resolve().parent / "tools"))
 from consolidate import consolidate  # noqa: E402
 import legal_links as LLK  # noqa: E402
+import project_links as PLK  # noqa: E402
 
 ROOT = Path(__file__).parent
 OUT = ROOT / "_site"
@@ -965,27 +966,42 @@ def build_projects():
             return f"{dd} {AR_MONTHS[m - 1]} {y}م"
         except Exception:
             return ""
+    PM = PLK.match(P, LL)
+
+    def existing(m):
+        """سطور «النظام القائم وما صدر بعد الطرح» من project_links.match."""
+        T = {"now": "القائم عند الطرح", "parent": "النظام المتصل", "amended": "عُدّل بعد الطرح بـ", "after": "نُشر بعد الطرح بالاسم نفسه"}
+        h = ""
+        for k, nm in T.items():
+            ls = []
+            for kk, (kind, i) in m:
+                if kk == k:
+                    d = PLK.doc_date(LL, kind, i) if k in ("after", "amended") else None
+                    ls.append('<a href="{}">{}</a>'.format(*map(E, ll_ref(kind, i))) + (f" ({ar_d(d.isoformat())})" if d else ""))
+            if ls:
+                h += f"<b>{nm}:</b> {'، '.join(ls)}. "
+        return f'<p class="pex">{h}</p>' if h else ""
     LBL = {"open": "مفتوح للمرئيات", "closed": "انتهى الاستطلاع", "unknown": "موعد الانتهاء غير مذكور"}
     items = []
     for i, p in enumerate(P):
         st = status(p)
-        items.append(f"""<li class="pj" data-s="{st}" data-e="{E(p['ends'])}" data-q="{E(p['name'] + ' ' + p['entity'])}" data-i="{E(p['entity'])}">
+        items.append(f"""<li class="pj" data-s="{st}"{' data-iss="1"' if any(k == 'after' for k, _ in PM[i]) else ''} data-e="{E(p['ends'])}" data-q="{E(p['name'] + ' ' + p['entity'])}" data-i="{E(p['entity'])}">
 <h3>{E(p['name'])}</h3>
 <p class="om">{('<b>' + E(p['entity']) + '</b> · ') if p['entity'] else ''}طُرح بحسب تقرير أم القرى المنشور {ar_d(p['greg'])}{(' · ينتهي الاستطلاع ' + ar_d(p['ends'])) if p['ends'] else ''} · <span class="pst {st}">{LBL[st]}</span></p>
 {('<p><b>الهدف كما ورد في التقرير:</b> ' + E(p['aim']) + '.</p>') if p['aim'] else ''}
-<p class="pl"><a href="{E(p['report'])}" rel="noopener" target="_blank">التقرير في جريدة أم القرى</a> · <a href="https://istitlaa.ncc.gov.sa/" rel="noopener" target="_blank">إبداء المرئيات في منصة استطلاع</a></p></li>""")
+{existing(PM[i])}<p class="pl"><a href="{E(p['report'])}" rel="noopener" target="_blank">التقرير في جريدة أم القرى</a> · <a href="https://istitlaa.ncc.gov.sa/" rel="noopener" target="_blank">إبداء المرئيات في منصة استطلاع</a></p></li>""")
     n_open = sum(1 for p in P if status(p) == "open")
     ents = sorted({p["entity"] for p in P if p["entity"]})
     cr, crld = crumbs([("الرئيسية", "/"), ("مشاريع الأنظمة واللوائح", None)])
     body = f"""{cr}<h1>مشاريع الأنظمة واللوائح المطروحة لأخذ المرئيات</h1>
 <p class="lead">مشروعات الأنظمة واللوائح والقواعد التي طرحتها الجهات الحكومية في منصة «استطلاع» لأخذ مرئيات العموم قبل إقرارها، كما أعلنتها جريدة أم القرى في تقاريرها، مع الجهة وهدف المشروع وموعد انتهاء الاستطلاع. المفتوح منها الآن: <b id="pno">{n_open}</b>.</p>
 <div class="ofilt" role="search">
-<div class="ktabs" role="group" aria-label="الحالة"><button type="button" class="chip on" data-s="" aria-pressed="true">الكل ({len(P)})</button><button type="button" class="chip" data-s="open" aria-pressed="false">مفتوح للمرئيات</button><button type="button" class="chip" data-s="closed" aria-pressed="false">انتهى الاستطلاع</button></div>
+<div class="ktabs" role="group" aria-label="الحالة"><button type="button" class="chip on" data-s="" aria-pressed="true">الكل ({len(P)})</button><button type="button" class="chip" data-s="open" aria-pressed="false">مفتوح للمرئيات</button><button type="button" class="chip" data-s="closed" aria-pressed="false">انتهى الاستطلاع</button><button type="button" class="chip" data-s="issued" aria-pressed="false">نُشر بعد الطرح ({sum(1 for m in PM if any(k == 'after' for k, _ in m))})</button></div>
 <div class="orow"><label>بحث في اسم المشروع<input id="pq" type="search" placeholder="مثال: نظام الاتصالات"></label>
 <label>الجهة<input id="pi" list="pil" placeholder="ابحث باسم الجهة"><datalist id="pil">{"".join(f'<option value="{E(x)}">' for x in ents)}</datalist></label></div>
 <p id="pc" class="meta" aria-live="polite"></p></div>
 <ol id="pjl" class="olist pjl">{"".join(items)}</ol>
-<p class="note">المصدر: تقارير <a href="https://www.uqn.gov.sa/news/reports" rel="noopener" target="_blank">جريدة أم القرى</a> عن المشروعات المطروحة في <a href="https://istitlaa.ncc.gov.sa/" rel="noopener" target="_blank">منصة استطلاع</a>. تذكر التقارير أبرز المشروعات المطروحة في كل أسبوع لا جميعها، وقد يُمدَّد الاستطلاع أو يُغلق؛ فالعبرة بما في منصة استطلاع. والمشروع لا يُعمل به قبل إقراره ونشره.</p>
+<p class="note">المصدر: تقارير <a href="https://www.uqn.gov.sa/news/reports" rel="noopener" target="_blank">جريدة أم القرى</a> عن المشروعات المطروحة في <a href="https://istitlaa.ncc.gov.sa/" rel="noopener" target="_blank">منصة استطلاع</a>. تذكر التقارير أبرز المشروعات المطروحة في كل أسبوع لا جميعها، وقد يُمدَّد الاستطلاع أو يُغلق؛ فالعبرة بما في منصة استطلاع. والمشروع لا يُعمل به قبل إقراره ونشره. و«القائم» و«ما نُشر بعد الطرح» يُربطان آليًا بتطابق اسم الوثيقة كاملًا مع مكتبة الموقع، وقد تختلف الصيغة المقرّة عن الصيغة المطروحة.</p>
 <script src="/static/projects.js?v={VER}" defer></script>"""
     write("/law-projects/", page("/law-projects/", "مشاريع الأنظمة واللوائح المطروحة لأخذ المرئيات (استطلاع)", body,
                                  "مشروعات الأنظمة واللوائح المطروحة في منصة استطلاع لأخذ المرئيات قبل إقرارها، مع الجهة والهدف وموعد انتهاء الاستطلاع، كما أعلنتها جريدة أم القرى.",
