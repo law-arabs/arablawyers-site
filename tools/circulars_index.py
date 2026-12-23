@@ -1,15 +1,17 @@
 #!/usr/bin/env python3
 """فهرس التعاميم (content/circulars.json → /circulars/): رقم التعميم وعنوانه وتاريخه وحالته ورابطه الرسمي، دون نصه.
-الاستعمال: python3 tools/circulars_index.py sama.txt moj.txt
+الاستعمال: python3 tools/circulars_index.py sama.txt moj.txt hrsd.txt
 - sama.txt: صفوف جدول «تعاميم البنك المركزي» في rulebook.sama.gov.sa (المعرّف ¦ الرقم ¦ العنوان ¦ هـ ¦ م ¦ الحالة ¦ النطاق).
 - moj.txt: صفوف بوابة التعاميم في وزارة العدل (المسلسل ¦ الرقم ¦ الموضوع ¦ هـ). يتكرر الرقم بعدد موضوعاته فتُدمج.
-كلا الموقعين لا يفتح من الحاوية؛ يُجمع الجدول من المتصفح. لا تُنقل النصوص: شروط الموقعين تمنع النسخ لغرض تجاري.
+- hrsd.txt: قائمة «القرارات العامة» في موقع وزارة الموارد البشرية (المسار ¦ العنوان ¦ تاريخ النشر في الموقع). تاريخ النشر ليس تاريخ القرار، فيُعلَّم pub.
+لا يفتح أي منها من الحاوية؛ يُجمع الجدول من المتصفح. لا تُنقل النصوص: شروط المواقع الثلاثة تمنع النسخ لغرض تجاري.
 """
 import datetime
 import json
 import re
 import sys
 from pathlib import Path
+from urllib.parse import quote
 
 OUT = Path(__file__).resolve().parent.parent / "content" / "circulars.json"
 SECT = ["القطاع المصرفي", "قطاع التمويل", "نظم المدفوعات ومقدمو خدمات المدفوعات", "قطاع الصرافة", "شركات المعلومات الائتمانية", "شركات الدفع الآجل"]
@@ -76,9 +78,29 @@ def moj(txt):
     return list(out.values())
 
 
+HM = ["محرم", "صفر", "ربيع الأول", "ربيع الآخر", "جمادى الأولى", "جمادى الآخرة", "رجب", "شعبان", "رمضان", "شوال", "ذو القعدة", "ذو الحجة"]
+GM = ["يناير", "فبراير", "مارس", "ابريل", "مايو", "يونيو", "يوليو", "اغسطس", "سبتمبر", "اكتوبر", "نوفمبر", "ديسمبر"]
+
+
+def hrsd(txt):
+    out = []
+    for ln in txt.strip().split("\n"):
+        slug, t, d = [clean(x) for x in ln.split("¦")]
+        hd, hm, hy, gd, gm, gy = re.match(r"(\d+)-([^-]+)-(\d+)-(\d+)-([^-]+)-(\d+)$", d).groups()
+        m = re.search(r"\s*(\d{4,6})$", t) or re.search(r"(?<=السعوديين)(\d{4,6})$", t)
+        no = m.group(1) if m else ""
+        t = re.sub(r"\bفي في\b", "في", (t[:m.start()] if m else t).strip())
+        t = re.sub(r"(?<=\d)ه(?= )", "هـ", t)
+        out.append({"id": "h" + slug, "iss": "وزارة الموارد البشرية والتنمية الاجتماعية", "no": no, "t": t, "h": f"{hy}-{HM.index(hm) + 1:02}-{int(hd):02}",
+                    "g": f"{gy}-{GM.index(gm) + 1:02}-{int(gd):02}", "st": "", "sec": ["العمل والتنمية الاجتماعية"], "pub": 1,
+                    "url": "https://www.hrsd.gov.sa/knowledge-centre/decisions-and-regulations/ministerial-decisions/" + quote(slug)})
+    return out
+
+
 if __name__ == "__main__":
     s, dropped = sama(Path(sys.argv[1]).read_text(encoding="utf-8"))
     m = moj(Path(sys.argv[2]).read_text(encoding="utf-8"))
-    D = sorted(s + m, key=lambda r: (r["h"], r["id"]), reverse=True)
+    w = hrsd(Path(sys.argv[3]).read_text(encoding="utf-8"))
+    D = sorted(s + m + w, key=lambda r: (r["h"], r["id"]), reverse=True)
     OUT.write_text(json.dumps({"checked": "2026-12-23", "items": D}, ensure_ascii=False, indent=0) + "\n", encoding="utf-8")
-    print(len(s), "البنك المركزي،", len(m), "وزارة العدل، استُبعد", len(dropped), dropped, "تاريخ متعارض:", [(r["no"], r["h"], r["g"]) for r in s if r.get("dq")])
+    print(len(s), "البنك المركزي،", len(m), "وزارة العدل،", len(w), "الموارد البشرية، استُبعد", len(dropped), dropped, "تاريخ متعارض:", [(r["no"], r["h"], r["g"]) for r in s if r.get("dq")])

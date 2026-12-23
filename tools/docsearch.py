@@ -189,10 +189,10 @@ def collect(root, madda):
     if f.exists():
         for d in json.loads(f.read_text(encoding="utf-8"))["items"]:
             title = d["t"] or "تعميم في موضوع: " + "، ".join(d["sec"])
-            sub = " · ".join(filter(None, ["تعميم" + (f" رقم {d['no']}" if d["no"] else ""), d["iss"], hfmt(d["h"]), d["st"]]))
+            sub = " · ".join(filter(None, [("قرار أو دليل" if d.get("pub") else "تعميم") + (f" رقم {d['no']}" if d["no"] else ""), d["iss"], ("نُشر في موقعها " if d.get("pub") else "") + hfmt(d["h"]), d["st"]]))
             url = d.get("url") or "/circulars/?iss=" + quote(d["iss"]) + "&no=" + quote(d["no"], safe="")
-            docs.append((hsort(d["h"]), [1, title, sub, "", url, 1 if d.get("url") else 0], title + " تعميم " + d["iss"], "تعميم " + d["iss"] + " " + " ".join(d["sec"]),
-                         [d["no"]] if d["no"] else [], None, None, F("تعميم", d["iss"], "", (), {"نافذ": "سارية", "ملغى": "غير سارية", "غير سارٍ": "غير سارية"}.get(d["st"], ""))))
+            docs.append((hsort(d["h"]), [1, title, sub, "", url, 1 if d.get("url") else 0], title + (" قرار " if d.get("pub") else " تعميم ") + d["iss"], ("قرار " if d.get("pub") else "تعميم ") + d["iss"] + " " + " ".join(d["sec"]),
+                         [d["no"]] if d["no"] else [], None, None, F("قرار وزاري" if d.get("pub") else "تعميم", d["iss"], "", (), {"نافذ": "سارية", "ملغى": "غير سارية", "غير سارٍ": "غير سارية"}.get(d["st"], ""))))
 
     # مبادئ المحكمة الإدارية العليا
     f = C / "bog-principles.json"

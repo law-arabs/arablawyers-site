@@ -25,7 +25,8 @@ HUBS = [
      "laws": ["نظام_العمل_ولائحته_التنفيذية", "لائحة_العمالة_المنزلية_ومن_في_حكمهم", "نظام_التأمين_ضد_التعطل_عن_العمل", "اللائحة_التنفيذية_لضبط_أعمال_تفتيش_العمل_وتنظيمها"],
      "cat": "labor-law", "dl": ["lab-p", "lab-l", "lab-s", "lab-s2", "lab-r", "app", "cas"],
      "links": [("/tools/end-of-service", "الحاسبة العمالية: مكافأة نهاية الخدمة والمستحقات"), ("/templates/end-of-service-claim", "نموذج مطالبة بمستحقات نهاية الخدمة"), ("/templates/penalty-grievance", "نموذج تظلم من جزاء تأديبي"),
-               ("/templates/resignation", "نموذج طلب استقالة"), ("/templates/resignation-withdrawal", "نموذج عدول عن استقالة"), ("/templates/service-certificate", "نموذج طلب شهادة خدمة")]},
+               ("/templates/resignation", "نموذج طلب استقالة"), ("/templates/resignation-withdrawal", "نموذج عدول عن استقالة"), ("/templates/service-certificate", "نموذج طلب شهادة خدمة"),
+               ("/circulars/?iss=" + quote("وزارة الموارد البشرية والتنمية الاجتماعية"), "القرارات العامة لوزارة الموارد البشرية")]},
 ]
 
 
@@ -36,7 +37,7 @@ def build(cx):
     enc = cx["enc"]
     for H in HUBS:
         missing = [s for s in H["laws"] if s not in by] + [r for r in H["dl"] if r not in rules]
-        missing += [u for u, _ in H["links"] if not ((cx["out"] / (u.strip("/") + ".html")).exists() or (cx["out"] / u.strip("/") / "index.html").exists() or u in cx["later"])]
+        missing += [u for u in (x.split("?")[0] for x, _ in H["links"]) if not ((cx["out"] / (u.strip("/") + ".html")).exists() or (cx["out"] / u.strip("/") / "index.html").exists() or u in cx["later"])]
         if missing:
             raise SystemExit(f"tools/hubs.py ({H['key']}): غير موجود في الموقع: {missing}")
         path = f"/{H['key']}/"
