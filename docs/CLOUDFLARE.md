@@ -4,13 +4,13 @@
 
 ## ما أُعد
 - `cloudflare/wrangler.jsonc` و`cloudflare/_headers`: إعداد الاستضافة ورؤوس الأمان. عنوان المعاينة workers.dev لا يُفهرس.
-- `.github/workflows/cloudflare.yml`: ينشر مع كل push إلى main بالتوازي مع GitHub Pages، ويتخطى النشر ما لم يُضف السرّان.
+- `.github/workflows/cloudflare.yml`: ينشر مع كل push إلى main بالتوازي مع GitHub Pages، ويتخطى النشر ما لم يُضف السر.
 - `tools/check_host.py`: `--limits` لحدود الملفات، و`--base <عنوان>` يطابق كل روابط sitemap.xml مع `_site`.
 
 ## على صاحب الحساب
 1. الاشتراك في Workers Paid من لوحة Cloudflare، في الحساب الذي فيه النطاق arablawyers.xyz.
-2. إنشاء رمز API بقالب «Edit Cloudflare Workers» مقصورًا على هذا الحساب والنطاق.
-3. إضافة السرّين CLOUDFLARE_API_TOKEN وCLOUDFLARE_ACCOUNT_ID في GitHub (Settings > Secrets and variables > Actions). لا يُرسل الرمز في محادثة ولا يُكتب في ملف.
+2. إنشاء رمز API للحساب بصلاحيتي Workers Scripts: Edit وAccount Settings: Read فقط.
+3. إضافة السر CLOUDFLARE_API_TOKEN في GitHub (Settings > Secrets and variables > Actions). لا يُرسل الرمز في محادثة ولا يُكتب في ملف. معرّف الحساب ليس سرًّا، وهو في wrangler.jsonc.
 
 ## التحويل
 1. تشغيل «Deploy to Cloudflare» يدويًا، ثم `python3 tools/check_host.py --base https://<عنوان المعاينة>` على بناء من الإصدار نفسه.
