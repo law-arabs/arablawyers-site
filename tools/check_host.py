@@ -33,8 +33,10 @@ def local(path):
 
 
 def get(base, path):
+    # Cloudflare ترفض المعرّف الافتراضي لمكتبة بايثون (403)، فتُعرّف الأداة نفسها باسمها
+    req = urllib.request.Request(base + path, headers={"User-Agent": "arablawyers-site-check/1.0"})
     try:
-        with urllib.request.urlopen(base + path, timeout=60) as r:
+        with urllib.request.urlopen(req, timeout=60) as r:
             return r.status, r.geturl(), r.read()
     except urllib.error.HTTPError as e:
         return e.code, e.url, e.read()
@@ -46,7 +48,10 @@ def check(base):
     ns = "{http://www.sitemaps.org/schemas/sitemap/0.9}loc"
     paths = [urllib.parse.urlsplit(x.text.strip()).path or "/" for x in ET.parse(SITE / "sitemap.xml").iter(ns)]
     paths = list(dict.fromkeys(urllib.parse.quote(urllib.parse.unquote(p)) for p in paths + EXTRA if local(p).is_file()))
-    bad = []
+    first = get(base, "/")
+    if first[0] != 200:
+        print(f"home page: {first[0]} {first[2][:300]!r}")
+        return False
 
     def one(p):
         code, url, body = get(base, p)
