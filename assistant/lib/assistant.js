@@ -164,7 +164,7 @@ function present(req, out, checked, all, given) {
   }));
   const sources = order.map((id, i) => {
     const s = byId.get(id);
-    return { n: i + 1, kind: s.kind, title: s.title, ...(s.sub && { sub: s.sub }), url: s.url, status: status(s.validity), state: s.validity?.state || "", ...(s.validity?.source && { origin: s.validity.source }), ...(s.validity?.checked && { checked: s.validity.checked }) };
+    return { n: i + 1, kind: s.kind, title: s.title, ...(s.sub && { sub: s.sub }), url: s.url, status: s.past ? "حكم سابق لأنظمة صدرت بعده، وأرقام المواد فيه بحسب وقته" : status(s.validity), state: s.validity?.state || "", ...(s.validity?.source && { origin: s.validity.source }), ...(s.validity?.checked && { checked: s.validity.checked }) };
   });
   return {
     task: req.task,

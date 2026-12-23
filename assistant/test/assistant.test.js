@@ -4,6 +4,7 @@ import { run, split, validate } from "../lib/assistant.js";
 import { articleRefs } from "../lib/refs.js";
 import { numbers, problems, strength } from "../lib/verify.js";
 import { status } from "../lib/prompts.js";
+import { GAP, ruling } from "../lib/retrieve.js";
 import { library } from "./lib.js";
 
 const Q = "ما التعويض عن إنهاء العقد لسبب غير مشروع؟";
@@ -107,4 +108,15 @@ test("الإحالة الواردة في نص المصدر جائزة", () => {
 test("تقسيم العقد يحفظ النص كاملًا", () => {
   const t = Array.from({ length: 30 }, (_, i) => `البند ${i + 1}: ` + "نص البند ".repeat(20)).join("\n");
   assert.equal(split(t, "العقد").map((x) => x.text).join("").replace(/\s/g, ""), t.replace(/\s/g, ""));
+});
+test("مادة وردت في حكم قديم لا تُنسب إلى النظام النافذ", () => {
+  const s = { id: "S1", kind: "judgment", past: true, title: "شفعة", text: "واستنادًا إلى المادة (64) من نظام المرافعات الشرعية حكمت برد الدعوى لعدم البينة." };
+  const p = (text) => problems({ text, cites: [{ src: "S1", quote: "حكمت برد الدعوى لعدم البينة" }] }, new Map([["S1", s]]));
+  assert.equal(p("ترد الدعوى وفق المادة 64 من نظام المرافعات الشرعية.").length, 1);
+  assert.deepEqual(p("قضت المحكمة في واقعة برد الدعوى استنادًا إلى المادة 64 من نظام المرافعات الشرعية النافذ وقت الحكم."), []);
+});
+test("مقتطف الحكم الطويل يحوي المنطوق لا محضر الاستئناف وحده", () => {
+  const t = "الكلمات الدالة: شفعة\n" + "كلام الخصوم. ".repeat(500) + "لذلك كله حكمت برد دعوى المدعي. " + "وأفهمت الخصوم. ".repeat(20) + "فقد اطلعنا نحن قضاة الدائرة على الصك المتضمن حكم فضيلته. " + "إجراءات التدقيق. ".repeat(300);
+  const x = ruling(t, 3500);
+  assert.ok(x.length <= 3500 && x.startsWith("الكلمات الدالة") && x.includes(GAP) && x.includes("حكمت برد دعوى المدعي"));
 });
