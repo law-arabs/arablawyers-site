@@ -20,9 +20,10 @@ service cloud.firestore {
     function str(d, k, n) {
       return !(k in d) || (d[k] is string && d[k].size() <= n);
     }
-    // بطاقة الحساب: name, email, provider, since, last, news, newsAt, saved
+    // بطاقة الحساب: name, email, provider, since, last, news, newsAt, saved, alerts (تنبيهات المتابعة والمواعيد)
     function validUser(d) {
-      return d.keys().hasOnly(['name', 'email', 'provider', 'since', 'last', 'news', 'newsAt', 'saved'])
+      return d.keys().hasOnly(['name', 'email', 'provider', 'since', 'last', 'news', 'newsAt', 'saved', 'alerts'])
+        && (!('alerts' in d) || d.alerts is bool)
         && str(d, 'name', 120) && str(d, 'email', 254) && str(d, 'provider', 40)
         && (!('news' in d) || d.news is bool)
         && (!('saved' in d) || (d.saved is int && d.saved >= 0 && d.saved <= 100000))
@@ -30,12 +31,65 @@ service cloud.firestore {
         && (!('last' in d) || d.last is timestamp)
         && (!('newsAt' in d) || d.newsAt is timestamp);
     }
-    // مادة محفوظة: law, title, aid, label, note, at
+    // مادة أو وثيقة محفوظة (static/auth.js وstatic/desk.js): folders ملفات القضايا التي أُدرجت فيها، وhl التظليل (JSON)،
+    // وurl وkind للوثائق من غير الأنظمة (law = '@doc').
     function validItem(d) {
-      return d.keys().hasOnly(['law', 'title', 'aid', 'label', 'note', 'at'])
-        && str(d, 'law', 300) && str(d, 'title', 500) && str(d, 'aid', 100)
-        && str(d, 'label', 300) && str(d, 'note', 10000)
+      return d.keys().hasOnly(['law', 'title', 'aid', 'label', 'note', 'at', 'folders', 'hl', 'url', 'kind'])
+        && itemFields(d)
+        && (!('folders' in d) || (d.folders is list && d.folders.size() <= 20));
+    }
+    function itemFields(d) {
+      return str(d, 'law', 300) && str(d, 'title', 500) && str(d, 'aid', 700)
+        && str(d, 'label', 300) && str(d, 'note', 10000) && str(d, 'hl', 30000)
+        && str(d, 'url', 700) && str(d, 'kind', 20)
         && (!('at' in d) || d.at is timestamp);
+    }
+    // ملف قضية خاص: name, note, at
+    function validFolder(d) {
+      return d.keys().hasOnly(['name', 'note', 'at'])
+        && d.name is string && d.name.size() > 0 && d.name.size() <= 120
+        && str(d, 'note', 10000) && (!('at' in d) || d.at is timestamp);
+    }
+    // متابعة: kind (law نظام، topic موضوع، word عبارة)، وkey وtitle، وfp بصمة النص عند آخر اطلاع
+    function validFollow(d) {
+      return d.keys().hasOnly(['kind', 'key', 'title', 'fp', 'at'])
+        && d.kind in ['law', 'topic', 'word'] && d.key is string && d.key.size() > 0 && d.key.size() <= 300
+        && str(d, 'title', 500) && str(d, 'fp', 64) && (!('at' in d) || d.at is timestamp);
+    }
+    // موعد: folder, title, date (YYYY-MM-DD), basis السند, url, done, at
+    function validDeadline(d) {
+      return d.keys().hasOnly(['folder', 'title', 'date', 'basis', 'url', 'done', 'at'])
+        && str(d, 'folder', 60) && d.title is string && d.title.size() > 0 && d.title.size() <= 200
+        && d.date is string && d.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && str(d, 'basis', 1000) && str(d, 'url', 700) && (!('done' in d) || d.done is bool)
+        && (!('at' in d) || d.at is timestamp);
+    }
+    // نموذج أو نتيجة حاسبة محفوظة في ملف قضية: folder, kind, key, title, data (JSON), url, at
+    function validDraft(d) {
+      return d.keys().hasOnly(['folder', 'kind', 'key', 'title', 'data', 'url', 'at'])
+        && str(d, 'folder', 60) && d.kind in ['tpl', 'calc'] && str(d, 'key', 60)
+        && d.title is string && d.title.size() > 0 && d.title.size() <= 200
+        && str(d, 'data', 40000) && str(d, 'url', 4000) && (!('at' in d) || d.at is timestamp);
+    }
+    // ملف مشترك مع الفريق shared/{sid}: المالك uid يضيف الأعضاء ببريدهم (بأحرف صغيرة)، والعضو يدخل ببريد موثق مطابق.
+    function myEmail() {
+      return request.auth.token.email.lower();
+    }
+    function verified() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+    function inShared(d) {
+      return request.auth != null && (d.uid == request.auth.uid || (verified() && myEmail() in d.members));
+    }
+    function validShared(d) {
+      return d.keys().hasOnly(['uid', 'by', 'name', 'note', 'members', 'at'])
+        && d.uid == request.auth.uid && str(d, 'by', 120)
+        && d.name is string && d.name.size() > 0 && d.name.size() <= 120 && str(d, 'note', 10000)
+        && d.members is list && d.members.size() <= 20 && (!('at' in d) || d.at is timestamp);
+    }
+    function validSharedItem(d) {
+      return d.keys().hasOnly(['law', 'title', 'aid', 'label', 'note', 'at', 'hl', 'url', 'kind', 'uid', 'by'])
+        && itemFields(d) && str(d, 'by', 120);
     }
     // طلب خدمة (/request، static/request.js): ينشئه المستخدم المسجل باسمه وحالته «new»، ويقرأ طلباته فقط.
     // والمالك وحده يقرأ كل الطلبات ويغيّر الحالة والملاحظة الداخلية (status, note) دون غيرهما. لا يحذف أحد الطلب من الموقع.
@@ -71,6 +125,29 @@ service cloud.firestore {
         && (!('payUrl' in request.resource.data) || (request.resource.data.payUrl is string && request.resource.data.payUrl.size() <= 500
             && (request.resource.data.payUrl == '' || request.resource.data.payUrl.matches('^https://[^ ]+$'))));
     }
+    match /shared/{sid} {
+      allow create: if verified() && validShared(request.resource.data);
+      allow read: if inShared(resource.data);
+      allow update: if request.auth != null && resource.data.uid == request.auth.uid && validShared(request.resource.data);
+      // والعضو لا يغيّر إلا خروجه هو من الملف
+      allow update: if verified() && myEmail() in resource.data.members
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['members'])
+        && request.resource.data.members == resource.data.members.removeAll([myEmail()]);
+      allow delete: if request.auth != null && resource.data.uid == request.auth.uid;
+      match /items/{id} {
+        function box() {
+          return get(/databases/$(database)/documents/shared/$(sid)).data;
+        }
+        allow read: if request.auth != null && inShared(box());
+        allow create: if request.auth != null && inShared(box())
+          && validSharedItem(request.resource.data) && request.resource.data.uid == request.auth.uid;
+        allow update: if request.auth != null && inShared(box())
+          && validSharedItem(request.resource.data) && request.resource.data.uid == resource.data.uid;
+        // يحذف المادة من أضافها أو مالك الملف
+        allow delete: if request.auth != null && inShared(box())
+          && (resource.data.uid == request.auth.uid || box().uid == request.auth.uid);
+      }
+    }
     match /users/{uid} {
       allow read: if isSelf(uid) || isOwner();
       allow create, update: if isSelf(uid) && validUser(request.resource.data);
@@ -78,6 +155,22 @@ service cloud.firestore {
       match /items/{itemId} {
         allow read, delete: if isSelf(uid);
         allow create, update: if isSelf(uid) && validItem(request.resource.data);
+      }
+      match /folders/{id} {
+        allow read, delete: if isSelf(uid);
+        allow create, update: if isSelf(uid) && validFolder(request.resource.data);
+      }
+      match /follows/{id} {
+        allow read, delete: if isSelf(uid);
+        allow create, update: if isSelf(uid) && validFollow(request.resource.data);
+      }
+      match /deadlines/{id} {
+        allow read, delete: if isSelf(uid);
+        allow create, update: if isSelf(uid) && validDeadline(request.resource.data);
+      }
+      match /drafts/{id} {
+        allow read, delete: if isSelf(uid);
+        allow create, update: if isSelf(uid) && validDraft(request.resource.data);
       }
     }
   }

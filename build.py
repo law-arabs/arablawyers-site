@@ -72,6 +72,8 @@ TOOLS_HTML = ('<section class="tools" aria-label="الحاسبات القانو�
     '<small>نصيب كل وارث بالكسر والنسبة والمبلغ، مع الحجب والعول والرد والحمل وحل مفصل، وفق نظام الأحوال الشخصية.</small></span><i>احسب الآن ←</i></a>'
     '<a class="tool" href="/tools/end-of-service"><span class="ti">💼</span><span><b>الحاسبة العمالية</b>'
     '<small>مكافأة نهاية الخدمة وأجر الإجازات والأجور المتأخرة والأجر الإضافي والتعويضات، وفق نظام العمل.</small></span><i>احسب الآن ←</i></a>'
+    '<a class="tool" href="/tools/deadlines"><span class="ti">⏳</span><span><b>حاسبة المهل النظامية</b>'
+    '<small>آخر يوم للاستئناف والنقض والتظلم ودعوى بطلان التحكيم والدعوى العمالية وغيرها، بالتاريخين، مع المادة وحفظ الموعد والتذكير به.</small></span><i>احسب الآن ←</i></a>'
     '<a class="tool" href="/tools/bankruptcy-distribution"><span class="ti">🏛</span><span><b>حاسبة توزيع حصيلة التصفية</b>'
     '<small>نصيب كل دائن بحسب ترتيب أولوية الديون في نظام الإفلاس، مع الرهن وأجور العمال وقسمة الغرماء. ومعها أداة اختيار إجراء الإفلاس المناسب.</small></span><i>احسب الآن ←</i></a>'
     '<a class="tool" href="/tools/bankruptcy-vote"><span class="ti">🗳</span><span><b>حاسبة نتيجة تصويت الدائنين</b>'
@@ -80,6 +82,7 @@ TOOLS_HTML = ('<section class="tools" aria-label="الحاسبات القانو�
     '<small>آخر موعد لتقديم مطالبتك في إجراء الإفلاس، وفحص اكتمال بياناتها ومستنداتها، وملخص قابل للطباعة.</small></span><i>جهّز مطالبتك ←</i></a>'
     '</section>')
 TOOLS_LIST = [("/tools/mawarith", "حاسبة المواريث الشرعية"), ("/tools/end-of-service", "الحاسبة العمالية"),
+              ("/tools/deadlines", "حاسبة المهل النظامية"),
               ("/tools/bankruptcy-distribution", "حاسبة توزيع حصيلة التصفية"), ("/tools/bankruptcy-vote", "حاسبة نتيجة تصويت الدائنين"),
               ("/tools/bankruptcy-claim", "أداة تجهيز مطالبة الدائن")]
 tools_faq = [
@@ -104,7 +107,7 @@ CF_BEACON = ("<script>(function(){try{if(localStorage.getItem('al_owner')&&!loca
 SEC_HEAD = ('<meta http-equiv="Content-Security-Policy" content="object-src \'none\'; base-uri \'self\'; upgrade-insecure-requests">\n'
             '<meta name="referrer" content="strict-origin-when-cross-origin">\n'
             "<script>if(self!==top){document.documentElement.style.display='none';try{top.location=self.location.href}catch(e){}}</script>")
-VER = __import__("hashlib").md5(b"".join((ROOT / "static" / f).read_bytes() for f in sorted(["style.css", "report.css", "eos.js", "mawarith.js", "mawarith-engine.js", "calc-tools.js", "bk.js", "law.js", "tpl.js", "lib.js", "orders.js", "projects.js", "lsearch.js", "dsearch.js", "auth.js", "owner.js", "request.js", "fx.js", "about-motion.js"]) if (ROOT / "static" / f).exists())).hexdigest()[:8]
+VER = __import__("hashlib").md5(b"".join((ROOT / "static" / f).read_bytes() for f in sorted(["style.css", "report.css", "eos.js", "mawarith.js", "mawarith-engine.js", "calc-tools.js", "bk.js", "law.js", "tpl.js", "lib.js", "orders.js", "projects.js", "lsearch.js", "dsearch.js", "auth.js", "desk.js", "docx.js", "deadlines.js", "pwa.js", "owner.js", "request.js", "fx.js", "about-motion.js"]) if (ROOT / "static" / f).exists())).hexdigest()[:8]
 AR_MONTHS = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"]
 urls = []
 images = {}
@@ -158,6 +161,7 @@ NAV_MENU = [("/", "الرئيسية"), ("/articles/", "الكبسولات"),
             ("الأدوات", [("/tools/", "كل الحاسبات", "حاسبات قانونية دقيقة ومجانية"),
                          ("/tools/mawarith", "حاسبة المواريث", "نصيب كل وارث مع الحل المفصل"),
                          ("/tools/end-of-service", "الحاسبة العمالية", "مكافأة نهاية الخدمة والمستحقات"),
+                         ("/tools/deadlines", "حاسبة المهل", "مواعيد الاعتراض والتظلم والدعاوى"),
                          ("/bankruptcy/", "دليل الإفلاس", "الإجراءات والأدوات ونص النظام")]),
             ("/categories/", "التصنيفات"), ("/about", "عن المحامي")]
 
@@ -231,7 +235,7 @@ EXT = '<svg class="ext" width="12" height="12" viewBox="0 0 24 24" fill="none" s
 FOOT_EXPLORE = [("/", "الرئيسية"), ("/articles/", "الكبسولات القانونية"), ("/categories/", "التصنيفات"), ("/about", "عن المحامي المشرف"), ("/search", "البحث في الموقع"), ("/contact", "تواصل معنا")]
 FOOT_LIB = [("/saudi-laws/", "الأنظمة واللوائح"), ("/orders/", "الأوامر والتعاميم"), ("/law-projects/", "مشاريع الأنظمة"),
             ("/bog-principles/", "مبادئ الإدارية العليا"), ("/gstc-codices/", "مدونات اللجان الضريبية"), ("/bfc-codex/", "المبادئ المصرفية والتمويلية"), ("/templates/", "النماذج الإرشادية")]
-FOOT_TOOLS = [("/tools/", "كل الحاسبات"), ("/tools/mawarith", "حاسبة المواريث"), ("/tools/end-of-service", "الحاسبة العمالية"),
+FOOT_TOOLS = [("/tools/", "كل الحاسبات"), ("/tools/mawarith", "حاسبة المواريث"), ("/tools/end-of-service", "الحاسبة العمالية"), ("/tools/deadlines", "حاسبة المهل النظامية"),
               ("/bankruptcy/", "دليل الإفلاس"), ("/tools/bankruptcy-distribution", "توزيع حصيلة التصفية"), ("/tools/bankruptcy-vote", "تصويت الدائنين")]
 # روابط رسمية (مواقع الجهات نفسها؛ الموقع غير تابع لأي منها)
 FOOT_OFFICIAL = [("https://laws.boe.gov.sa/", "هيئة الخبراء بمجلس الوزراء"), ("https://uqn.gov.sa/", "جريدة أم القرى"),
@@ -274,7 +278,7 @@ def footer():
 <div class="fbadges" id="trust-badges">{badges}</div></div>
 <nav class="fcol" aria-label="استكشف"><h3>استكشف</h3><ul>{li(FOOT_EXPLORE)}</ul></nav>
 <nav class="fcol" aria-label="المكتبة النظامية"><h3>المكتبة النظامية</h3><ul>{li(FOOT_LIB)}</ul></nav>
-<nav class="fcol" aria-label="الأدوات"><h3>الأدوات</h3><ul>{li(FOOT_TOOLS)}</ul></nav>
+<nav class="fcol" aria-label="الأدوات"><h3>الأدوات</h3><ul>{li(FOOT_TOOLS)}<li><button type="button" class="pwa-i" hidden>📲 ثبّت الموقع على جهازك</button></li></ul></nav>
 <nav class="fcol" aria-label="روابط رسمية هامة"><h3>روابط رسمية هامة</h3><ul class="foff">{off}</ul></nav>
 <div class="fcol"><h3>تابعنا على</h3><div class="ficons">{soc}<a href="/feed.xml" aria-label="خلاصة RSS" title="خلاصة RSS">{ico("rss")}</a></div>
 <h3 class="fa11y-h">أدوات الإتاحة والوصول</h3><div class="a11y" role="group" aria-label="أدوات الإتاحة والوصول">{a11y}</div><p id="a11y-st" class="vh" aria-live="polite"></p></div>
@@ -318,7 +322,7 @@ def page(path, title, body, description=DESC, image=None, jsonld=None, og_type="
             navh += f'<a href="{enc(h)}"{cur(h)}>{E(n)}</a>'
     navh += f'<a class="cta" href="/contact"{cur("/contact")}>تواصل</a>'
     if AUTH_ON:  # «حسابي» داخل قائمة المكتبة النظامية (لا يضيف عرضًا إلى الرأس)
-        navh = navh.replace('<small>نصوص الأنظمة واللوائح بالمواد</small></a>', '<small>نصوص الأنظمة واللوائح بالمواد</small></a><a class="acct" href="/account" rel="nofollow"><b>حسابي</b><small>دخول، والمواد المحفوظة وملاحظاتك</small></a>', 1)
+        navh = navh.replace('<small>نصوص الأنظمة واللوائح بالمواد</small></a>', '<small>نصوص الأنظمة واللوائح بالمواد</small></a><a class="acct" href="/account" rel="nofollow"><b>حسابي</b><small>ملفات القضايا والمواعيد والمحفوظات</small></a>', 1)
     robots = "index,follow,max-image-preview:large" if index else "noindex,follow"
     body, ph = page_hero(body)
     return f"""<!DOCTYPE html>
@@ -349,6 +353,7 @@ def page(path, title, body, description=DESC, image=None, jsonld=None, og_type="
 {extra_head}{A11Y_HEAD}
 <link rel="icon" href="/static/img/favicon.png">
 <link rel="apple-touch-icon" href="/static/img/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#0A2350"><meta name="apple-mobile-web-app-title" content="{BRAND}">
 <link rel="preload" href="/static/fonts/cairo-arabic-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/static/style.css?v={VER}">
 <link rel="alternate" type="application/rss+xml" title="{NAME}" href="/feed.xml">
@@ -371,7 +376,7 @@ def page(path, title, body, description=DESC, image=None, jsonld=None, og_type="
 {footer()}
 {A11Y_JS}
 {UI_JS}
-<script src="/static/fx.js?v={VER}" defer></script>
+<script src="/static/fx.js?v={VER}" defer></script><script src="/static/pwa.js?v={VER}" defer></script>
 {LANG_JS}
 {SHARE_JS}
 {AUTH_JS.replace("{VER}", VER)}
@@ -623,6 +628,24 @@ def law_status(L):
 def rtime(text):
     n = max(1, round(len(re.findall(r"\S+", text)) / 180))
     return {1: "دقيقة واحدة", 2: "دقيقتان"}.get(n, f"{n} دقائق" if n <= 10 else f"{n} دقيقة")
+
+
+def law_cite(L):
+    """صيغة الإحالة إلى الوثيقة: اسمها وأداة إصدارها كما في بياناتها (تُستعمل في النسخ والتصدير)."""
+    t = law_title(L["titleAr"])
+    dec = re.sub(r"\s+", " ", str(L.get("boeDecree") or "")).strip()
+    if not dec and L.get("mojIssuance"):
+        dec = f'{L["mojIssuance"]}' + (f' بتاريخ {L["mojIssueDate"]}' if L.get("mojIssueDate") else "")
+    if not dec and L.get("decreeNumber"):
+        dec = f'المرسوم الملكي رقم {L["decreeNumber"]}' + (f' بتاريخ {L["hijriDecreeDate"]}' if L.get("hijriDecreeDate") else "")
+    return f"{t} ({dec})" if dec else t
+
+
+def law_fp(d):
+    """بصمة نص الوثيقة (المواد وتعديلاتها دون التشكيل والمسافات): تتغير بتغير النص وحده، ويُقارن بها تنبيه المتابعين."""
+    arts = d["getArticles"] if isinstance(d.get("getArticles"), list) else []
+    norm = lambda x: re.sub(r"[\s\u064b-\u0652\u0640\u200e\u200f]+", "", x or "")
+    return __import__("hashlib").sha1("|".join(f'{x.get("articleNumber")}{x.get("bis") or ""}:{norm(x.get("contentAr"))}:{norm(x.get("amendAr"))}' for x in arts).encode()).hexdigest()[:12]
 
 
 def law_title(t):
@@ -1233,6 +1256,10 @@ def main():
                                "تصنيفات المقالات القانونية: القانون المدني، نظام العمل، القانون الجنائي.", jsonld=[crld]))
 
     # ---------- الأنظمة ----------
+    # بيانات المتابعة في «حسابي» (static/desk.js): بصمة نص كل وثيقة، وقائمة المجالات والموضوعات
+    law_fps = {d["meta"]["slug"]: law_fp(d) for d in laws}
+    (OUT / "data").mkdir(parents=True, exist_ok=True)
+    (OUT / "data/law-fp.json").write_text(json.dumps(law_fps, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     lcard_list, lfold = [], {}
     for d in laws:
         L = d["meta"]
@@ -1390,7 +1417,7 @@ def main():
 {law_status(L2)}{consol_banner}
 {('<details class="toc" open><summary>فهرس الأبواب</summary><ol>' + ''.join(toc) + '</ol></details>') if toc else ''}
 <div class="lawbar" role="search"><input id="lq" type="search" placeholder="ابحث في نص النظام" aria-label="بحث في نص النظام"><span class="lgo"><input id="ln" type="number" min="1" inputmode="numeric" placeholder="المادة" aria-label="رقم المادة"><button type="button" id="lgo">اذهب</button></span><small id="lcnt" aria-live="polite"></small></div>
-<div class="law" data-law="{E(L['slug'])}">{''.join(out)}</div>
+<div class="law" data-law="{E(L['slug'])}" data-cite="{E(law_cite(L))}" data-fp="{law_fps[L['slug']]}">{''.join(out)}</div>
 <script src="/static/law.js?v={VER}" defer></script>
 {share(SITE + "/saudi-laws/" + enc(L['slug']), title, "شارك هذا النظام:")}"""
         ld = {"@context": "https://schema.org", "@type": "Legislation", "name": title, "legislationJurisdiction": "SA",
@@ -1401,6 +1428,8 @@ def main():
         kind = L.get("boeKind") or law_kind(title)
         lcard_list.append(f'<a class="card law-c" data-k="{KIND_KEY[kind]}" data-t="{E(title)}" href="{enc(path)}"><span class="ph-i">§</span><h3>{E(title)}</h3><p>{E((L.get("descriptionAr") or "")[:160])}</p><span class="tags"><span class="tag">{len(arts_l)} مادة</span><span class="tag kt">{KIND_LABEL[kind]}</span></span></a>')
         lfold.setdefault(L.get("boeFolder") or guess_folder(title), []).append(lcard_list[-1])
+    otops = sorted({t for f in (ROOT / "content/orders").glob("*.json") for t in json.loads(f.read_text(encoding="utf-8")).get("topics") or []})
+    (OUT / "data/topics.json").write_text(json.dumps({"folders": sorted(f for f in lfold if f != PDF_FOLDER), "topics": otops}, ensure_ascii=False), encoding="utf-8")
     lcards = "".join(reversed(lcard_list))
     lcards_home = "".join(list(reversed(lcard_list))[:6])
     cr, crld = crumbs([("الرئيسية", "/"), ("الأنظمة السعودية", None)])
@@ -1733,7 +1762,7 @@ def main():
         i = next((n for n, (h, _) in enumerate(legal["terms"]) if h == legal.get("terms_services_before")), len(legal["terms"]))
         legal["terms"][i:i] = legal["terms_services"]
     if AUTH_ON:
-        write("/account", page("/account", "حسابي", '<h1>حسابي</h1><p class="note">إنشاء الحساب اختياري. نحفظ اسمك وبريدك ووسيلة الدخول وما تحفظه من مواد وملاحظات، لتشغيل حسابك وإرسال رسالة الجديد بالبريد (ويمكنك إيقافها من هذه الصفحة)، وتُعالج لدى مزودي الخدمة (Firebase من Google، وResend للبريد) وقد تتم المعالجة خارج المملكة. ويمكنك حذف حسابك وبياناته من هذه الصفحة في أي وقت. التفاصيل وحقوقك في <a href="/privacy">سياسة الخصوصية</a>.</p><div id="al-account" class="al-account"><p>جارٍ التحميل…</p></div>',
+        write("/account", page("/account", "حسابي", '<h1>حسابي</h1><p class="note">إنشاء الحساب اختياري. نحفظ اسمك وبريدك ووسيلة الدخول وما تحفظه بنفسك من مواد وملاحظات وملفات ومواعيد، لتشغيل حسابك وإرسال رسالة الجديد والتنبيهات بالبريد (ويمكنك إيقافها من هذه الصفحة)، وتُعالج لدى مزودي الخدمة (Firebase من Google، وResend للبريد) وقد تتم المعالجة خارج المملكة. ويمكنك حذف حسابك وبياناته من هذه الصفحة في أي وقت. التفاصيل وحقوقك في <a href="/privacy">سياسة الخصوصية</a>.</p><div id="al-account" class="al-account"><p>جارٍ التحميل…</p></div>',
                                "المواد التي حفظتها وملاحظاتك في مكتبة الأنظمة.", index=False))
         urls[:] = [u for u in urls if u[0] != "/account"]
     if AUTH_ON:
@@ -2475,6 +2504,79 @@ def main():
           "جهّز مطالبتك كدائن في إجراء الإفلاس: آخر موعد للتقديم (90 أو 60 يومًا)، وما توجبه المادة 63 من بيانات ومستندات، وتوصية الأمين والاعتراض، مع ملخص قابل للطباعة.",
           "/static/img/og-bankruptcy.jpg", bkc_ld, full_title=True), TODAY)
 
+    # ---------- حاسبة المهل النظامية (/tools/deadlines، القواعد في content/deadlines.json) ----------
+    DLC = json.loads((ROOT / "content/deadlines.json").read_text(encoding="utf-8"))
+    dl_laws = {d["meta"]["slug"]: d for d in laws}
+
+    def dl_ref(slug, n, aid=None, mk=""):
+        d = dl_laws.get(slug)
+        if not d or not any(str(x.get("articleNumber")) == str(n) for x in d["getArticles"]):
+            raise SystemExit(f"content/deadlines.json: المادة {n} من {slug} غير موجودة في المكتبة")
+        nm = re.sub(r"\s*[١1]448هـ$", "", law_title(d["meta"]["titleAr"]))
+        return f"/saudi-laws/{enc(slug)}#{aid or 'a' + str(n)}", f"المادة ({n}{mk}) من {nm}"
+
+    dl_rules, dl_opts, dl_rows = [], "", ""
+    for g in DLC["groups"]:
+        dl_opts += f'<optgroup label="{E(g["t"])}">' + "".join(f'<option value="{r["id"]}">{E(r["t"])}</option>' for r in g["rules"]) + "</optgroup>"
+        dl_rows += f'<tr><th colspan="4">{E(g["t"])}</th></tr>'
+        for r in g["rules"]:
+            r = json.loads(json.dumps(r))
+            for s in r["steps"]:
+                s["u"], s["a"] = dl_ref(s["law"], s["art"], s.get("aid"), s.get("mk", ""))
+            extra = [dl_ref(*x) for x in r.pop("ref", [])]
+            unit = lambda s: {"day": f'{s["n"]} يومًا' if s["n"] > 10 else f'{s["n"]} أيام', "workday": f'{s["n"]} أيام عمل', "hmonth": f'{s["n"]} شهرًا هجريًا',
+                              "hyear": "سنة هجرية" if s["n"] == 1 else f'{s["n"]} سنوات هجرية'}[s["unit"]]
+            seen_u, refs = set(), []
+            for u, a in [(s["u"], s["a"]) for s in r["steps"]] + extra:
+                if u not in seen_u:
+                    seen_u.add(u)
+                    refs.append(f'<a class="lawref" href="{u}">{E(a)}</a>')
+            dl_rows += (f'<tr><td>{E(r["t"])}</td><td>' + "<br>".join(f'{E(s["t"])}: <b>{unit(s)}</b>' for s in r["steps"]) + f'</td><td>{E(r["from"])}</td><td>{"<br>".join(refs)}</td></tr>')
+            dl_rules.append(r)
+    m22 = '<a class="lawref" href="{}">{}</a>'.format(*dl_ref("نظام_المرافعات_الشرعية", 22))
+    dl_faq = [
+        ("كم مدة الاستئناف في السعودية؟", "ثلاثون يومًا في الأحكام عمومًا، وعشرة أيام في المسائل المستعجلة (المادة 187 من نظام المرافعات الشرعية). وفي المحاكم التجارية ثلاثون يومًا، وعشرة أيام في أحكام الاختصاص والدعاوى المستعجلة (المادة 79 من نظام المحاكم التجارية)."),
+        ("متى تبدأ مهلة الاعتراض على الحكم؟", "من تاريخ تسلم صورة صك الحكم، أو من التاريخ المحدد لتسلمها إن لم يحضر المحكوم عليه. ويبدأ موعد الاعتراض على الحكم الغيابي من تاريخ تبليغه (المادة 179 من نظام المرافعات الشرعية)."),
+        ("هل يُحسب يوم التبليغ من المدة؟", "لا، فلا يُحسب يوم الإعلان أو اليوم الذي حدث فيه الأمر المجري للموعد، وينقضي الموعد بانقضاء اليوم الأخير منه (المادة 22 من نظام المرافعات الشرعية)."),
+        ("ماذا لو وافق آخر يوم عطلة رسمية؟", "يمتد الموعد إلى أول يوم عمل بعدها (المادة 22 من نظام المرافعات الشرعية). والأحوط الإيداع قبل العطلة."),
+        ("كم مدة رفع الدعوى العمالية؟", "لا تُقبل الدعوى العمالية بعد مضي اثني عشر شهرًا من تاريخ انتهاء علاقة العمل، ما لم يقدم المدعي عذرًا تقبله المحكمة أو يصدر إقرار بالحق من المدعى عليه (المادة 234 المضافة إلى نظام العمل)."),
+        ("كم مدة رفع دعوى بطلان حكم التحكيم؟", "ستون يومًا تالية لتاريخ إبلاغ الطرف بحكم التحكيم (المادة 51 من نظام التحكيم)."),
+    ]
+    dl_data = json.dumps(dl_rules, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
+    dl_body = f"""{crumbs([("الرئيسية", "/"), ("الحاسبات", "/tools/"), ("حاسبة المهل النظامية", None)])[0]}
+<article class="post calc">
+<h1>حاسبة المهل النظامية: مواعيد الاعتراض والتظلم والدعاوى</h1>
+<p class="lead">اختر الإجراء واكتب تاريخ بدء المهلة، فتظهر لك مواعيده بالميلادي والهجري مع المادة التي تقررها. ثم احفظ الموعد في ملف قضيتك أو في تقويمك، ويصلك تذكير به على بريدك.</p>
+<form id="dlf" class="eos" onsubmit="return false">
+<fieldset><legend>1. الإجراء</legend><label>ما الذي تريد حساب مهلته؟<select id="dlr"><option value="">اختر…</option>{dl_opts}</select></label></fieldset>
+<fieldset><legend>2. التواريخ</legend><label><span id="dlfrom">تاريخ بدء المهلة</span><input type="date" id="dls"></label><div id="dlask"></div>
+<details><summary>أضف عطلة رسمية تقع في المدة (اختياري)</summary><p class="hint">تعرف الحاسبة عطلة الجمعة والسبت وحدها. أضف إجازات الأعياد والعطل المعلنة ليظهر أثرها في آخر يوم وفي المهل المحسوبة بأيام العمل.</p><div id="dlhol"></div><button type="button" id="dlhadd" class="sec">+ إضافة عطلة</button></details></fieldset>
+<button type="button" id="dlgo">احسب المهلة</button>
+</form>
+<div id="dlout" class="eos-out" aria-live="polite" hidden></div>
+<h2>كيف تُحسب المهلة؟</h2>
+<ul><li>لا يُحسب يوم الإعلان أو اليوم الذي بدأ به الموعد، وينقضي الموعد بانقضاء يومه الأخير ({m22}).</li>
+<li>إذا صادف آخر الموعد عطلة رسمية امتد إلى أول يوم عمل بعدها، وتبيّن لك الحاسبة التاريخين.</li>
+<li>السنوات والأشهر محسوبة بالتقويم الهجري (أم القرى).</li>
+<li>إذا احتملت المدة أكثر من طريقة حساب أخذت الحاسبة بالتاريخ الأبكر احتياطًا، وبيّنت ذلك.</li></ul>
+<h2>جدول المهل</h2>
+<div class="tw"><table class="bk-tbl dl-tbl"><thead><tr><th>الإجراء</th><th>المدة</th><th>تبدأ من</th><th>السند</th></tr></thead><tbody>{dl_rows}</tbody></table></div>
+<p class="note">آخر مراجعة للمواد على نصها في المكتبة: {ardate(DLC["checked"])}.</p>
+<section class="faq"><h2>أسئلة شائعة</h2>
+{"".join(f"<details><summary>{E(q)}</summary><p>{E(x)}</p></details>" for q, x in dl_faq)}</section>
+<p class="note">الحساب إرشادي. العبرة بالنص النافذ وبتاريخ التبليغ الثابت في أوراق القضية، فلا تعتمد على الحاسبة أو التذكير وحدهما في حفظ موعد.</p>
+{share(SITE + "/tools/deadlines", "حاسبة المهل النظامية: مواعيد الاعتراض والتظلم", "شارك الحاسبة:")}
+</article>
+<script type="application/json" id="dl-data">{dl_data}</script>
+<script src="/static/calc-tools.js?v={{VER}}" defer></script><script src="/static/deadlines.js?v={{VER}}" defer></script>""".replace("{VER}", VER)
+    dl_ld = [crumbs([("الرئيسية", "/"), ("الحاسبات", "/tools/"), ("حاسبة المهل النظامية", None)])[1],
+             {"@context": "https://schema.org", "@type": "WebApplication", "name": "حاسبة المهل النظامية", "url": SITE + "/tools/deadlines", "publisher": {"@type": "Organization", "name": NAME, "url": SITE + "/"}, "dateModified": DLC["checked"],
+              "description": "حساب مواعيد الاعتراض على الأحكام والتظلم ودعوى بطلان التحكيم والدعوى العمالية وفق الأنظمة السعودية.", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "inLanguage": "ar", "isAccessibleForFree": True, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "SAR"}},
+             {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": x}} for q, x in dl_faq]}]
+    write("/tools/deadlines", page("/tools/deadlines", f"حاسبة المهل النظامية {YEAR} | مدة الاستئناف والنقض والتظلم في السعودية", dl_body,
+          "احسب آخر يوم للاستئناف وطلب النقض والتظلم من القرار الإداري ودعوى بطلان التحكيم والدعوى العمالية، بالتاريخين الهجري والميلادي مع المادة النظامية.",
+          None, dl_ld, full_title=True), DLC["checked"])
+
     # ---------- النماذج الإرشادية (/templates/) ----------
     LWP = f"/saudi-laws/{enc('نظام_العمل_ولائحته_التنفيذية')}"
     ENFP = f"/saudi-laws/{enc('نظام_التنفيذ')}"
@@ -2512,27 +2614,98 @@ def main():
 <li><strong>احفظ ما يثبت التسليم:</strong> أرسل الخطاب بطريقة تثبت تاريخ استلامه.</li>
 </ul>"""),
     ]
+    rl = lambda slug, n, aid=None, mk="": '<a class="lawref" href="{}">{}</a>'.format(*dl_ref(slug, n, aid, mk))
+    LB, CV, SH, CO, BG = "نظام_العمل", "نظام_المعاملات_المدنية", "نظام_المرافعات_الشرعية", "نظام_المحاكم_التجارية", "نظام_المرافعات_أمام_ديوان_المظالم"
+    DLNK = lambda rid, t: f'<a href="/tools/deadlines?r={rid}">{t}</a>'
+    TPLS += [
+        ("resignation-withdrawal", "↩️", "نموذج عدول عن استقالة", f"نموذج عدول عن استقالة {YEAR} | سحب طلب الاستقالة وفق نظام العمل",
+         "خطاب عدول عن طلب الاستقالة خلال سبعة أيام من تقديمه وفق المادة التاسعة والسبعين مكرر من نظام العمل السعودي، يُملأ ويُطبع وينزل Word.",
+         "اكتب بيانات طلب الاستقالة فيظهر خطاب العدول. المدة سبعة أيام، فلا تؤخره.",
+         f"""<ul><li><strong>المدة:</strong> للعامل العدول خلال مدة لا تتجاوز سبعة أيام من تاريخ تقديم الطلب، ما لم يقبله صاحب العمل قبل العدول ({rl(LB, 79, "a79m", " مكرر")}، الفقرة 3). {DLNK("lab-r", "احسب آخر يوم")}.</li>
+<li><strong>أثبت التسليم:</strong> أرسل الخطاب بوسيلة تثبت تاريخ وصوله، فالعبرة بوقوع العدول في المدة وقبل القبول.</li>
+<li><strong>العقد سارٍ:</strong> يبقى عقد العمل ساريًا خلال مدة طلب الاستقالة (الفقرة 5 من المادة نفسها).</li></ul>"""),
+        ("service-certificate", "🎓", "نموذج طلب شهادة خدمة", f"نموذج طلب شهادة خدمة {YEAR} | خطاب جاهز وفق نظام العمل",
+         "خطاب طلب شهادة خدمة وإعادة الوثائق من صاحب العمل بعد انتهاء العقد وفق المادة 64 من نظام العمل السعودي.",
+         "اكتب بيانات عملك فيظهر خطاب الطلب جاهزًا.",
+         f"""<ul><li><strong>دون مقابل:</strong> يلتزم صاحب العمل عند انتهاء العقد بأن يعطي العامل، بناءً على طلبه، شهادة خدمة دون مقابل، يوضح فيها تاريخ الالتحاق وتاريخ انتهاء العلاقة والمهنة والأجر الأخير ({rl(LB, 64)}).</li>
+<li><strong>لا إساءة فيها:</strong> لا يجوز تضمين الشهادة ما قد يسيء إلى سمعة العامل أو يقلل من فرص العمل أمامه (النص المعدل للمادة).</li>
+<li><strong>الوثائق:</strong> يلتزم صاحب العمل بإعادة ما أودعه العامل لديه من شهادات أو وثائق.</li></ul>"""),
+        ("penalty-grievance", "⚖️", "نموذج تظلم من جزاء تأديبي", f"نموذج تظلم من جزاء تأديبي {YEAR} | إنذار أو خصم وفق نظام العمل",
+         "تظلم كتابي من قرار إنذار أو خصم أو جزاء تأديبي لدى صاحب العمل وفق المادة 72 المعدلة من نظام العمل، مع مواعيد التظلم والاعتراض.",
+         "اكتب بيانات القرار وأسباب تظلمك، كل سبب في سطر.",
+         f"""<ul><li><strong>التظلم أولًا:</strong> للعامل التظلم كتابة للجهة المختصة لدى صاحب العمل خلال ثلاثين يومًا من إبلاغه بالقرار، عدا أيام العطل الرسمية ({rl(LB, 72)}، النص المعدل بالمرسوم الملكي م/44).</li>
+<li><strong>ثم المحكمة العمالية:</strong> إذا رُفض التظلم أو لم يُبت فيه كتابة خلال خمسة عشر يومًا، فله الاعتراض أمام المحكمة العمالية خلال ثلاثين يومًا من الرفض أو من انتهاء مدة البت أيهما أقرب. {DLNK("lab-p", "احسب المواعيد")}.</li>
+<li><strong>اكتب أسبابًا محددة:</strong> الواقعة وتاريخها ودليلها، وما يخالفه القرار في لائحة تنظيم العمل أو النظام.</li></ul>"""),
+        ("admin-grievance", "🏢", "نموذج تظلم من قرار إداري", f"نموذج تظلم من قرار إداري {YEAR} | قبل دعوى الإلغاء في ديوان المظالم",
+         "تظلم إلى الجهة مصدرة القرار الإداري قبل رفع دعوى الإلغاء أمام المحكمة الإدارية، وفق المادة 8 من نظام المرافعات أمام ديوان المظالم.",
+         "اكتب بيانات القرار والأسباب، فيظهر التظلم جاهزًا للتقديم إلى الجهة مصدرة القرار.",
+         f"""<ul><li><strong>التظلم سابق على الدعوى:</strong> يجب في دعاوى الإلغاء غير المتعلقة بشؤون الخدمة المدنية، وفيما لم يرد به نص خاص، أن يسبقها التظلم إلى الجهة مصدرة القرار خلال ستين يومًا من العلم به ({rl(BG, 8)}، الفقرة 4 المعدلة).</li>
+<li><strong>بعد التظلم:</strong> على الجهة أن تبت فيه خلال ستين يومًا، وتُرفع الدعوى خلال ستين يومًا من العلم بالرفض أو من انتهاء مدة البت. {DLNK("adm", "احسب المواعيد")}.</li>
+<li><strong>احفظ رقم القيد:</strong> يجب أن تتضمن صحيفة دعوى الإلغاء تاريخ العلم بالقرار وتاريخ التظلم ونتيجته ({rl(BG, 5)}).</li>
+<li><strong>للموظف العام:</strong> للتظلم في شؤون الخدمة المدنية والعسكرية أحكام أخرى في المادة (8) نفسها.</li></ul>"""),
+        ("default-notice", "📨", "نموذج إعذار بتنفيذ التزام", f"نموذج إعذار {YEAR} | إنذار بتنفيذ العقد وفق نظام المعاملات المدنية",
+         "خطاب إعذار المدين بتنفيذ التزامه العقدي قبل طلب التنفيذ أو الفسخ والتعويض، وفق نظام المعاملات المدنية السعودي.",
+         "اكتب بيانات العقد والالتزام الذي لم يُنفذ، فيظهر خطاب الإعذار.",
+         f"""<ul><li><strong>لماذا الإعذار؟</strong> في العقود الملزمة للجانبين، للمتعاقد بعد إعذار المخل أن يطلب تنفيذ العقد أو فسخه، مع التعويض إن كان له مقتض ({rl(CV, 107)}). ولا يُستحق التعويض إلا بعد الإعذار ما لم يوجد اتفاق أو نص بخلافه ({rl(CV, 175)}).</li>
+<li><strong>متى لا يلزم؟</strong> في حالات منها الاتفاق على عد المدين معذرًا بحلول الأجل، أو تصريحه كتابة بأنه لن ينفذ ({rl(CV, 176)}).</li>
+<li><strong>الوسيلة:</strong> بأي وسيلة متفق عليها بين المتعاقدين أو مقررة نظامًا للتبليغ ({rl(CV, 177)}). فراجع بند الإشعارات في عقدك.</li>
+<li><strong>في الدعاوى التجارية:</strong> يجب في الدعاوى التي تحددها اللائحة إخطار المدعى عليه كتابة بأداء الحق قبل خمسة عشر يومًا على الأقل من إقامة الدعوى ({rl(CO, 19)}).</li></ul>"""),
+        ("promissory-note", "💳", "نموذج سند لأمر", f"نموذج سند لأمر {YEAR} | البيانات الإلزامية وفق نظام الأوراق التجارية",
+         "نموذج سند لأمر يتضمن البيانات المنصوص عليها في المادة 87 من نظام الأوراق التجارية، مع شرط التسجيل ليكون سندًا تنفيذيًا.",
+         "اكتب بيانات السند فيظهر النص متضمنًا بيانات المادة (87) من نظام الأوراق التجارية.",
+         f"""<ul><li><strong>البيانات الإلزامية:</strong> عبارة «سند لأمر» في المتن، والتعهد غير المعلق على شرط بوفاء مبلغ معين، وميعاد الاستحقاق ومكان الوفاء، واسم المستفيد، وتاريخ الإنشاء ومكانه، وتوقيع المحرر ({rl("نظام_الأوراق_التجارية", 87)}).</li>
+<li><strong>أثر النقص:</strong> السند الخالي من أحدها لا يُعد سندًا لأمر إلا في أحوال محددة، منها أن خلوه من ميعاد الاستحقاق يجعله واجب الوفاء لدى الاطلاع ({rl("نظام_الأوراق_التجارية", 88)}).</li>
+<li><strong>التنفيذ يحتاج التسجيل:</strong> لا يكون السند لأمر سندًا تنفيذيًا وفق نظام التنفيذ إلا إذا كان مسجلًا في المنصات الإلكترونية الوطنية ({rl("نظام_التنفيذ", 7)}، الفقرة 1/د). فالنسخة الورقية وحدها لا تكفي لطلب التنفيذ المباشر.</li>
+<li><strong>للمحرر:</strong> لا توقّع سندًا فيه بيانات فارغة، واربطه في عقد مستقل بسبب الدين.</li></ul>"""),
+        ("data-request", "🔐", "نموذج طلب بيانات شخصية", f"نموذج طلب الاطلاع على البيانات الشخصية أو إتلافها {YEAR}",
+         "طلب إلى جهة لديها بياناتك: العلم بالغرض، ونسخة من البيانات، والتصحيح، والإتلاف، وفق المادة 4 من نظام حماية البيانات الشخصية.",
+         "اختر الحق الذي تطلبه فيظهر الطلب جاهزًا.",
+         f"""<ul><li><strong>حقوقك:</strong> العلم بمسوغ الجمع وغرضه، والوصول إلى البيانات والحصول على نسخة منها، وطلب تصحيحها، وطلب إتلاف ما انتهت الحاجة إليه منها ({rl("نظام_حماية_البيانات_الشخصية", 4)}).</li>
+<li><strong>قد يُقيد الوصول:</strong> في أحوال محددة، منها حماية صاحب البيانات أو غيره من الضرر ({rl("نظام_حماية_البيانات_الشخصية", 9)}).</li>
+<li><strong>لا ترسل أكثر مما يلزم:</strong> اكتفِ بما تتحقق به الجهة من هويتك، ولا ترفق وثائق لم تُطلب.</li></ul>"""),
+        ("online-purchase-withdrawal", "🛒", "نموذج فسخ شراء من متجر إلكتروني", f"نموذج فسخ شراء إلكتروني {YEAR} | الإرجاع خلال سبعة أيام",
+         "إشعار المتجر الإلكتروني بفسخ العقد خلال سبعة أيام من تسلم المنتج وفق المادة 13 من نظام التجارة الإلكترونية السعودي.",
+         "اكتب بيانات الطلب فيظهر الإشعار جاهزًا للإرسال إلى المتجر.",
+         f"""<ul><li><strong>المدة والشرط:</strong> للمستهلك فسخ العقد خلال الأيام السبعة التالية لتسلم المنتج أو التعاقد على الخدمة، ما دام لم يستعمل المنتج أو يستفد من الخدمة، ويتحمل تكاليف الفسخ ما لم يُتفق على غير ذلك ({rl("نظام_التجارة_الإلكترونية", 13)}). {DLNK("eco", "احسب آخر يوم")}.</li>
+<li><strong>ما لا يشمله:</strong> حالات منها ما صُنع بناءً على طلبك، والصحف والكتب، وخدمات الإيواء والنقل والإطعام، والبرامج المحملة، مع استثناء المعيب وغير المطابق في بعضها (الفقرة 2).</li>
+<li><strong>نظام جديد قادم:</strong> نُشر نظام حماية المستهلك في 27 نوفمبر 2026م، ويُعمل به بعد مضي 180 يومًا من نشره، ويلغي نظام التجارة الإلكترونية ({rl("نظام_حماية_المستهلك", 76)}).</li></ul>"""),
+        ("statement-of-claim", "📜", "نموذج صحيفة دعوى", f"نموذج صحيفة دعوى {YEAR} | البيانات المطلوبة وفق نظام المرافعات",
+         "نموذج صحيفة دعوى مرتب بالوقائع والأسانيد والطلبات، بالبيانات التي توجبها المادة 41 من نظام المرافعات الشرعية.",
+         "اكتب كل واقعة وكل بيّنة وكل طلب في سطر، فيرقمها النموذج.",
+         f"""<ul><li><strong>البيانات الواجبة:</strong> بيانات المدعي وممثله والمدعى عليه، وتاريخ الصحيفة، والمحكمة، وموضوع الدعوى وما يطلبه المدعي وأسانيده ({rl(SH, 41)}).</li>
+<li><strong>لا تجمع طلبات لا رابط بينها</strong> في صحيفة واحدة (الفقرة 2 من المادة نفسها، و{rl(CO, 20)} في الدعوى التجارية).</li>
+<li><strong>الدعوى التجارية:</strong> تحدد اللائحة الدعاوى التي يجب رفعها من محامٍ، والدعاوى التي يسبقها إخطار كتابي ({rl(CO, 19)}).</li>
+<li><strong>رقم الهوية:</strong> تركناه فراغًا في النموذج حتى لا يُحفظ في حسابك. اكتبه في ملف Word أو عند التقديم.</li>
+<li><strong>المدد:</strong> راجع مدة سماع الدعوى قبل رفعها في <a href="/tools/deadlines">حاسبة المهل النظامية</a>.</li></ul>"""),
+        ("appeal-memo", "📑", "نموذج مذكرة اعتراض بطلب الاستئناف", f"نموذج لائحة اعتراضية على حكم {YEAR} | مذكرة استئناف",
+         "نموذج لائحة اعتراضية بطلب الاستئناف مرتب بمنطوق الحكم وأسباب الاعتراض والطلبات، بالبيانات التي توجبها المادة 188 من نظام المرافعات الشرعية.",
+         "اكتب بيانات الحكم وكل سبب وكل طلب في سطر، فيرقمها النموذج.",
+         f"""<ul><li><strong>البيانات الواجبة:</strong> بيان الحكم ورقمه وتاريخه، والأسباب التي بُني عليها الاعتراض، وطلبات المعترض وتوقيعه، وتاريخ الإيداع ({rl(SH, 188)}).</li>
+<li><strong>الموعد:</strong> ثلاثون يومًا، وعشرة أيام في المسائل المستعجلة، ويسقط الحق بفواتها ({rl(SH, 187)}). {DLNK("app", "احسب آخر يوم")}.</li>
+<li><strong>الأحكام التجارية:</strong> يُرفع الاستئناف بصحيفة تتضمن بيانات الحكم والأسباب والطلبات وما تحدده اللائحة ({rl(CO, 81)}).</li>
+<li><strong>اربط كل سبب بأثره:</strong> اذكر موضع الخطأ في أسباب الحكم، ودليله في ملف القضية، والطلب المبني عليه.</li></ul>"""),
+    ]
     tcard = {k: f'<a class="tool" href="/templates/{k}"><span class="ti">{ic}</span><span><b>{E(h)}</b><small>{E(d)}</small></span><i>املأ النموذج ←</i></a>' for k, ic, h, _, d, _, _ in TPLS}
     tcard["bk"] = '<a class="tool" href="/tools/bankruptcy-claim"><span class="ti">📝</span><span><b>مطالبة الدائن في الإفلاس</b><small>آخر موعد لتقديم المطالبة إلى الأمين، وفحص اكتمال بياناتها ومستنداتها، وملخص قابل للطباعة.</small></span><i>جهّز مطالبتك ←</i></a>'
     tpl_cards = "".join(tcard.values())
-    TPL_NOTE = '<p class="note">نماذج إرشادية عامة للتوعية، تُراجع وتُعدّل بحسب الحالة، ولا تُعد استشارة قانونية. ما تكتبه في النموذج يبقى في متصفحك ولا يُرسل إلى الموقع.</p>'
+    TPL_NOTE = '<p class="note">نماذج إرشادية عامة للتوعية، تُراجع وتُعدّل بحسب الحالة، ولا تُعد استشارة قانونية. ما تكتبه يبقى في متصفحك ولا يُرسل إلى الموقع، إلا إذا اخترت حفظه في ملف قضية بحسابك.</p>'
     for k, ic, h, ttl, d, intro, notes in TPLS:
         cr, crld = crumbs([("الرئيسية", "/"), ("النماذج", "/templates/"), (h, None)])
         body = f"""{cr}<h1>{E(h)}</h1><p class="lead">{E(intro)}</p>
 <div id="tpl" class="tpl" data-t="{k}"></div>
 {TPL_NOTE}
-<section class="content"><h2>قبل أن ترسل الخطاب</h2>{notes}</section>
-<h2>نماذج أخرى</h2><section class="tools">{"".join(v for kk, v in tcard.items() if kk != k)}</section>
+<section class="content"><h2>قبل أن تستعمل النموذج</h2>{notes}</section>
+<h2>نماذج أخرى</h2><section class="tools">{"".join([v for kk, v in tcard.items() if kk != k][:6])}</section><p><a href="/templates/">كل النماذج ←</a></p>
 <script src="/static/calc-tools.js?v={VER}" defer></script><script src="/static/tpl.js?v={VER}" defer></script>"""
         ld = [crld, {"@context": "https://schema.org", "@type": "WebApplication", "name": h, "url": SITE + f"/templates/{k}", "description": d,
                      "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "inLanguage": "ar", "isAccessibleForFree": True,
                      "publisher": {"@type": "Organization", "name": NAME, "url": SITE + "/"}}]
         write(f"/templates/{k}", page(f"/templates/{k}", ttl, body, d, None, ld, full_title=True), TODAY)
     tp_cr, tp_ld = crumbs([("الرئيسية", "/"), ("النماذج", None)])
-    write("/templates/", page("/templates/", "نماذج قانونية إرشادية مجانية: استقالة ومطالبات", f"""{tp_cr}
-<h1>النماذج الإرشادية</h1><p class="lead">خطابات تُملأ وتُطبع في المتصفح، ومعها الأحكام النظامية التي تحتاجها قبل الإرسال.</p>
+    write("/templates/", page("/templates/", "نماذج قانونية إرشادية مجانية: صحيفة دعوى واعتراض وتظلم وإعذار", f"""{tp_cr}
+<h1>النماذج الإرشادية</h1><p class="lead">خطابات ومذكرات تُملأ في المتصفح وتُطبع أو تُنزّل Word أو تُحفظ في ملف القضية، ومعها الأحكام النظامية التي تحتاجها قبل الإرسال.</p>
 <section class="tools">{tpl_cards}</section>{TPL_NOTE}""",
-          "نماذج إرشادية مجانية تُملأ وتُطبع: طلب استقالة، ومطالبة بمستحقات نهاية الخدمة، ومطالبة ودية بسداد دين، ومطالبة الدائن في الإفلاس، وفق الأنظمة السعودية.",
+          "نماذج إرشادية مجانية تُملأ وتنزل Word: صحيفة دعوى، ومذكرة استئناف، وتظلم إداري وتأديبي، وإعذار، وسند لأمر، واستقالة، ومطالبات، وفق الأنظمة السعودية.",
           None, [tp_ld]), TODAY)
 
     # ---------- صفحة الحاسبات ----------
@@ -2540,7 +2713,7 @@ def main():
 <h1>الحاسبات القانونية</h1><p class="lead">أدوات مجانية تحسب الحقوق وفق الأنظمة السعودية، مع ذكر المادة لكل نتيجة.</p>
 {TOOLS_HTML}
 <h2>النماذج الإرشادية</h2><p>خطابات تُملأ وتُطبع في المتصفح، ومعها الأحكام النظامية التي تحتاجها قبل الإرسال.</p>
-<section class="tools">{"".join(v for kk, v in tcard.items() if kk != "bk")}</section>
+<section class="tools">{"".join([v for kk, v in tcard.items() if kk != "bk"][:6])}</section><p><a href="/templates/">كل النماذج ←</a></p>
 <h2>كيف تعمل الحاسبات؟</h2>
 <ul><li>تعمل الحسابات كلها داخل متصفحك، ولا تُرسل بياناتك إلى أي خادم.</li>
 <li>تذكر كل نتيجة المادة النظامية التي بُنيت عليها، مع رابط نصها الكامل في <a href="/saudi-laws/">مكتبة الأنظمة</a>.</li>
@@ -2552,7 +2725,7 @@ def main():
             {"@type": "ListItem", "position": i + 1, "url": SITE + u, "name": n} for i, (u, n) in enumerate(TOOLS_LIST)]},
         {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": x}} for q, x in tools_faq]}]
     write("/tools/", page("/tools/", "الحاسبات القانونية: حاسبة المواريث والحاسبة العمالية وحاسبات الإفلاس", tl,
-          "حاسبات قانونية مجانية وفق الأنظمة السعودية: حاسبة المواريث الشرعية، والحاسبة العمالية، وحاسبات الإفلاس للتوزيع وتصويت الدائنين وتجهيز المطالبة.",
+          "حاسبات قانونية مجانية وفق الأنظمة السعودية: حاسبة المواريث الشرعية، والحاسبة العمالية، وحاسبة المهل النظامية، وحاسبات الإفلاس للتوزيع وتصويت الدائنين وتجهيز المطالبة.",
           None, tools_ld))
     search = r"""<h1>البحث في الموقع</h1>
 <p class="lead">ابحث باسم النظام أو اللائحة، أو بكلمات من نص المادة، أو اكتب اسم النظام ورقم المادة (مثل: نظام العمل 77). وابحث في الأحكام القضائية والأوامر والمراسيم والقرارات والتعاميم والمبادئ وصفحات مدونات اللجان برقمها أو بجزء منه أو بأي جملة من نصها، وضع الجملة بين علامتي تنصيص "…" لتطابقها بلفظها. البحث لا يتأثر بالهمزات والتاء المربوطة والتشكيل.</p>
@@ -2720,6 +2893,19 @@ fetch('/search-index.json').then(function(r){return r.json();}).then(function(d)
         f"Contact: {SITE}/contact\n" + (f"Contact: {WHATSAPP}\n" if WHATSAPP else "") + f"Expires: {_exp}T00:00:00Z\nPreferred-Languages: ar, en\n"
         f"Canonical: {SITE}/.well-known/security.txt\nPolicy: {SITE}/terms\n", encoding="utf-8")
     (OUT / "8efa954ddd22fb4c63a984c1c7bc7f14.txt").write_text("8efa954ddd22fb4c63a984c1c7bc7f14", encoding="utf-8")  # مفتاح IndexNow
+    # ---------- التثبيت على الجوال (PWA): static/sw.js وstatic/pwa.js ----------
+    (OUT / "manifest.webmanifest").write_text(json.dumps({
+        "id": "/", "name": BRAND, "short_name": BRAND, "description": DESC, "lang": "ar", "dir": "rtl", "start_url": "/?app=1", "scope": "/",
+        "display": "standalone", "background_color": "#0A2350", "theme_color": "#0A2350", "categories": ["education", "books", "productivity"],
+        "icons": [{"src": "/static/img/icon-192.png", "sizes": "192x192", "type": "image/png"}, {"src": "/static/img/icon-512.png", "sizes": "512x512", "type": "image/png"},
+                  {"src": "/static/img/icon-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}],
+        "shortcuts": [{"name": n, "url": u} for n, u in (("مكتبة الأنظمة", "/saudi-laws/"), ("ملفاتي", "/account"), ("حاسبة المهل", "/tools/deadlines"), ("البحث", "/search"))],
+    }, ensure_ascii=False), encoding="utf-8")
+    (OUT / "sw.js").write_text((ROOT / "static/sw.js").read_text(encoding="utf-8").replace("__VER__", VER), encoding="utf-8")
+    write("/offline", page("/offline", "لا يوجد اتصال", """<h1>لا يوجد اتصال بالإنترنت</h1>
+<p class="lead">هذه الصفحة لم تُحفظ على جهازك من قبل. تبقى آخر الصفحات التي فتحتها متاحة دون اتصال.</p>
+<p><button type="button" class="btn" onclick="location.reload()">أعد المحاولة</button></p>""", "لا يوجد اتصال بالإنترنت.", index=False))
+    urls[:] = [u for u in urls if u[0] != "/offline"]
     (OUT / "robots.txt").write_text(f"User-agent: *\nAllow: /\nDisallow: /owner\nDisallow: /admin/\n\nSitemap: {SITE}/sitemap.xml\n", encoding="utf-8")
     print(f"built {len(urls)} pages: {len(arts)} articles, {len(laws)} laws")
 

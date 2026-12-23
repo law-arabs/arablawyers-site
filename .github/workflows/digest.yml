@@ -26,7 +26,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install pyyaml firebase-admin==6.*
+      - run: pip install pyyaml markdown firebase-admin==6.*
       - name: Check secrets
         id: chk
         env:
@@ -44,6 +44,21 @@ jobs:
           SMTP_PASS: ${{ secrets.SMTP_PASS }}
           MAIL_FROM: ${{ secrets.MAIL_FROM || 'news@arablawyers.xyz' }}
         run: python tools/digest.py --${{ github.event_name == 'schedule' && 'send' || inputs.mode }}
+      # تنبيهات المتابعة والمواعيد (tools/alerts.py): تعمل ولو تعذرت رسالة الجديد، فالتذكير بالموعد لا يتوقف عليها
+      - name: Alerts
+        id: alerts
+        if: ${{ !cancelled() && steps.chk.outputs.ok == '1' }}
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          SMTP_HOST: ${{ secrets.SMTP_HOST || 'smtp.resend.com' }}
+          SMTP_PORT: ${{ secrets.SMTP_PORT || '587' }}
+          SMTP_USER: ${{ secrets.SMTP_USER || 'resend' }}
+          SMTP_PASS: ${{ secrets.SMTP_PASS }}
+          MAIL_FROM: ${{ secrets.MAIL_FROM || 'news@arablawyers.xyz' }}
+        run: python tools/alerts.py --${{ github.event_name == 'schedule' && 'send' || inputs.mode }}
+      - name: Save alerts position
+        if: ${{ !cancelled() && steps.alerts.outcome != 'skipped' && (github.event_name == 'schedule' || inputs.mode == 'send') }}
+        run: git push -f origin refs/tags/alerts-last || true
       - name: Save position
         if: steps.chk.outputs.ok == '1' && (github.event_name == 'schedule' || inputs.mode == 'send')
         run: git push -f origin refs/tags/digest-last || true

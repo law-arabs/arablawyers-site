@@ -1,0 +1,297 @@
+#!/usr/bin/env python3
+"""تنبيهات المشترك بالبريد: ما تغيّر أو صدر فيما يتابعه، والتذكير بمواعيده. رسالة واحدة لكل مشترك في اليوم على الأكثر.
+
+- المتابعة (users/{uid}/follows): وثيقة بعينها، أو موضوع، أو عبارة في العنوان.
+- المواد المحفوظة (users/{uid}/items): إذا تغيّر نص مادة حفظها المشترك في المكتبة نُبّه إليها ولو لم يتابع النظام.
+- المواعيد (users/{uid}/deadlines): قبل الموعد بسبعة أيام وثلاثة ويوم وفي يومه، بتوقيت الرياض.
+يُرسل للبريد الموثق وحده، ما لم يوقف صاحبه التنبيهات (users/{uid}.alerts = false)، ولو أوقف رسالة الجديد.
+التغيّر يُقاس بين وسم alerts-last وHEAD على ما هو معروض في المكتبة؛ فالعبارة «تغيّر النص المعروض» لا «عُدّل النظام»،
+لأن التغيير قد يكون تصحيحًا أو استكمالًا للنص. لا يُقرأ من ملاحظات المشترك شيء، ولا يُطبع بريد أحد في السجل.
+
+  python3 tools/alerts.py --preview out.html [--base <commit>]   # مثال ببيانات افتراضية، بلا اتصال
+  python3 tools/alerts.py --test | --send
+"""
+import argparse, datetime, hashlib, html, json, os, re, sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import digest as G  # noqa: E402
+
+TAG = "alerts-last"
+UNSUB = f"{G.SITE}/account?unsub=1a"
+WHEN = {0: "اليوم", 1: "غدًا", 3: "بعد ثلاثة أيام", 7: "بعد سبعة أيام"}
+MAX = 15
+E = html.escape
+
+
+def norm(t):
+    """للمقارنة: بلا تشكيل ولا تطويل ولا مسافات (كبصمة build.law_fp)."""
+    return re.sub(r"[\s\u064b-\u0652\u0640\u200e\u200f]+", "", t or "")
+
+
+def fold(t):
+    """لمطابقة العبارات في العناوين: توحيد الهمزات والتاء المربوطة والألف المقصورة."""
+    t = re.sub(r"[\u064b-\u0652\u0640]", "", t or "").replace("_", " ")
+    t = re.sub(r"[أإآ]", "ا", t).replace("ة", "ه").replace("ى", "ي")
+    return re.sub(r"\s+", " ", t).strip()
+
+
+def arts(raw):
+    d = json.loads(raw)
+    L = (d.get("law") or {}).get("law") or d.get("law") or {}
+    out = {}
+    for x in d["getArticles"] if isinstance(d.get("getArticles"), list) else []:
+        n = x.get("articleNumber")
+        aid = f'a{n}' + ("m" if x.get("bis") else "x" if x.get("dup") else "")
+        lab = f'المادة ({n}{" " + str(x["bis"]) if x.get("bis") else ""})'
+        out[aid] = (lab, (x.get("contentAr") or "").strip(), (x.get("amendAr") or "").strip())
+    return L, out
+
+
+def law_changes(base):
+    """الوثائق التي تغيّر نصها: {slug: {title, url, arts: [{aid, label, what, old, new}]}}"""
+    res = {}
+    for p in G.git("-c", "core.quotepath=off", "diff", "--name-only", "--diff-filter=M", f"{base}..HEAD", "--", "content/laws").splitlines():
+        old, cur = G.show(base, p), G.show("HEAD", p)
+        if not p.endswith(".json") or not old or not cur:
+            continue
+        try:
+            (_, a), (L, b) = arts(old), arts(cur)
+        except (ValueError, KeyError):
+            continue
+        ch = []
+        for aid, (lab, txt, am) in b.items():
+            if aid not in a:
+                ch.append({"aid": aid, "label": lab, "what": "أُضيفت", "old": "", "new": txt})
+                continue
+            _, t0, m0 = a[aid]
+            if norm(txt) != norm(t0):
+                ch.append({"aid": aid, "label": lab, "what": "تغيّر نصها", "old": t0, "new": txt})
+            elif norm(am) != norm(m0):
+                ch.append({"aid": aid, "label": lab, "what": "تغيّر بيان تعديلها", "old": m0, "new": am})
+        ch += [{"aid": aid, "label": v[0], "what": "لم تعد معروضة", "old": v[1], "new": ""} for aid, v in a.items() if aid not in b]
+        if ch and L.get("slug"):
+            res[L["slug"]] = {"title": (L.get("titleAr") or L["slug"]).replace("_", " "), "url": f"{G.SITE}/saudi-laws/{G.enc(L['slug'])}", "arts": ch}
+    return res
+
+
+def new_docs(base):
+    """ما أُضيف إلى المكتبة: [{title, url, kind, topics}]"""
+    out = []
+    old_raw = G.show(base, "content/laws-index.json")
+    if old_raw:
+        seen = {x.get("id") for x in json.loads(old_raw)}
+        guess = None
+        for L in json.loads((G.ROOT / "content/laws-index.json").read_text(encoding="utf-8")):
+            if L.get("id") in seen or L.get("isActive") is False:
+                continue
+            t = (L.get("titleAr") or L["slug"]).replace("_", " ")
+            f = L.get("boeFolder")
+            if not f:
+                if guess is None:
+                    sys.path.insert(0, str(G.ROOT))
+                    from build import guess_folder as guess  # المجال المعروض في المكتبة نفسه
+                f = guess(t)
+            out.append({"title": t, "url": f"{G.SITE}/saudi-laws/{G.enc(L['slug'])}", "kind": L.get("boeKind") or "وثيقة", "topics": [f]})
+    for p in G.git("diff", "--name-only", "--diff-filter=A", f"{base}..HEAD", "--", "content/orders").split():
+        if p.endswith(".json"):
+            d = json.loads((G.ROOT / p).read_text(encoding="utf-8"))
+            out.append({"title": d.get("title", ""), "url": f"{G.SITE}/orders/{d['uid']}", "kind": d.get("type") or "قرار", "topics": d.get("topics") or []})
+    return out
+
+
+def match(follows, items, deadlines, changes, docs, today):
+    """ما يخص مشتركًا واحدًا: (التغييرات، الجديد، المواعيد)"""
+    laws, seen = {}, set()
+    news = []
+    for f in follows:
+        k, key = f.get("kind"), str(f.get("key") or "")
+        if k == "law" and key in changes:
+            laws[key] = changes[key]["arts"]
+        name = fold(f.get("title") or key)
+        for d in docs:
+            t = fold(d["title"])
+            hit = (k == "topic" and key in d["topics"]) or (k == "word" and len(fold(key)) >= 3 and fold(key) in t) or (k == "law" and len(name) >= 8 and name in t)
+            if hit and d["url"] not in seen:
+                seen.add(d["url"])
+                news.append({**d, "why": f.get("title") or key})
+    for it in items:  # مادة محفوظة تغيّر نصها
+        s = it.get("law")
+        if s in changes and s not in {f.get("key") for f in follows if f.get("kind") == "law"}:
+            mine = [a for a in changes[s]["arts"] if a["aid"] == it.get("aid")]
+            if mine:
+                laws.setdefault(s, []).extend(mine)
+    due = []
+    for d in deadlines:
+        try:
+            n = (datetime.date.fromisoformat(str(d.get("date"))) - today).days
+        except ValueError:
+            continue
+        if n in WHEN and not d.get("done"):
+            due.append({**d, "n": n})
+    return laws, news, sorted(due, key=lambda d: d["n"])
+
+
+def pair(old, new, n=420):
+    """مقتطفا «قبل» و«الآن» من موضع أول اختلاف، حتى يظهر التغيير في المواد الطويلة. نقل حرفي مع … عند القص."""
+    if not old or not new or max(len(old), len(new)) <= n:
+        return clip(old, n), clip(new, n)
+    i = next((k for k, (a, b) in enumerate(zip(old, new)) if a != b), min(len(old), len(new)))
+    i = max(0, i - 80)
+    i = new.rfind(" ", 0, i) + 1 if i else 0
+    return tuple(("… " if i else "") + clip(t[i:], n) for t in (old, new))
+
+
+def clip(t, n=420):
+    t = re.sub(r"\s+", " ", t).strip()
+    return t if len(t) <= n else t[:n].rsplit(" ", 1)[0] + "…"
+
+
+def subject(laws, news, due):
+    if due:
+        return f"تذكير بموعد {WHEN[due[0]['n']]}: {clip(due[0]['title'], 70)}"
+    if laws:
+        return "تغيّر في نص ما تتابعه: " + clip("، ".join(CH[s]["title"] for s in laws), 90)
+    return f"جديد فيما تتابعه ({len(news)})"
+
+
+CH = {}
+
+
+def render(laws, news, due):
+    B, T = [], []
+
+    def sec(h, rows):
+        B.append(f'<tr><td style="padding:20px 24px 6px"><h2 style="margin:0 0 6px;font-size:18px;color:#0A2350">{h}</h2><table role="presentation" width="100%" cellspacing="0" cellpadding="0">{"".join(rows)}</table></td></tr>')
+    TD = '<tr><td style="padding:9px 0;border-bottom:1px solid #e6eaf2">'
+    A = 'style="text-decoration:none;color:#1E4FA8;font-size:15px;font-weight:700;line-height:1.8"'
+    SM = 'style="color:#4a5568;font-size:13px;line-height:1.9"'
+    if due:
+        T.append("مواعيدك")
+        rows = []
+        for d in due:
+            rows.append(f'{TD}<b style="font-size:16px;color:#0A2350">{E(d["title"])}</b> <span style="background:#FFF3D1;border-radius:99px;padding:2px 10px;font-size:13px">{WHEN[d["n"]]}</span><div {SM}>{E(G.ardate(d["date"]))}{(" · " + E(clip(d["basis"], 300))) if d.get("basis") else ""}</div></td></tr>')
+            T.append(f'- {d["title"]}: {G.ardate(d["date"])} ({WHEN[d["n"]]})')
+        rows.append(f'<tr><td {SM}><p style="margin:10px 0 0">تحقق من الموعد في أوراق القضية. هذا التذكير مساعدة إضافية، ولا يُعتمد عليه وحده في حفظ المواعيد.</p></td></tr>')
+        sec("⏳ مواعيدك", rows)
+    if laws:
+        T.append("تغيّر النص المعروض في المكتبة")
+        rows = []
+        for s, ch in laws.items():
+            L = CH[s]
+            rows.append(f'{TD}<a href="{E(L["url"])}" {A}>{E(L["title"])}</a>')
+            T.append(f'- {L["title"]}: {L["url"]}')
+            for a in ch[:MAX]:
+                old, new = pair(a["old"], a["new"])
+                rows.append(f'<div style="margin:8px 0;font-size:14px;line-height:1.9"><a href="{E(L["url"])}#{a["aid"]}" style="color:#0A2350;font-weight:700">{E(a["label"])}</a>: {a["what"]}'
+                            + (f'<div {SM}><b>قبل:</b> {E(old)}</div>' if old else "") + (f'<div {SM}><b>الآن:</b> {E(new)}</div>' if new else "") + "</div>")
+                T.append(f'  {a["label"]}: {a["what"]}')
+            if len(ch) > MAX:
+                rows.append(f'<div {SM}>و{len(ch) - MAX} مادة أخرى في صفحة الوثيقة.</div>')
+            rows.append("</td></tr>")
+        rows.append(f'<tr><td {SM}><p style="margin:10px 0 0">قد يكون التغيّر تعديلًا نظاميًا أو تصحيحًا للنص المنقول. راجع بيان التعديل تحت المادة ومصدره الرسمي قبل الاستناد إليه.</p></td></tr>')
+        sec("🔔 تغيّر النص المعروض في المكتبة", rows)
+    if news:
+        T.append("جديد فيما تتابعه")
+        rows = []
+        for d in news[:MAX]:
+            rows.append(f'{TD}<a href="{E(d["url"])}" {A}>{E(d["title"])}</a><div {SM}>{E(d["kind"])} · تتابع: {E(clip(d["why"], 80))}</div></td></tr>')
+            T.append(f'- {d["title"]}\n  {d["url"]}')
+        if len(news) > MAX:
+            rows.append(f'<tr><td {SM}>و{len(news) - MAX} غيرها في المكتبة.</td></tr>')
+        sec("📚 جديد فيما تتابعه", rows)
+    today = G.ardate(riyadh().isoformat())
+    T += ["", "ملفاتك ومتابعاتك: " + G.SITE + "/account", "لإيقاف التنبيهات: " + UNSUB]
+    body = f'''<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{G.BRAND}</title></head>
+<body style="margin:0;padding:0;background:#F4F6FB;font-family:Tahoma,Arial,sans-serif;direction:rtl">
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#F4F6FB"><tr><td align="center" style="padding:20px 10px">
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:620px;background:#fff;border-radius:18px;overflow:hidden;text-align:right" dir="rtl">
+<tr><td style="background:#0A2350;padding:20px 24px;color:#fff"><a href="{G.SITE}/" style="color:#fff;text-decoration:none"><b style="font-size:20px">{G.BRAND}</b></a>
+<div style="color:#F4B631;font-size:14px;margin-top:6px">تنبيهات ملفاتك · {today}</div></td></tr>
+{"".join(B)}
+<tr><td style="padding:20px 24px"><a href="{G.SITE}/account" style="display:inline-block;background:#1E4FA8;color:#fff;text-decoration:none;font-weight:700;padding:12px 20px;border-radius:12px">افتح ملفاتك</a></td></tr>
+<tr><td style="padding:16px 24px 22px;background:#F4F6FB;color:#6b7280;font-size:12px;line-height:1.9">وصلتك هذه الرسالة لأنك تتابع وثيقة أو موضوعًا، أو حفظت مادة، أو سجّلت موعدًا في حسابك. <a href="{UNSUB}" style="color:#1E4FA8">إيقاف التنبيهات</a></td></tr>
+</table></td></tr></table></body></html>'''
+    return body, "\n".join(T)
+
+
+def riyadh():
+    return (datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(hours=3)).date()
+
+
+def base_commit(arg):
+    if arg:
+        return arg
+    if G.git("tag", "-l", TAG).strip():
+        return G.git("rev-list", "-n1", TAG).strip()
+    return G.git("rev-parse", "HEAD").strip()  # أول تشغيل: من الآن فصاعدًا، ولا تنبيه عمّا سبق إطلاق الخاصية
+
+
+def load_users(owners_only, need_items):
+    import firebase_admin
+    from firebase_admin import auth as fauth, credentials, firestore
+    if not firebase_admin._apps:  # الاختبار المحلي يهيئ تطبيقه على المحاكي قبل الاستدعاء
+        firebase_admin.initialize_app(credentials.Certificate(json.loads(os.environ["FIREBASE_SERVICE_ACCOUNT"])))
+    db = firestore.client()
+    off = {d.id for d in db.collection("users").select(["alerts"]).stream() if (d.to_dict() or {}).get("alerts") is False}
+    data = {}
+
+    def add(coll, fields):
+        for d in db.collection_group(coll).select(fields).stream():
+            p = d.reference.path.split("/")
+            if p[0] == "users" and p[1] not in off:
+                data.setdefault(p[1], {}).setdefault(coll, []).append(d.to_dict())
+    add("follows", ["kind", "key", "title"])
+    add("deadlines", ["title", "date", "basis", "done"])
+    if need_items:
+        add("items", ["law", "aid"])  # معرّف المادة وحده، دون الملاحظات والتظليل
+    owners = set(json.loads((G.ROOT / "content/auth.json").read_text(encoding="utf-8")).get("owners") or [])
+    page = fauth.list_users()
+    while page:
+        for u in page.users:
+            if u.uid not in data or not u.email or u.disabled or not u.email_verified:
+                continue
+            em = u.email.strip().lower()
+            if owners_only and hashlib.sha256(em.encode()).hexdigest() not in owners:
+                continue
+            yield u.display_name or "", em, data[u.uid]
+        page = page.get_next_page()
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    g = ap.add_mutually_exclusive_group(required=True)
+    g.add_argument("--preview")
+    g.add_argument("--test", action="store_true")
+    g.add_argument("--send", action="store_true")
+    ap.add_argument("--base")
+    a = ap.parse_args()
+    base = base_commit(a.base)
+    CH.update(law_changes(base))
+    docs = new_docs(base)
+    today = riyadh()
+    print(f"المقارنة من {base[:9]}: وثائق تغيّر نصها {len(CH)}، ووثائق جديدة {len(docs)}")
+    if a.preview:
+        fl = [{"kind": "law", "key": s, "title": CH[s]["title"]} for s in list(CH)[:2]] + [{"kind": "topic", "key": t, "title": t} for t in {t for d in docs[:3] for t in d["topics"][:1]}]
+        dl = [{"title": "آخر يوم لتقديم الاستئناف (مثال)", "date": (today + datetime.timedelta(days=3)).isoformat(), "basis": "المادة (187) من نظام المرافعات الشرعية."}]
+        r = match(fl, [], dl, CH, docs, today)
+        Path(a.preview).write_text(render(*r)[0], encoding="utf-8")
+        print("العنوان:", subject(*r))
+        return
+    ok = fail = 0
+    for name, em, d in load_users(a.test, bool(CH)):
+        r = match(d.get("follows", []), d.get("items", []), d.get("deadlines", []), CH, docs, today)
+        if not any(r):
+            continue
+        h, t = render(*r)
+        o, f = G.send([(name, em)], ("[تجربة] " if a.test else "") + subject(*r), h, t, UNSUB)
+        ok, fail = ok + o, fail + f
+    print(f"تنبيهات أُرسلت: {ok}، وتعذر: {fail}.")
+    if a.send and not (fail and not ok):
+        G.git("tag", "-f", TAG, "HEAD")
+    if fail:
+        raise SystemExit(1)
+
+
+if __name__ == "__main__":
+    main()
