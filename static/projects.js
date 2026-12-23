@@ -16,7 +16,7 @@
   function run() {
     var t = nz(q.value.trim()), i = nz(ie.value.trim()), n = 0;
     items.forEach(function (li) {
-      var ok = (!st || li.dataset.s === st) && (!t || nz(li.dataset.q).indexOf(t) > -1) && (!i || nz(li.dataset.i).indexOf(i) > -1);
+      var ok = (!st || (st === 'issued' ? li.dataset.iss === '1' : li.dataset.s === st)) && (!t || nz(li.dataset.q).indexOf(t) > -1) && (!i || nz(li.dataset.i).indexOf(i) > -1);
       li.hidden = !ok; if (ok) n++;
     });
     c.textContent = 'النتائج: ' + n.toLocaleString('ar-SA');

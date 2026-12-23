@@ -1722,3 +1722,9 @@ mark.hl.g{background:#CDEFC4}mark.hl.b{background:#CBE3FF}mark.hl.p{background:#
 .pwa-i{background:none;border:0;padding:0;font:inherit;color:inherit;cursor:pointer;text-align:start}.pwa-i:hover{color:var(--gold)}.pwa-i[hidden]{display:none}
 .pwa-off{position:fixed;inset-inline:0;bottom:0;z-index:99;background:#7A4B00;color:#fff;text-align:center;padding:10px 16px;font-size:14px;line-height:1.7}
 main img{max-width:100%}
+/* حالة السريان */
+.vst{margin:10px 0 14px;padding:10px 14px;border-radius:12px;border:1px solid #E9EDF3;background:#fbfaf6}
+.vst p{margin:0}.vst .vq{display:block;margin-top:6px;font-size:.92rem;opacity:.85}
+.vst.vx{background:#fdf1f0;border-color:#e7b9b4}.vst.vw{background:#FFF8E6;border-color:#F0D58C}
+.tag.vt,i.vt{background:#fdf1f0;color:#8f2318;border:1px solid #e7b9b4;border-radius:999px;padding:0 8px;font-size:.75rem;font-style:normal;white-space:nowrap}
+.rels ul{columns:1}

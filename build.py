@@ -12,6 +12,8 @@ import yaml
 import sys as _sys
 _sys.path.insert(0, str(Path(__file__).resolve().parent / "tools"))
 from consolidate import consolidate  # noqa: E402
+import legal_links as LLK  # noqa: E402
+import project_links as PLK  # noqa: E402
 
 ROOT = Path(__file__).parent
 OUT = ROOT / "_site"
@@ -585,6 +587,79 @@ def guess_folder(t):
     return next((f for f, kw in _FOLD_KW if re.search(kw, t)), "مجالات أخرى")
 
 
+def ll_ref(kind, i):
+    """رابط وثيقة في المكتبة أو الأوامر: (المسار، العنوان)."""
+    if kind == "law":
+        return enc("/saudi-laws/" + LL.laws[i]["slug"]), law_title(LL.laws[i]["titleAr"])
+    d = LL.orders[i]
+    return f"/orders/{i}", (d["type"] + (f" رقم {d['number']}" if i in LL.okey else "") + ": " + d["title"])
+
+
+def law_validity(L):
+    """لافتة سريان النظام: ما حلّ محله بنص صريح، أو ما هو أحدث منه، أو أنه لم يبدأ العمل به بعد."""
+    if not LL:
+        return ""
+    v, p = LL.law(L["id"]), LL.pending(L["id"])
+    A = lambda kind, i: '<a href="{}">{}</a>'.format(*map(E, ll_ref(kind, i)))
+    box = lambda c, h, t: f'<div class="vst {c}"><p><b>{h}</b> {t}</p></div>'
+    if v:
+        k = v["k"]
+        ref = " و".join(filter(None, [A("law", v["by"]) if v.get("by") else "", (A("ord", v["ord"]) if v.get("ord") else "")]))
+        q = f' <span class="vq">نص المادة ({v["art"]}): "{E(v["quote"][:420])}{"…" if len(v["quote"]) > 420 else ""}"</span>' if v.get("art") else ""
+        if k == "mix":
+            return box("vn", "نسخة تجمع النظام ولائحته أو أدلته.", f"نص النظام وحده من مصدره الرسمي في: {A('law', v['by'])}. وعند الاختلاف فالعبرة بالنسخة الرسمية.")
+        if k == "same":
+            return box("vn", "هذه الوثيقة منشورة أيضًا في المكتبة", f"من {'هيئة الخبراء بمجلس الوزراء' if LL.laws[v['by']].get('importedFrom') == 'boe' else 'جريدة أم القرى'}: {A('law', v['by'])}.")
+        if k == "newer":
+            return box("vw", "صدر في الموضوع نفسه ما هو أحدث:", f"{ref}. " + (E(v["cond"]) if v.get("cond") else "ولم نجد نصًا صريحًا بإلغاء هذه الوثيقة، فتحقق قبل الاستناد إليها."))
+        if k == "cond":
+            return box("vw", "صدر ما يلغي هذه الوثيقة أو يحل محلها:", f"{ref}. {E(v['cond'])}")
+        if not v["done"]:
+            return box("vw", "سيُستبدل بهذا النص:", f"{ref}، ويُعمل بالجديد بعد مضي ({v['days']}) يومًا من نشره في {LLK.ar_date(v['pubd'])}، وينقضي الأجل في {LLK.ar_date(v['end'])}. وحتى ذلك التاريخ يبقى العمل بهذا النص.{q}")
+        when = (f" وبدأ العمل بالجديد بانقضاء ({v['days']}) يومًا من نشره في {LLK.ar_date(v['pubd'])}، أي بنهاية {LLK.ar_date(v['end'])}." if v.get("end") else "")
+        return box("vx", "غير سارٍ: أُلغي أو حلّ محله غيره.", f"{ref}.{when} ويبقى النص هنا للوقائع السابقة ومراجعة ما كان نافذًا وقتها.{q}")
+    if p:
+        end = p[0] + datetime.timedelta(days=p[1])
+        return box("vw", "لم يبدأ العمل به بعد.", f"يُعمل به بعد مضي ({p[1]}) يومًا من نشره في {LLK.ar_date(p[0])}، وينقضي الأجل في {LLK.ar_date(end)}.")
+    par = LX.parent.get(L["slug"]) if LX else None
+    pv = LL.law(LL.by_slug[par]) if par in LL.by_slug else None
+    if pv and pv["k"] == "repealed":
+        return box("vw", "النظام الذي صدرت هذه الوثيقة تنفيذًا له", ("حلّ محله غيره" if pv["done"] else "صدر ما يحل محله") + f": {A('law', LL.by_slug[par])}. فتحقق من استمرار العمل بها.")
+    return ""
+
+
+def vtag(i):
+    """وسم السريان في بطاقة النظام بالمكتبة، لما ليس ساريًا أو لم ينفذ أو صدر أحدث منه."""
+    m = LL.meta(i) or {}
+    t = {"ملغى": "غير سارٍ", "لم ينفذ بعد": "لم ينفذ بعد", "تحقق": "صدر أحدث منه"}.get(m.get("st")) or ("صدر بديله" if m.get("st") == "ساري" and m.get("by") else "")
+    return f'<span class="tag vt">{t}</span>' if t else ""
+
+
+REL_IN = {"repeal": "ألغاها أو حلّ محلها", "part": "ألغى أو استبدل جزءًا منها", "amend": "عدّلها", "extend": "مدّد العمل بها أو مهلة فيها"}
+REL_OUT = {"repeal": "تلغي أو تحل محل", "part": "تلغي أو تستبدل جزءًا من", "amend": "تعدّل", "extend": "تمدّد العمل بـ أو مهلة في"}
+
+
+def rel_box(kind, i, title):
+    """قائمة ما ذُكرت فيه الوثيقة برقمها وتاريخها في منطوق وثيقة أخرى، وما ذكرته هي."""
+    if not LL:
+        return ""
+    ins = LL.inb.get((kind, i), ())
+    outs = LL.out.get((kind, i), ())
+    if not ins and not outs:
+        return ""
+
+    def grp(rows, names):
+        h = ""
+        for k, nm in names.items():
+            rs = [r for r in rows if r[0] == k]
+            if rs:
+                h += f"<p><b>{nm}:</b></p><ul>" + "".join('<li><a href="{}">{}</a>{}</li>'.format(*map(E, ll_ref(*r[1])), f" (المادة {r[2]})" if r[2] else "") for r in rs) + "</ul>"
+        return h
+    n = len(ins) + len(outs)
+    return (f'<details class="regs rels"{" open" if n <= 6 else ""}><summary>{title} ({n})</summary>{grp(ins, REL_IN)}{grp(outs, REL_OUT)}'
+            '<p class="note">مستخرجة آليًا من منطوق الوثائق المنشورة في الموقع إذا ذكرت الوثيقة برقمها وتاريخها، فلا تشمل ما لم يُنشر فيه.</p></details>')
+
+
 def law_status(L):
     """بطاقة «حالة النص» في صفحة النظام: المصدر وتاريخ النسخة وما يُعرف من تعديلات."""
     uqn = L.get("importedFrom") == "uqn"
@@ -660,6 +735,7 @@ _XR_HEAD = re.compile(r"الماد[ةه]\s+")
 _XR_EXT = re.compile(r"\s*(?:،\s*)?(?:من|في|ب)\s*(?:نظام|لائحة|اللائحة|قانون|الاتفاقي|القرار|المرسوم|الأمر|القواعد|الضوابط)")
 # في اللائحة التي لها نظام أم: «المادة (5) من النظام» و«من هذا النظام» إحالة إلى النظام الأم لا إلى مادة في اللائحة
 _XR_EXT_REG = re.compile(r"\s*(?:،\s*)?(?:من|في|ب)\s*(?:نظام|لائحة|اللائحة|قانون|الاتفاقي|القرار|المرسوم|الأمر|القواعد|الضوابط|النظام|هذا النظام)")
+LL = None  # العلاقات بين الأدوات وحالة النفاذ (tools/legal_links.py)، يُبنى في main()
 LX = None  # فهرس الربط بين الوثائق (tools/lawlinks.py)، يُبنى في main()
 
 
@@ -828,18 +904,30 @@ def build_orders():
     D = [json.loads(f.read_text(encoding="utf-8")) for f in files]
     D.sort(key=lambda d: (_hkey(d.get("hijri")), d["uid"]), reverse=True)
     idx = []
+    vs = {d["uid"]: LL.order(d["uid"]) for d in D}
     for d in D:
         path = f"/orders/{d['uid']}"
+        if d["uid"] not in LL.okey and d["number"] and LLK.SELF.match(d["title"]) and d["number"] in d["title"]:
+            d.update(number="", docDate="")  # الرقم في العنوان رقم الأداة المعدَّلة، لا رقم هذه الوثيقة
         idx.append({"u": d["uid"], "t": d["type"], "n": d["number"], "d": d["docDate"], "i": d["issuer"], "p": d["topics"],
-                    "h": d["hijri"], "g": d["greg"], "s": d["title"], "f": d["file"], **({"v": d["valid"]} if d.get("valid") else {})})
+                    "h": d["hijri"], "g": d["greg"], "s": d["title"], "f": d["file"], **({"v": vs[d["uid"]][0]} if vs[d["uid"]][0] else {})})
         nc = d.get("source") == NCAR
         cr, crld = crumbs([("الرئيسية", "/"), ("الأوامر والتعاميم", "/orders/"), (d["type"], None)])
         rows = [("نوع المستند", d["type"]), ("رقم المستند", d["number"]), ("تاريخ المستند", (d["docDate"] + "هـ") if d["docDate"] else ""),
                 ("الجهة المصدرة", d["issuer"]), ("الموضوع", "، ".join(d["topics"])),
                 ("تاريخ النشر في أم القرى", (f"العدد {d['uqIssue']}، " if d.get("uqIssue") else "") + hdate(d["hijri"]) if not nc or d.get("uqIssue") else ""),
-                ("النفاذ", d.get("valid", "") + ("، وصدرت عليه تعديلات" if d.get("amended") else "") if d.get("valid") else ""),
+                ("النفاذ", None),
                 ("نوع الملف", d["file"])]
-        meta = "".join(f"<tr><th>{E(k)}</th><td>{E(v)}</td></tr>" for k, v in rows if v)
+        vst, vwhy, vsrc = vs[d["uid"]]
+        if vwhy == "ncar":
+            vtxt = E(vst) + ("، وصدرت عليه تعديلات" if d.get("amended") else "") + ' <small>(بحسب المركز الوطني للوثائق والمحفوظات)</small>'
+        elif vsrc:
+            why = {"repeal": "ألغاها أو حلّ محلها", "wait": "صدر ما يحل محلها ولم يثبت بدء العمل به"}.get(
+                vwhy, "الصادر بها غير سارٍ" if vst == "غير سارية" else "النص الصادر بها مدرج ساريًا لدى هيئة الخبراء")
+            vtxt = f'{E(vst or "غير محدد")} <small>({why}: ' + '<a href="{}">{}</a>'.format(*map(E, ll_ref(*vsrc))) + ")</small>"
+        else:
+            vtxt = "غير محدد <small>(لم نجد في المصادر الرسمية المنشورة ما يثبت الإلغاء أو يؤكد السريان)</small>"
+        meta = "".join(f"<tr><th>{E(k)}</th><td>{vtxt if k == 'النفاذ' else E(v)}</td></tr>" for k, v in rows if v or k == "النفاذ")
         sub = f'<p class="lead">{E(d["uqnTitle"])}</p>' if d["uqnTitle"] != d["title"] else ""
         ld = {"@context": "https://schema.org", "@type": "Legislation", "name": d["title"], "legislationType": d["type"],
               "legislationJurisdiction": "SA", "inLanguage": "ar", "isBasedOn": d["url"],
@@ -847,6 +935,7 @@ def build_orders():
               **({"legislationPassedBy": {"@type": "Organization", "name": d["issuer"]}} if d["issuer"] else {})}
         body = f"""{cr}<article class="order"><h1>{E(d["title"])}</h1>{sub}
 <table class="otab">{meta}</table>
+{rel_box("ord", d["uid"], "علاقتها بأدوات أخرى")}
 <div class="obody">{LX.link(d["body"], None) if LX else d["body"]}</div>
 <p class="note"><b>المصدر:</b> <a href="{E(d["url"])}" rel="noopener" target="_blank">{"المركز الوطني للوثائق والمحفوظات (قاعدة الأنظمة واللوائح)" if nc else "جريدة أم القرى (الجريدة الرسمية)"}</a>. النص منقول كما {"ينشره المركز" if nc else "نُشر فيها"}، وقد يكون عُدّل أو أُلغي لاحقًا؛ فارجع إلى <a href="https://laws.boe.gov.sa" rel="nofollow noopener" target="_blank">هيئة الخبراء بمجلس الوزراء</a> للنص النافذ.</p>
 <p><a class="toolcta" href="/orders/">تصفح كل الأوامر والتعاميم حسب النوع والجهة والموضوع ←</a></p></article>"""
@@ -871,13 +960,13 @@ def build_orders():
 <label>المصدر (الجهة)<input id="oi" list="oil" placeholder="ابحث باسم الجهة"><datalist id="oil">{"".join(f'<option value="{E(x)}">' for x in issuers)}</datalist></label>
 <label>الموضوع الرئيسي<select id="op"><option value="">كل الموضوعات</option>{"".join(f'<option>{E(t)}</option>' for t in tops)}</select></label>
 <label>رقم المستند<input id="on" inputmode="text" placeholder="مثال: م/151"></label>
-<label>النفاذ (وفق المركز الوطني)<select id="ov"><option value="">الكل</option><option value="سارية">سارية</option><option value="غير سارية">غير سارية</option></select></label>
+<label>النفاذ<select id="ov"><option value="">الكل</option><option value="سارية">سارية</option><option value="غير سارية">غير سارية</option><option value="غير محدد">غير محدد</option></select></label>
 <label>السنة (هجري)<select id="oy"><option value="">كل السنوات</option>{"".join(f'<option value="{y}">{y}هـ</option>' for y in years)}</select></label>
 <label>نوع الملف<select id="of"><option value="">الكل</option><option>نص</option><option>نص وجداول</option></select></label>
 </div><p id="oc" class="meta" aria-live="polite"></p></div>
 <ol id="ol" class="olist">{first}</ol>
 <p><button type="button" id="om" class="btn" hidden>عرض المزيد</button></p>
-<p class="note">المصادر: <a href="https://www.uqn.gov.sa/decisions" rel="noopener" target="_blank">جريدة أم القرى</a>، قسم القرارات والأنظمة (المنشور منذ 1442هـ)؛ و<a href="https://ncar.gov.sa/rules-regulations" rel="noopener" target="_blank">المركز الوطني للوثائق والمحفوظات</a> (قاعدة الأنظمة واللوائح والاتفاقيات، ومنه حالة النفاذ). يُصنَّف الموضوع والجهة آليًا من عنوان المستند ومطلعه، والعبرة بنص المستند. والتعاميم المنشورة هنا هي ما نشرته الجريدة الرسمية؛ وتعاميم الجهات القضائية تُراجع في مواقعها الرسمية. والنص النافذ بعد التعديلات يُراجع في هيئة الخبراء بمجلس الوزراء.</p>
+<p class="note">المصادر: <a href="https://www.uqn.gov.sa/decisions" rel="noopener" target="_blank">جريدة أم القرى</a>، قسم القرارات والأنظمة (المنشور منذ 1442هـ)؛ و<a href="https://ncar.gov.sa/rules-regulations" rel="noopener" target="_blank">المركز الوطني للوثائق والمحفوظات</a> (قاعدة الأنظمة واللوائح والاتفاقيات). وحالة النفاذ من المركز، أو من نص أداة لاحقة ذكرت الوثيقة برقمها وتاريخها، أو من قائمة هيئة الخبراء، ومستندها مبيّن في صفحة كل وثيقة؛ وما لا دليل عليه «غير محدد». يُصنَّف الموضوع والجهة آليًا من عنوان المستند ومطلعه، والعبرة بنص المستند. والتعاميم المنشورة هنا هي ما نشرته الجريدة الرسمية؛ وتعاميم الجهات القضائية تُراجع في مواقعها الرسمية. والنص النافذ بعد التعديلات يُراجع في هيئة الخبراء بمجلس الوزراء.</p>
 <script src="/static/orders.js?v={VER}" defer></script>"""
     write("/orders/", page("/orders/", "الأوامر الملكية والمراسيم والقرارات والتعاميم", body,
                            "الأوامر الملكية والمراسيم وقرارات مجلس الوزراء والقرارات الوزارية والتعاميم بنصوصها من جريدة أم القرى، مع تصفية بالنوع والجهة والموضوع ورقم المستند.",
@@ -900,27 +989,42 @@ def build_projects():
             return f"{dd} {AR_MONTHS[m - 1]} {y}م"
         except Exception:
             return ""
+    PM = PLK.match(P, LL)
+
+    def existing(m):
+        """سطور «النظام القائم وما صدر بعد الطرح» من project_links.match."""
+        T = {"now": "القائم عند الطرح", "parent": "النظام المتصل", "amended": "عُدّل بعد الطرح بـ", "after": "نُشر بعد الطرح بالاسم نفسه"}
+        h = ""
+        for k, nm in T.items():
+            ls = []
+            for kk, (kind, i) in m:
+                if kk == k:
+                    d = PLK.doc_date(LL, kind, i) if k in ("after", "amended") else None
+                    ls.append('<a href="{}">{}</a>'.format(*map(E, ll_ref(kind, i))) + (f" ({ar_d(d.isoformat())})" if d else ""))
+            if ls:
+                h += f"<b>{nm}:</b> {'، '.join(ls)}. "
+        return f'<p class="pex">{h}</p>' if h else ""
     LBL = {"open": "مفتوح للمرئيات", "closed": "انتهى الاستطلاع", "unknown": "موعد الانتهاء غير مذكور"}
     items = []
     for i, p in enumerate(P):
         st = status(p)
-        items.append(f"""<li class="pj" data-s="{st}" data-e="{E(p['ends'])}" data-q="{E(p['name'] + ' ' + p['entity'])}" data-i="{E(p['entity'])}">
+        items.append(f"""<li class="pj" data-s="{st}"{' data-iss="1"' if any(k == 'after' for k, _ in PM[i]) else ''} data-e="{E(p['ends'])}" data-q="{E(p['name'] + ' ' + p['entity'])}" data-i="{E(p['entity'])}">
 <h3>{E(p['name'])}</h3>
 <p class="om">{('<b>' + E(p['entity']) + '</b> · ') if p['entity'] else ''}طُرح بحسب تقرير أم القرى المنشور {ar_d(p['greg'])}{(' · ينتهي الاستطلاع ' + ar_d(p['ends'])) if p['ends'] else ''} · <span class="pst {st}">{LBL[st]}</span></p>
 {('<p><b>الهدف كما ورد في التقرير:</b> ' + E(p['aim']) + '.</p>') if p['aim'] else ''}
-<p class="pl"><a href="{E(p['report'])}" rel="noopener" target="_blank">التقرير في جريدة أم القرى</a> · <a href="https://istitlaa.ncc.gov.sa/" rel="noopener" target="_blank">إبداء المرئيات في منصة استطلاع</a></p></li>""")
+{existing(PM[i])}<p class="pl"><a href="{E(p['report'])}" rel="noopener" target="_blank">التقرير في جريدة أم القرى</a> · <a href="https://istitlaa.ncc.gov.sa/" rel="noopener" target="_blank">إبداء المرئيات في منصة استطلاع</a></p></li>""")
     n_open = sum(1 for p in P if status(p) == "open")
     ents = sorted({p["entity"] for p in P if p["entity"]})
     cr, crld = crumbs([("الرئيسية", "/"), ("مشاريع الأنظمة واللوائح", None)])
     body = f"""{cr}<h1>مشاريع الأنظمة واللوائح المطروحة لأخذ المرئيات</h1>
 <p class="lead">مشروعات الأنظمة واللوائح والقواعد التي طرحتها الجهات الحكومية في منصة «استطلاع» لأخذ مرئيات العموم قبل إقرارها، كما أعلنتها جريدة أم القرى في تقاريرها، مع الجهة وهدف المشروع وموعد انتهاء الاستطلاع. المفتوح منها الآن: <b id="pno">{n_open}</b>.</p>
 <div class="ofilt" role="search">
-<div class="ktabs" role="group" aria-label="الحالة"><button type="button" class="chip on" data-s="" aria-pressed="true">الكل ({len(P)})</button><button type="button" class="chip" data-s="open" aria-pressed="false">مفتوح للمرئيات</button><button type="button" class="chip" data-s="closed" aria-pressed="false">انتهى الاستطلاع</button></div>
+<div class="ktabs" role="group" aria-label="الحالة"><button type="button" class="chip on" data-s="" aria-pressed="true">الكل ({len(P)})</button><button type="button" class="chip" data-s="open" aria-pressed="false">مفتوح للمرئيات</button><button type="button" class="chip" data-s="closed" aria-pressed="false">انتهى الاستطلاع</button><button type="button" class="chip" data-s="issued" aria-pressed="false">نُشر بعد الطرح ({sum(1 for m in PM if any(k == 'after' for k, _ in m))})</button></div>
 <div class="orow"><label>بحث في اسم المشروع<input id="pq" type="search" placeholder="مثال: نظام الاتصالات"></label>
 <label>الجهة<input id="pi" list="pil" placeholder="ابحث باسم الجهة"><datalist id="pil">{"".join(f'<option value="{E(x)}">' for x in ents)}</datalist></label></div>
 <p id="pc" class="meta" aria-live="polite"></p></div>
 <ol id="pjl" class="olist pjl">{"".join(items)}</ol>
-<p class="note">المصدر: تقارير <a href="https://www.uqn.gov.sa/news/reports" rel="noopener" target="_blank">جريدة أم القرى</a> عن المشروعات المطروحة في <a href="https://istitlaa.ncc.gov.sa/" rel="noopener" target="_blank">منصة استطلاع</a>. تذكر التقارير أبرز المشروعات المطروحة في كل أسبوع لا جميعها، وقد يُمدَّد الاستطلاع أو يُغلق؛ فالعبرة بما في منصة استطلاع. والمشروع لا يُعمل به قبل إقراره ونشره.</p>
+<p class="note">المصدر: تقارير <a href="https://www.uqn.gov.sa/news/reports" rel="noopener" target="_blank">جريدة أم القرى</a> عن المشروعات المطروحة في <a href="https://istitlaa.ncc.gov.sa/" rel="noopener" target="_blank">منصة استطلاع</a>. تذكر التقارير أبرز المشروعات المطروحة في كل أسبوع لا جميعها، وقد يُمدَّد الاستطلاع أو يُغلق؛ فالعبرة بما في منصة استطلاع. والمشروع لا يُعمل به قبل إقراره ونشره. و«القائم» و«ما نُشر بعد الطرح» يُربطان آليًا بتطابق اسم الوثيقة كاملًا مع مكتبة الموقع، وقد تختلف الصيغة المقرّة عن الصيغة المطروحة.</p>
 <script src="/static/projects.js?v={VER}" defer></script>"""
     write("/law-projects/", page("/law-projects/", "مشاريع الأنظمة واللوائح المطروحة لأخذ المرئيات (استطلاع)", body,
                                  "مشروعات الأنظمة واللوائح المطروحة في منصة استطلاع لأخذ المرئيات قبل إقرارها، مع الجهة والهدف وموعد انتهاء الاستطلاع، كما أعلنتها جريدة أم القرى.",
@@ -1095,6 +1199,10 @@ def main():
     global LX
     _sp1 = _iu0.spec_from_file_location("lawlinks", ROOT / "tools/lawlinks.py"); _LLm = _iu0.module_from_spec(_sp1); _sp1.loader.exec_module(_LLm)
     LX = _LLm.Index(laws, PREC.ordinal)
+    global LL
+    LL = LLK.Links(ROOT, datetime.date.fromisoformat(TODAY))
+    for i0, src0, q0 in LL.unreviewed():
+        print(f"تنبيه: نص يلغي نظامًا في المكتبة ولم يُراجع في content/law-status.json: {i0} ← {src0}: {q0}")
     # مبادئ المحكمة الإدارية العليا ومدونات اللجان الزكوية والضريبية والجمركية ← الأنظمة ومواد (content/doc-links.json، tools/doc_links.py)
     law_docs, art_docs = {}, {}
     # ---------- شروح الأنظمة ومراجعها (content/commentary/{lawId}.json) ----------
@@ -1289,7 +1397,7 @@ def main():
                          + "".join(f"<li>{h}</li>" for _, _, h in ld_items) + '</ul></details>')
         toc, out, cur_s, cur_c = [], [], None, None
         last = 1  # مستوى آخر عنوان هيكلي، ليبقى ترتيب العناوين متسلسلًا
-        cons = {id(x): consolidate(x) for x in arts_l} if L.get("importedFrom") == "boe" else {}
+        cons = {id(x): consolidate(x, L["id"]) for x in arts_l} if L.get("importedFrom") == "boe" else {}
         nmerged = sum(1 for c in cons.values() if c["state"] in ("merged", "repealed"))
         nunmerged = sum(1 for c in cons.values() if c["state"] == "unmerged")
         valid = {} if L.get("seqNumbers") else {x["articleNumber"]: f'a{x["articleNumber"]}' for x in arts_l
@@ -1305,7 +1413,7 @@ def main():
             xr_out[n0] = tg
             for t0 in tg:
                 xr_in.setdefault(t0, set()).add(n0)
-        snip = {x["articleNumber"]: (x.get("contentAr") or "").strip().replace("\n", " ") for x in arts_l if x["articleNumber"] in valid}
+        snip = {x["articleNumber"]: ((cons.get(id(x)) or {}).get("cur") or x.get("contentAr") or "").strip().replace("\n", " ") for x in arts_l if x["articleNumber"] in valid}
         for ai, x in enumerate(arts_l):
             if x.get("sectionId") != cur_s and x.get("sectionId") in secs:
                 cur_s = x["sectionId"]
@@ -1325,7 +1433,7 @@ def main():
             panels = []  # (المفتاح، العنوان، العدد، المحتوى)
             notes = ""
             cs = cons.get(id(x)) or {"state": "orig"}
-            orig_html = X(para(x["contentAr"])) if (x.get("contentAr") or "").strip() else "<i>لا يورد موقع هيئة الخبراء نصًا لهذه المادة، وانظر الحاشية أدناه.</i>"
+            orig_html = X(para(x["contentAr"].split("\nتعديلات المادة")[0])) if (x.get("contentAr") or "").strip() else "<i>لا يورد موقع هيئة الخبراء نصًا لهذه المادة، وانظر الحاشية أدناه.</i>"
             badge = ""
             if cs["state"] in ("merged", "repealed"):
                 hist = "".join(f'<div class="notes amend">{para(ev[1])}</div>' for ev in cs["events"])
@@ -1335,12 +1443,18 @@ def main():
                 body_html = f'<p class="v-cur">{cur_html}</p><p class="v-org">{orig_html}</p>'
                 panels.append(("hist", "نص الإضافة" if added else "التعديلات السابقة", len(cs["events"]),
                                ("" if added else f'<p class="h-orig"><b>النص الأصلي قبل التعديل:</b><br>{orig_html}</p>') + hist))
+                if cs.get("info"):
+                    notes += '<p class="note">في حواشي هذه المادة حكم لا يغيّر نصها (كتفسير أو مادة مستقلة مضافة)، تجده في «التعديلات السابقة» أدناه.</p>'
+            elif cs["state"] == "info":
+                body_html = f"<p>{orig_html}</p>"
+                notes += '<div class="notes amend"><b>حاشية هيئة الخبراء على المادة</b><small> (لا تغيّر نص المادة أعلاه):</small><br>' + para(x["amendAr"]) + "</div>"
             else:
                 body_html = f"<p>{orig_html}</p>"
                 if x.get("amendAr"):
                     badge = ' <span class="abadge">معدّلة</span>'
-                    notes += ('<div class="notes amend"><b>تعديل لم يُدمج في النص أعلاه (كما أوردته هيئة الخبراء)</b>'
-                              '<small> — تعديل جزئي (فقرة أو عبارة) لا يُدمج آليًا، فاقرأ المادة مع تعديلها:</small><br>' + para(x["amendAr"]) + "</div>")
+                    why = ("لم تنشر الهيئة نص التعديل في هذا الموضع" if (cs.get("why") or "").startswith("الحاشية تذكر") else "لم يتيسر دمجه بيقين")
+                    notes += (f'<div class="notes amend"><b>تعديل لم يُدمج في النص أعلاه</b><small> ({why}؛ فاقرأ المادة مع تعديلها كما أوردته هيئة الخبراء):</small><br>'
+                              + para(x["amendAr"]) + "</div>")
             pitems = precs.get(L["slug"], {}).get(n) if isinstance(n, int) else None
             mk = MADDA_KEYS.get(L["slug"])
             if pitems:
@@ -1394,11 +1508,11 @@ def main():
         L2, consol_banner = L, ""
         if nmerged or nunmerged:
             L2 = dict(L, textStatus=dict(L.get("textStatus") or {}, text=(
-                f"النص المعروض صيغة موحدة غير رسمية: دُمج فيه آليًا ما أوردته الهيئة نصًا بديلًا كاملًا لمادة أو إلغاءً لها ({nmerged} مادة)، "
-                f"وبقيت التعديلات الجزئية ظاهرة تحت موادها دون دمج ({nunmerged} مادة). والعبرة بالنص المنشور في الجريدة الرسمية."), url=L.get("sourceUrl"), urlTitle="النص في هيئة الخبراء"))
+                f"النص المعروض صيغة موحدة غير رسمية: دُمجت فيه التعديلات والإلغاءات التي أوردتها الهيئة في حواشيها ({nmerged} مادة)"
+                + (f"، وبقي ما لم يمكن دمجه بيقين ظاهرًا تحت مادته ({nunmerged} مادة)" if nunmerged else "") + ". والعبرة بالنص المنشور في الجريدة الرسمية."), url=L.get("sourceUrl"), urlTitle="النص في هيئة الخبراء"))
             if nmerged:
                 consol_banner = ('<div class="consol"><p><b>النص المحدَّث (صيغة موحدة غير رسمية).</b> تُعرض كل مادة بآخر صيغة لها بعد تعديلاتها، '
-                                 'وتحت المادة المعدلة زر لنصها الأصلي وتعديلاتها السابقة بتواريخها وأدواتها. ما كان تعديلًا جزئيًا لفقرة أو عبارة يبقى ظاهرًا تحت مادته دون دمج. '
+                                 'وتحت المادة المعدلة زر لنصها الأصلي وتعديلاتها السابقة بتواريخها وأدواتها. وما لم يمكن دمجه بيقين يبقى ظاهرًا تحت مادته مع بيان ذلك. '
                                  'والمرجع النص المنشور في الجريدة الرسمية.</p>'
                                  '<button type="button" class="vtog" aria-pressed="false">عرض النص الأصلي قبل التعديلات</button></div>')
         path = f"/saudi-laws/{L['slug']}"
@@ -1409,12 +1523,12 @@ def main():
                 "نظام_الأحوال_الشخصية": '<a class="toolcta" href="/tools/mawarith">حاسبة المواريث: احسب نصيب كل وارث وفق أحكام الميراث في هذا النظام ←</a>'}.get(L["slug"], "")
         if "الإفلاس" in L["slug"]:
             lcta = '<a class="toolcta" href="/bankruptcy/">دليل الإفلاس: الإجراءات السبعة وحقوق المدين والدائن، وأداة اختيار الإجراء المناسب ←</a>'
-        body = f"""{cr}<h1>{E(title)}</h1><p class="lead">{E(L.get('descriptionAr') or '')}</p>{lcta}
+        body = f"""{cr}<h1>{E(title)}</h1>{law_validity(L)}<p class="lead">{E(L.get('descriptionAr') or '')}</p>{lcta}
 <ul class="info">{''.join(info)}<li><b>عدد المواد المعروضة:</b> {len(arts_l)}</li></ul>{src}{regs_box}
 {share(SITE + "/saudi-laws/" + enc(L['slug']), title, "شارك هذا النظام:")}
 {('<p class="note"><b>تعديلات لاحقة منشورة:</b> ' + '، '.join('<a href="' + E(a['url']) + '" rel="nofollow noopener" target="_blank">' + E(a['title']) + '</a>' for a in L['amendments']) + '. النص أدناه هو نص الإصدار الأول قبل هذه التعديلات.</p>') if L.get('amendments') else ''}
 {'<p class="note">يتضمن النص الرسمي جداول أو ملاحق لا تُعرض هنا، ويُرجع إليها في <a href="' + E(L['sourceUrl']) + '" rel="nofollow noopener" target="_blank">النص الرسمي</a>.</p>' if L.get('hasAnnex') else ''}
-{law_status(L2)}{consol_banner}
+{law_status(L2)}{consol_banner}{rel_box("law", L["id"], "أوامر وقرارات وأنظمة عدّلت هذه الوثيقة أو ألغتها أو ذُكر فيها ذلك")}
 {('<details class="toc" open><summary>فهرس الأبواب</summary><ol>' + ''.join(toc) + '</ol></details>') if toc else ''}
 <div class="lawbar" role="search"><input id="lq" type="search" placeholder="ابحث في نص النظام" aria-label="بحث في نص النظام"><span class="lgo"><input id="ln" type="number" min="1" inputmode="numeric" placeholder="المادة" aria-label="رقم المادة"><button type="button" id="lgo">اذهب</button></span><small id="lcnt" aria-live="polite"></small></div>
 <div class="law" data-law="{E(L['slug'])}" data-cite="{E(law_cite(L))}" data-fp="{law_fps[L['slug']]}">{''.join(out)}</div>
@@ -1426,7 +1540,7 @@ def main():
             ld.update({"isAccessibleForFree": False, "hasPart": {"@type": "WebPageElement", "isAccessibleForFree": False, "cssSelector": ".gated"}})
         write(path, page(path, L.get("seoTitle") or title, body, desc, jsonld=[ld, crld]), (L.get("updatedAt") or "")[:10] or None)
         kind = L.get("boeKind") or law_kind(title)
-        lcard_list.append(f'<a class="card law-c" data-k="{KIND_KEY[kind]}" data-t="{E(title)}" href="{enc(path)}"><span class="ph-i">§</span><h3>{E(title)}</h3><p>{E((L.get("descriptionAr") or "")[:160])}</p><span class="tags"><span class="tag">{len(arts_l)} مادة</span><span class="tag kt">{KIND_LABEL[kind]}</span></span></a>')
+        lcard_list.append(f'<a class="card law-c" data-k="{KIND_KEY[kind]}" data-t="{E(title)}" href="{enc(path)}"><span class="ph-i">§</span><h3>{E(title)}</h3><p>{E((L.get("descriptionAr") or "")[:160])}</p><span class="tags"><span class="tag">{len(arts_l)} مادة</span><span class="tag kt">{KIND_LABEL[kind]}</span>{vtag(L["id"])}</span></a>')
         lfold.setdefault(L.get("boeFolder") or guess_folder(title), []).append(lcard_list[-1])
     otops = sorted({t for f in (ROOT / "content/orders").glob("*.json") for t in json.loads(f.read_text(encoding="utf-8")).get("topics") or []})
     (OUT / "data/topics.json").write_text(json.dumps({"folders": sorted(f for f in lfold if f != PDF_FOLDER), "topics": otops}, ensure_ascii=False), encoding="utf-8")
@@ -1456,7 +1570,7 @@ def main():
 
     import importlib.util as _iu
     _sp = _iu.spec_from_file_location("lawsearch", ROOT / "tools/lawsearch.py"); _ls = _iu.module_from_spec(_sp); _sp.loader.exec_module(_ls)
-    _ls.build(laws, OUT, law_title, law_kind)
+    _ls.build(laws, OUT, law_title, law_kind, LL.meta)
 
     # ---------- الصفحات ----------
     soc_list = "".join(f'<li><a href="{u}" rel="noopener" target="_blank">{E(n)}</a></li>' for n, u in SOCIAL)
@@ -2822,6 +2936,13 @@ fetch('/search-index.json').then(function(r){return r.json();}).then(function(d)
             path = f"/madda/{key}/{n}"
             madda_links[(L["slug"], n)] = path
             t = f' – {E(x["articleTitleAr"])}' if x.get("articleTitleAr") else ""
+            cs = consolidate(x, L["id"]) if L.get("importedFrom") == "boe" else {"state": "orig"}
+            cur = cs["cur"] if cs["state"] == "merged" else "أُلغيت هذه المادة." if cs["state"] == "repealed" else x["contentAr"]
+            amd = ""
+            if cs["state"] in ("merged", "repealed"):
+                amd = f'<p class="note">النص بعد دمج التعديلات التي أوردتها هيئة الخبراء (صيغة موحدة غير رسمية)، ونصوص التعديلات في <a href="{enc(lawp)}#a{n}">صفحة النظام</a>.</p>'
+            elif cs["state"] == "unmerged":
+                amd = f'<div class="notes amend"><b>تعديل لم يُدمج في النص أعلاه (كما أوردته هيئة الخبراء):</b><br>{para(x["amendAr"])}</div>'
             notes = f'<h2>ما يتصل بها من اللائحة التنفيذية</h2><div class="notes">{para(x["notesAr"])}</div>' if x.get("notesAr") else ""
             refs = cites.get((L["slug"], n), {})
             refl = "".join(f'<li><a href="{enc(u)}">{E(nm)}</a></li>' for u, nm in sorted(refs.items(), key=lambda kv: kv[1]))
@@ -2835,7 +2956,7 @@ fetch('/search-index.json').then(function(r){return r.json();}).then(function(d)
             cr, crld = crumbs([("الرئيسية", "/"), ("الأنظمة السعودية", "/saudi-laws/"), (ltitle, lawp), (f"المادة ({n})", None)])
             body = f"""{cr}<h1>المادة ({n}) من {E(short)}</h1>
 <p class="lead">نص المادة ({n}) من {E(ltitle)} كما في مكتبة الأنظمة{"، مع روابط ما يشرحها في الموقع" if refl else ""}{("، " + PREC.count_phrase(len(lprec[n]))) if lprec.get(n) else ""}.</p>
-<section class="law-art madda"><h2 class="ah">نص المادة ({n}){t}</h2><p>{para(x["contentAr"])}</p></section>
+<section class="law-art madda"><h2 class="ah">نص المادة ({n}){t}</h2><p>{para(cur)}</p>{amd}</section>
 {notes}
 {prech}
 {f'<h2>تشرحها على الموقع</h2><ul class="mref">{refl}</ul>' if refl else ""}
@@ -2847,7 +2968,7 @@ fetch('/search-index.json').then(function(r){return r.json();}).then(function(d)
                   "legislationIdentifier": f"المادة {n}", "url": SITE + path, "legislationJurisdiction": "المملكة العربية السعودية",
                   "isPartOf": {"@type": "Legislation", "name": ltitle, "url": SITE + enc(lawp)}}
             write(path, page(path, f"المادة {n} من {short}: النص الكامل", body,
-                             f"نص المادة ({n}) من {short}: {x['contentAr']}", jsonld=[crld, ld]), TODAY)
+                             f"نص المادة ({n}) من {short}: {cur}", jsonld=[crld, ld]), TODAY)
     # روابط «صفحة المادة» في صفحات الأنظمة
     for slug in {s for s, _ in madda_links}:
         f = OUT / "saudi-laws" / f"{slug}.html"
