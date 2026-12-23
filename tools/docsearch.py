@@ -188,6 +188,22 @@ def collect(root, madda):
                        "", G["base"] + quote(p["file"]) + f"#page={n}", 1]
                 docs.append((((str(int(y) - 579)) if y else "1440") + "0000", rec, p["title"] + " " + " ".join(codes), words, codes, (hk, n, txt) if ok else None, mentioned(txt)))
 
+    # مدونة المبادئ المصرفية والتمويلية صفحةً صفحة (content/bfc-codex.json، tools/pdf_text.py bfc)
+    f, pf = C / "bfc-codex.json", C / "pdf-text" / "bfc" / "codex.json.gz"
+    if f.exists() and pf.exists():
+        B = json.loads(f.read_text(encoding="utf-8"))
+        url, iss = B["base"] + quote(B["file"]), B["issuer"]
+        docs.append((B["year"] + "0000", [3, B["title"], "مدونة المبادئ · " + iss, "", "/bfc-codex/", 0], B["title"], "مدونه لجنه المنازعات المصرفيه التمويليه البنوك " + B["title"], []))
+        heads = sorted((x["page"], s["name"] + "، " + x["title"]) for s in B["sections"] for x in s["items"])
+        hk = hashlib.md5(B["file"].encode()).hexdigest()[:10]
+        T = json.loads(gzip.decompress(pf.read_bytes()))
+        for n, txt in enumerate(T["pages"], 1):
+            top = next((t for pg, t in reversed(heads) if pg <= n), None)
+            if not top:
+                continue  # التقديم والفهرس
+            rec = [5, f"{B['title']} — صفحة {n}", f"{top} · {iss}", "", f"{url}#page={n}", 1]
+            docs.append((B["year"] + "0000", rec, B["title"] + " " + top, pdf_tokens(txt, root), [], (hk, n, txt), mentioned(txt)))
+
     # مشاريع الأنظمة المطروحة لأخذ المرئيات
     f = C / "projects.json"
     if f.exists():

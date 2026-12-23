@@ -2,6 +2,7 @@
 
   python3 tools/pdf_text.py gstc   مدونات اللجان الزكوية والضريبية والجمركية (content/gstc-codices.json)
   python3 tools/pdf_text.py bog    مبادئ المحكمة الإدارية العليا (content/bog-principles.json)
+  python3 tools/pdf_text.py bfc    مدونة المبادئ المصرفية والتمويلية (content/bfc-codex.json، يحتاج pdfplumber)
 
 ينزّل كل ملف من موقع الجهة نفسها (gstc.gov.sa وwww.bog.gov.sa)، ويستخرج طبقة النص صفحةً صفحة بـpdftotext،
 ويحفظ في content/pdf-text/<kind>/<key>.json.gz: {"url", "pages": [نص الصفحة...], "ok": [هل حروف الصفحة سليمة]}.
@@ -52,7 +53,7 @@ def fetch(url):
     if not p.exists() or p.stat().st_size < 1000:
         for k in range(3):
             try:
-                with urlopen(Request(url, headers={"User-Agent": "Mozilla/5.0 (site search indexer)"}), timeout=120) as r:
+                with urlopen(Request(url, headers={"User-Agent": "Mozilla/5.0 (site search indexer)"}), timeout=300) as r:
                     p.write_bytes(r.read())
                 break
             except Exception as e:
@@ -71,7 +72,39 @@ def pages(pdf):
     return ps
 
 
+def glyph_pages(pdf):
+    """نص الصفحات بترتيب الحروف على السطر من اليمين (pdfplumber). pdftotext يعكس الحروف المركبة في هذا الملف
+    (المجال ← املجال)، وهنا يُقرأ كل حرف مركب وحدةً واحدة، ثم تُعاد الأرقام إلى اتجاهها."""
+    import pdfplumber
+    num = re.compile(r"\d+(?:[/.]\d+)*")
+    out = []
+    with pdfplumber.open(str(pdf)) as d:
+        for p in d.pages:
+            rows = []
+            for c in sorted((c for c in p.chars if c["text"].strip(" ") or c["text"] == " "), key=lambda c: c["bottom"]):
+                if re.fullmatch(r"[\u064b-\u0652]+", c["text"]):
+                    continue  # التشكيل المنفصل يقع على سطر مستقل
+                if rows and c["bottom"] - rows[-1][0] < 5:
+                    rows[-1][1].append(c)
+                else:
+                    rows.append([c["bottom"], [c]])
+            lines = []
+            for _, cs in rows:
+                t = "".join(c["text"] for c in sorted(cs, key=lambda c: -(c["x0"] + c["x1"])))
+                t = t.replace("\u0640", "").translate(str.maketrans("٠١٢٣٤٥٦٧٨٩", "0123456789"))
+                t = re.sub(r"[ \t]+", " ", num.sub(lambda m: m.group()[::-1], t)).strip()
+                if t:
+                    lines.append(t)
+            # ألف التنوين المفصولة عن كلمتها بمسافة في الملف («تأمين ا») تُوصل بها
+            out.append(re.sub(r"(?<=[\u0621-\u064a]) ا(?=[ .،؛:)]|$)", "ا", "\n".join(lines), flags=re.M))
+            p.close()
+    return out
+
+
 def items(kind):
+    if kind == "bfc":
+        B = json.loads((ROOT / "content/bfc-codex.json").read_text(encoding="utf-8"))
+        return [("codex", B["base"] + quote(B["file"]))]
     if kind == "gstc":
         G = json.loads((ROOT / "content/gstc-codices.json").read_text(encoding="utf-8"))
         return [(Path(p["file"]).stem, G["base"] + quote(p["file"])) for p in G["items"]]
@@ -88,7 +121,7 @@ def run(kind, force=False):
         if f.exists() and not force:
             continue
         try:
-            ps = pages(fetch(url))
+            ps = (glyph_pages if kind == "bfc" else pages)(fetch(url))
         except Exception as e:
             print("تعذر:", url, e); fail += 1
             continue
