@@ -1833,3 +1833,39 @@ main>.phero+.hsearch.big::before{content:"";position:absolute;inset-inline-end:2
  .dflt select,.dflt input{min-height:38px;font-size:13px;padding:4px 8px;width:100%;min-width:0;max-width:100%}
 }
 .dym{font-size:16px;margin:6px 0 10px}.dym a{font-weight:800}
+/* ===================== v11: صفحة الأمر والقرار والتعميم (بطاقة بيانات جانبية ثابتة + نص كورقة رسمية) ===================== */
+main:has(>article.order)>.phero h1{font-size:clamp(21px,2.1vw,31px);line-height:1.6}
+main:has(>article.order)>.phero .lead{font-size:clamp(14.5px,1.1vw,17px)}
+article.order{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:start}
+article.order>*{min-width:0;margin-top:0;margin-bottom:0}
+.otab{border-collapse:separate!important;border-spacing:0;background:#fff;border:1px solid var(--line)!important;border-radius:18px;overflow:hidden;box-shadow:0 10px 30px rgba(10,35,80,.07);margin:0!important;position:relative}
+.otab tr{display:grid;grid-template-columns:minmax(110px,36%) 1fr}
+.otab th,.otab td{border:0!important;border-bottom:1px dashed var(--line)!important;padding:10px 14px!important;font-size:14.5px;line-height:1.75}
+.otab tr:last-child th,.otab tr:last-child td{border-bottom:0!important}
+.otab th{background:#F4F7FC!important;color:#4E5B73!important;font-weight:700;font-size:13px;width:auto!important}
+.otab td small{display:block;color:var(--muted);font-size:12.5px;line-height:1.7}
+.obody{position:relative;background:#fff;border:1px solid #DCE3EF;border-radius:20px;padding:clamp(22px,3.2vw,48px) clamp(18px,3.6vw,56px);font-size:clamp(16.5px,1.15vw,18.5px);line-height:2.15;box-shadow:0 18px 44px rgba(10,35,80,.08);overflow:hidden}
+.obody::before{content:"";position:absolute;inset-inline:0;top:0;height:5px;background:linear-gradient(90deg,#0A2350,#1E4FA8 55%,#F4B631)}
+.obody>p:first-child{text-align:center;font-weight:800;color:var(--navy)}
+.obody p{margin:0 0 .55em}
+article.order>.note{font-size:14px;background:#F8FAFD;border:1px solid #E1E7F1;border-radius:14px;padding:12px 16px}
+article.order>.rels{margin:0}
+@media(min-width:1100px){
+ article.order{grid-template-columns:minmax(0,1fr) clamp(300px,24vw,370px);column-gap:26px}
+ article.order>*{grid-column:1}
+ article.order>.otab{grid-column:2;grid-row:1/span 30;position:sticky;top:90px;align-self:start}
+}
+@media print{article.order{display:block}.obody{box-shadow:none;border:0;padding:0}.obody::before,.obody::after{display:none}}
+article.order>.btn,article.order>button{justify-self:start;width:auto}
+/* صفحة المادة: النص كورقة، والأحكام بعدّاد بارز، والتنقل بين المواد أزرارًا */
+.law-art.madda{position:relative;background:#fff;border:1px solid #DCE3EF!important;border-radius:20px!important;padding:clamp(20px,3vw,40px) clamp(18px,3.4vw,48px)!important;font-size:clamp(16.5px,1.15vw,18.5px);line-height:2.15;box-shadow:0 18px 44px rgba(10,35,80,.08)!important;overflow:hidden}
+.law-art.madda::before{content:"";position:absolute;inset-inline:0;top:0;height:5px;background:linear-gradient(90deg,#0A2350,#1E4FA8 55%,#F4B631)}
+.law-art.madda .ah{display:inline-flex;align-items:center;gap:8px;font-size:15px!important;padding:4px 14px;border-radius:999px;background:#EEF3FC;color:#123A7A!important;margin:0 0 12px!important}
+main:has(>.law-art.madda)>h2{display:flex;align-items:center;gap:10px;margin-top:34px}
+main:has(>.law-art.madda)>h2 small{display:inline-grid;place-items:center;min-width:34px;height:28px;padding:0 10px;border-radius:999px;background:linear-gradient(135deg,#F4B631,#FFD66B);color:#0A2350;font-weight:800;font-size:14px}
+.mnav{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;margin:22px 0}
+.mnav a{display:inline-flex;align-items:center;gap:6px;padding:10px 18px;border-radius:999px;background:#fff;border:1px solid #D6DEEC;font-weight:700;text-decoration:none;box-shadow:0 6px 16px rgba(10,35,80,.06);transition:transform .15s,box-shadow .15s}
+.mnav a:hover{transform:translateY(-2px);box-shadow:0 12px 24px rgba(10,35,80,.12);border-color:#F4B631}
+.mref{list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:10px}
+.mref li a{display:block;height:100%;padding:12px 16px;border-radius:14px;background:#fff;border:1px solid #DCE3EF;text-decoration:none;font-weight:700;line-height:1.8}
+.mref li a:hover{border-color:#F4B631;box-shadow:0 10px 22px rgba(10,35,80,.08)}
