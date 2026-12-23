@@ -184,6 +184,16 @@ def collect(root, madda):
             docs.append((hsort(d.get("docDate")) or hsort(d.get("hijri")), rec, d["title"] + " " + d["type"] + " " + (d.get("issuer") or ""), words, [num] if num else [], ("o", d["uid"], body), mentioned(words),
                          F(d["type"], d.get("issuer"), "", (), d.get("valid") or NV.get(d["uid"], {}).get("valid"))))
 
+    # فهرس التعاميم (content/circulars.json، tools/circulars_index.py): عناوين بلا نصوص
+    f = C / "circulars.json"
+    if f.exists():
+        for d in json.loads(f.read_text(encoding="utf-8"))["items"]:
+            title = d["t"] or "تعميم في موضوع: " + "، ".join(d["sec"])
+            sub = " · ".join(filter(None, ["تعميم" + (f" رقم {d['no']}" if d["no"] else ""), d["iss"], hfmt(d["h"]), d["st"]]))
+            url = d.get("url") or "/circulars/?iss=" + quote(d["iss"]) + "&no=" + quote(d["no"], safe="")
+            docs.append((hsort(d["h"]), [1, title, sub, "", url, 1 if d.get("url") else 0], title + " تعميم " + d["iss"], "تعميم " + d["iss"] + " " + " ".join(d["sec"]),
+                         [d["no"]] if d["no"] else [], None, None, F("تعميم", d["iss"], "", (), {"نافذ": "سارية", "ملغى": "غير سارية", "غير سارٍ": "غير سارية"}.get(d["st"], ""))))
+
     # مبادئ المحكمة الإدارية العليا
     f = C / "bog-principles.json"
     if f.exists():
