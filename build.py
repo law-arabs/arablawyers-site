@@ -966,7 +966,12 @@ def build_orders():
               "legislationJurisdiction": "SA", "inLanguage": "ar", "isBasedOn": d["url"],
               **({"legislationIdentifier": d["number"]} if d["number"] else {}), **({"datePublished": d["greg"]} if d.get("greg") else {}),
               **({"legislationPassedBy": {"@type": "Organization", "name": d["issuer"]}} if d["issuer"] else {})}
-        body = f"""{cr}<article class="order"><h1>{E(d["title"])}</h1>{sub}
+        vcls = {"سارية": "dm-ok", "سارٍ": "dm-ok", "ساري": "dm-ok"}.get(vst or "", "dm-w" if vst else "")
+        dmeta = ('<div class="dmeta">' + f'<span class="dm-k">{E(d["type"])}</span>'
+                 + (f'<span>رقم {E(d["number"])}</span>' if d["number"] else '') + (f'<span>{E(d["docDate"])}هـ</span>' if d["docDate"] else '')
+                 + (f'<span>{E(d["issuer"])}</span>' if d["issuer"] else '')
+                 + (f'<span class="{vcls}">{E(vst)}</span>' if vst else '') + '</div>')
+        body = f"""{cr}<article class="order"><h1>{E(d["title"])}</h1>{sub}{dmeta}
 <table class="otab">{meta}</table>
 {rel_box("ord", d["uid"], "علاقتها بأدوات أخرى")}
 <div class="obody">{LX.link(d["body"], None) if LX else d["body"]}</div>
