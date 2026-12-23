@@ -138,7 +138,7 @@ def collect(root, madda):
                          [x for x in [it.get("no"), ap.get("no")] if x],
                          ("j", it.get("no") or hashlib.md5(it["id"].encode()).hexdigest()[:12], "\n".join(filter(None, [it.get("op") or ""] + [ex for _, _, ex, _ in e["cites"]]))),
                          mentioned(words),
-                         F("قرار المحكمة العليا" if sup else ("حكم ابتدائي نهائي" if it.get("level") == "first-final" else "حكم استئنافي"),
+                         F("قرار المحكمة العليا" if sup else ("حكم ابتدائي" if it.get("level") == "first-final" else "حكم صدر فيه استئناف"),
                            court, it.get("city"), sorted({c[0] for c in e["cites"]}))))
 
     # مجموعة الأحكام القضائية لوزارة العدل بنصوصها الكاملة (content/moj-ahkam، tools/moj_ahkam.py)
@@ -183,6 +183,16 @@ def collect(root, madda):
             words = " ".join([d["type"], d.get("issuer") or "", " ".join(topics), d.get("uqnTitle") or "", body])
             docs.append((hsort(d.get("docDate")) or hsort(d.get("hijri")), rec, d["title"] + " " + d["type"] + " " + (d.get("issuer") or ""), words, [num] if num else [], ("o", d["uid"], body), mentioned(words),
                          F(d["type"], d.get("issuer"), "", (), d.get("valid") or NV.get(d["uid"], {}).get("valid"))))
+
+    # فهرس التعاميم (content/circulars.json، tools/circulars_index.py): عناوين بلا نصوص
+    f = C / "circulars.json"
+    if f.exists():
+        for d in json.loads(f.read_text(encoding="utf-8"))["items"]:
+            title = d["t"] or "تعميم في موضوع: " + "، ".join(d["sec"])
+            sub = " · ".join(filter(None, [("قرار أو دليل" if d.get("pub") else "تعميم") + (f" رقم {d['no']}" if d["no"] else ""), d["iss"], ("نُشر في موقعها " if d.get("pub") else "") + hfmt(d["h"]), d["st"]]))
+            url = d.get("url") or "/circulars/?iss=" + quote(d["iss"]) + "&no=" + quote(d["no"], safe="")
+            docs.append((hsort(d["h"]), [1, title, sub, "", url, 1 if d.get("url") else 0], title + (" قرار " if d.get("pub") else " تعميم ") + d["iss"], ("قرار " if d.get("pub") else "تعميم ") + d["iss"] + " " + " ".join(d["sec"]),
+                         [d["no"]] if d["no"] else [], None, None, F("قرار وزاري" if d.get("pub") else "تعميم", d["iss"], "", (), {"نافذ": "سارية", "ملغى": "غير سارية", "غير سارٍ": "غير سارية"}.get(d["st"], ""))))
 
     # مبادئ المحكمة الإدارية العليا
     f = C / "bog-principles.json"

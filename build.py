@@ -109,7 +109,7 @@ CF_BEACON = ("<script>(function(){try{if(localStorage.getItem('al_owner')&&!loca
 SEC_HEAD = ('<meta http-equiv="Content-Security-Policy" content="object-src \'none\'; base-uri \'self\'; upgrade-insecure-requests">\n'
             '<meta name="referrer" content="strict-origin-when-cross-origin">\n'
             "<script>if(self!==top){document.documentElement.style.display='none';try{top.location=self.location.href}catch(e){}}</script>")
-VER = __import__("hashlib").md5(b"".join((ROOT / "static" / f).read_bytes() for f in sorted(["style.css", "report.css", "eos.js", "mawarith.js", "mawarith-engine.js", "calc-tools.js", "bk.js", "law.js", "tpl.js", "lib.js", "orders.js", "projects.js", "lsearch.js", "dsearch.js", "auth.js", "desk.js", "docx.js", "deadlines.js", "pwa.js", "owner.js", "request.js", "redact.js", "assistant.js", "assistant.css", "fx.js", "about-motion.js", "office.js", "office-core.js", "office-ui.js", "client.js", "office.css"]) if (ROOT / "static" / f).exists())).hexdigest()[:8]
+VER = __import__("hashlib").md5(b"".join((ROOT / "static" / f).read_bytes() for f in sorted(["style.css", "report.css", "eos.js", "mawarith.js", "mawarith-engine.js", "calc-tools.js", "bk.js", "law.js", "tpl.js", "lib.js", "orders.js", "projects.js", "lsearch.js", "dsearch.js", "auth.js", "desk.js", "docx.js", "deadlines.js", "pwa.js", "owner.js", "request.js", "redact.js", "assistant.js", "assistant.css", "fx.js", "about-motion.js", "office.js", "office-core.js", "office-ui.js", "client.js", "office.css", "img/logo-104.png"]) if (ROOT / "static" / f).exists())).hexdigest()[:8]
 AR_MONTHS = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"]
 urls = []
 images = {}
@@ -156,6 +156,7 @@ NAV_MENU = [("/", "الرئيسية"), ("/articles/", "الكبسولات"),
             ("المكتبة النظامية", [("/saudi-laws/", "الأنظمة السعودية", "نصوص الأنظمة واللوائح بالمواد"),
                                   ("/ahkam/", "الأحكام القضائية", "أحكام المحاكم بنصوصها الكاملة"),
                                   ("/orders/", "الأوامر والتعاميم", "الأوامر الملكية والمراسيم والقرارات"),
+                                  ("/circulars/", "فهرس التعاميم", "تعاميم البنك المركزي ووزارة العدل"),
                                   ("/law-projects/", "مشاريع الأنظمة", "المشروعات المطروحة لأخذ المرئيات"),
                                   ("/bog-principles/", "مبادئ الإدارية العليا", "مبادئ ديوان المظالم بروابطها الرسمية"),
                                   ("/gstc-codices/", "مدونات اللجان الضريبية", "مبادئ وقرارات اللجان الزكوية والضريبية والجمركية"),
@@ -165,7 +166,10 @@ NAV_MENU = [("/", "الرئيسية"), ("/articles/", "الكبسولات"),
                          ("/tools/mawarith", "حاسبة المواريث", "نصيب كل وارث مع الحل المفصل"),
                          ("/tools/end-of-service", "الحاسبة العمالية", "مكافأة نهاية الخدمة والمستحقات"),
                          ("/tools/deadlines", "حاسبة المهل", "مواعيد الاعتراض والتظلم والدعاوى"),
-                         ("/bankruptcy/", "دليل الإفلاس", "الإجراءات والأدوات ونص النظام")]),
+                         ("/bankruptcy/", "دليل الإفلاس", "الإجراءات والأدوات ونص النظام"),
+                         ("/commercial/", "المركز التجاري", "المواد والأحكام والمهل والنماذج"),
+                         ("/evidence/", "مركز الإثبات", "مواد الإثبات وتطبيقاتها القضائية"),
+                         ("/labor/", "المركز العمالي", "نظام العمل والمهل والحاسبات")]),
             ("/categories/", "التصنيفات"), ("/about", "عن المحامي")]
 
 # ---------- الخدمات المدفوعة (content/services.json) ----------
@@ -245,9 +249,10 @@ SOC_ID = {"فيسبوك": "fb", "X": "x", "إنستغرام": "ig", "يوتيو�
 ico = lambda i, n=18: f'<svg width="{n}" height="{n}" aria-hidden="true"><use href="/static/img/social.svg#{i}"/></svg>'
 EXT = '<svg class="ext" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>'
 FOOT_EXPLORE = [("/", "الرئيسية"), ("/articles/", "الكبسولات القانونية"), ("/categories/", "التصنيفات"), ("/about", "عن المحامي المشرف"), ("/search", "البحث في الموقع"), ("/contact", "تواصل معنا")]
-FOOT_LIB = [("/saudi-laws/", "الأنظمة واللوائح"), ("/ahkam/", "الأحكام القضائية"), ("/orders/", "الأوامر والتعاميم"), ("/law-projects/", "مشاريع الأنظمة"),
+FOOT_LIB = [("/saudi-laws/", "الأنظمة واللوائح"), ("/ahkam/", "الأحكام القضائية"), ("/orders/", "الأوامر والتعاميم"), ("/circulars/", "فهرس التعاميم"), ("/law-projects/", "مشاريع الأنظمة"),
             ("/bog-principles/", "مبادئ الإدارية العليا"), ("/gstc-codices/", "مدونات اللجان الضريبية"), ("/bfc-codex/", "المبادئ المصرفية والتمويلية"), ("/templates/", "النماذج الإرشادية"), ("/en/laws", "الأنظمة بالإنجليزية")]
 FOOT_TOOLS = [("/tools/", "كل الحاسبات"), ("/tools/mawarith", "حاسبة المواريث"), ("/tools/end-of-service", "الحاسبة العمالية"), ("/tools/deadlines", "حاسبة المهل النظامية"),
+              ("/commercial/", "المركز التجاري"), ("/evidence/", "مركز الإثبات"), ("/labor/", "المركز العمالي"),
               ("/bankruptcy/", "دليل الإفلاس"), ("/tools/bankruptcy-distribution", "توزيع حصيلة التصفية"), ("/tools/bankruptcy-vote", "تصويت الدائنين")] + ([("/law-office", OF["name"])] if OF else [])
 # روابط رسمية (مواقع الجهات نفسها؛ الموقع غير تابع لأي منها)
 FOOT_OFFICIAL = [("https://laws.boe.gov.sa/", "هيئة الخبراء بمجلس الوزراء"), ("https://uqn.gov.sa/", "جريدة أم القرى"),
@@ -1014,7 +1019,7 @@ def build_orders():
 </div><p id="oc" class="meta" aria-live="polite"></p></div>
 <ol id="ol" class="olist">{first}</ol>
 <p><button type="button" id="om" class="btn" hidden>عرض المزيد</button></p>
-<p class="note">المصادر: <a href="https://www.uqn.gov.sa/decisions" rel="noopener" target="_blank">جريدة أم القرى</a>، قسم القرارات والأنظمة (المنشور منذ 1442هـ)؛ و<a href="https://ncar.gov.sa/rules-regulations" rel="noopener" target="_blank">المركز الوطني للوثائق والمحفوظات</a> (قاعدة الأنظمة واللوائح والاتفاقيات). وحالة النفاذ من المركز، أو من نص أداة لاحقة ذكرت الوثيقة برقمها وتاريخها، أو من قائمة هيئة الخبراء، ومستندها مبيّن في صفحة كل وثيقة؛ وما لا دليل عليه «غير محدد». يُصنَّف الموضوع والجهة آليًا من عنوان المستند ومطلعه، والعبرة بنص المستند. والتعاميم المنشورة هنا هي ما نشرته الجريدة الرسمية؛ وتعاميم الجهات القضائية تُراجع في مواقعها الرسمية. والنص النافذ بعد التعديلات يُراجع في هيئة الخبراء بمجلس الوزراء.</p>
+<p class="note">المصادر: <a href="https://www.uqn.gov.sa/decisions" rel="noopener" target="_blank">جريدة أم القرى</a>، قسم القرارات والأنظمة (المنشور منذ 1442هـ)؛ و<a href="https://ncar.gov.sa/rules-regulations" rel="noopener" target="_blank">المركز الوطني للوثائق والمحفوظات</a> (قاعدة الأنظمة واللوائح والاتفاقيات). وحالة النفاذ من المركز، أو من نص أداة لاحقة ذكرت الوثيقة برقمها وتاريخها، أو من قائمة هيئة الخبراء، ومستندها مبيّن في صفحة كل وثيقة؛ وما لا دليل عليه «غير محدد». يُصنَّف الموضوع والجهة آليًا من عنوان المستند ومطلعه، والعبرة بنص المستند. والتعاميم المنشورة هنا هي ما نشرته الجريدة الرسمية؛ وتعاميم البنك المركزي ووزارة العدل في <a href="/circulars/">فهرس التعاميم</a>. والنص النافذ بعد التعديلات يُراجع في هيئة الخبراء بمجلس الوزراء.</p>
 <script src="/static/orders.js?v={VER}" defer></script>"""
     write("/orders/", page("/orders/", "الأوامر الملكية والمراسيم والقرارات والتعاميم", body,
                            "الأوامر الملكية والمراسيم وقرارات مجلس الوزراء والقرارات الوزارية والتعاميم بنصوصها من جريدة أم القرى، مع تصفية بالنوع والجهة والموضوع ورقم المستند.",
@@ -1171,6 +1176,66 @@ def build_bfc_codex():
 
 
 AHKAM_PDF = "https://www.moj.gov.sa/ar-sa/ministry/versions/Documents/backupFiles3/AhkamGroup_{}/{}.pdf#page={}"
+
+
+def build_circulars():
+    """فهرس التعاميم: الرقم والعنوان والتاريخ والحالة والرابط الرسمي دون النص (content/circulars.json، tools/circulars_index.py)، ومعها التعاميم المنشورة بنصها في /orders/."""
+    f = ROOT / "content" / "circulars.json"
+    if not f.exists():
+        return
+    J = json.loads(f.read_text(encoding="utf-8"))
+    idx = []
+    for d in J["items"]:
+        sama = d["iss"] != "وزارة العدل"
+        t = d["t"] or f"تعميم في موضوع: {'، '.join(d['sec'])}"
+        m = " · ".join(filter(None, [d["iss"], f"رقم {d['no']}" if d["no"] else "", ("نُشر في موقعها " if d.get("pub") else "") + hdate(d["h"]), "/".join(str(int(x)) for x in reversed(d["g"].split("-"))) + "م" if d["g"] else "",
+                                     "التاريخان غير متطابقين في المصدر" if d.get("dq") else "", "، ".join(d["sec"]) if sama else ""]))
+        idx.append({"i": d["iss"], "t": t, "n": d["no"], "y": d["h"][:4], "s": d["st"], "x": d["sec"], "u": d.get("url", ""), "m": m, "h": d["h"]})
+    for o in sorted((ROOT / "content" / "orders").glob("*.json")):
+        d = json.loads(o.read_text(encoding="utf-8"))
+        if d["type"] == "تعميم":
+            p = re.findall(r"\d+", d["docDate"] or "")
+            h = _hkey("-".join(p if len(p[0]) == 4 else p[::-1])) if len(p) == 3 else _hkey(d["hijri"])
+            idx.append({"i": d["issuer"] or "جهات أخرى", "t": d["title"], "n": d["number"], "y": h[:4], "s": "", "x": d["topics"], "u": f"/orders/{d['uid']}", "h": h,
+                        "m": " · ".join(filter(None, [d["issuer"], f"رقم {d['number']}" if d["number"] else "", hdate(h), "بنصه الكامل من جريدة أم القرى"]))})
+    idx.sort(key=lambda x: x["h"], reverse=True)
+    for x in idx:
+        del x["h"]
+    (OUT / "circulars").mkdir(parents=True, exist_ok=True)
+    (OUT / "circulars" / "index.json").write_text(json.dumps(idx, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    opt = lambda xs: "".join(f'<option value="{E(x)}">{E(x)} ({n})</option>' for x, n in xs)
+    chips = f'<button type="button" class="chip on" data-t="" aria-pressed="true">الكل ({len(idx):,})</button>' + "".join(
+        f'<button type="button" class="chip" data-t="{E(c)}" aria-pressed="false">{E(c)} ({n:,})</button>' for c, n in collections.Counter(x["i"] for x in idx).most_common())
+    sts = collections.Counter(x["s"] for x in idx if x["s"]).most_common()
+    secs = sorted(collections.Counter(y for x in idx for y in x["x"]).items())
+    years = sorted({x["y"] for x in idx} - {""}, reverse=True)
+
+    def li(x):
+        b = f"<b>{E(x['t'])}</b>"
+        if x["u"]:
+            b = f'<a href="{E(x["u"])}"' + ('' if x["u"].startswith("/") else ' rel="noopener" target="_blank"') + f">{b}</a>"
+        s = f' <span class="pst {"open" if x["s"] == "نافذ" else "closed"}">{E(x["s"])}</span>' if x["s"] else ""
+        return f'<li>{b}<span class="om">{E(x["m"])}{s}</span></li>'
+    y, mo, dd = map(int, J["checked"].split("-"))
+    cr, crld = crumbs([("الرئيسية", "/"), ("فهرس التعاميم", None)])
+    body = f"""{cr}<h1>فهرس التعاميم</h1>
+<p class="lead">{len(idx):,} تعميمًا، أكثرها من البنك المركزي السعودي ووزارة العدل، ومعها القرارات العامة لوزارة الموارد البشرية، برقم كل تعميم وتاريخه وموضوعه، وبحالته حيث تعلنها الجهة. يفتح عنوان تعميم البنك المركزي نصه في موقع البنك.</p>
+<div class="ofilt" role="search">
+<div class="ktabs" role="group" aria-label="الجهة">{chips}</div>
+<div class="orow">
+<label>بحث في العنوان والموضوع<input id="cq" type="search" placeholder="مثال: الحجز"></label>
+<label>رقم التعميم<input id="cn" placeholder="مثال: 13/ت/8928"></label>
+<label>الحالة<select id="cs"><option value="">الكل</option>{opt(sts)}</select></label>
+<label>النطاق أو الموضوع<select id="cx"><option value="">الكل</option>{opt(secs)}</select></label>
+<label>السنة (هجري)<select id="cy"><option value="">كل السنوات</option>{"".join(f'<option value="{v}">{v}هـ</option>' for v in years)}</select></label>
+</div><p id="cc" class="meta" aria-live="polite"></p></div>
+<ol id="cl" class="olist">{"".join(map(li, idx[:40]))}</ol>
+<p><button type="button" id="cm" class="btn" hidden>عرض المزيد</button></p>
+<p class="note">المصدر: دليل القواعد في موقع <a href="https://rulebook.sama.gov.sa/ar" rel="noopener" target="_blank">البنك المركزي السعودي</a>، وبوابة التعاميم في وزارة العدل، و<a href="https://www.hrsd.gov.sa/knowledge-centre/decisions-and-regulations/ministerial-decisions" rel="noopener" target="_blank">القرارات العامة</a> في موقع وزارة الموارد البشرية (بتاريخ نشرها في الموقع لا بتاريخ صدورها)، وجريدة أم القرى. وهذه الصفحة فهرس لا نص: آخر مراجعة له {dd} {AR_MONTHS[mo - 1]} {y}م، والحالة كما أعلنها البنك المركزي في ذلك اليوم. وتعاميم وزارة العدل في بوابتها أرشيف لا يبيّن السريان، فلا يُحتج بأي منها قبل التحقق من بقائه. ولم تُدرج القرارات الفردية التي تسمّي منشأة صرافة بعينها.</p>
+<script src="/static/circulars.js?v={VER}" defer></script>"""
+    write("/circulars/", page("/circulars/", "فهرس تعاميم البنك المركزي ووزارة العدل", body,
+                              f"فهرس {len(idx):,} تعميمًا من البنك المركزي السعودي ووزارة العدل وجهات أخرى، بالرقم والتاريخ والموضوع والحالة، مع رابط النص الرسمي حيث يتاح.",
+                              jsonld=[crld]))
 
 
 def build_ahkam():
@@ -3266,7 +3331,11 @@ fetch('/search-index.json').then(function(r){return r.json();}).then(function(d)
                 amd = f'<div class="notes amend"><b>تعديل لم يُدمج في النص أعلاه (كما نُشر رسميًا):</b><br>{para(x["amendAr"])}</div>'
             notes = f'<h2>ما يتصل بها من اللائحة التنفيذية</h2><div class="notes">{para(x["notesAr"])}</div>' if x.get("notesAr") else ""
             refs = cites.get((L["slug"], n), {})
-            refl = "".join(f'<li><a href="{enc(u)}">{E(nm)}</a></li>' for u, nm in sorted(refs.items(), key=lambda kv: kv[1]))
+            _rl = lambda f: "".join(f'<li><a href="{enc(u)}">{E(nm)}</a></li>' for u, nm in sorted(refs.items(), key=lambda kv: kv[1]) if f(u))
+            _tool = lambda u: u.startswith(("/tools/", "/templates/"))
+            refl, tooll = _rl(lambda u: not _tool(u)), _rl(_tool)
+            _hub = {"labor": ("labor", "المركز العمالي"), "evidence": ("evidence", "مركز الإثبات"), "commercial-courts": ("commercial", "المركز التجاري"), "companies": ("commercial", "المركز التجاري")}.get(key)
+            hubl = f'<p><a href="/{_hub[0]}/">{_hub[1]}: كل المواد والأحكام والنماذج ←</a></p>' if _hub else ""
             prech = PREC.render_madda(lprec.get(n), n)
             nav = []
             if i > 0:
@@ -3281,7 +3350,8 @@ fetch('/search-index.json').then(function(r){return r.json();}).then(function(d)
 {notes}
 {prech}
 {f'<h2>تشرحها على الموقع</h2><ul class="mref">{refl}</ul>' if refl else ""}
-{cta}
+{f'<h2>أدوات ونماذج متصلة بالمادة</h2><ul class="mref">{tooll}</ul>' if tooll else ""}
+{cta}{hubl}
 <nav class="mnav">{"".join(nav)}</nav>
 {law_status(L)}
 {share(SITE + path, f"المادة ({n}) من {short}", "شارك هذه المادة:")}"""
@@ -3299,6 +3369,11 @@ fetch('/search-index.json').then(function(r){return r.json();}).then(function(d)
                 h = h.replace(f'<a href="#a{n}">المادة ({n})</a>', f'<a href="#a{n}">المادة ({n})</a><a class="mpg" href="{mp}">شرحها وروابطها</a>', 1)
         f.write_text(h, encoding="utf-8")
 
+    _sph = _iu.spec_from_file_location("hubs", ROOT / "tools/hubs.py"); _hb = _iu.module_from_spec(_sph); _sph.loader.exec_module(_hb)
+    _hb.build({"laws": laws, "precs": precs, "arts": arts, "deadlines": json.loads((ROOT / "content/deadlines.json").read_text(encoding="utf-8")), "madda_links": madda_links,
+               "prec": PREC, "law_title": law_title, "enc": enc, "crumbs": crumbs, "share": share, "page": page, "write": write, "today": TODAY, "site": SITE, "out": OUT,
+               "later": {"/bfc-codex/", "/circulars/", "/ahkam/"}})  # صفحات تُبنى بعد هذه
+
     build_orders()
     _sp2 = _iu.spec_from_file_location("docsearch", ROOT / "tools/docsearch.py"); _ds = _iu.module_from_spec(_sp2); _sp2.loader.exec_module(_ds)
     _ds.build(ROOT, OUT, madda_links)
@@ -3307,6 +3382,7 @@ fetch('/search-index.json').then(function(r){return r.json();}).then(function(d)
     build_gstc_codices()
     build_bfc_codex()
     build_ahkam()
+    build_circulars()
 
     if AUTH_ON:
         owner_stats(arts, cats, laws, precs)
