@@ -1809,8 +1809,8 @@ main>.phero+.hsearch.big::before{content:"";position:absolute;inset-inline-end:2
 .stabs .chip small{display:inline-block;margin-inline-start:4px;padding:1px 8px;border-radius:999px;background:rgba(10,35,80,.08);font-size:12px}
 .stabs .chip.on small{background:rgba(255,214,107,.2)}
 .stabs .chip small:empty{display:none}
-#sdir,.sres,#dflt,#dmore-w,#more-w,main:has(>.hsearch.big) #r-site{max-width:980px;margin-inline:auto}
-#dflt{background:#fff;border:1px solid #D6DEEC;border-radius:16px;padding:14px 16px;margin-bottom:12px;box-shadow:0 8px 22px rgba(10,35,80,.06)}
+#sdir,.sres,#dflt,#lflt,.dym,#dmore-w,#more-w,main:has(>.hsearch.big) #r-site{max-width:980px;margin-inline:auto}
+#dflt,#lflt{background:#fff;border:1px solid #D6DEEC;border-radius:16px;padding:14px 16px;margin-bottom:12px;box-shadow:0 8px 22px rgba(10,35,80,.06)}
 .sres{gap:12px}
 .sres .sr{position:relative;border:1px solid #DCE3EF;border-radius:16px;padding:16px 20px 16px 18px;padding-inline-start:22px;box-shadow:0 2px 0 rgba(10,35,80,.03);transition:transform .18s,box-shadow .18s,border-color .18s}
 .sres .sr::before{content:"";position:absolute;inset-inline-start:0;top:14px;bottom:14px;width:4px;border-radius:4px;background:linear-gradient(#1E4FA8,#0A2350)}
@@ -1827,10 +1827,9 @@ main>.phero+.hsearch.big::before{content:"";position:absolute;inset-inline-end:2
 @media(max-width:700px){main>.phero+.hsearch.big{margin-top:-44px;border-radius:18px}main:has(>.hsearch.big)>.phero{padding-bottom:60px}main>.phero+.hsearch.big input{font-size:16px;min-height:50px}.stabs{top:60px}.stabs .chip{padding:9px 12px!important;font-size:13.5px!important}.sres .sr{padding:14px 16px;padding-inline-start:18px}.sres .sr-t{font-size:15.5px}}
 @media(max-width:700px){
  main:has(>.hsearch.big)>.phero .lead{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;font-size:14px}
- #dflt{padding:12px}
- #dflt .orow{grid-template-columns:1fr 1fr!important;gap:8px!important;margin-bottom:8px!important}
- #dflt label{font-size:12px}
- #dflt label{min-width:0}
- #dflt select,#dflt input{min-height:38px;font-size:13px;padding:4px 8px;width:100%;min-width:0;max-width:100%}
+ .dflt{padding:12px}
+ .dflt .orow{grid-template-columns:1fr 1fr!important;gap:8px!important;margin-bottom:8px!important}
+ .dflt label{font-size:12px;min-width:0}
+ .dflt select,.dflt input{min-height:38px;font-size:13px;padding:4px 8px;width:100%;min-width:0;max-width:100%}
 }
 .dym{font-size:16px;margin:6px 0 10px}.dym a{font-weight:800}
