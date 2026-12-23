@@ -328,7 +328,7 @@
   };
   V.drafts = function () {
     var a = all('draft').filter(match).filter(function (d) { return !S.f.ds || d.st === S.f.ds; }).sort(function (x, y) { return ms(y.upd) - ms(x.upd); });
-    return hd('المسودات والاعتماد', srch('ابحث في المسودات') + flt('ds', { draft: 'مسودة', review: 'بانتظار الاعتماد', ok: 'معتمدة' }, 'كل الحالات') + '<a class="b g" href="/assistant">المساعد النظامي</a>' + addB('draft')) + '<p class="nt">لا يعتمد المسودة إلا محامٍ أو مدير المكتب باسمه، وأي تعديل بعد الاعتماد يعيدها مسودة.</p><div class="c">' + table(['المسودة', 'القضية', 'كتبها', 'الحالة', ''], a.map(function (d) { return [L(d.id) + '<small>' + esc([d.kind, d.src].filter(Boolean).join(' · ')) + '</small>', L(d['case']), esc(who(d.cr)), stTag(d), B('open', 'افتح', 'g s', idA(d.id))]; })) + '</div>';
+    return hd('المسودات والاعتماد', srch('ابحث في المسودات') + flt('ds', { draft: 'مسودة', review: 'بانتظار الاعتماد', ok: 'معتمدة' }, 'كل الحالات') + (CFG.ai ? '<a class="b g" href="/assistant">المساعد النظامي</a>' : '') + addB('draft')) + '<p class="nt">لا يعتمد المسودة إلا محامٍ أو مدير المكتب باسمه، وأي تعديل بعد الاعتماد يعيدها مسودة.</p><div class="c">' + table(['المسودة', 'القضية', 'كتبها', 'الحالة', ''], a.map(function (d) { return [L(d.id) + '<small>' + esc([d.kind, d.src].filter(Boolean).join(' · ')) + '</small>', L(d['case']), esc(who(d.cr)), stTag(d), B('open', 'افتح', 'g s', idA(d.id))]; })) + '</div>';
   };
   function draftView(d) {
     var w = live() && isL(), w0 = canW() && (d.st !== 'ok' || isL());
@@ -538,11 +538,11 @@
       var d = dlg('دعوة عضو', '<form class="f"><label class="w">بريد العضو<input type="email" name="e" required dir="ltr"></label><label class="w">الدور<select name="r">' + opts(ROLE, 'lawyer') + '</select></label><div class="ac w"><p class="er" role="alert"></p><button class="b">أنشئ الدعوة</button></div></form>', 'sm');
       onForm(d, async function (e) {
         var em = e.e.value.trim().toLowerCase(), id = DW.id(), code = DW.normCode(DW.code()), u = location.origin + '/office#join=' + S.oid + '.' + id + '.' + code;
-        await P('invites').doc(id).set({ email: em, role: e.r.value, k: await DW.wrap(S.raw, code, S.oid + '/i/' + id), exp: new Date(Date.now() + 7 * 864e5), at: fb.now() }); log('invite'); d.close(); loadInv();
+        await P('invites').doc(id).set({ email: em, role: e.r.value, k: await DW.wrap(S.raw, code, S.oid + '/i/' + id), exp: new Date(Date.now() + 7 * 864e5), at: fb.now() }); log('invite'); d.close();
         copyLink(dlg('رابط الدعوة', '<p>أرسل هذا الرابط إلى العضو بنفسك، ففيه مفتاح الدخول ولن يظهر مرة أخرى. يعمل سبعة أيام ولمرة واحدة، ولا يُفتح إلا بالدخول بالبريد <b dir="ltr">' + esc(em) + '</b>.</p><div class="cd" style="font-size:13px">' + esc(u) + '</div><div class="ac"><button type="button" class="b" data-cp>انسخ الرابط</button></div>', 'sm'), u);
       });
     },
-    uninv: function (b) { return P('invites').doc(b.dataset.id).delete().then(loadInv); },
+    uninv: function (b) { return P('invites').doc(b.dataset.id).delete(); },
     kick: async function (b) { var u = b.dataset.id, o = out(u); if (!await ask('إزالة عضو', '<p>لن يستطيع ' + esc(who(u)) + ' الوصول إلى بيانات المكتب بعد الآن، وتبقى السجلات التي كتبها. ولا تمنع الإزالة بقاء ما نسخه أو صدّره من قبل.</p>', 'أزله', 1)) return; await ofc().update(o); await P('members').doc(u).delete(); log('member'); toast('أُزيل'); },
     leave: async function () { if (!await ask('مغادرة المكتب', '<p>لن تستطيع الوصول إلى بيانات المكتب إلا بدعوة جديدة.</p>', 'غادر', 1)) return; var r = ofc(), m = P('members').doc(S.uid), o = out(S.uid); delete o['sup.' + S.uid]; await log('member'); await m.delete(); await r.update(o); relock(); },
     pass: function () {
@@ -565,7 +565,7 @@
       await o.delete(); card('<h1>أُغلق المكتب</h1><p>حُذفت بياناته وبوابات عملائه.</p><div class="ac"><a class="b" href="/">العودة إلى الموقع</a></div>');
     } catch (e) { c.querySelector('.er').textContent = 'توقف الحذف قبل أن يكتمل. أعد تحميل الصفحة لإكماله.'; }
   }
-  function loadInv() { if (isA() && !DEMO) P('invites').get().then(function (q) { S.inv = q.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); }).filter(function (i) { return ms(i.exp) > Date.now(); }); draw(); }).catch(function () {}); }
+  function watchInv() { if (isA()) S.subs.push(P('invites').onSnapshot(function (q) { S.inv = q.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); }).filter(function (i) { return ms(i.exp) > Date.now(); }); draw(); }, function () {})); }
 
   document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-a]'); if (b && !b.disabled) run(b.dataset.a, b); });
   root.addEventListener('input', function (e) { if (e.target.hasAttribute('data-q')) { S.q = e.target.value; draw(); } });
@@ -685,7 +685,7 @@
       for (var d of q.docs) { var x = d.data({ serverTimestamps: 'estimate' }), o = { seen: x.seen, ok: x.ok }; if (ks[d.id]) try { o.snap = JSON.stringify(await DW.dec(await DW.aes(DW.un64(ks[d.id])), x.d, 'portal/' + d.id)); } catch (e) {} m[d.id] = o; }
       if (S === my) { S.portal = m; draw(); }
     }, function () {}));
-    lockMin = +localStorage.getItem('of_lock') || 15; S.ready = true; touch(); log('open'); loadInv(); route(); if (bad) toast('تعذرت قراءة ' + bad + ' سجلًا.'); takeDraft();
+    lockMin = +localStorage.getItem('of_lock') || 15; S.ready = true; touch(); log('open'); watchInv(); route(); if (bad) toast('تعذرت قراءة ' + bad + ' سجلًا.'); takeDraft();
   }
   function route() { var h = location.hash.slice(1).split('/'); if (V[h[0]]) { S.view = h[0]; S.arg = h[1] || ''; } paint(); }
   // مسودة قادمة من المساعد النظامي (sessionStorage: al_office_draft = {title, text, src:[{t, u}]})، وتُحذف من المتصفح فور استيرادها

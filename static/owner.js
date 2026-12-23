@@ -99,7 +99,7 @@
   }
 
   // ---------- لوحة التحكم ----------
-  var TABS = [['ov', 'نظرة عامة'], ['ct', 'المحتوى'], ['us', 'المستخدمون'], ['rq', 'طلبات الخدمة'], ['dp', 'النشر'], ['st', 'الإعدادات'], ['ln', 'روابط الإدارة']];
+  var TABS = [['ov', 'نظرة عامة'], ['ct', 'المحتوى'], ['us', 'المستخدمون'], ['rq', 'طلبات الخدمة'], ['of', 'المكاتب'], ['dp', 'النشر'], ['st', 'الإعدادات'], ['ln', 'روابط الإدارة']];
   var tab = (location.hash || '').replace('#', '') || 'ov';
   function dash() {
     var box = document.getElementById('al-owner'); if (!box) return;
@@ -268,6 +268,32 @@
           ? '<p>قاعدة البيانات ترفض القراءة: يلزم نشر القواعد الجديدة (firestore.rules) من <a href="https://console.firebase.google.com/project/arablawyers-site/firestore/rules" target="_blank" rel="noopener">وحدة تحكم Firebase</a>.</p>'
           : '<p>تعذر تحميل الطلبات الآن.</p>');
       });
+    } else if (tab === 'of') {
+      // مكاتب برنامج الإدارة: بيانات التشغيل وحدها، والمحتوى معمّى لا يُقرأ من هنا. تُفعَّل المدة بعد السداد
+      box.innerHTML = '<p>جارٍ تحميل المكاتب…</p>';
+      ctx.db.collection('offices').get().then(function (s) {
+        var R = [], by = {}, now = Date.now(); U.forEach(function (u) { by[u.uid] = u; }); s.forEach(function (d) { var x = d.data(); x.id = d.id; x.u = toDate(x.until) || new Date(0); R.push(x); });
+        R.sort(function (a, b) { return (toDate(b.at) || 0) - (toDate(a.at) || 0); });
+        var nm = function (id) { var u = by[id] || {}; return esc(u.name || '') + ' <span dir="ltr">' + esc(u.email || id) + '</span>'; }, n = function (f) { return R.filter(f).length; };
+        box.innerHTML = '<div class="ow-kpis">' + kpi(num(R.length), 'مكتبًا', '') + kpi(num(n(function (x) { return x.plan === 'sub' && x.u > now; })), 'اشتراكًا ساريًا', '') + kpi(num(n(function (x) { return x.plan === 'trial' && x.u > now; })), 'في التجربة', '') + kpi(num(n(function (x) { return x.u <= now; })), 'انتهت مدته', '') + '</div>' +
+          (R.length ? R.map(function (x) {
+            return '<section class="acc-card ow-c" data-id="' + esc(x.id) + '"><h2>' + nm(x.id) + '</h2><p class="ow-mu">أُنشئ ' + esc(fmt(x.at)) + (x.closing ? ' · قيد الإغلاق' : '') + '</p>' +
+              '<label>الخطة <select class="of-p"><option value="trial">تجربة</option><option value="sub"' + (x.plan === 'sub' ? ' selected' : '') + '>اشتراك</option></select></label>' +
+              '<label>سارٍ حتى <input type="date" class="of-u" value="' + esc(iso(x.u).slice(0, 10)) + '"></label><label>المستخدمون <input type="number" min="1" max="60" class="of-s" value="' + esc(x.seats) + '"></label>' +
+              '<label>رصيد الصياغة بالمساعد في الشهر، بوحدات المساعد (0 يوقفها) <input type="number" min="0" class="of-a" value="' + esc(x.ai || 0) + '"></label>' +
+              '<p>الأعضاء (علّم من تحققت من ترخيصه):</p>' + x.uids.map(function (u) { return '<label class="ow-sw"><input type="checkbox" class="of-v" value="' + esc(u) + '"' + ((x.ver || []).indexOf(u) > -1 ? ' checked' : '') + '> ' + nm(u) + ' (' + esc({ admin: 'مدير', lawyer: 'محامٍ', trainee: 'متدرب', staff: 'إداري', finance: 'محاسب' }[x.roles[u]] || '') + ')</label>'; }).join('') +
+              '<button type="button" class="btn sm of-m" data-n="1" data-s="3">فعّل الاشتراك الشهري</button> <button type="button" class="btn sm of-m" data-n="12" data-s="6">فعّل الاشتراك السنوي</button> <button type="button" class="btn ghost of-w">حفظ</button> <small class="rq-m" aria-live="polite"></small></section>';
+          }).join('') : card('المكاتب', '<p class="ow-mu">لا مكاتب بعد.</p>'));
+        Array.prototype.forEach.call(box.querySelectorAll('section[data-id]'), function (c) {
+          var g = function (k) { return c.querySelector(k); };
+          // التفعيل يملأ الخانات من آخر المدة السارية أو من اليوم، ثم يُضغط «حفظ»
+          Array.prototype.forEach.call(c.querySelectorAll('.of-m'), function (b) { b.onclick = function () { var d = new Date(Math.max(now, g('.of-p').value === 'sub' && g('.of-u').value ? new Date(g('.of-u').value + 'T12:00') : 0)); d.setMonth(d.getMonth() + +b.dataset.n); g('.of-u').value = iso(d).slice(0, 10); g('.of-p').value = 'sub'; g('.of-s').value = Math.max(+b.dataset.s, c.querySelectorAll('.of-v').length); g('.rq-m').textContent = 'راجع المدة ثم اضغط «حفظ».'; }; });
+          g('.of-w').onclick = function () {
+            ctx.db.collection('offices').doc(c.getAttribute('data-id')).update({ plan: g('.of-p').value, until: new Date(g('.of-u').value + 'T23:59:59'), seats: Math.round(+g('.of-s').value), ai: +g('.of-a').value || 0, ver: Array.prototype.map.call(c.querySelectorAll('.of-v:checked'), function (i) { return i.value; }) })
+              .then(function () { g('.rq-m').textContent = 'حُفظ.'; }).catch(function () { g('.rq-m').textContent = 'تعذر الحفظ. راجع القيم.'; });
+          };
+        });
+      }).catch(function () { box.innerHTML = card('المكاتب', '<p>تعذر تحميل المكاتب. إن تكرر ذلك فتأكد من نشر firestore.rules من وحدة تحكم Firebase.</p>'); });
     } else if (tab === 'ln') {
       box.innerHTML = LINKS.map(function (g) {
         return card(g[0], '<div class="ow-links">' + g[1].map(function (l) { var ext = /^https?:/.test(l[0]); return '<a href="' + esc(l[0]) + '"' + (ext ? ' target="_blank" rel="noopener"' : '') + '><b>' + esc(l[1]) + '</b>' + (l[2] ? '<small>' + esc(l[2]) + '</small>' : '') + '</a>'; }).join('') + '</div>');

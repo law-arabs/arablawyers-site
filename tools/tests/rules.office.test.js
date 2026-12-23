@@ -1,4 +1,4 @@
-// فحص قواعد ديوان المحامي (offices وportal) على المحاكي، بالطريقة نفسها في rules.test.js
+// فحص قواعد برنامج إدارة المكتب (offices وportal) على المحاكي، بالطريقة نفسها في rules.test.js
 const fs = require('fs'), path = require('path');
 const { initializeTestEnvironment, assertSucceeds: ok, assertFails: no } = require('@firebase/rules-unit-testing');
 const fb = require('firebase/compat/app').default || require('firebase/compat/app'); require('firebase/compat/firestore');

@@ -162,6 +162,10 @@
   [
    "How long request data is kept",
    "We keep the data of an accepted request for five years from the date it is closed, and the data of a request that was not accepted or that you withdrew for one year from its date. We then delete it or make it no longer identify you, unless a law requires a longer period (for example accounting records and invoices) or it is needed to establish a right or for a pending case. We keep the names of other parties in accepted requests for the same period to check conflicts of interest. You can ask us to delete a request that was not accepted."
+  ],
+  [
+   "Law office management software and client page",
+   "When a law office opens an account in the office management software, the office is the controller of its clients' data and we act as processor. Records (clients, cases, dates, fees and drafts) are encrypted in the office's browser before they are sent, with a key we never receive, and are stored in a database in the Dammam region. To run the service we can see: office members, their roles and email addresses, the email addresses of clients the office adds to the client page, the subscription period, the number, type and time of records, reminder dates, and the hearing dates published to clients. If you are a client of an office that uses the software, send access, correction or deletion requests to your office. You receive emails about your case only after you consent on its page. Details are in the software terms (/office-terms, in Arabic)."
   ]
  ],
  "privacy_services_replace": [
