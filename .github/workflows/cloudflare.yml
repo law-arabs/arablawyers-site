@@ -1,5 +1,5 @@
-# النشر على Cloudflare بالتوازي مع GitHub Pages. لا يعمل حتى يُضاف السرّان
-# CLOUDFLARE_API_TOKEN وCLOUDFLARE_ACCOUNT_ID، ولا يغيّر النطاق. الشرح: docs/CLOUDFLARE.md
+# النشر على Cloudflare بالتوازي مع GitHub Pages. لا يعمل حتى يُضاف السر
+# CLOUDFLARE_API_TOKEN، ولا يغيّر النطاق. الشرح: docs/CLOUDFLARE.md
 name: Deploy to Cloudflare
 on:
   push:
@@ -15,15 +15,14 @@ jobs:
     runs-on: ubuntu-latest
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
     steps:
       - name: Check secrets
         id: cfg
         run: |
-          if [ -n "$CLOUDFLARE_API_TOKEN" ] && [ -n "$CLOUDFLARE_ACCOUNT_ID" ]; then
+          if [ -n "$CLOUDFLARE_API_TOKEN" ]; then
             echo "ready=true" >> "$GITHUB_OUTPUT"
           else
-            echo "::notice::لم يُضف سرّا Cloudflare بعد، فتُخطّي النشر"
+            echo "::notice::لم يُضف سر Cloudflare بعد، فتُخطّي النشر"
           fi
       - if: steps.cfg.outputs.ready == 'true'
         uses: actions/checkout@v4
