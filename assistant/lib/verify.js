@@ -60,11 +60,11 @@ export function problems(par, byId, given = "") {
   if (/https?:|www\./.test(par.text)) bad.push("رابط داخل النص");
   if (/\bS\d+\b/.test(par.text)) bad.push("رمز مصدر داخل النص");
   const body = used.map((s) => s.title + " " + s.text).join(" ");
-  const inside = used.flatMap((s) => articleRefs(s.text).map((r) => ({ ...r, from: s.law })));
+  const inside = used.flatMap((s) => articleRefs(s.text).map((r) => ({ ...r, from: s.law, past: s.past })));
   const said = articleRefs(given);
   for (const r of articleRefs(par.text)) {
     const ok = used.some((s) => s.kind === "article" && s.article?.split(" ")[0] === String(r.n) && (!r.law || sameLaw(r.law, s.law)))
-      || inside.some((x) => x.n === r.n && (!r.law || (x.law && !/^(ال|هذا ال)?(نظام|لايحه)$/.test(x.law.trim()) ? sameLaw(r.law, x.law) : sameLaw(r.law, x.from || ""))))
+      || inside.some((x) => x.n === r.n && (!x.past || /وقت (صدور )?الحكم|حينها|آنذاك|وقتها/.test(par.text)) && (!r.law || (x.law && !/^(ال|هذا ال)?(نظام|لايحه)$/.test(x.law.trim()) ? sameLaw(r.law, x.law) : sameLaw(r.law, x.from || ""))))
       || used.some((s) => s.kind === "absent" && s.title.includes(`(${r.n})`))
       || said.some((x) => x.n === r.n && (!r.law || !x.law || sameLaw(r.law, x.law))) && used.some((s) => s.kind === "absent" || s.kind === "contract" || s.kind === "text");
     if (!ok) bad.push(`المادة (${r.n})${r.law ? " من " + r.law : ""} ليست من مصادر الفقرة`);

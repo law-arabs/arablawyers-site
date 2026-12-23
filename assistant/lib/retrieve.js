@@ -213,6 +213,8 @@ export class Library {
         kind: ["judgment", "order", "principle", "codex", "project", "codex"][r[0]] || "doc",
         title: r[1], sub: r[2], text, ...rerank(s, r[1] + " " + text, idfs),
         url: r[4].startsWith("/") ? this.site + r[4] : r[4],
+        // مجموعتا وزارة العدل 1434 و1435هـ: أرقام المواد فيهما من الأنظمة النافذة وقت الحكم
+        ...(r[4].startsWith("/ahkam/") && { past: true }),
       };
     }));
     full.sort((a, b) => b.score - a.score);
@@ -279,6 +281,18 @@ function rerank(s, text, idfs) {
   const len = 1 / (1 + Math.max(0, t.length - 250) / 900);
   return { cover, score: s * (0.4 + 0.6 * cover + 0.9 * Math.min(1, near / (total || 1))) * len };
 }
+/** مقتطف الحكم الطويل: أوله (الموضوع والأسانيد)، ثم ما حول آخر عبارة نطق بالحكم، فلا يصل إلى النموذج كلام الخصوم دون التسبيب والمنطوق. */
+export const GAP = "\n[حُذف هنا جزء من نص الحكم]\n";
+export function ruling(text, max) {
+  const head = Math.floor(max * 0.25), room = max - head - GAP.length;
+  // محضر الاستئناف الملحق بآخر الصك يأتي بعد المنطوق، فيُبحث عن المنطوق قبله
+  const review = Math.max(...["اطلعنا نحن", "اطلعت الدائرة", "اطلاعنا نحن", "قضاة الدائرة"].map((w) => text.lastIndexOf(w)));
+  const end = review > text.length * 0.4 ? review : text.length;
+  const at = [...text.matchAll(/حكمت|ثبت لدي|فقد قرر|صرفت النظر|رددت|قررت الدائرة|لذلك كله|لما تقدم/g)].map((m) => m.index).filter((i) => i > head && i < end);
+  const last = at.length ? at[at.length - 1] : end;
+  const from = Math.max(head, Math.min(last - Math.floor(room * 0.65), text.length - room));
+  return text.slice(0, head) + GAP + text.slice(from, from + room);
+}
 /** أول k نتيجة بعد حذف الضعيف (دون minShare من أعلى نتيجة في مجموعتها) والمكرر (وثيقتان في المكتبة لنص واحد). */
 function cut(list, k, max, minCover = 0, minShare = 0) {
   const sets = [], out = [], top = list[0]?.score || 0;
@@ -288,7 +302,7 @@ function cut(list, k, max, minCover = 0, minShare = 0) {
     if (sets.some(([k2, S2]) => k2 === key && overlap(S, S2) > 0.6)) continue;
     sets.push([key, S]);
     // لا يُقطع النص دون إعلام: النموذج والقارئ يعرفان أن الباقي في الرابط
-    out.push(x.text.length > max ? { ...x, text: x.text.slice(0, max), truncated: true } : x);
+    out.push(x.text.length > max ? { ...x, text: x.kind === "judgment" ? ruling(x.text, max) : x.text.slice(0, max), truncated: true } : x);
     if (out.length === k) break;
   }
   return out;
