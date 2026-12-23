@@ -1,0 +1,126 @@
+// فحص قواعد ديوان المحامي (offices وportal) على المحاكي، بالطريقة نفسها في rules.test.js
+const fs = require('fs'), path = require('path');
+const { initializeTestEnvironment, assertSucceeds: ok, assertFails: no } = require('@firebase/rules-unit-testing');
+const fb = require('firebase/compat/app').default || require('firebase/compat/app'); require('firebase/compat/firestore');
+(async () => {
+  const env = await initializeTestEnvironment({ projectId: 'demo-al2', firestore: { rules: fs.readFileSync(process.env.RULES || path.join(__dirname, '../../firestore.rules'), 'utf8'), host: '127.0.0.1', port: 8080 } });
+  await env.clearFirestore();
+  const FV = fb.firestore.FieldValue, TS = fb.firestore.Timestamp, at = FV.serverTimestamp(), inD = n => TS.fromMillis(Date.now() + n * 864e5);
+  const ctx = (uid, v = true) => env.authenticatedContext(uid, { email: uid + '@x.com', email_verified: v }).firestore();
+  const A = ctx('adm'), L = ctx('law'), T = ctx('tra'), S = ctx('sta'), F = ctx('fin'), B = ctx('other'), C = ctx('cli'), U = ctx('unv', false);
+  let n = 0; const t = async (name, p) => { try { await p; n++; } catch (e) { console.error('فشل:', name, e.message); process.exitCode = 1; } };
+  const O = db => db.collection('offices').doc('adm');
+  const office = (uid, x = {}) => ({ uid, n: 'c', roles: { [uid]: 'admin' }, uids: [uid], plan: 'trial', until: inD(13.9), seats: 3, at, terms: 'v1', ...x });
+  const mk = (db, uid, x) => { const b = db.batch(), o = db.collection('offices').doc(uid); b.set(o, office(uid, x)); b.set(o.collection('members').doc(uid), { k: 'w', n: 'n', rk: 'r', at }); return b.commit(); };
+  await t('تجربة أطول', no(mk(A, 'adm', { until: inD(30) })));
+  await t('مقاعد أكثر', no(mk(A, 'adm', { seats: 9 })));
+  await t('خطة مدفوعة ذاتيًا', no(mk(A, 'adm', { plan: 'sub' })));
+  await t('تحقق ترخيص ذاتي', no(mk(A, 'adm', { ver: ['adm'] })));
+  await t('بريد غير موثق', no(mk(U, 'unv')));
+  await t('إنشاء مكتب', ok(mk(A, 'adm')));
+  await t('إنشاء باسم غيره', no(O(B).set(office('adm'))));
+  // الدعوات والانضمام
+  const inv = (db, id, uid, role, x = {}) => O(db).collection('invites').doc(id).set({ email: uid + '@x.com', role, k: 'w', exp: inD(7), at, ...x });
+  const join = (db, uid, role, id, del = true) => { const b = db.batch(); b.update(O(db), { ['roles.' + uid]: role, uids: FV.arrayUnion(uid), ji: id }); b.set(O(db).collection('members').doc(uid), { k: 'w', n: 'n', at }); if (del) b.delete(O(db).collection('invites').doc(id)); return b.commit(); };
+  await t('دعوة محامٍ', ok(inv(A, 'i1', 'law', 'lawyer')));
+  await t('غريب يدعو', no(inv(B, 'i2', 'other', 'admin')));
+  await t('المدعو يقرأ دعوته', ok(O(L).collection('invites').doc('i1').get()));
+  await t('غيره يقرأ الدعوة', no(O(B).collection('invites').doc('i1').get()));
+  await t('غيره ينضم بها', no(join(B, 'other', 'lawyer', 'i1')));
+  await t('ينضم بدور أعلى', no(join(L, 'law', 'admin', 'i1')));
+  await t('ينضم دون استهلاك الدعوة', no(join(L, 'law', 'lawyer', 'i1', false)));
+  await t('ينضم', ok(join(L, 'law', 'lawyer', 'i1')));
+  await t('إعادة استعمال الدعوة', no(join(B, 'other', 'lawyer', 'i1')));
+  await t('محامٍ يدعو', no(inv(L, 'i9', 'other', 'lawyer')));
+  await inv(A, 'i3', 'tra', 'trainee'); await t('متدرب ينضم', ok(join(T, 'tra', 'trainee', 'i3')));
+  await inv(A, 'i4', 'sta', 'staff'); await t('تجاوز المقاعد', no(join(S, 'sta', 'staff', 'i4')));
+  await env.withSecurityRulesDisabled(c => O(c.firestore()).update({ seats: 6 }));
+  await t('بعد زيادة المقاعد', ok(join(S, 'sta', 'staff', 'i4')));
+  await inv(A, 'i5', 'fin', 'finance'); await t('محاسب ينضم', ok(join(F, 'fin', 'finance', 'i5')));
+  await t('المدير يمدد لنفسه', no(O(A).update({ until: inD(400) })));
+  await t('المدير يزيد المقاعد', no(O(A).update({ seats: 50 })));
+  await t('المدير يتحقق من ترخيص', no(O(A).update({ ver: ['adm'] })));
+  await t('المدير يضيف عضوًا بلا دعوة', no(O(A).update({ 'roles.other': 'admin', uids: FV.arrayUnion('other') })));
+  await t('محامٍ يرقي نفسه', no(O(L).update({ 'roles.law': 'admin' })));
+  await t('إشراف', ok(O(A).update({ sup: { tra: 'law' } })));
+  // السجلات
+  let k = 0; const w = (db, uid, coll, id, d, mode, act = 'create', logX = {}) => { const b = db.batch(), lid = 'l' + (++k), r = O(db).collection(coll).doc(id); b.set(O(db).collection('log').doc(lid), { uid, act, t: d.t || '', rec: id, at, ...logX }); const full = { d: 'c', del: false, x: false, by: uid, upd: at, lid, ...d }; mode === 'u' ? b.update(r, full) : b.set(r, { cr: uid, at, ...full }); return b.commit(); };
+  await t('محامٍ يضيف قضية', ok(w(L, 'law', 'recs', 'c1', { t: 'case' })));
+  await t('بلا قيد في السجل', no(O(L).collection('recs').doc('c2').set({ t: 'case', d: 'c', del: false, x: false, by: 'law', cr: 'law', at, upd: at, lid: 'zz' })));
+  await t('قيد لسجل آخر', no(w(L, 'law', 'recs', 'c2', { t: 'case' }, '', 'create', { rec: 'c9' })));
+  await t('انتحال كاتب', no(w(L, 'law', 'recs', 'c2', { t: 'case', by: 'adm' })));
+  await t('نوع غريب', no(w(L, 'law', 'recs', 'c2', { t: 'zzz' })));
+  await t('حقل غريب', no(w(L, 'law', 'recs', 'c2', { t: 'case', plain: 'اسم' })));
+  await t('مالي في recs', no(w(L, 'law', 'recs', 'c2', { t: 'fee' })));
+  await t('محامٍ يضيف قضية مقيدة', ok(w(L, 'law', 'recs', 'cx', { t: 'case', x: true })));
+  await t('متدرب يقرأ المقيد', no(O(T).collection('recs').doc('cx').get()));
+  await t('متدرب يستعلم غير المقيد', ok(O(T).collection('recs').where('x', '==', false).get()));
+  await t('متدرب يستعلم الكل', no(O(T).collection('recs').get()));
+  await t('متدرب يفك القيد', no(w(T, 'tra', 'recs', 'cx', { t: 'case' }, 'u', 'update')));
+  await t('محامٍ يستعلم الكل', ok(O(L).collection('recs').get()));
+  await t('محاسب يستعلم غير المقيد', ok(O(F).collection('recs').where('x', '==', false).get()));
+  await t('محاسب يكتب قضية', no(w(F, 'fin', 'recs', 'c3', { t: 'case' })));
+  await t('غريب يقرأ', no(O(B).collection('recs').where('x', '==', false).get()));
+  await t('غريب يقرأ المكتب', no(O(B).get()));
+  await t('غريب يكتب', no(w(B, 'other', 'recs', 'c4', { t: 'case' })));
+  await t('متدرب يضيف موعدًا', ok(w(T, 'tra', 'recs', 'e1', { t: 'event', rd: '2027-01-05', ru: ['tra'] })));
+  await t('تاريخ فاسد', no(w(T, 'tra', 'recs', 'e2', { t: 'event', rd: 'غدًا' })));
+  await t('متدرب ينقل إلى السلة', no(w(T, 'tra', 'recs', 'c1', { t: 'case', del: true }, 'u', 'trash')));
+  await t('محامٍ يعدل', ok(w(L, 'law', 'recs', 'c1', { t: 'case' }, 'u', 'update')));
+  await t('تغيير المنشئ', no(w(L, 'law', 'recs', 'c1', { t: 'case', cr: 'adm' }, 'u', 'update')));
+  await t('حذف نهائي قبل السلة', no(O(A).collection('recs').doc('c1').delete()));
+  await t('إلى السلة', ok(w(L, 'law', 'recs', 'c1', { t: 'case', del: true }, 'u', 'trash')));
+  await t('محامٍ يحذف نهائيًا', no(O(L).collection('recs').doc('c1').delete()));
+  await t('المدير يحذف نهائيًا', ok(O(A).collection('recs').doc('c1').delete()));
+  // المسودات والاعتماد
+  await t('متدرب يكتب مسودة', ok(w(T, 'tra', 'recs', 'd1', { t: 'draft', st: 'draft' })));
+  await t('متدرب يعتمد', no(w(T, 'tra', 'recs', 'd1', { t: 'draft', st: 'ok', ok: 'tra' }, 'u', 'approve')));
+  await t('إداري يعتمد', no(w(S, 'sta', 'recs', 'd1', { t: 'draft', st: 'ok', ok: 'sta' }, 'u', 'approve')));
+  await t('محامٍ يعتمد باسم غيره', no(w(L, 'law', 'recs', 'd1', { t: 'draft', st: 'ok', ok: 'adm' }, 'u', 'approve')));
+  await t('محامٍ يعتمد', ok(w(L, 'law', 'recs', 'd1', { t: 'draft', st: 'ok', ok: 'law' }, 'u', 'approve')));
+  await t('متدرب يعدل المعتمد', no(w(T, 'tra', 'recs', 'd1', { t: 'draft', st: 'draft', ok: FV.delete() }, 'u', 'update')));
+  // المالية
+  await t('محاسب يقيد أتعابًا', ok(w(F, 'fin', 'fin', 'f1', { t: 'fee' })));
+  await t('محامٍ يقرأ المالية', no(O(L).collection('fin').get()));
+  await t('متدرب يقرأ المالية', no(O(T).collection('fin').get()));
+  await t('محاسب يقرأ المالية', ok(O(F).collection('fin').get()));
+  // السجل
+  await t('المدير يقرأ السجل', ok(O(A).collection('log').get()));
+  await t('محامٍ يقرأ السجل', no(O(L).collection('log').get()));
+  await t('محو قيد', no(O(A).collection('log').doc('l1').delete()));
+  await t('تعديل قيد', no(O(A).collection('log').doc('l1').update({ act: 'open' })));
+  await t('أعضاء', ok(O(T).collection('members').get()));
+  await t('كتابة مفتاح غيره', no(O(L).collection('members').doc('tra').set({ k: 'w', n: 'n', at })));
+  // بوابة العميل
+  const sh = { oid: 'adm', email: 'cli@x.com', d: 'c', rd: ['2027-01-05'], on: '', at, nt: at, by: 'law' };
+  await t('متدرب يشارك', no(T.collection('portal').doc('s1').set({ ...sh, by: 'tra' })));
+  await t('غريب يشارك', no(B.collection('portal').doc('s1').set({ ...sh, by: 'other' })));
+  await t('محامٍ يشارك', ok(L.collection('portal').doc('s1').set(sh)));
+  await t('العميل يقرأ', ok(C.collection('portal').doc('s1').get()));
+  await t('العميل يستعلم', ok(C.collection('portal').where('email', '==', 'cli@x.com').get()));
+  await t('غير العميل يقرأ', no(B.collection('portal').doc('s1').get()));
+  await t('العميل يقرأ المكتب', no(O(C).get()));
+  await t('العميل يوافق', ok(C.collection('portal').doc('s1').update({ ok: true, seen: at })));
+  await t('العميل يغير المحتوى', no(C.collection('portal').doc('s1').update({ d: 'x' })));
+  await t('المكتب يوافق عن العميل', no(L.collection('portal').doc('s1').update({ ok: true, seen: at })));
+  await t('المكتب يحدّث', ok(L.collection('portal').doc('s1').update({ d: 'c2', nt: at, by: 'law' })));
+  await t('المكتب يستعلم مشاركاته', ok(L.collection('portal').where('oid', '==', 'adm').get()));
+  // انتهاء الاشتراك: القراءة والتصدير باقيان، والكتابة تتوقف
+  await env.withSecurityRulesDisabled(c => O(c.firestore()).update({ until: inD(-1) }));
+  await t('كتابة بعد الانتهاء', no(w(L, 'law', 'recs', 'c7', { t: 'case' })));
+  await t('قراءة بعد الانتهاء', ok(O(L).collection('recs').get()));
+  // مغادرة وإزالة
+  await t('منشئ المكتب يغادر', no(O(A).update({ roles: {}, uids: [] })));
+  await t('المتدرب يغادر', ok(O(T).update({ 'roles.tra': FV.delete(), uids: FV.arrayRemove('tra') })));
+  await t('المغادر يقرأ', no(O(T).collection('recs').where('x', '==', false).get()));
+  await t('المدير يزيل محاسبًا', ok(O(A).update({ 'roles.fin': FV.delete(), uids: FV.arrayRemove('fin') })));
+  await t('المزال يقرأ المالية', no(O(F).collection('fin').get()));
+  // إغلاق المكتب
+  await t('حذف المكتب دون إغلاق', no(O(A).delete()));
+  await t('محامٍ يغلق', no(O(L).update({ closing: at })));
+  await t('إغلاق', ok(O(A).update({ closing: at })));
+  await t('حذف السجل بعد الإغلاق', ok(O(A).collection('log').doc('l1').delete()));
+  await t('حذف سجل بعد الإغلاق', ok(O(A).collection('recs').doc('cx').delete()));
+  await t('حذف المكتب', ok(O(A).delete()));
+  await env.cleanup(); console.log('نجح', n);
+})();
