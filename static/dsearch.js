@@ -18,10 +18,40 @@
   }
   function key(w) { return [0, 1].map(function (i) { return ('000' + w.charCodeAt(i).toString(16)).slice(-4); }).join('-'); }
   function dec(s) { var o = [], p = 0; if (!s) return o; s.split(',').forEach(function (x) { p += parseInt(x, 36); o.push(p); }); return o; }
-  var Mp, Np, Ap, SH = {}, RC = {};
+  var Mp, Np, Ap, Fp, SH = {}, RC = {};
   function meta() { if (!Mp) Mp = fetch('/ds/meta.json').then(function (r) { return r.json(); }); return Mp; }
   function nums() { if (!Np) Np = fetch('/ds/n.json').then(function (r) { return r.json(); }).then(function (a) { a.forEach(function (e) { e.d = e[0].replace(/\D+/g, ' ').trim(); e.r = e.d.split(' '); }); return a; }); return Np; }
   function ment() { if (!Ap) Ap = fetch('/ds/m.json').then(function (r) { return r.ok ? r.json() : []; }).catch(function () { return []; }); return Ap; }
+  var FD = null;
+  function facets() { if (!Fp) Fp = fetch('/ds/f.json').then(function (r) { return r.json(); }).then(function (d) { FD = d; return d; }); return Fp; }
+  // تصفية النتائج: flt = {s: نوع، o: جهة، c: مدينة، l: نظام، v: 1|2، y1، y2}؛ وعدّ كل قيمة في النتائج (بعد بقية المرشحات)
+  function refine(ids, flt, sort) {
+    return facets().then(function (F) {
+      function ok(i, skip) {
+        var d = F.d[i]; if (!d) return false;
+        if (skip !== 's' && flt.s != null && flt.s !== '' && d[0] !== +flt.s) return false;
+        if (skip !== 'o' && flt.o != null && flt.o !== '' && d[2] !== +flt.o) return false;
+        if (skip !== 'c' && flt.c != null && flt.c !== '' && d[3] !== +flt.c) return false;
+        if (skip !== 'l' && flt.l != null && flt.l !== '' && d[5].indexOf(+flt.l) < 0) return false;
+        if (skip !== 'v' && flt.v && d[4] !== +flt.v) return false;
+        if (flt.y1 && d[1] < +flt.y1) return false;
+        if (flt.y2 && d[1] > +flt.y2) return false;
+        return true;
+      }
+      var out = ids.filter(function (i) { return ok(i); });
+      if (sort === 'new') out.sort(function (a, b) { return a - b; });
+      else if (sort === 'old') out.sort(function (a, b) { return b - a; });
+      var cnt = { s: {}, o: {}, c: {}, l: {}, v: {} };
+      ['s', 'o', 'c', 'l', 'v'].forEach(function (k) {
+        ids.forEach(function (i) {
+          if (!ok(i, k)) return; var d = F.d[i];
+          var vals = k === 's' ? [d[0]] : k === 'o' ? [d[2]] : k === 'c' ? [d[3]] : k === 'v' ? [d[4]] : d[5];
+          vals.forEach(function (v) { cnt[k][v] = (cnt[k][v] || 0) + 1; });
+        });
+      });
+      return { ids: out, cnt: cnt, F: F };
+    });
+  }
   function shard(k) { if (!SH[k]) SH[k] = fetch('/ds/i/' + k + '.json').then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; }); return SH[k]; }
   function chunk(k) { if (!RC[k]) RC[k] = fetch('/ds/r/' + k + '.json').then(function (r) { return r.json(); }); return RC[k]; }
 
@@ -56,6 +86,15 @@
     });
   }
   function search(q) {
+    var neg = []; q = q.replace(/(^|\s)[-–]\s*(\S+)/g, function (m, a, w) { neg = neg.concat(toks(w)); return ' '; });
+    return search0(q).then(function (R) {
+      if (!neg.length || !R.ids.length) return R;
+      return Promise.all(neg.map(function (w) { return /^\d+$/.test(w) ? number(w) : word(w); })).then(function (ns) {
+        R.ids = R.ids.filter(function (i) { return !ns.some(function (s) { return s[i]; }); }); R.neg = neg; return R;
+      });
+    });
+  }
+  function search0(q) {
     var ts = toks(q);
     if (!ts.length) return Promise.resolve({ ids: [], sc: {}, ts: ts });
     return Promise.all(ts.map(function (w) { return /^\d+$/.test(w) ? number(w) : word(w); })).then(function (sets) {
@@ -92,7 +131,7 @@
     return best;
   }
   function phrase(q) {
-    var quoted = /^\s*["«“].+["»”]\s*$/.test(q);
+    var quoted = /^\s*["«“][^"»”]+["»”]/.test(q);
     return search(q.replace(/["«»“”]/g, ' ')).then(function (R) {
       if (R.ts.length < 2 || !R.ids.length) return R;
       var top = R.ids.slice(0, quoted ? 150 : 60);
@@ -113,7 +152,8 @@
       var need = {}; ids.forEach(function (i) { need[Math.floor(i / M.chunk)] = 1; });
       return Promise.all(Object.keys(need).map(function (k) { return chunk(k).then(function (c) { return [k, c]; }); })).then(function (all) {
         var C = {}; all.forEach(function (x) { C[x[0]] = x[1]; });
-        var out = ids.map(function (i) { var r = C[Math.floor(i / M.chunk)][i % M.chunk]; return { type: M.types[r[0]], k: r[0], title: r[1], sub: r[2], snip: r[3], url: r[4], ext: r[5], url2: r[6], tp: r[7] }; });
+        var FF = Fp && FD;
+        var out = ids.map(function (i) { var r = C[Math.floor(i / M.chunk)][i % M.chunk]; return { type: (FF && FD.s[(FD.d[i] || [])[0]]) || M.types[r[0]], k: r[0], title: r[1], sub: r[2], snip: r[3], url: r[4], ext: r[5], url2: r[6], tp: r[7] }; });
         // نص صفحة PDF للمقتطف
         return Promise.all(out.map(function (x) { return x.tp ? fetch(x.tp).then(function (r) { return r.ok ? r.text() : ''; }).then(function (t) { x.text = t; }).catch(function () {}) : null; })).then(function () { return out; });
       });
@@ -150,5 +190,5 @@
     return '<div class="sr dsr"><a href="' + esc(x.url) + '"' + tgt + '><span class="sr-h"><b>' + esc(x.type) + '</b> · ' + mark(x.sub, ts) + '</span><span class="sr-t"><strong>' + mark(x.title, ts) + '</strong>' + (x.snip ? ' — ' + mark(x.snip, ts) : '') + (x.ext ? ' ↗' : '') + '</span></a>' +
       (x.url2 ? '<a class="dsr2" href="' + esc(x.url2) + '">المادة التي استند إليها وأحكامها في الموقع ←</a>' : '') + '</div>';
   }
-  window.DocSearch = { search: phrase, rawSearch: search, rows: rows, row: row, mark: mark, esc: esc, toks: toks, meta: meta };
+  window.DocSearch = { search: phrase, rawSearch: search, refine: refine, facets: facets, rows: rows, row: row, mark: mark, esc: esc, toks: toks, meta: meta };
 })();
