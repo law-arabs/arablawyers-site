@@ -4,8 +4,8 @@
 القاعدة: لا تثبت علاقة إلا إذا ذكر نص لاحق رقم الأداة وتاريخها كاملًا في منطوقه (لا في ديباجته)، وطابق ذلك رقم وثيقة
 في المكتبة أو الأوامر وتاريخها. ولا يُحكم بعدم النفاذ إلا إذا كان الإلغاء أو الإحلال للأداة كلها لا لمادة أو بند منها.
 وما لا دليل عليه حالته «غير محدد».
-مصادر الحالة بترتيبها: حقل valid من المركز الوطني للوثائق، ثم content/ncar-validity.json إن وُجد، ثم الإلغاء الصريح
-بأداة لاحقة، ثم قائمة هيئة الخبراء (boeStatus) للأداة التي صدر بها نظام أو تنظيم في المكتبة.
+مصادر الحالة بترتيبها: الإلغاء الصريح النافذ بأداة لاحقة، ثم المركز الوطني للوثائق (حقل valid أو content/ncar-validity.json)،
+ثم قائمة هيئة الخبراء (boeStatus) للأداة التي صدر بها نظام أو تنظيم في المكتبة.
 """
 import datetime
 import html
@@ -122,6 +122,9 @@ def delay(t):
 APPROVE = re.compile(r"^(?:الموافقة على|اعتماد|إصدار|إقرار)\s+(?:تعديل\s+|تحديث\s+)?")
 
 
+AMEND_T = re.compile(r"(?:الموافقه علي |اعتماد |اقرار )?(?:تعديل|اضافه|حذف|الغاء|احلال)")  # بعد norm
+
+
 def norm(s):
     s = re.sub("[\u064b-\u0652ـ]", "", s.replace("_", " "))
     s = re.sub("[أإآ]", "ا", s).replace("ة", "ه").replace("ى", "ي")
@@ -134,6 +137,20 @@ def norm(s):
 def pub_date(law):
     m = re.search(r"\((\d+)-(\d+)-(\d{4})م\)", law.get("uqnDate") or "")
     return datetime.date(int(m[3]), int(m[2]), int(m[1])) if m else None
+
+
+# أدوات أُلغي النظام الصادر بها دون ما تضمنته من أحكام أخرى هي موضوع الوثيقة، فلا يسري عليها إلغاؤه
+ONLY_LAW = {"n6090450a12"}
+CITED = re.compile(r"(?:بعد الاطلاع|بناءً? على|الصادرة?|الموافق عليه(?:ا|ما)?|المتوجة?|الأحكام الواردة)[^.¶؛]{0,60}$")
+
+
+def cited_number(d, k):
+    """هل الرقم المستخرج رقم أداة أقدم مذكورة في الديباجة لا رقم الوثيقة نفسها؟ (الأداة أقدم من النشر بسنتين فأكثر، وذكرها مسبوق بصيغة إحالة)"""
+    if not d.get("greg") or (int(d["greg"][:4]) - 622) * 1.0307 - k[1][0] < 2:
+        return False
+    t = clean(d["body"])
+    i = t.find(d["number"].translate(AR).split("/")[0])
+    return i > 0 and bool(CITED.search(t[max(0, i - 110):i]))
 
 
 def tool_type(s):
@@ -151,9 +168,10 @@ class Links:
         self.st = {int(k): v for k, v in json.loads((c / "law-status.json").read_text(encoding="utf-8")).items()}
         f = c / "ncar-validity.json"
         self.ncar = json.loads(f.read_text(encoding="utf-8")) if f.exists() else {}
+        self.ncar_date, self.ncar_laws = self.ncar.pop("_date", ""), set(self.ncar.pop("_laws", ()))
         self.orders = {d["uid"]: d for d in (json.loads(p.read_text(encoding="utf-8")) for p in sorted((c / "orders").glob("*.json")))}
         self.arts = {}
-        self.key, self.okey = defaultdict(list), {}
+        self.key, self.okey, self.cited = defaultdict(list), {}, set()
         for i, x in self.laws.items():
             a = json.loads((c / "laws" / f"{i}.json").read_text(encoding="utf-8"))["getArticles"]
             self.arts[i] = a if isinstance(a, list) else []
@@ -162,7 +180,9 @@ class Links:
         for u, d in self.orders.items():
             k = (num(d["number"]), date(d["docDate"]))
             # عنوان «إلغاء/تعديل القرار رقم كذا» قد يكون الرقم المستخرج فيه رقم الأداة المعدَّلة لا رقم الوثيقة
-            if k[0] and k[1] and not (SELF.match(d["title"]) and d["number"] in d["title"]):
+            if k[0] and k[1] and cited_number(d, k):
+                self.cited.add(u)
+            elif k[0] and k[1] and not (SELF.match(d["title"]) and d["number"] in d["title"]):
                 self.okey[u] = k
                 self.key[k].append(("ord", u, tool_type(d["type"])))
         # نظام منقول من أم القرى بلا رقم أداته: يؤخذ من قرار الموافقة عليه بالاسم نفسه المنشور في المدة ذاتها
@@ -172,7 +192,7 @@ class Links:
                 nm[norm(x["titleAr"])].append(i)
         for u, k in self.okey.items():
             d = self.orders[u]
-            t = APPROVE.sub("", d["title"])
+            t = re.sub(r"،? وفق[اً]* (?:ال|لل)صي[غف]ة المرافقة.*$", "", APPROVE.sub("", d["title"]))
             if t == d["title"] or not d.get("greg"):
                 continue
             for i in nm.get(norm(t), ()):
@@ -186,6 +206,24 @@ class Links:
                 t = clean(x.get("contentAr"))
                 if "رقم" in t:
                     self._scan(t, ("law", i), x.get("articleNumber"), None)
+
+        # قرار عنوانه «تعديل ... <اسم الوثيقة>» نُشر بعدها: علاقة تعديل، ويُعدّ في later ما لم تُثبت تعديلاته تحت موادها (uqn-amendments.json)
+        f = c / "uqn-amendments.json"
+        am = json.loads(f.read_text(encoding="utf-8")) if f.exists() else []
+        merged = {(a["law"], u) for a in am for u in (a["src"], *a.get("with", ()))}
+        self.later = defaultdict(list)
+        nm = [(i, f" {norm(x['titleAr'])} ".replace(" لنظام البيئه ", " ")) for i, x in self.laws.items()
+              if x.get("importedFrom") != "boe" and pub_date(x) and self.st.get(i, {}).get("k") not in ("repealed", "ncar", "same", "mix")]
+        for u, d in self.orders.items():
+            t = f" {norm(d['title'])} ".replace(" لنظام البيئه ", " ")
+            if not d.get("greg") or not AMEND_T.match(t.strip()):
+                continue
+            for i, n in nm:
+                if len(n.split()) >= 3 and n in t and datetime.date.fromisoformat(d["greg"]) > pub_date(self.laws[i]):
+                    if (i, u) not in merged:
+                        self.later[i].append(u)
+                    if not any(r[1] == ("ord", u) for r in self.inb["law", i]):
+                        self.inb["law", i].append(("amend", ("ord", u), None, d["title"]))
 
         self.by_slug = {x["slug"]: i for i, x in self.laws.items()}
         self.out = defaultdict(list)
@@ -247,27 +285,39 @@ class Links:
         return r
 
     def order(self, u):
-        """(الحالة، السبب، المصدر) للوثيقة. الحالة: سارية أو غير سارية أو ''. المصدر: ('law'|'ord'|'url', المعرف) أو None."""
+        """(الحالة، السبب، المصدر) للوثيقة. الحالة: سارية أو غير سارية أو ''. المصدر: ('law'|'ord', المعرف) أو None.
+
+        الإلغاء الصريح النافذ بأداة لاحقة مقدَّم على قائمة المركز، لأنها قد تتأخر عنه. والمركز يصف بعدم السريان أيضًا ما
+        نُشر ولم يبدأ العمل به، فلا يُعدّ ذلك إلغاءً."""
         d = self.orders[u]
-        if d.get("valid"):
-            return d["valid"], "ncar", ("url", d["url"])
-        if u in self.ncar:
-            return self.ncar[u]["valid"], "ncar", ("url", self.ncar[u]["url"])
+        nv = d.get("valid") or self.ncar.get(u, {}).get("valid", "")
         wait = None
         for kind, src, art, q in self.inb.get(("ord", u), ()):
-            if kind == "repeal":
+            if kind == "repeal" and u not in ONLY_LAW:
                 if self.eff(src)[0]:
                     return "غير سارية", "repeal", src
                 wait = src
-        for tk, i, _ in self.key.get(self.okey.get(u), ()):
-            if tk != "law":
-                continue
+        laws = [i for tk, i, _ in self.key.get(self.okey.get(u), ()) if tk == "law"]
+        for i in laws:
             v = self.law(i)
             if v and v["k"] == "repealed" and v["done"]:
                 return "غير سارية", "law", ("law", i)
-            if not wait and not v and self.laws[i].get("boeStatus") == "ساري":
+            if self.pending(i):
+                return "", "pend", ("law", i)
+        if nv == "غير سارية":
+            boe = next((i for i in laws if self.laws[i].get("boeStatus") == "ساري" and self.st.get(i, {}).get("k", "conf") == "conf"), None)
+            if boe:
+                return "", "conf", ("law", boe)
+            if self.eff(("ord", u))[0] is None:
+                return "", "new", None
+        if nv:
+            return nv, "ncar-wait" if wait and nv == "سارية" else "ncar", wait if nv == "سارية" else None
+        if wait:
+            return "", "wait", wait
+        for i in laws:
+            if i not in self.st and self.laws[i].get("boeStatus") == "ساري":
                 return "سارية", "law", ("law", i)
-        return ("", "wait", wait) if wait else ("", "", None)
+        return "", "", None
 
     def meta(self, i):
         """الحقل السادس في /ls/meta.json: {"st": ساري|ملغى|لم ينفذ بعد، "by": البديل، "from": بدء البديل، "chk"}، أو None لما لم يُتحقق منه."""
@@ -279,12 +329,16 @@ class Links:
         by = {"by": name(v["by"])} if v and v.get("by") else {}
         if v and v["k"] == "repealed":
             return {"st": "ملغى", **by, "chk": chk} if v["done"] else {"st": "ساري", **by, "from": (v["end"] + datetime.timedelta(days=1)).isoformat(), "chk": chk}
-        if v and v["k"] in ("cond", "newer"):
+        if v and v["k"] == "ncar":
+            return {"st": "ملغى", **by, "chk": self.ncar_date or chk}
+        if v and v["k"] in ("cond", "newer", "conf"):
             return {"st": "تحقق", **by, "chk": chk}
         if v:
             return {"st": "نسخة", **by, "chk": chk}
         if x.get("boeStatus") == "ساري":
             return {"st": "معدل" if any(a.get("amendAr") for a in self.arts[i]) else "ساري", "chk": (x.get("updatedAt") or "")[:10]}
+        if i in self.ncar_laws:
+            return {"st": "معدل" if any(a.get("amendAr") for a in self.arts[i]) else "ساري", "chk": self.ncar_date}
         return None
 
     def unreviewed(self):
