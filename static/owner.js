@@ -280,7 +280,7 @@
             return '<section class="acc-card ow-c" data-id="' + esc(x.id) + '"><h2>' + nm(x.id) + '</h2><p class="ow-mu">أُنشئ ' + esc(fmt(x.at)) + (x.closing ? ' · قيد الإغلاق' : '') + '</p>' +
               '<label>الخطة <select class="of-p"><option value="trial">تجربة</option><option value="sub"' + (x.plan === 'sub' ? ' selected' : '') + '>اشتراك</option></select></label>' +
               '<label>سارٍ حتى <input type="date" class="of-u" value="' + esc(iso(x.u).slice(0, 10)) + '"></label><label>المستخدمون <input type="number" min="1" max="60" class="of-s" value="' + esc(x.seats) + '"></label>' +
-              '<label>رصيد الصياغة بالمساعد في الشهر، بوحدات المساعد (0 يوقفها) <input type="number" min="0" class="of-a" value="' + esc(x.ai || 0) + '"></label>' +
+              '<label>رصيد الصياغة بالمساعد في الشهر، بالدولار (0 يوقفها) <input type="number" min="0" class="of-a" value="' + esc(x.ai || 0) + '"></label>' +
               '<p>الأعضاء (علّم من تحققت من ترخيصه):</p>' + x.uids.map(function (u) { return '<label class="ow-sw"><input type="checkbox" class="of-v" value="' + esc(u) + '"' + ((x.ver || []).indexOf(u) > -1 ? ' checked' : '') + '> ' + nm(u) + ' (' + esc({ admin: 'مدير', lawyer: 'محامٍ', trainee: 'متدرب', staff: 'إداري', finance: 'محاسب' }[x.roles[u]] || '') + ')</label>'; }).join('') +
               '<button type="button" class="btn sm of-m" data-n="1" data-s="3">فعّل الاشتراك الشهري</button> <button type="button" class="btn sm of-m" data-n="12" data-s="6">فعّل الاشتراك السنوي</button> <button type="button" class="btn ghost of-w">حفظ</button> <small class="rq-m" aria-live="polite"></small></section>';
           }).join('') : card('المكاتب', '<p class="ow-mu">لا مكاتب بعد.</p>'));
