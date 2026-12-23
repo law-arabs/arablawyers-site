@@ -73,7 +73,7 @@ def build(laws, out, law_title, law_kind, status=None):
             a = f"a{n}" + ("m" if x.get("bis") else "x" if x.get("dup") else "")  # كما في build.py: المادة المضافة برقم مكرر معرّفها a234x
             lab = f"{n} {x['bis']}" if x.get("bis") else str(n)
             text, amend = x.get("contentAr") or "", x.get("amendAr") or ""
-            if L.get("importedFrom") == "boe":  # النص الساري كما في صفحة النظام، لا النص الأصلي
+            if L.get("importedFrom") == "boe" or amend:  # النص الساري كما في صفحة النظام، لا النص الأصلي
                 c = consolidate(x, L["id"])
                 if c["state"] == "merged":
                     text, amend = c["cur"], ""
