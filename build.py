@@ -197,7 +197,7 @@ def news_items(arts, n=14):
         for x in json.loads(pj.read_text(encoding="utf-8")).get("projects", []):
             if (x.get("ends") or "") >= TODAY:
                 it.append((x.get("starts") or x.get("published") or TODAY, "مرئيات", "/law-projects/", f"{x['name']}: الاستطلاع مفتوح حتى {ardate(x['ends'])}"))
-    it.sort(key=lambda x: str(x[0]), reverse=True)
+    it.sort(key=lambda x: (str(x[0]), x[2]), reverse=True)
     return it[:n]
 
 
@@ -1146,7 +1146,7 @@ def main():
 
     cats_all = json.loads((ROOT / "content/categories.json").read_text(encoding="utf-8"))
     cats = {c["slug"]: c for c in cats_all if c.get("isActive") and c["slug"] not in ("civil", "criminal")}
-    arts = sorted((read_md(f) for f in (ROOT / "content/articles").glob("*.md")), key=lambda a: a["date"], reverse=True)
+    arts = sorted((read_md(f) for f in (ROOT / "content/articles").glob("*.md")), key=lambda a: (a["date"], a["slug"]), reverse=True)
     global TICKER
     TICKER = build_ticker(arts)
     laws = []
