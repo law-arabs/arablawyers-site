@@ -16,6 +16,7 @@
 - النطاق محوَّل بمسار (Route) `arablawyers.xyz/*` في لوحة Cloudflare: Workers & Pages > arablawyers-site > Domains. لم تتغير سجلات DNS.
 - `www.arablawyers.xyz` يبقى على GitHub Pages الذي يحوّله إلى النطاق الرئيسي.
 - يفحص cloudflare.yml الموقع الحي بعد كل نشر، ويطابق كل روابط sitemap.xml مع البناء نفسه. الفحص من بناء محلي مختلف يُظهر «differs» بلا خلل.
-- نشر Pages (pages.yml) باقٍ للرجوع ولإشعار IndexNow. لا يُوقف قبل نقل الإشعار إلى cloudflare.yml وتحويل www بقاعدة في Cloudflare.
+- إشعار IndexNow يُرسل من cloudflare.yml بعد النشر على المستضيف الحي.
+- نشر Pages (pages.yml) باقٍ نسخةً احتياطية للرجوع، وعليه يعتمد تحويل www. لا يُوقف قبل تحويل www بقاعدة في Cloudflare.
 
 الرجوع: حذف المسار `arablawyers.xyz/*` من الصفحة نفسها، فيعود الموقع إلى GitHub Pages فورًا.
