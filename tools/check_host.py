@@ -1,9 +1,10 @@
 """فحص الموقع قبل نقل الاستضافة وبعده.
 
 python3 tools/check_host.py --limits           حدود Cloudflare على _site (عدد الملفات وحجم الملف)
-python3 tools/check_host.py --base <عنوان>     يطلب كل روابط sitemap.xml وملفات أساسية من العنوان، ويطابق محتواها مع _site
+python3 tools/check_host.py --manifest m.json  بصمات كل روابط sitemap.xml وملفات أساسية من _site
+python3 tools/check_host.py --base <عنوان> --from m.json   يطلبها من العنوان ويطابق بصماتها
 """
-import argparse, concurrent.futures as cf, sys, time, urllib.error, urllib.parse, urllib.request
+import argparse, concurrent.futures as cf, hashlib, json, re, sys, time, urllib.error, urllib.parse, urllib.request
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
@@ -44,10 +45,24 @@ def get(base, path):
         return 0, str(e), b""
 
 
-def check(base, wait=0):
+def manifest(out):
+    """بصمة كل صفحة منشورة، ليفحص الموقع الحي في مهمة مستقلة لا تؤخر النشر التالي."""
     ns = "{http://www.sitemaps.org/schemas/sitemap/0.9}loc"
     paths = [urllib.parse.urlsplit(x.text.strip()).path or "/" for x in ET.parse(SITE / "sitemap.xml").iter(ns)]
     paths = list(dict.fromkeys(urllib.parse.quote(urllib.parse.unquote(p)) for p in paths + EXTRA if local(p).is_file()))
+    Path(out).write_text(json.dumps({"home": local("/").read_text(encoding="utf-8"), "sha": {p: digest(local(p).read_bytes()) for p in paths}}), encoding="utf-8")
+    print(f"manifest: {len(paths)}")
+    return True
+
+
+def digest(body):
+    # سكربت كشف الروبوتات تحقنه Cloudflare في بعض الطلبات، وليس من الموقع
+    return hashlib.sha256(re.sub(rb"<script[^>]*>(?:(?!</script>).)*?/cdn-cgi/(?:(?!</script>).)*?</script>", b"", body, flags=re.S)).hexdigest()
+
+
+def check(base, src, wait=0):
+    M = json.loads(Path(src).read_text(encoding="utf-8"))
+    paths, sha = list(M["sha"]), M["sha"]
     first = get(base, "/")
     if first[0] != 200:
         print(f"home page: {first[0]} {first[2][:300]!r}")
@@ -55,14 +70,19 @@ def check(base, wait=0):
 
     # النسخة الجديدة لا تصل إلى الموقع الحي فورًا بعد النشر
     end = time.time() + wait
-    while time.time() < end and get(base, "/")[2] != (SITE / "index.html").read_bytes():
+    while digest(first[2]) != sha["/"] and time.time() < end:
         time.sleep(15)
+        first = get(base, "/")
+    if digest(first[2]) != sha["/"]:
+        got = first[2].decode("utf-8", "replace")
+        i = next((i for i, (x, y) in enumerate(zip(got, M["home"])) if x != y), 0)
+        print(f"home differs at {i}:\n  live:  {got[max(0, i - 80):i + 200]!r}\n  built: {M['home'][max(0, i - 80):i + 200]!r}")
 
     def one(p):
         code, url, body = get(base, p)
         if code != 200 or urllib.parse.unquote(urllib.parse.urlsplit(url).path) != urllib.parse.unquote(p):
             return f"{code} {p} -> {url}"
-        return None if body == local(p).read_bytes() else f"differs {p}"
+        return None if digest(body) == sha[p] else f"differs {p}"
 
     with cf.ThreadPoolExecutor(8) as ex:
         again = [p for p, x in zip(paths, ex.map(one, paths)) if x]
@@ -79,8 +99,10 @@ def check(base, wait=0):
 if __name__ == "__main__":
     a = argparse.ArgumentParser()
     a.add_argument("--limits", action="store_true")
+    a.add_argument("--manifest")
     a.add_argument("--base")
+    a.add_argument("--from", dest="src", default="manifest.json")
     a.add_argument("--wait", type=int, default=0, help="ثوانٍ لانتظار وصول النسخة الجديدة")
     o = a.parse_args()
-    ok = (limits() if o.limits else True) and (check(o.base.rstrip("/"), o.wait) if o.base else True)
+    ok = (limits() if o.limits else True) and (manifest(o.manifest) if o.manifest else True) and (check(o.base.rstrip("/"), o.src, o.wait) if o.base else True)
     sys.exit(0 if ok else 1)
