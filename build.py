@@ -1954,14 +1954,14 @@ def main():
             return x.get("repealed") or bool(v and v["k"] == "repealed" and v["done"])
         live = sorted((x for x in LAWS_EN["laws"] if not en_gone(x)), key=lambda x: x["en"].lower())
         en_page("/en/laws", "/saudi-laws/", "Saudi Laws in English: Official Translations", f"""<h1>Saudi Laws in English</h1>
-<p class="lead">{len(live)} Saudi laws whose English translation is published by the Bureau of Experts at the Council of Ministers. Each title opens the Bureau's own page, where the translated document can be downloaded.</p>
+<p class="lead">{len(live)} Saudi laws and regulations whose English translation is published by the Bureau of Experts at the Council of Ministers. Each title opens the Bureau's own page, where the translated document can be downloaded.</p>
 <ul class="en-key"><li><span class="tag t-of">Official</span> Translation published by the Bureau of Experts. It may predate the latest amendments, so check the status of each article in the Arabic text.</li>
 <li><span class="tag t-mt">Machine</span> Any other page of this site can be read in English through automatic translation (the EN button). It is a reading aid and must not be relied on or quoted.</li></ul>
 <p><input id="enq" type="search" placeholder="Filter by title, e.g. labor" aria-label="Filter laws by title"> <small id="enc" aria-live="polite"></small></p>
 <ul class="en-laws" id="enl">{"".join(en_li(x) for x in live)}</ul>
 <p class="meta">List checked against the Bureau's website on {LAWS_EN["checked"]}. This site is not affiliated with the Bureau.</p>
 <script>(function(){{var q=document.getElementById('enq'),l=[].slice.call(document.querySelectorAll('#enl>li')),c=document.getElementById('enc');q.addEventListener('input',function(){{var v=q.value.trim().toLowerCase(),n=0;l.forEach(function(x){{var on=!v||x.getAttribute('data-t').indexOf(v)>-1;x.hidden=!on;if(on)n++}});c.textContent=v?n+' found':''}})}})()</script>""",
-                f"{len(live)} Saudi laws with official English translations by the Bureau of Experts, linked to the Arabic text of each law.")
+                f"{len(live)} Saudi laws and regulations with official English translations by the Bureau of Experts, linked to the Arabic text of each law.")
         A = EN.get("about") or {}
         if A:
             secs = "".join(f"<h2>{E(h)}</h2>{paras(t)}" for h, t in A.get("sections", []))
@@ -2673,6 +2673,12 @@ def main():
             r = json.loads(json.dumps(r))
             for s in r["steps"]:
                 s["u"], s["a"] = dl_ref(s["law"], s["art"], s.get("aid"), s.get("mk", ""))
+            for sl in dict.fromkeys(s["law"] for s in r["steps"]):  # تنبيه آلي إذا أُلغي نظام المهلة أو تقرر حلول غيره محله (content/law-status.json)
+                v = LL.law(LL.by_slug[sl]) if LL and sl in LL.by_slug else None
+                if v and v["k"] == "repealed":
+                    nw = law_title(LL.laws[v["by"]]["titleAr"])
+                    r["note"] = (r.get("note", "") + (f" تنبيه: {law_title(dl_laws[sl]['meta']['titleAr'])} حلّ محله {nw}، فتحقق من المهلة في النظام الجديد ومن النظام الواجب التطبيق على واقعتك." if v["done"] else
+                                 f" تنبيه: صدر {nw} ويحل محل {law_title(dl_laws[sl]['meta']['titleAr'])} بعد انقضاء أجل نفاذه في {LLK.ar_date(v['end'])}، فتحقق من النظام الواجب التطبيق على واقعتك.")).strip()
             extra = [dl_ref(*x) for x in r.pop("ref", [])]
             unit = lambda s: {"day": f'{s["n"]} يومًا' if s["n"] > 10 else f'{s["n"]} أيام', "workday": f'{s["n"]} أيام عمل', "hmonth": f'{s["n"]} شهرًا هجريًا',
                               "hyear": "سنة هجرية" if s["n"] == 1 else f'{s["n"]} سنوات هجرية'}[s["unit"]]
