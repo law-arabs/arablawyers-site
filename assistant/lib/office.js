@@ -11,10 +11,10 @@ const value = (v) => {
 
 /** حق العضو في الصياغة: محامٍ تحقق المالك من ترخيصه، أو متدرب يشرف عليه محامٍ في المكتب تحقق المالك من ترخيصه. */
 export function entitlement(office, uid, now = Date.now()) {
-  const { roles = {}, ver = [], sup = {}, uids = [], until, ai } = office;
+  const { roles = {}, ver = [], sup = {}, uids = [], until, ai, closing } = office;
   const lawyer = (u) => uids.includes(u) && ["admin", "lawyer"].includes(roles[u]) && ver.includes(u);
   const end = typeof until === "string" ? Date.parse(until.length === 10 ? until + "T23:59:59+03:00" : until) : Number(until);
-  if (!uids.includes(uid) || !(end >= now) || !(ai > 0)) return null;
+  if (closing || !uids.includes(uid) || !(end >= now) || !(ai > 0)) return null;
   if (lawyer(uid)) return { id: office.id, cap: ai, trainee: false };
   if (roles[uid] === "trainee" && lawyer(sup[uid])) return { id: office.id, cap: ai, trainee: true };
   return null;
