@@ -1736,3 +1736,4 @@ main img{max-width:100%}
 .dflt select,.dflt input{min-height:40px;padding:6px 10px;border:1px solid var(--line);border-radius:10px;font:inherit;font-size:14px;background:#fff;color:var(--ink)}
 .dflt #freset{align-self:end;min-height:40px}
 .dflt .note{margin:4px 0 0;font-size:13px}
+.dl-warn{border-inline-start:4px solid #B5651D;font-size:15px;line-height:1.9;color:#3d2c0a}
