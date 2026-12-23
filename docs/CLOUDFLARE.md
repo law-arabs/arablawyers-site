@@ -5,7 +5,7 @@
 ## ما أُعد
 - `cloudflare/wrangler.jsonc` و`cloudflare/_headers`: إعداد الاستضافة ورؤوس الأمان. عنوان المعاينة workers.dev لا يُفهرس.
 - `.github/workflows/cloudflare.yml`: ينشر مع كل push إلى main، ويتخطى النشر ما لم يُضف السر.
-- `tools/check_host.py`: `--limits` لحدود الملفات، و`--base <عنوان>` يطابق كل روابط sitemap.xml مع `_site`.
+- `tools/check_host.py`: `--limits` لحدود الملفات، و`--manifest` يحفظ بصمات كل روابط sitemap.xml، و`--base <عنوان> --from` يطابقها مع الموقع الحي في مهمة مستقلة عن النشر.
 
 ## على صاحب الحساب
 1. الاشتراك في Workers Paid من لوحة Cloudflare، في الحساب الذي فيه النطاق arablawyers.xyz.
