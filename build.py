@@ -1929,7 +1929,7 @@ def main():
         if "المساعد النظامي" not in (ROOT / "content/legal.json").read_text(encoding="utf-8"):
             raise SystemExit("content/assistant.json: لا يُطلق المساعد قبل إضافة بيانه إلى سياسة الخصوصية (docs/ASSISTANT.md)")
     if AUTH_ON:
-        ask_cfg = json.dumps({"live": ASK["live"], "endpoint": ASK["endpoint"], "pro": sorted(set(ASK["pro"]) | set(_A.get("owners") or []))})
+        ask_cfg = json.dumps({"live": ASK["live"], "offices": bool(ASK.get("offices")), "endpoint": ASK["endpoint"], "pro": sorted(set(ASK["pro"]) | set(_A.get("owners") or []))})
         write("/assistant", page("/assistant", "المساعد النظامي", '<h1>المساعد النظامي</h1><p class="lead">يجيب من نصوص الأنظمة والأحكام والقرارات المنشورة في الموقع، ومع كل فقرة نصها الأصلي ورابطه. وما لا يجد له سندًا يقول ذلك.</p>'
                                  '<div id="al-ask"><p>جارٍ التحميل…</p><noscript>يتطلب المساعد تفعيل JavaScript.</noscript></div>'
                                  f'<script>window.ALASK={ask_cfg}</script><script src="/static/redact.js?v={VER}" defer></script><script src="/static/assistant.js?v={VER}" defer></script>',
