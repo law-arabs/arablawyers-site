@@ -1188,7 +1188,7 @@ def build_circulars():
     for d in J["items"]:
         sama = d["iss"] != "وزارة العدل"
         t = d["t"] or f"تعميم في موضوع: {'، '.join(d['sec'])}"
-        m = " · ".join(filter(None, [d["iss"], f"رقم {d['no']}" if d["no"] else "", hdate(d["h"]), "/".join(str(int(x)) for x in reversed(d["g"].split("-"))) + "م" if d["g"] else "",
+        m = " · ".join(filter(None, [d["iss"], f"رقم {d['no']}" if d["no"] else "", ("نُشر في موقعها " if d.get("pub") else "") + hdate(d["h"]), "/".join(str(int(x)) for x in reversed(d["g"].split("-"))) + "م" if d["g"] else "",
                                      "التاريخان غير متطابقين في المصدر" if d.get("dq") else "", "، ".join(d["sec"]) if sama else ""]))
         idx.append({"i": d["iss"], "t": t, "n": d["no"], "y": d["h"][:4], "s": d["st"], "x": d["sec"], "u": d.get("url", ""), "m": m, "h": d["h"]})
     for o in sorted((ROOT / "content" / "orders").glob("*.json")):
@@ -1219,7 +1219,7 @@ def build_circulars():
     y, mo, dd = map(int, J["checked"].split("-"))
     cr, crld = crumbs([("الرئيسية", "/"), ("فهرس التعاميم", None)])
     body = f"""{cr}<h1>فهرس التعاميم</h1>
-<p class="lead">{len(idx):,} تعميمًا، أكثرها من البنك المركزي السعودي ووزارة العدل، برقم كل تعميم وتاريخه وموضوعه، وبحالته حيث تعلنها الجهة. يفتح عنوان تعميم البنك المركزي نصه في موقع البنك.</p>
+<p class="lead">{len(idx):,} تعميمًا، أكثرها من البنك المركزي السعودي ووزارة العدل، ومعها القرارات العامة لوزارة الموارد البشرية، برقم كل تعميم وتاريخه وموضوعه، وبحالته حيث تعلنها الجهة. يفتح عنوان تعميم البنك المركزي نصه في موقع البنك.</p>
 <div class="ofilt" role="search">
 <div class="ktabs" role="group" aria-label="الجهة">{chips}</div>
 <div class="orow">
@@ -1231,7 +1231,7 @@ def build_circulars():
 </div><p id="cc" class="meta" aria-live="polite"></p></div>
 <ol id="cl" class="olist">{"".join(map(li, idx[:40]))}</ol>
 <p><button type="button" id="cm" class="btn" hidden>عرض المزيد</button></p>
-<p class="note">المصدر: دليل القواعد في موقع <a href="https://rulebook.sama.gov.sa/ar" rel="noopener" target="_blank">البنك المركزي السعودي</a>، وبوابة التعاميم في وزارة العدل، وجريدة أم القرى. وهذه الصفحة فهرس لا نص: آخر مراجعة له {dd} {AR_MONTHS[mo - 1]} {y}م، والحالة كما أعلنها البنك المركزي في ذلك اليوم. وتعاميم وزارة العدل في بوابتها أرشيف لا يبيّن السريان، فلا يُحتج بأي منها قبل التحقق من بقائه. ولم تُدرج القرارات الفردية التي تسمّي منشأة صرافة بعينها.</p>
+<p class="note">المصدر: دليل القواعد في موقع <a href="https://rulebook.sama.gov.sa/ar" rel="noopener" target="_blank">البنك المركزي السعودي</a>، وبوابة التعاميم في وزارة العدل، و<a href="https://www.hrsd.gov.sa/knowledge-centre/decisions-and-regulations/ministerial-decisions" rel="noopener" target="_blank">القرارات العامة</a> في موقع وزارة الموارد البشرية (بتاريخ نشرها في الموقع لا بتاريخ صدورها)، وجريدة أم القرى. وهذه الصفحة فهرس لا نص: آخر مراجعة له {dd} {AR_MONTHS[mo - 1]} {y}م، والحالة كما أعلنها البنك المركزي في ذلك اليوم. وتعاميم وزارة العدل في بوابتها أرشيف لا يبيّن السريان، فلا يُحتج بأي منها قبل التحقق من بقائه. ولم تُدرج القرارات الفردية التي تسمّي منشأة صرافة بعينها.</p>
 <script src="/static/circulars.js?v={VER}" defer></script>"""
     write("/circulars/", page("/circulars/", "فهرس تعاميم البنك المركزي ووزارة العدل", body,
                               f"فهرس {len(idx):,} تعميمًا من البنك المركزي السعودي ووزارة العدل وجهات أخرى، بالرقم والتاريخ والموضوع والحالة، مع رابط النص الرسمي حيث يتاح.",
