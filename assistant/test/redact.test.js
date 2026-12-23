@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import "../../static/redact.js";
 const { run, restore, leaks } = globalThis.Redact;
 
@@ -49,3 +50,8 @@ test("الاسم نفسه يأخذ البديل نفسه، والاسترجاع 
   assert.ok(restore(r.text, r.map).startsWith("أقرض خالد بن سعد الحربي أخاه"));
 });
 test("الحجب اليدوي", () => assert.equal(run("سكني في برج النخلة", { manual: ["برج النخلة"] }).text, "سكني في [محجوب 1]"));
+
+test("عينات الحجب: لا يفوت رقم ولا اسم كامل", () => {
+  const r = spawnSync(process.execPath, [new URL("../eval/redact.js", import.meta.url).pathname], { encoding: "utf8" });
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+});
