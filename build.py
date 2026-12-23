@@ -109,7 +109,7 @@ CF_BEACON = ("<script>(function(){try{if(localStorage.getItem('al_owner')&&!loca
 SEC_HEAD = ('<meta http-equiv="Content-Security-Policy" content="object-src \'none\'; base-uri \'self\'; upgrade-insecure-requests">\n'
             '<meta name="referrer" content="strict-origin-when-cross-origin">\n'
             "<script>if(self!==top){document.documentElement.style.display='none';try{top.location=self.location.href}catch(e){}}</script>")
-VER = __import__("hashlib").md5(b"".join((ROOT / "static" / f).read_bytes() for f in sorted(["style.css", "report.css", "eos.js", "mawarith.js", "mawarith-engine.js", "calc-tools.js", "bk.js", "law.js", "tpl.js", "lib.js", "orders.js", "projects.js", "lsearch.js", "dsearch.js", "auth.js", "desk.js", "docx.js", "deadlines.js", "pwa.js", "owner.js", "request.js", "redact.js", "assistant.js", "assistant.css", "fx.js", "about-motion.js", "office.js", "office-core.js", "office-ui.js", "client.js", "office.css", "img/logo-104.png"]) if (ROOT / "static" / f).exists())).hexdigest()[:8]
+VER = __import__("hashlib").md5(b"".join((ROOT / "static" / f).read_bytes() for f in sorted(["style.css", "report.css", "eos.js", "mawarith.js", "mawarith-engine.js", "calc-tools.js", "bk.js", "law.js", "tpl.js", "lib.js", "orders.js", "projects.js", "lsearch.js", "dsearch.js", "auth.js", "desk.js", "docx.js", "deadlines.js", "pwa.js", "owner.js", "request.js", "redact.js", "redact-vocab.txt", "assistant.js", "assistant.css", "fx.js", "about-motion.js", "office.js", "office-core.js", "office-ui.js", "client.js", "office.css", "img/logo-104.png"]) if (ROOT / "static" / f).exists())).hexdigest()[:8]
 AR_MONTHS = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"]
 urls = []
 images = {}
@@ -2193,6 +2193,10 @@ def main():
         legal["privacy"] = [[h, t.replace(o, n) if o else t] for h, t in legal["privacy"]]
         k = len(legal.get("privacy_auth") or []) + 1 if AUTH_ON else 1
         legal["privacy"][k:k] = legal["privacy_services"]
+    ASK_LIVE = json.loads((ROOT / "content/assistant.json").read_text(encoding="utf-8"))["live"]
+    if ASK_LIVE:  # بيان المساعد النظامي: يظهر مع فتحه للعموم فقط
+        i = next(n for n, (h, _) in enumerate(legal["privacy"]) if h == "حذف الحساب")
+        legal["privacy"][i:i] = legal["privacy_assistant"]
     if SV_LIVE and legal.get("terms_services"):  # شروط الخدمات المدفوعة: تُدرج قبل بند النظام الحاكم مع إطلاق الخدمات فقط
         i = next((n for n, (h, _) in enumerate(legal["terms"]) if h == legal.get("terms_services_before")), len(legal["terms"]))
         legal["terms"][i:i] = legal["terms_services"]
@@ -2210,10 +2214,10 @@ def main():
         ev = json.loads((ROOT / "assistant/eval/questions.json").read_text(encoding="utf-8"))["items"]
         if any(not x["approved"] for x in ev):
             raise SystemExit("content/assistant.json: لا يُطلق المساعد قبل اعتماد كل أجوبة assistant/eval/questions.json (approved)")
-        if "المساعد النظامي" not in (ROOT / "content/legal.json").read_text(encoding="utf-8"):
+        if not json.loads((ROOT / "content/legal.json").read_text(encoding="utf-8")).get("privacy_assistant"):
             raise SystemExit("content/assistant.json: لا يُطلق المساعد قبل إضافة بيانه إلى سياسة الخصوصية (docs/ASSISTANT.md)")
     if AUTH_ON:
-        ask_cfg = json.dumps({"live": ASK["live"], "offices": bool(ASK.get("offices")), "endpoint": ASK["endpoint"], "pro": sorted(set(ASK["pro"]) | set(_A.get("owners") or []))})
+        ask_cfg = json.dumps({"live": ASK["live"], "offices": bool(ASK.get("offices")), "endpoint": ASK["endpoint"], "v": VER, "pro": sorted(set(ASK["pro"]) | set(_A.get("owners") or []))})
         write("/assistant", page("/assistant", "المساعد النظامي", '<h1>المساعد النظامي</h1><p class="lead">يجيب من نصوص الأنظمة والأحكام والقرارات المنشورة في الموقع، ومع كل فقرة نصها الأصلي ورابطه. وما لا يجد له سندًا يقول ذلك.</p>'
                                  '<div id="al-ask"><p>جارٍ التحميل…</p><noscript>يتطلب المساعد تفعيل JavaScript.</noscript></div>'
                                  f'<script>window.ALASK={ask_cfg}</script><script src="/static/redact.js?v={VER}" defer></script><script src="/static/assistant.js?v={VER}" defer></script>',
@@ -2239,6 +2243,9 @@ def main():
             EN["privacy"] = [[h, t.replace(o, n) if o else t] for h, t in EN["privacy"]]
             k = len(EN.get("privacy_auth") or []) + 1 if AUTH_ON else 1
             EN["privacy"][k:k] = EN["privacy_services"]
+        if ASK_LIVE:
+            i = next((n for n, (h, _) in enumerate(EN["privacy"]) if h == EN["privacy_auth"][-2][0]), len(EN["privacy"]))
+            EN["privacy"][i:i] = EN["privacy_assistant"]
         if SV_LIVE and EN.get("terms_services"):
             i = next((n for n, (h, _) in enumerate(EN["terms"]) if h == "Governing law and jurisdiction"), len(EN["terms"]))
             EN["terms"][i:i] = EN["terms_services"]

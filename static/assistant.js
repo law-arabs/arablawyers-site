@@ -37,7 +37,7 @@
         if (f.line) return lab + '<input id="' + id + '" name="' + f.k + '" maxlength="200" placeholder="' + esc(f.ph || '') + '" value="' + esc(v) + '">';
         return lab + '<textarea id="' + id + '" name="' + f.k + '" rows="' + f.rows + '" maxlength="' + f.max + '" placeholder="' + esc(f.ph || '') + '">' + esc(v) + '</textarea>' +
           (f.file ? '<div class="ask-up"><label class="btn ghost sm">رفع ملف PDF أو Word<input type="file" class="vh" accept=".pdf,.docx,.txt" data-for="' + id + '"></label><span role="status">يُقرأ الملف في متصفحك، ولا يُرفع إلينا.</span></div>' : '');
-      }).join('') + (T.ex ? '<p class="ask-ex">' + T.ex.map(function (e) { return '<button type="button">' + e + '</button>'; }).join('') + '</p>' : '') +
+      }).join('') + (T.pro ? '' : '<p class="note">لا تكتب اسمًا ولا رقم هوية، ولا بيانات صحية أو جنائية تخص شخصًا، ولا تفاصيل نادرة تدل على صاحبها. اسأل عن الحكم العام.</p>') + (T.ex ? '<p class="ask-ex">' + T.ex.map(function (e) { return '<button type="button">' + e + '</button>'; }).join('') + '</p>' : '') +
       '<p class="ask-msg" role="alert"></p><button type="submit" class="btn">متابعة</button></form>';
     all('.ask-tabs button').forEach(function (b) { b.onclick = function () { cur = b.dataset.t; last = null; form(); }; });
     all('.ask-ex button').forEach(function (b) { b.onclick = function () { $('textarea').value = b.textContent; $('textarea').focus(); }; });
@@ -57,7 +57,12 @@
     if (v.law && !(laws && laws[v.law])) return say('اختر النظام من القائمة كما يظهر فيها.');
     if (cur === 'summary' && !v.law && !v.text) return say('اختر نظامًا من المكتبة، أو الصق نص الوثيقة.');
     if (cur === 'ask' && v.question.length < 6) return say('اكتب السؤال كاملًا.');
-    review(v, []);
+    // المفردات شرط: بلا تحميلها يفوت الحجبَ أكثر الأسماء، فلا نعرض المراجعة
+    words().then(function () { review(v, []); }, function () { say('تعذر تحميل أداة حجب الأسماء. تحقق من الاتصال ثم أعد المحاولة.'); });
+  }
+  var ready = null;
+  function words() {
+    return ready = ready || fetch('/static/redact-vocab.txt?v=' + (A.v || '')).then(function (r) { if (!r.ok) throw 0; return r.text(); }).then(Redact.vocab).catch(function (e) { ready = null; throw e; });
   }
 
   // ---------- مراجعة ما سيُرسل ----------
@@ -69,12 +74,12 @@
     var text = r.text.replace(/\[[^\[\]\d]{2,14}\d+\]/g, function (k) { return keep[r.map[k]] ? r.map[k] : k; });
     var parts = text.split(SEP), n = (text.match(/\[[^\[\]\d]{2,14}\d+\]/g) || []).length;
     box.innerHTML = '<section class="ask-rev"><h2>راجع ما سيُرسل</h2>' +
-      '<p>' + (n ? 'حجبنا في متصفحك ما بدا أنه يدل على شخص. حدّد أي اسم أو بيان آخر ثم اضغط «احجب المحدد». واضغط على أي بديل لإظهاره إن حُجب خطأً.' : 'لم نجد في النص ما يدل على شخص. إن بقي فيه اسم أو بيان فحدّده ثم اضغط «احجب المحدد».') + '</p>' +
+      '<p>' + (n ? 'حجبنا في متصفحك ما بدا أنه اسم أو بيان يدل على شخص، ومعه كل كلمة غير معتادة. <b>وقد يفوت الحجب اسمًا</b>، فاقرأ النص كاملًا، وحدّد ما بقي ثم اضغط «احجب المحدد». واضغط على أي بديل لإظهاره إن حُجب خطأً.' : 'لم نجد في النص ما يدل على شخص. <b>وقد يفوت الحجب اسمًا</b>، فإن بقي فيه اسم أو بيان فحدّده ثم اضغط «احجب المحدد».') + '</p>' +
       keys.map(function (f, i) { return '<h3>' + f.t + '</h3><div class="ask-tx" tabindex="0">' + mark(parts[i] || '', r.map) + '</div>'; }).join('') +
       (v.law ? '<p><b>النظام:</b> ' + esc(v.law) + '</p>' : '') +
       '<div class="ask-acts"><button type="button" class="btn ghost sm" data-a="hide">احجب المحدد</button><button type="button" class="btn ghost sm" data-a="edit">تعديل النص</button></div>' +
       '<p class="note">يُرسل النص الظاهر أعلاه وحده إلى نموذج الذكاء الاصطناعي Claude من شركة Anthropic خارج المملكة لإعداد الجواب. لا نحفظ سؤالك ولا الجواب، ولا تُرسل الأسماء المحجوبة ولا بريدك.' + (A.live ? ' التفاصيل في <a href="/privacy" target="_blank" rel="noopener">سياسة الخصوصية</a>.' : '') + '</p>' +
-      '<label class="chk"><input type="checkbox" id="ask-ok"> راجعت النص، وليس فيه ما يدل على شخص بعينه.</label>' +
+      '<label class="chk"><input type="checkbox" id="ask-ok"> راجعت النص، وليس فيه ما يدل على شخص بعينه ولا بيانات صحية أو جنائية تخصه.</label>' +
       '<p class="ask-msg" role="alert"></p><button type="button" class="btn" data-a="send">إرسال</button></section>';
     $('[data-a=edit]').onclick = function () { form(v); };
     $('[data-a=hide]').onclick = function () {
@@ -97,7 +102,7 @@
     box.scrollIntoView({ block: 'start' });
   }
   function mark(t, map) {
-    return esc(t).replace(/\[[^\[\]\d]{2,14}\d+\]/g, function (k) { return map[k] ? (/^\[(?:هوية|جوال|حساب|بريد|جواز|رقم|عنوان)/.test(k) ? '<mark>' + k + '</mark>' : '<button type="button" title="إظهار">' + k + '</button>') : k; });
+    return esc(t).replace(/\[[^\[\]\d]{2,14}\d+\]/g, function (k) { return map[k] ? (/^\[(?:هوية|جوال|حساب|بريد|جواز|رقم|عنوان|لوحة)/.test(k) ? '<mark>' + k + '</mark>' : '<button type="button" title="إظهار">' + k + '</button>') : k; });
   }
 
   // ---------- الإرسال ----------
