@@ -48,7 +48,7 @@ def main(out):
                     "law": title,
                     "article": num,
                     "text": text,
-                    "url": f"{SITE}/saudi-laws/{L['slug']}" + (f"#a{num}" if num.isdigit() else ""),
+                    "url": f"{SITE}/saudi-laws/{L['slug']}" + (f"#a{num}" + ("m" if a.get("bis") else "x" if a.get("dup") else "") if num.isdigit() else ""),
                     "source": L.get("sourceUrl"),
                     "source_name": src_name,
                     "updated": L.get("updatedAt"),

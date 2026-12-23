@@ -2,3 +2,5 @@ _site/
 __pycache__/
 ai-index/
 .wrangler/
+node_modules/
+assistant/eval/out/
