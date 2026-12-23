@@ -16,6 +16,7 @@
 build.py يستدعي load() وrender_*() لعرض الأحكام تحت كل مادة وفي صفحة /madda/.
 """
 import html, json, re, sys
+from collections import Counter
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -32,6 +33,38 @@ def clean(s):
     s = html.unescape(s or "")
     s = re.sub(r"<[^>]+>", " ", s)
     return re.sub(r"\s+", " ", s).strip()
+
+
+# ---------- حماية البيانات: بعض الأحكام نُشرت في المصدر دون حجب أسماء الأفراد، فلا نعرضها ----------
+SIGN = re.compile(r"[\s.،؛,]*(?:<|(?<![ء-ي])(?:و\s*(?:ب?الله|ب?ﷲ|بالله)\s*(?:التوفيق|الموفق|ولي|أعلم|اعلم|تعالى)|و\s*صل[ىي]? \s*(?:الله|ﷲ)|(?:ال)?عضو(?![ء-ي])\s*(?!مجلس)|رئيس الدائرة|أمين السر|امين السر)).*$", re.S)
+_NM = ("محمد|أحمد|احمد|محمود|حمد|حامد|حمود|خالد|علي|سعد|سعيد|سعود|فهد|نايف|سالم|سليمان|سلمان|سلطان|صالح|فيصل|حسن|حسين|إبراهيم|ابراهيم|ماجد|طارق|منصور|طلال|موسى|ناصر|سامي|بدر|فارس|"
+       "عمر|عمرو|عثمان|يوسف|إسماعيل|اسماعيل|مصطفى|ياسر|وليد|هشام|هاني|سطام|منير|فرج|متعب|عوض|مشعل|مشاعل|لطيفة|نوره|نورة|حنان|ابتسام|فاطمة|فاطمه|عائشة|مريم|سارة|ساره|هند|هدى|منى|أمل|امل|ذعار|عواض|كامل|"
+       "تركي|بندر|راشد|رائد|زياد|زيد|عادل|عماد|عصام|غازي|فواز|قاسم|ماهر|مازن|مبارك|مساعد|مسعود|مشهور|معاذ|نواف|هادي|وائل|يحيى|يحي|يزيد|عبد\\s?[اﷲ][ء-ي]*|عبدﷲ|عبيد|عايض|عيسى|جابر|جمال|حاتم|دخيل|رامي|رياض|شادي|ضيف|عبيدالله")
+NAMED = re.compile(r"(?<![ء-ي])[ء-يﷲ]+\s+(?:[ء-يﷲ]+\s+)?(?:بن|بنت|ابن)\s+[ء-يﷲ]+"
+                   r"|(?:المدع[يى](?: عليه(?:ما|م|ا|ن)?|ة|ان|ين|ن)?|المستدع[يى](?: ضده[ام]?|ة)?|بإلزام|بالزام|إلزام|مؤسسة|مؤسسه|للمواطن|للسيد|السيد|موكل[يت][ء-ي]*(?: وهم)?|لصالح|ضد|صاحبها|لصاحبها|مالكها|لمالكها)[\s/:\-–(\[،]*(?:" + _NM + r")(?![ء-ي])"
+                   r"|(?<![ء-ي])ل(?:ـ|لمدع[يى]ة?)?[\s/:\-–(]*(?!صالح )(?:" + _NM + r")(?![ء-ي])")
+_NEU = ("سعودي|سعودية|سعوديه|الجنسية|الجنسيه|جنسية|بموجب|رقم|ذو|ذي|ذات|حامل|حاملة|يحمل|تحمل|والذي|والتي|صاحب|صاحبة|المحدودة|المحدوده|العقاري|تجاري|التجاري|للتجارة|للمقاولات|سجل|السجل|شركة|مؤسسة|واحد|شخص|الشخص|"
+        "للمدعي|للمدعية|المدعي|المدعية|المدعى|عليه|عليها|مقيم|مقيمة|زائر|وطنية|الوطنية|رخصة|بطاقة|مصري|يمني|سوري|أردني|اردني|باكستاني|هندي|سوداني|بنجلاديشي|بنغلاديشي|تركي|لبناني|فلسطيني|كويتي|إماراتي|بحريني|قطري|عماني|يدفع|تدفع|مبلغ|مبلغا")
+# كلمتان متتاليتان غير محايدتين قبل رقم الهوية مباشرة: اسم فرد لم يُحجب
+BYID = re.compile(r"(?<![ء-ي])(?!(?:" + _NEU + r")(?![ء-ي]))[ء-يﷲ]{2,}\s+(?!(?:" + _NEU + r")(?![ء-ي]))[ء-يﷲ]{2,}[\s،,–\-(\[]*(?:رقم )?(?:ب?ال)?(?:هوي[ةه]|سجل[ه]? (?:ال)?مدني|سجل[ه]ا? المدني|إقام[ةه]|اقام[ةه])")
+IDN = re.compile(r"((?:هوي[ةه]|إقام[ةه]|اقام[ةه]|جواز(?: سفر)?|سجل[ه]? (?:ال)?مدني)[^\d٠-٩.،]{0,25})[12١٢][\d٠-٩]{9}(?![\d٠-٩])")
+MASKED = "(حُجب اسم)"
+
+
+def scrub_op(op):
+    """المنطوق بلا توقيعات القضاة ولا وسوم. وإن بقي فيه اسم فرد غير محجوب يعيد نصًا فارغًا: يُقرأ في المصدر."""
+    op = IDN.sub(r"\1(...)", SIGN.sub("", op or "")).strip()
+    return "" if NAMED.search(op) or BYID.search(op) else op
+
+
+def scrub_ex(ex):
+    """مقتطف الأسباب: يُقطع عند التوقيعات، ويُحجب ما بقي من أسماء الأفراد."""
+    m = SIGN.search(ex)
+    if m and re.search("الماد|المواد", ex[:m.start()]):
+        ex = ex[:m.start()].rstrip() + "…"
+    ex = re.sub(r"<[^>]*>?", " ", ex)
+    ex = IDN.sub(r"\1(...)", ex)
+    return re.sub(r"(?<![ء-ي])[ء-يﷲ]+(?:\s+(?:بن|بنت)\s+[ء-يﷲ]+)+(?:\s+(?:ال|آل )[ء-ي]+)?", lambda x: x.group(0) if re.search("مجموعة|لادن|النزاع", x.group(0)) else MASKED, ex)
 
 
 def ordinal(s):
@@ -156,13 +189,14 @@ def do_import(files, slug, name, maxn, raw=None, aliases=(), min_date="", nots=(
             if n < 1 or n > maxn or n not in cited(ex, name, nots, decree):
                 dropped += 1
                 continue
-            cites[str(n)] = {"ex": trim(ex, n), "via": v.get("h", "x"), "part": v.get("k", "f")}
+            cites[str(n)] = {"ex": scrub_ex(trim(ex, n)), "via": v.get("h", "x"), "part": v.get("k", "f")}
         if not cites:
             continue
         op = clean(r.get("op", ""))
         op = re.sub(r"\s*،?\s*(وصلى الله|وبالله التوفيق|والله الموفق).*$", "", op)
         if len(op) > 240:
             op = op[:240].rsplit(" ", 1)[0] + "…"
+        op = scrub_op(op)
         it = {"no": r["no"], "id": r["id"], "date": r["hd"], "court": r["court"], "city": r["city"],
               "level": "first-final" if not r.get("ap") else "appeal", "op": op, "cites": cites}
         if r.get("ap"):
@@ -211,18 +245,67 @@ def li(it, c):
     if "العليا" in court or "الهيئة الدائمة" in court or "الهيئة العامة" in court:
         lvl = "قرار " + ("الهيئة الدائمة" if "الدائمة" in court else "المحكمة العليا")
     else:
-        lvl = "حكم ابتدائي نهائي" if it.get("level") == "first-final" else "حكم مؤيد/معدل استئنافًا"
+        lvl = "حكم ابتدائي" if it.get("level") == "first-final" else "حكم صدر فيه استئناف"
+    # نتيجة الاستئناف غير محفوظة في بياناتنا: لا يوصف الحكم بأنه مؤيد أو معدل، ويُنبَّه القارئ
+    apn = ""
+    if it.get("appeal"):
+        ap = it["appeal"]
+        ref = "، ".join(filter(None, [f"رقمه {ap['no']}" if ap.get("no") and ap["no"] != it.get("no") else "", f"تاريخه {hdate(ap['hd'])}" if ap.get("hd") else ""]))
+        src = "والاستناد إلى المادة ورد في أسباب حكم الاستئناف. " if c.get("part") == "a" else ""
+        apn = f'<p class="pap"><b>صدر في القضية حكم استئناف{" (" + E(ref) + ")" if ref else ""}.</b> {src}راجع نتيجته في النص الكامل قبل الاحتجاج بالحكم.</p>'
     via = ' <span class="pv" title="ذكرت المحكمة النظام صراحة قبلها ثم أحالت إليه بعبارة «النظام ذاته»">بإحالة «النظام ذاته»</span>' if c.get("via") == "r" else ""
     op = f'<p class="pop"><b>المنطوق:</b> {E(it["op"])}</p>' if it.get("op") else ""
     return (f'<li class="pc"><div class="prh"><span class="prt">{lvl}</span> <b>{E(it.get("court") or "")}{(" – " + E(it["city"])) if it.get("city") else ""}</b>'
             f' · رقم {E(it.get("no") or "")} · {E(hdate(it.get("date") or ""))}{via}</div>'
-            f'<blockquote>«{E(c["ex"])}»</blockquote>{op}'
+            f'<blockquote>«{E(c["ex"])}»</blockquote>{op}{apn}'
             f'<a class="psrc" href="{E(url(it))}" rel="nofollow noopener" target="_blank">نص الحكم كاملًا في {SRC_NAME} ↗</a></li>')
 
 
 NOTE = (f'<p class="pnote">مصدر الأحكام: <a href="{SRC_URL}" rel="nofollow noopener" target="_blank">{SRC_NAME}</a> (منشورة رسميًا مع حجب أسماء الأطراف). '
         'الربط بالمادة آلي من «أسباب الحكم» نفسها، ولا يُعرض إلا ما ذكرت فيه المحكمة رقم المادة واسم النظام صراحة. '
         'الحكم يُطبّق المادة على وقائعه، ولا يُغني عن الرجوع إلى نصه الكامل.</p>')
+
+
+OUTCOMES = [("إلزام", r"\bب?الزام"), ("رفض", r"\bو?ب?رفض|\bبرد (هذه )?(الدعوي|دعوي)"), ("عدم قبول أو سماع أو اختصاص", r"عدم (ال)?(قبول|سماع|اختصاص|جواز)"),
+            ("صلح", r"\bب?الصلح|\bصلحا|اصطلح|المصالحه"), ("ترك أو تنازل أو شطب", r"(?<![ء-ي])و?ب?ترك(?![ء-ي])|\bب?شطب|تنازل")]
+
+
+def outcome(it):
+    """تصنيف آلي لأول المنطوق المحفوظ. يعيد None إذا لم يُحفظ المنطوق أو لم يُقرأ بيقين."""
+    o = re.sub("[أإآ]", "ا", it.get("op") or "").replace("ة", "ه").replace("ى", "ي")
+    o = re.sub(r" +", " ", re.sub(r"[^ء-ي ]", " ", o))[:150]
+    w = [k for k, p in OUTCOMES if re.search(p, o)]
+    return None if not w else w[0] if len(w) == 1 else "منطوق جمع أكثر من نتيجة"
+
+
+def _bars(rows, total):
+    return '<table class="pbars">' + "".join(
+        f'<tr><th scope="row">{E(k)}</th><td><i style="width:{max(2, round(100 * v / total))}%"></i></td><td>{v:,}</td></tr>' for k, v in rows) + "</table>"
+
+
+def analysis(items, n, least=10):
+    """«كيف طبّقت المحاكم المادة»: توزيع الأحكام المنشورة تحتها. أعداد فقط بلا استنتاج."""
+    if len(items or []) < least:
+        return ""
+    its = [i for i, _ in items]
+    years = Counter((i.get("date") or "")[:4] for i in its)
+    years.pop("", None)
+    cities = Counter(i["city"] for i in its if i.get("city"))
+    top = cities.most_common(6)
+    if len(cities) > 6:
+        top.append(("مدن أخرى", sum(cities.values()) - sum(v for _, v in top)))
+    first = [i for i in its if i.get("level") == "first-final" and "العليا" not in (i.get("court") or "") and "الهيئة" not in (i.get("court") or "")]
+    outs = Counter(filter(None, map(outcome, first)))
+    k = sum(outs.values())
+    ap = sum(1 for i in its if i.get("appeal"))
+    sup = sum(1 for i in its if "العليا" in (i.get("court") or ""))
+    facts = [f"<li><b>{len(its):,}</b> حكمًا مفهرسًا استند إليها</li>"] + ([f"<li><b>{sup:,}</b> من المحكمة العليا</li>"] if sup else []) + ([f"<li><b>{ap:,}</b> صدر فيها استئناف</li>"] if ap else [])
+    cols = f'<section><h3>حسب السنة الهجرية</h3>{_bars(sorted(years.items(), reverse=True)[:8], max(years.values()))}</section>' if years else ""
+    cols += f'<section><h3>حسب المدينة</h3>{_bars(top, max(v for _, v in top))}</section>' if len(cities) > 1 else ""
+    if k >= least:
+        cols += f'<section><h3>منطوق الأحكام التي لم يُذكر فيها استئناف</h3>{_bars(outs.most_common(), max(outs.values()))}<p>من {k:,} حكمًا أمكن تصنيف منطوقه.</p></section>'
+    return (f'<h2 id="applied">كيف طبّقت المحاكم المادة ({n})</h2><ul class="pfacts">{"".join(facts)}</ul><div class="pcols">{cols}</div>'
+            '<p class="pnote">الأعداد للأحكام المفهرسة في هذا الموقع وحدها، لا لكل ما أصدرته المحاكم. وتصنيف المنطوق آلي، ويصف نتيجة الدعوى كلها لا أثر هذه المادة فيها.</p>')
 
 
 def render_law(items, n, more_url=None, top=1):
@@ -239,7 +322,7 @@ def render_madda(items, n, top=25):
         return ""
     more = (f'<p class="pmore">ويُعرض هنا أحدث {top} حكمًا من {len(items)}. ابحث عن غيرها في '
             f'<a href="{SRC_URL}" rel="nofollow noopener" target="_blank">{SRC_NAME}</a> بعبارة «المادة ({n})» واسم النظام.</p>') if len(items) > top else ""
-    return (f'<h2 id="prec">أحكام قضائية استندت إلى المادة ({n}) <small>({len(items)})</small></h2>'
+    return (analysis(items, n) + f'<h2 id="prec">أحكام قضائية استندت إلى المادة ({n}) <small>({len(items)})</small></h2>'
             f'<ul class="plist">{"".join(li(it, c) for it, c in items[:top])}</ul>{more}{NOTE}')
 
 
@@ -278,6 +361,23 @@ if __name__ == "__main__":
             d["items"] = [it for it in d["items"] if it["cites"]]
             f.write_text(json.dumps(d, ensure_ascii=False, indent=1), encoding="utf-8")
             print(f.name, "حُذف", rm, "صُحح", add, "بقي", len(d["items"]))
+    elif a and a[0] == "scrub":  # يطبق حجب الأسماء على المحفوظ (آمن للتكرار)
+        for f in sorted(DIR.glob("*.json")):
+            if f.name == "laws.json":
+                continue
+            d = json.loads(f.read_text(encoding="utf-8"))
+            k = h = e = 0
+            for it in d["items"]:
+                o = it.get("op") or ""
+                it["op"] = scrub_op(o)
+                k += it["op"] != o
+                h += bool(o and not it["op"])
+                for c in it["cites"].values():
+                    x = scrub_ex(c["ex"])
+                    e += x != c["ex"]
+                    c["ex"] = x
+            f.write_text(json.dumps(d, ensure_ascii=False, indent=1), encoding="utf-8")
+            print(f"{f.name}: تغيّر {k} منطوقًا (منها {h} حُجب كله) و{e} مقتطفًا")
     elif a and a[0] == "import":
         files = [x for x in a[1:] if not x.startswith("--") and a[a.index(x) - 1] not in ("--law", "--name", "--max")]
         opt = lambda k, d=None: a[a.index(k) + 1] if k in a else d

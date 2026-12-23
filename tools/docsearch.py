@@ -138,7 +138,7 @@ def collect(root, madda):
                          [x for x in [it.get("no"), ap.get("no")] if x],
                          ("j", it.get("no") or hashlib.md5(it["id"].encode()).hexdigest()[:12], "\n".join(filter(None, [it.get("op") or ""] + [ex for _, _, ex, _ in e["cites"]]))),
                          mentioned(words),
-                         F("قرار المحكمة العليا" if sup else ("حكم ابتدائي نهائي" if it.get("level") == "first-final" else "حكم استئنافي"),
+                         F("قرار المحكمة العليا" if sup else ("حكم ابتدائي" if it.get("level") == "first-final" else "حكم صدر فيه استئناف"),
                            court, it.get("city"), sorted({c[0] for c in e["cites"]}))))
 
     # مجموعة الأحكام القضائية لوزارة العدل بنصوصها الكاملة (content/moj-ahkam، tools/moj_ahkam.py)
