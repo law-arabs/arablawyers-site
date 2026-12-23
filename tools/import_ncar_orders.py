@@ -4,6 +4,8 @@
 المدخل ملف JSON يُجمع من متصفح المالك (الطريقة في AGENTS.md): {مفتاح: {t, n, dt, tool, org, cat, valid, uq, uqd, nupd, body, url}}
 حيث body نص content_ar الرسمي بعد حذف الخصائص والوسوم غير البنيوية، ومفتاح «d…» للأنظمة واللوائح و«t…» للاتفاقيات.
   python3 tools/import_ncar_orders.py ncar_all.json [--write]
+  python3 tools/import_ncar_orders.py new.json --add     (المتابعة اليومية: يضيف الجديد وحده ولا يمس الملفات السابقة)
+تنبيه: --write يحذف كل ملفات n*.json ويعيد كتابتها من المدخل، فلا يُستعمل إلا مع الجمع الكامل.
 
 يُستبعد: ما نُقل إلى مكتبة الأنظمة (نفس رابط المصدر أو الاسم)، وما في قسم الأوامر من أم القرى (نفس الرقم وسنة المستند أو نفس العنوان).
 النص لا يُعدَّل: يُمرَّر بـclean_html نفسها التي تنقل من أم القرى. uid = «n» + ترتيب ثابت من رابط المصدر.
@@ -43,7 +45,7 @@ def uid_of(d):
 
 def main():
     G = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
-    write = "--write" in sys.argv
+    write, add = "--write" in sys.argv, "--add" in sys.argv
     laws = json.loads((ROOT / "content/laws-index.json").read_text(encoding="utf-8"))
     lawt = {nt(L["titleAr"].replace("_", " ")) for L in laws}
     lawu = {L.get("sourceUrl") for L in laws}
@@ -82,7 +84,13 @@ def main():
     print("جديد", len(out), "مكرر uid", sum(len(v) - 1 for v in uids.values()), "مستبعد", skip)
     from collections import Counter
     print(Counter(o["type"] for o in out).most_common())
-    if write:
+    if add:
+        new = [o for o in out if not (DIR / f"{o['uid']}.json").exists()]
+        for o in new:
+            (DIR / f"{o['uid']}.json").write_text(json.dumps(o, ensure_ascii=False, indent=0), encoding="utf-8")
+            print("أضيف", o["uid"], o["type"], o["number"], o["title"])
+        print("أضيف", len(new), "وموجود سابقًا", len(out) - len(new))
+    elif write:
         for p in DIR.glob("n*.json"):
             p.unlink()
         for o in out:
