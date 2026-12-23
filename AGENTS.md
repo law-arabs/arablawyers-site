@@ -155,3 +155,7 @@ image:
 ## الخدمات المدفوعة (فرع services-hidden-pre-cr فقط حتى صدور السجل)
 - content/services.json (live=false يخفي /services و/subscription و/request، والبناء يرفض live=true مع أي حقل بين معقوفين)، وcontent/lawyer.json (نبذة المحامي، approved=false لا تظهر)، وstatic/request.js (نموذج الطلب)، وتبويب «طلبات الخدمة» في static/owner.js، وrequests في firestore.rules، وtools/requests_notify.py.
 - قائمة الإطلاق في docs/LAUNCH.md. لا تُدمج في main ولا تُعرض خدمة أو سعر قبل السجل والأسعار والاسم.
+
+## الاستضافة على Cloudflare (قيد النقل)
+- الإعداد في cloudflare/ والنشر الموازي في .github/workflows/cloudflare.yml، والخطوات في docs/CLOUDFLARE.md. GitHub Pages هو المستضيف حتى يُحوَّل النطاق.
+- قبل أي إضافة كبيرة بعد البناء: `python3 tools/check_host.py --limits`. النصوص الكاملة للأحكام لا تُضاف صفحات ثابتة، بل إلى قاعدة بيانات.

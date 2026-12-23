@@ -1,0 +1,12 @@
+{
+  // استضافة الموقع على Cloudflare Workers (ملفات ثابتة من _site). الشرح: docs/CLOUDFLARE.md
+  // عدد الملفات يتجاوز 20,000، فيلزم اشتراك Workers Paid (حده 100,000 ملف).
+  "name": "arablawyers-site",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "assets": {
+    "directory": "../_site",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "404-page"
+  }
+}
