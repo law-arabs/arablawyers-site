@@ -6,6 +6,7 @@
   r/<k>.json  سجلات العرض مقسّمة أجزاءً (كل جزء CHUNK سجلًا): [النوع، العنوان، الوصف، المقتطف، الرابط، خارجي؟]
   i/<key>.json  فهارس الكلمات مقسّمة بأول حرفين: {كلمة: "ترحيلات"} أو {كلمة: ["ترحيلات"، "ترحيلات العنوان"]}
   n.json      أرقام المستندات (رقم القرار أو الحكم أو الاستئناف): [[الرقم، "ترحيلات"], ...] للبحث بالرقم أو بجزء منه
+  f.json      بيانات التصفية لكل مستند: {"s": أنواع، "o": جهات، "c": مدن، "l": أنظمة، "d": [[نوع، سنة، جهة، مدينة، سريان، [أنظمة]], ...]}
   m.json      الأرقام الواردة في النصوص (5 خانات فأكثر، مثل رقم الدعوى في المنطوق): [[الرقم، "ترحيلات"], ...]
 المستندات مرتبة من الأحدث، فالمعرّف الأصغر أحدث. التطبيع والتجذيع من tools/lawsearch.py (مطابقان لـ static/lsearch.js وstatic/dsearch.js).
 """
@@ -86,8 +87,13 @@ def mentioned(text):
     return {m for m in re.findall(r"\d{5,}", (text or "").translate(DIGITS)) if not re.fullmatch(r"(13|14)\d\d0?\d?0?\d?", m)}
 
 
+def F(sub, org="", city="", laws=(), valid=""):
+    """بيانات التصفية: النوع التفصيلي، والجهة أو المحكمة، والمدينة، والأنظمة المستند إليها، والسريان."""
+    return (sub, org or "", city or "", tuple(laws), valid or "")
+
+
 def collect(root, madda):
-    docs = []  # (مفتاح الترتيب، السجل، نص العنوان، نص الفهرس، الأرقام)
+    docs = []  # (مفتاح الترتيب، السجل، نص العنوان، نص الفهرس، الأرقام، النص، الأرقام الواردة، بيانات التصفية)
     C = root / "content"
 
     # الأحكام القضائية (البوابة القانونية لوزارة العدل)
@@ -131,10 +137,16 @@ def collect(root, madda):
             docs.append((hsort(it.get("date")), rec, title + " " + place + " " + " ".join(c[0] for c in e["cites"]), words,
                          [x for x in [it.get("no"), ap.get("no")] if x],
                          ("j", it.get("no") or hashlib.md5(it["id"].encode()).hexdigest()[:12], "\n".join(filter(None, [it.get("op") or ""] + [ex for _, _, ex, _ in e["cites"]]))),
-                         mentioned(words)))
+                         mentioned(words),
+                         F("قرار المحكمة العليا" if sup else ("حكم ابتدائي نهائي" if it.get("level") == "first-final" else "حكم استئنافي"),
+                           court, it.get("city"), sorted({c[0] for c in e["cites"]}))))
 
     # الأوامر والمراسيم والقرارات والتعاميم
     od = C / "orders"
+    try:
+        NV = json.loads((C / "ncar-validity.json").read_text(encoding="utf-8"))
+    except Exception:
+        NV = {}
     if od.exists():
         for f in od.glob("*.json"):
             d = json.loads(f.read_text(encoding="utf-8"))
@@ -147,7 +159,8 @@ def collect(root, madda):
             rec = [1, d["title"], sub, "", f"/orders/{d['uid']}", 0]
             body = htxt(re.sub(r"(?i)<br\s*/?>|</p>", "\n", d.get("body") or ""))
             words = " ".join([d["type"], d.get("issuer") or "", " ".join(topics), d.get("uqnTitle") or "", body])
-            docs.append((hsort(d.get("docDate")) or hsort(d.get("hijri")), rec, d["title"] + " " + d["type"] + " " + (d.get("issuer") or ""), words, [num] if num else [], ("o", d["uid"], body), mentioned(words)))
+            docs.append((hsort(d.get("docDate")) or hsort(d.get("hijri")), rec, d["title"] + " " + d["type"] + " " + (d.get("issuer") or ""), words, [num] if num else [], ("o", d["uid"], body), mentioned(words),
+                         F(d["type"], d.get("issuer"), "", (), d.get("valid") or NV.get(d["uid"], {}).get("valid"))))
 
     # مبادئ المحكمة الإدارية العليا
     f = C / "bog-principles.json"
@@ -155,7 +168,7 @@ def collect(root, madda):
         for p in json.loads(f.read_text(encoding="utf-8"))["items"]:
             rec = [2, p["title"], f"مبدأ قررته المحكمة الإدارية العليا (ديوان المظالم) · مجموعة {p['yearLabel']}، {p['vol']}، رقم {p['no']}", "",
                    "https://www.bog.gov.sa" + quote(p["pdf"]), 1]
-            docs.append((p["year"] + "0000", rec, p["title"], "مبدا قضائي ديوان المظالم المحكمه الاداريه العليا " + p["title"], []))
+            docs.append((p["year"] + "0000", rec, p["title"], "مبدا قضائي ديوان المظالم المحكمه الاداريه العليا " + p["title"], [], None, None, F("مبدأ المحكمة الإدارية العليا", "ديوان المظالم")))
 
     # مدونات اللجان الزكوية والضريبية والجمركية
     f = C / "gstc-codices.json"
@@ -164,7 +177,7 @@ def collect(root, madda):
         for p in G["items"]:
             y = re.sub(r"\D", "", str(p.get("year") or ""))
             rec = [3, p["title"], f"مدونة {p.get('kind') or ''} · الأمانة العامة للجان الزكوية والضريبية والجمركية", "", G["base"] + quote(p["file"]), 1]
-            docs.append(((str(int(y) - 579) + "0000") if y else "", rec, p["title"], "مدونه اللجان الزكويه الضريبيه الجمركيه " + p["title"] + " " + (p.get("kind") or ""), []))
+            docs.append(((str(int(y) - 579) + "0000") if y else "", rec, p["title"], "مدونه اللجان الزكويه الضريبيه الجمركيه " + p["title"] + " " + (p.get("kind") or ""), [], None, None, F("مدونة", "اللجان الزكوية والضريبية والجمركية")))
 
     # نصوص ملفات المدونات صفحةً صفحة (content/pdf-text/gstc، tools/pdf_text.py)
     f = C / "gstc-codices.json"
@@ -186,14 +199,14 @@ def collect(root, madda):
                     continue
                 rec = [5, f"{p['title']} — صفحة {n}", (" · ".join(["رقم " + c for c in codes[:3]]) + " · " if codes else "") + "الأمانة العامة للجان الزكوية والضريبية والجمركية",
                        "", G["base"] + quote(p["file"]) + f"#page={n}", 1]
-                docs.append((((str(int(y) - 579)) if y else "1440") + "0000", rec, p["title"] + " " + " ".join(codes), words, codes, (hk, n, txt) if ok else None, mentioned(txt)))
+                docs.append((((str(int(y) - 579)) if y else "1440") + "0000", rec, p["title"] + " " + " ".join(codes), words, codes, (hk, n, txt) if ok else None, mentioned(txt), F("قرار لجنة (من مدونة)", "اللجان الزكوية والضريبية والجمركية")))
 
     # مدونة المبادئ المصرفية والتمويلية صفحةً صفحة (content/bfc-codex.json، tools/pdf_text.py bfc)
     f, pf = C / "bfc-codex.json", C / "pdf-text" / "bfc" / "codex.json.gz"
     if f.exists() and pf.exists():
         B = json.loads(f.read_text(encoding="utf-8"))
         url, iss = B["base"] + quote(B["file"]), B["issuer"]
-        docs.append((B["year"] + "0000", [3, B["title"], "مدونة المبادئ · " + iss, "", "/bfc-codex/", 0], B["title"], "مدونه لجنه المنازعات المصرفيه التمويليه البنوك " + B["title"], []))
+        docs.append((B["year"] + "0000", [3, B["title"], "مدونة المبادئ · " + iss, "", "/bfc-codex/", 0], B["title"], "مدونه لجنه المنازعات المصرفيه التمويليه البنوك " + B["title"], [], None, None, F("مدونة", iss)))
         heads = sorted((x["page"], s["name"] + "، " + x["title"]) for s in B["sections"] for x in s["items"])
         hk = hashlib.md5(B["file"].encode()).hexdigest()[:10]
         T = json.loads(gzip.decompress(pf.read_bytes()))
@@ -202,7 +215,7 @@ def collect(root, madda):
             if not top:
                 continue  # التقديم والفهرس
             rec = [5, f"{B['title']} — صفحة {n}", f"{top} · {iss}", "", f"{url}#page={n}", 1]
-            docs.append((B["year"] + "0000", rec, B["title"] + " " + top, pdf_tokens(txt, root), [], (hk, n, txt), mentioned(txt)))
+            docs.append((B["year"] + "0000", rec, B["title"] + " " + top, pdf_tokens(txt, root), [], (hk, n, txt), mentioned(txt), F("مبدأ لجنة المنازعات المصرفية (من مدونة)", iss)))
 
     # مشاريع الأنظمة المطروحة لأخذ المرئيات
     f = C / "projects.json"
@@ -210,7 +223,7 @@ def collect(root, madda):
         for p in json.loads(f.read_text(encoding="utf-8"))["projects"]:
             rec = [4, p["name"], f"مشروع مطروح لأخذ المرئيات · {p.get('entity') or ''}" + (f" · ينتهي الاستطلاع {p['ends']}" if p.get("ends") else ""),
                    (p.get("aim") or "")[:200], "/law-projects/?q=" + quote(p["name"]), 0]
-            docs.append((hsort(p.get("hijri")), rec, p["name"], "مشروع نظام لائحه استطلاع " + p["name"] + " " + (p.get("entity") or "") + " " + (p.get("aim") or ""), []))
+            docs.append((hsort(p.get("hijri")), rec, p["name"], "مشروع نظام لائحه استطلاع " + p["name"] + " " + (p.get("entity") or "") + " " + (p.get("aim") or ""), [], None, None, F("مشروع نظام", p.get("entity"))))
     return docs
 
 
@@ -263,6 +276,20 @@ def build(root, out, madda=None):
     for k in range(0, len(docs), CHUNK):
         (base / "r" / f"{k // CHUNK}.json").write_text(json.dumps([d[1][:7] + ([d[1][7]] if len(d[1]) > 7 and d[1][7] else []) for d in docs[k:k + CHUNK]], ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     (base / "n.json").write_text(json.dumps([[n, enc(ids)] for n, ids in nums.items()], ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    # بيانات التصفية: لكل مستند [النوع، السنة الهجرية، الجهة، المدينة، السريان(0 غير معروف،1 سارية،2 غير سارية)، [الأنظمة]]
+    lists = {"s": [], "o": [], "c": [], "l": []}
+    ix = {k: {} for k in lists}
+    def gi(k, v):
+        if v not in ix[k]:
+            ix[k][v] = len(lists[k]); lists[k].append(v)
+        return ix[k][v]
+    fd = []
+    for d in docs:
+        f = d[7] if len(d) > 7 and d[7] else F("")
+        y = int(d[0][:4]) if d[0][:4].isdigit() else 0
+        fd.append([gi("s", f[0]), y, gi("o", f[1]), gi("c", f[2]), {"سارية": 1, "غير سارية": 2}.get(f[4], 0), [gi("l", x) for x in f[3]]])
+    (base / "f.json").write_text(json.dumps(dict(lists, d=fd), ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+
     # الأرقام الواردة في النصوص: [[الرقم، "ترحيلات"], ...]
     (base / "m.json").write_text(json.dumps([[n, enc(ids)] for n, ids in ment.items()], separators=(",", ":")), encoding="utf-8")
     (base / "meta.json").write_text(json.dumps({"n": len(docs), "chunk": CHUNK, "types": TYPES, "count": cnt}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
