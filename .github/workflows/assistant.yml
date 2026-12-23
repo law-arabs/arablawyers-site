@@ -28,12 +28,13 @@ jobs:
       - run: npm ci && npm test
         working-directory: assistant
   eval:
-    if: github.event_name == 'workflow_dispatch' || (github.event.action == 'labeled' && github.event.label.name == 'assistant-eval')
+    if: github.event_name == 'workflow_dispatch' || (github.event.action == 'labeled' && startsWith(github.event.label.name, 'assistant-eval'))
     runs-on: ubuntu-latest
     concurrency: { group: assistant-eval }
     env:
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-      ONLY: ${{ inputs.only }}
+      # وسم مثل assistant-eval-9-17 يقصر القياس على السؤالين 9 و17
+      ONLY: ${{ inputs.only || github.event.label.name }}
     steps:
       - name: Check the key
         run: test -n "$ANTHROPIC_API_KEY" || { echo "::error::السر ANTHROPIC_API_KEY غير موجود في أسرار المستودع"; exit 1; }

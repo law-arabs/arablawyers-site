@@ -1,5 +1,6 @@
 // قياس الأجوبة بالنموذج الفعلي (يحتاج ANTHROPIC_API_KEY وبناء _site). يكتب eval/out/results.json وsummary.md.
 // يفشل إذا ظهر استشهاد مختلق واحد. ONLY="1,4" لأسئلة بعينها.
+import { gzipSync } from "node:zlib";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { localLibrary } from "./local.js";
 import { SET, fabricated, sameArticle } from "./shared.js";
@@ -7,7 +8,7 @@ import { run, validate } from "../lib/assistant.js";
 import { claude, cost, outOfCredit } from "../lib/llm.js";
 
 const CFG = JSON.parse(readFileSync(new URL("../../content/assistant.json", import.meta.url), "utf8"));
-const only = (process.env.ONLY || "").split(",").map(Number).filter(Boolean);
+const only = (process.env.ONLY || "").split(/[^0-9]+/).map(Number).filter(Boolean);
 const items = SET.items.filter((x) => !only.length || only.includes(x.id));
 const BUDGET = Number(process.env.BUDGET || 8);
 let spent = 0, stopped = "";
@@ -17,9 +18,12 @@ async function one(it) {
   let usd = 0;
   const llm = claude({ apiKey: process.env.ANTHROPIC_API_KEY, models: CFG.models, onUsage: (u) => { usd += cost(u); } }), t = Date.now(), row = { id: it.id, q: it.q, expect: it.expect };
   try {
-    const r = await run(validate({ task: "ask", question: it.q }), { library: localLibrary, llm });
+    // يُسجل ما استُرجع وخطة البحث لتشخيص الإخفاق، ونصوص الأحكام والقرارات لإعادة فحص اقتباسها
+    const seen = new Map(); // والسؤال يمر بالحجب أولًا كما في المتصفح
+    const library = Object.assign(Object.create(localLibrary), { retrieve: async (q, o) => { const l = await localLibrary.retrieve(q, o); for (const s of l) seen.set(s.url, s); (row.search ||= []).push({ terms: q.terms, laws: q.laws, got: l.map((s) => s.title) }); return l; } });
+    const r = await run(validate({ task: "ask", question: globalThis.Redact.run(it.q, {}).text }), { library, llm });
     const said = [r.message, r.title, ...r.sections.flatMap((s) => [s.heading, ...s.paragraphs.map((p) => p.text)]), ...r.gaps].filter(Boolean).join("\n");
-    row.fabricated = await fabricated(r);
+    row.fabricated = await fabricated(r, seen);
     row.missing = it.must.filter((m) => !new RegExp(m).test(said));
     row.article = !it.articles.length || it.expect === "absent" || r.sources.some((s) => sameArticle(s.url, it.articles[0]));
     const answered = ["answered", "partial"].includes(r.status);
@@ -43,4 +47,5 @@ mkdirSync(new URL("./out", import.meta.url), { recursive: true });
 writeFileSync(new URL("./out/results.json", import.meta.url), JSON.stringify({ spent, stopped, rows }, null, 1));
 writeFileSync(new URL("./out/summary.md", import.meta.url), md);
 console.log(md);
+if (process.env.CI) console.log("RESULTS " + gzipSync(JSON.stringify(rows)).toString("base64")); // الأجوبة كاملة في سجل التشغيل
 if (fake.length || stopped || !rows.length) process.exit(1);

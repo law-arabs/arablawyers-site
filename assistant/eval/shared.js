@@ -10,15 +10,22 @@ export const sameArticle = (url, ref) => decodeURIComponent(url || "") === decod
 const flat = (s) => norm(s).replace(/[^0-9a-zء-ي]+/g, " ").trim();
 
 /**
+ * seen: ما استُرجع بروابطه، وتُؤخذ منه نصوص الأحكام والقرارات وحدها (نص المادة يُقرأ من ملف النظام).
  * يعيد فحص الجواب النهائي من المكتبة مباشرة، دون الاعتماد على ما قبله verify.js:
  * كل مصدر موجود، وكل اقتباس وارد في نص المادة، وكل مادة مذكورة في المتن لها مصدر برقمها.
  * ما يعيده هو الاستشهادات المختلقة، ووجود واحد منها يوقف الإطلاق.
  */
-export async function fabricated(r) {
+export async function fabricated(r, seen = new Map()) {
   const bad = [], text = new Map(), raw = new Map();
   for (const s of r.sources) {
     const m = /\/saudi-laws\/([^#]+)#(.+)$/.exec(s.url || "");
-    if (!m) { if (s.kind !== "absent" && !/^https:\/\/arablawyers\.xyz\//.test(s.url || "")) bad.push(`مصدر بلا رابط: ${s.title}`); continue; }
+    if (!m) {
+      const x = seen.get(s.url);
+      if (s.kind === "absent") continue;
+      if (!x || !/^https:\/\/(?:arablawyers\.xyz|[a-z.]+\.gov\.sa)\//.test(s.url || "")) bad.push(`مصدر بلا رابط رسمي: ${s.title}`);
+      else { text.set(s.n, flat(x.title + " " + x.text)); raw.set(s.n, x.text); }
+      continue;
+    }
     const d = await localLibrary.document({ law: decodeURIComponent(m[1]) });
     const x = d?.items.find((i) => i.url === s.url);
     if (!x) bad.push(`مادة غير موجودة: ${s.title}`); else { text.set(s.n, flat(x.text)); raw.set(s.n, x.text); }
