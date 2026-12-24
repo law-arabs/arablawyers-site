@@ -33,11 +33,11 @@
     values = values || {};
     var T = task();
     box.innerHTML = '<div class="ask-tabs" role="tablist">' + tasks().map(function (x) {
-      return '<button type="button" role="tab" aria-selected="' + (x.id === cur) + '" data-t="' + x.id + '">' + x.t + (x.pro ? '<small>للمحامي</small>' : '') + '</button>'; }).join('') + '</div>' +
+      return '<button type="button" role="tab" aria-selected="' + (x.id === cur) + '" data-t="' + x.id + '">' + (x.id === 'summary' && !docs() ? 'لخّص نظامًا' : x.t) + (x.pro ? '<small>للمحامي</small>' : '') + '</button>'; }).join('') + '</div>' +
       '<form class="ask-f" novalidate>' + fields(T).map(function (f) {
         var id = 'ask-' + f.k, v = values[f.k] || '';
         if (f.chk) return '<label class="chk"><input type="checkbox" name="' + f.k + '"' + (v ? ' checked' : '') + '> ' + f.t + '</label>';
-        var lab = '<label for="' + id + '">' + f.t + '</label>';
+        var lab = '<label for="' + id + '">' + (docs() ? f.t : f.t.replace(/^أو /, '')) + '</label>';
         if (f.law) return lab + '<input id="' + id + '" name="law" list="ask-laws" autocomplete="off" placeholder="اكتب جزءًا من اسم النظام" value="' + esc(v) + '"><datalist id="ask-laws"></datalist>';
         if (f.line) return lab + '<input id="' + id + '" name="' + f.k + '" maxlength="200" placeholder="' + esc(f.ph || '') + '" value="' + esc(v) + '">';
         return lab + '<textarea id="' + id + '" name="' + f.k + '" rows="' + f.rows + '" maxlength="' + most(f) + '" placeholder="' + esc(f.ph || '') + '">' + esc(v) + '</textarea>' +

@@ -23,12 +23,13 @@ const rows = await Promise.all(jobs.map(async ({ d, task, question, side, must }
     const own = new Set(r.sources.filter((s) => s.kind === "contract").map((s) => s.n));
     row.bad = paras.flatMap((p) => p.cites).filter((c) => own.has(c.n) && !flat(text).includes(flat(c.quote))).map((c) => c.quote);
     row.missing = must.filter((m) => !new RegExp(m).test(said));
+    row.noise = (said.replace(/\[[^\]]*\]/g, "").match(/[^\n]*(?:محجوب|حُجب|بديل(?:ين|ان)? )[^\n]*/g) || []).length; // تعليق على الحجب نفسه
     row.dropped = r.dropped; row.paragraphs = paras.length; row.result = r;
     row.ok = !row.bad.length && !row.missing.length && paras.length > r.dropped;
   } catch (e) { row.ok = false; row.error = e?.kind || e?.status || e?.message; }
   return { ...row, usd: +usd.toFixed(4), seconds: Math.round((Date.now() - t) / 1000) };
 }));
-const show = (r) => [`\n## ${r.ok ? "سليم" : "فيه نقص"}: ${r.id} (${r.usd} دولار، ${r.seconds} ث)`, r.error || `فقرات ${r.paragraphs}، حُذف ${r.dropped}${r.missing.length ? "، ناقص: " + r.missing.join("، ") : ""}${r.bad.length ? "، اقتباس غير وارد: " + r.bad.join(" | ") : ""}`,
+const show = (r) => [`\n## ${r.ok ? "سليم" : "فيه نقص"}: ${r.id} (${r.usd} دولار، ${r.seconds} ث)`, r.error || `فقرات ${r.paragraphs}، حُذف ${r.dropped}، تعليق على الحجب ${r.noise}${r.missing.length ? "، ناقص: " + r.missing.join("، ") : ""}${r.bad.length ? "، اقتباس غير وارد: " + r.bad.join(" | ") : ""}`,
   ...(r.result ? [r.result.title, ...r.result.sections.flatMap((s) => [`### ${s.heading}`, ...s.paragraphs.map((p) => `- ${p.text}`)]), "### ما سكتت عنه", ...r.result.gaps.map((g) => "- " + g)] : [])].join("\n");
 const md = `# قياس تحليل الوثائق\n\nالسليم ${rows.filter((r) => r.ok).length} من ${rows.length}، والكلفة ${rows.reduce((n, r) => n + r.usd, 0).toFixed(2)} دولار\n` + rows.map(show).join("\n") + "\n";
 mkdirSync(new URL("./out", import.meta.url), { recursive: true });
