@@ -63,3 +63,4 @@
 .dx .dx-q{border-inline-start:3px solid #E0A526;padding-inline-start:10px;text-align:justify}.dx .dx-small{font-size:11.5px;color:#5A6477!important}.dx .dx-left{text-align:left}
 .dx sup{font-size:10px}.dx .dx-fn{font-size:11.5px;overflow-wrap:anywhere}
 .dx mark.hl{background:#FFF2A8;-webkit-print-color-adjust:exact;print-color-adjust:exact}.dx mark.hl.g{background:#CDEFC4}.dx mark.hl.b{background:#CBE3FF}.dx mark.hl.p{background:#FFD3E2}
+.tp-print .tp-signs{display:flex;gap:30px;justify-content:space-between;break-inside:avoid;page-break-inside:avoid}.tp-print .tp-signs .tp-sign{margin-inline-start:0;width:auto;flex:1}
