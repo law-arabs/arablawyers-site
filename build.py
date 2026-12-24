@@ -41,8 +41,8 @@ EG_TITLE = AUTHOR_TITLE
 LAWYER = "المحامي سامي شاكر الطلحي"
 LAWYER_FULL = "المحامي سامي شاكر عواض الطلحي"
 LAWYER_LIC = "45232"
-LAWYER_LIC_DATE = "20/02/1445هـ"
-LAWYER_LINE = f"مرخص بمزاولة مهنة المحاماة برقم {LAWYER_LIC} وتاريخ {LAWYER_LIC_DATE}"
+NOTARY_LIC = "47/110382"  # ترخيص توثيق صادر من وزارة العدل للمحامي (لا للشركة)
+LAWYER_LINE = f"مرخص بمزاولة مهنة المحاماة برقم {LAWYER_LIC}، وترخيص توثيق رقم {NOTARY_LIC}"
 COMPANY_LINE = f"{COMPANY}، {COMPANY_KIND}، سجل تجاري (الرقم الوطني الموحد) {CR_NO}، {CITY}"
 CONTACT_LINE = f"{COMPANY} · {LAWYER}، ترخيص {LAWYER_LIC} · للتواصل {PHONE}"
 CONTACT_HTML = (f'<p class="note contact-line">{html.escape(COMPANY)} · {LAWYER}، ترخيص {LAWYER_LIC} · للتواصل '
@@ -2141,7 +2141,7 @@ def main():
 <p>يقود فريق «{E(COMPANY)}» الذي يغطي التخصصات القانونية كافة، ويتركز الثقل الأكبر للشركة في القضايا الجزائية والمنازعات التجارية ومنازعات الشركات. يُمثَّل الأفراد والمنشآت من مرحلة التحقيق والتفاوض حتى صدور الحكم وتنفيذه، برأي قانوني واضح يبني القرار على النص والدليل.</p>
 <p class="ab-cta"><a class="btn" href="/contact">تواصل مع المكتب</a><a class="btn ghost" href="tel:{PHONE_INTL}" dir="ltr">{PHONE}</a></p>
 <p class="soc-row">{"".join(f'<a href="{u}" rel="noopener" target="_blank">{E(n)}</a>' for n, u in SOCIAL)}</p></div></section>
-<ul class="ab-bar"><li><b>الترخيص</b><span>رقم {LAWYER_LIC} · {LAWYER_LIC_DATE}</span></li><li><b>فريق العمل</b><span>متكامل في كل التخصصات</span></li><li><b>الثقل الأكبر</b><span>الجزائي والتجاري</span></li><li><b>جهات الترافع</b><span>النيابة العامة والمحاكم ودرجات التقاضي</span></li><li><b>المقر</b><span>{CITY}</span></li></ul>
+<ul class="ab-bar"><li><b>الترخيص</b><span>محاماة {LAWYER_LIC} · توثيق {NOTARY_LIC}</span></li><li><b>فريق العمل</b><span>متكامل في كل التخصصات</span></li><li><b>الثقل الأكبر</b><span>الجزائي والتجاري</span></li><li><b>جهات الترافع</b><span>النيابة العامة والمحاكم ودرجات التقاضي</span></li><li><b>المقر</b><span>{CITY}</span></li></ul>
 {bio}
 <section class="ab-row" style="grid-template-columns:1fr">
 <div><p class="ab-k">الملف المهني</p><h2>شركة محاماة بفريق متكامل وقيادة واحدة</h2>
@@ -2252,7 +2252,7 @@ def main():
 </ol></section>
 <section class="ab-row" style="grid-template-columns:1fr">
 <div><p class="ab-k">الترخيص والجهة</p><h2>بيانات موثّقة</h2>
-<ul class="ab-facts"><li><b>المحامي:</b> {LAWYER_FULL}</li><li><b>الترخيص:</b> مرخص بمزاولة مهنة المحاماة برقم {LAWYER_LIC} وتاريخ {LAWYER_LIC_DATE}</li>
+<ul class="ab-facts"><li><b>المحامي:</b> {LAWYER_FULL}</li><li><b>الترخيص:</b> مرخص بمزاولة مهنة المحاماة برقم {LAWYER_LIC}، وترخيص توثيق رقم {NOTARY_LIC}</li>
 <li><b>الشركة:</b> {E(COMPANY)}، {COMPANY_KIND}</li><li><b>السجل التجاري:</b> الرقم الوطني الموحد {CR_NO}</li><li><b>المقر:</b> {CITY}، المملكة العربية السعودية</li>
 <li><b>التواصل:</b> <a href="tel:{PHONE_INTL}" dir="ltr">{PHONE}</a> · <a href="/contact">نموذج التواصل</a></li></ul></div></section>
 <section class="ab-strip ab-close"><p class="ab-k">«{BRAND}»</p><h2>منصة توعية قانونية</h2>
@@ -2413,7 +2413,7 @@ def main():
         if A:
             secs = "".join(f"<h2>{E(h)}</h2>{paras(t)}" for h, t in A.get("sections", []))
             en_page("/en/about", "/about", A.get("title", "About"),
-                    f'<h1>Sami Shaker Awad Al-Talhi</h1><p class="meta">Licensed to practise law under licence no. {LAWYER_LIC}</p>'
+                    f'<h1>Sami Shaker Awad Al-Talhi</h1><p class="meta">Licensed to practise law under licence no. {LAWYER_LIC}; notary licence no. {NOTARY_LIC}</p>'
                     f'<p class="lead">{E(A.get("lead", ""))}</p>{secs}', A.get("lead", "")[:160])
         for ar in ("/privacy", "/disclaimer", "/terms") + (("/about",) if A else ()):
             fp = OUT / f"{ar.strip('/')}.html"
