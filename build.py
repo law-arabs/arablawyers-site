@@ -1999,7 +1999,7 @@ def main():
 <p class="hero-p">{E(HERO)}</p>
 <form class="hsearch" action="/search" role="search"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input type="search" name="q" data-ls placeholder="ابحث في الأنظمة والكبسولات: فسخ العقد، نظام العمل 77..." aria-label="بحث"><button>بحث</button></form>
 <script src="/static/dsearch.js?v={VER}" defer></script><script src="/static/lsearch.js?v={VER}" defer></script>
-<p class="hero-tools"><span>الأكثر طلبًا:</span>{'<a href="/assistant">المساعد النظامي</a>' if ASK_LIVE else ''}<a href="/tools/mawarith">حاسبة المواريث</a><a href="/tools/end-of-service">الحاسبة العمالية</a><a href="/bankruptcy/">دليل الإفلاس</a><a href="/saudi-laws/">مكتبة الأنظمة</a></p>
+<p class="hero-tools"><span>{'وصول سريع:' if ASK_LIVE else 'الأكثر طلبًا:'}</span>{'<a href="/assistant">المساعد النظامي</a>' if ASK_LIVE else ''}<a href="/tools/mawarith">حاسبة المواريث</a><a href="/tools/end-of-service">الحاسبة العمالية</a><a href="/bankruptcy/">دليل الإفلاس</a><a href="/saudi-laws/">مكتبة الأنظمة</a></p>
 </div>
 <div class="hx-show" aria-label="من محتوى الموقع">{show_a}{show_b}{show_c}</div>
 </div></section>
