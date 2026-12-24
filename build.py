@@ -172,6 +172,12 @@ NAV_MENU = [("/", "الرئيسية"), ("/articles/", "الكبسولات"),
                          ("/labor/", "المركز العمالي", "نظام العمل والمهل والحاسبات")]),
             ("/categories/", "التصنيفات"), ("/about", "عن المحامي")]
 
+# المساعد النظامي (content/assistant.json): روابطه في القائمة والواجهة والتذييل تظهر مع live=true وحده
+ASK = json.loads((Path(__file__).parent / "content/assistant.json").read_text(encoding="utf-8"))
+ASK_LIVE = bool(ASK["live"])
+if ASK_LIVE:
+    next(x for x in NAV_MENU if x[0] == "الأدوات")[1].insert(0, ("/assistant", "المساعد النظامي", "اسأل عن الأنظمة وتصلك النصوص بروابطها"))
+
 # ---------- الخدمات المدفوعة (content/services.json) ----------
 # live=false: صفحات /services و/subscription و/request مخفية (noindex، خارج القوائم وخريطة الموقع، ونموذج الطلب معطّل).
 # live=true: تظهر في القائمة وخريطة الموقع ويعمل نموذج الطلب. والبناء يرفض live=true ما دام في الملف حقل بين معقوفين [ ]
@@ -253,7 +259,7 @@ FOOT_LIB = [("/saudi-laws/", "الأنظمة واللوائح"), ("/ahkam/", "ا
             ("/bog-principles/", "مبادئ الإدارية العليا"), ("/gstc-codices/", "مدونات اللجان الضريبية"), ("/bfc-codex/", "المبادئ المصرفية والتمويلية"), ("/templates/", "النماذج الإرشادية"), ("/en/laws", "الأنظمة بالإنجليزية")]
 FOOT_TOOLS = [("/tools/", "كل الحاسبات"), ("/tools/mawarith", "حاسبة المواريث"), ("/tools/end-of-service", "الحاسبة العمالية"), ("/tools/deadlines", "حاسبة المهل النظامية"),
               ("/commercial/", "المركز التجاري"), ("/evidence/", "مركز الإثبات"), ("/labor/", "المركز العمالي"),
-              ("/bankruptcy/", "دليل الإفلاس"), ("/tools/bankruptcy-distribution", "توزيع حصيلة التصفية"), ("/tools/bankruptcy-vote", "تصويت الدائنين")] + ([("/law-office", OF["name"])] if OF else [])
+              ("/bankruptcy/", "دليل الإفلاس"), ("/tools/bankruptcy-distribution", "توزيع حصيلة التصفية"), ("/tools/bankruptcy-vote", "تصويت الدائنين")] + ([("/law-office", OF["name"])] if OF else []) + ([("/assistant", "المساعد النظامي")] if ASK_LIVE else [])
 # روابط رسمية (مواقع الجهات نفسها؛ الموقع غير تابع لأي منها)
 FOOT_OFFICIAL = [("https://laws.boe.gov.sa/", "هيئة الخبراء بمجلس الوزراء"), ("https://uqn.gov.sa/", "جريدة أم القرى"),
                  ("https://laws.moj.gov.sa/", "البوابة القانونية لوزارة العدل"), ("https://najiz.sa/", "منصة ناجز"),
@@ -1993,7 +1999,7 @@ def main():
 <p class="hero-p">{E(HERO)}</p>
 <form class="hsearch" action="/search" role="search"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input type="search" name="q" data-ls placeholder="ابحث في الأنظمة والكبسولات: فسخ العقد، نظام العمل 77..." aria-label="بحث"><button>بحث</button></form>
 <script src="/static/dsearch.js?v={VER}" defer></script><script src="/static/lsearch.js?v={VER}" defer></script>
-<p class="hero-tools"><span>الأكثر طلبًا:</span><a href="/tools/mawarith">حاسبة المواريث</a><a href="/tools/end-of-service">الحاسبة العمالية</a><a href="/bankruptcy/">دليل الإفلاس</a><a href="/saudi-laws/">مكتبة الأنظمة</a></p>
+<p class="hero-tools"><span>الأكثر طلبًا:</span>{'<a href="/assistant">المساعد النظامي</a>' if ASK_LIVE else ''}<a href="/tools/mawarith">حاسبة المواريث</a><a href="/tools/end-of-service">الحاسبة العمالية</a><a href="/bankruptcy/">دليل الإفلاس</a><a href="/saudi-laws/">مكتبة الأنظمة</a></p>
 </div>
 <div class="hx-show" aria-label="من محتوى الموقع">{show_a}{show_b}{show_c}</div>
 </div></section>
@@ -2226,8 +2232,7 @@ def main():
         legal["privacy"] = [[h, t.replace(o, n) if o else t] for h, t in legal["privacy"]]
         k = len(legal.get("privacy_auth") or []) + 1 if AUTH_ON else 1
         legal["privacy"][k:k] = legal["privacy_services"]
-    ASK = json.loads((ROOT / "content/assistant.json").read_text(encoding="utf-8"))
-    ASK_LIVE, ask_privacy = ASK["live"], ["privacy_assistant"] + ["privacy_assistant_upload"] * bool(ASK.get("upload"))
+    ask_privacy = ["privacy_assistant"] + ["privacy_assistant_upload"] * bool(ASK.get("upload"))
     if ASK_LIVE:  # بيان المساعد النظامي: يظهر مع فتحه للعموم فقط
         i = next(n for n, (h, _) in enumerate(legal["privacy"]) if h == "حذف الحساب")
         legal["privacy"][i:i] = [x for k in ask_privacy for x in legal[k]]
