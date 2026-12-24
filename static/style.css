@@ -1894,3 +1894,16 @@ article.order>h2{margin-top:14px}
 .pbars{width:100%;border-collapse:collapse;font-size:14px}.pbars th,.pbars td{border:0;padding:4px;background:none;color:inherit;text-align:start;font-weight:500}.pbars td:nth-child(2){width:45%}.pbars i{display:block;height:10px;border-radius:5px;background:#C9A24D}
 .hsec{border:1px solid var(--line);border-radius:12px;padding:10px 16px;margin:8px 0;background:#fff}.hsec summary{cursor:pointer;font-weight:700;color:var(--navy)}.hsec summary small{color:var(--muted);font-weight:400}.hsec .chips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 4px}.hsec .chip.has{border-color:#C9A24D;background:#FBF7EC}.hsec .chip small{color:#8a6a1f}
 .mref.hub small{display:block;color:var(--muted);font-weight:500;font-size:13.5px;margin-top:4px}
+/* ===================== v13: الرئيسية المختصرة (خدماتنا وأدواتنا) ===================== */
+.svt{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px;margin:0 0 40px}
+.svt-i{position:relative;display:flex;flex-direction:column;gap:6px;padding:22px 22px 20px;border-radius:20px;background:#fff;border:1px solid #DCE3EF;text-decoration:none;color:var(--ink);overflow:hidden;box-shadow:0 8px 22px rgba(10,35,80,.06);transition:transform .25s var(--ease,ease),box-shadow .25s,border-color .25s}
+.svt-i::after{content:"";position:absolute;inset:auto -40% -60% auto;width:180px;height:180px;border-radius:50%;background:radial-gradient(circle,rgba(244,182,49,.22),transparent 70%);transition:transform .4s}
+.svt-i:hover{transform:translateY(-5px);box-shadow:0 22px 44px rgba(10,35,80,.14);border-color:#F4B631}
+.svt-i:hover::after{transform:scale(1.5)}
+.svt-ic{display:inline-grid;place-items:center;width:50px;height:50px;border-radius:15px;background:linear-gradient(135deg,#0A2350,#1E4FA8);color:#FFD66B;font-size:22px;font-weight:800;box-shadow:0 10px 22px rgba(10,35,80,.25);margin-bottom:6px}
+.svt-i b{font-size:18px;color:#0A2350}
+.svt-i small{font-size:14px;color:var(--muted);line-height:1.8}
+.svt-go{position:absolute;inset-inline-end:20px;top:24px;color:#C9D3E6;font-size:20px;transition:color .2s,transform .2s}
+.svt-i:hover .svt-go{color:#F4B631;transform:translateX(-4px)}
+@media(max-width:520px){.svt{grid-template-columns:1fr 1fr;gap:10px}.svt-i{padding:16px 14px}.svt-ic{width:42px;height:42px;font-size:19px}.svt-i b{font-size:15.5px}.svt-i small{font-size:12.5px}.svt-go{display:none}}
+@media(min-width:900px){.svt{grid-template-columns:repeat(3,1fr)}}

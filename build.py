@@ -1978,10 +1978,10 @@ def main():
     show_b = (f'<a class="gc gc2" href="/saudi-laws/"><span class="gk">⚖ أحكام قضائية تحت المواد</span><b data-n="{n_judg}">{n_judg}</b><small>حكمًا من البوابة القانونية لوزارة العدل مرتبطًا بنص المادة</small></a>') if n_judg else ""
     show_c = (f'<a class="gc gc3" href="/articles/{enc(feat["slug"])}"><span class="gk">✦ أحدث كبسولة</span><p>{E(feat["title"])}</p></a>') if feat else ""
     _sl = []
-    for i, x in enumerate(arts[:5]):
+    for i, x in enumerate(arts[:8]):
         _c = cover(x)
         _img = pic(_c, f'alt="" width="1200" height="630" {"fetchpriority=\"high\"" if i == 0 else "loading=\"lazy\""}', "(max-width:900px) 100vw, 760px") if _c else '<div class="ph"><span class="ph-i">⚖</span></div>'
-        _sl.append(f'<a class="sl{" on" if i == 0 else ""}" href="/articles/{enc(x["slug"])}" role="group" aria-roledescription="slide" aria-label="{i + 1} من {min(5, len(arts))}">'
+        _sl.append(f'<a class="sl{" on" if i == 0 else ""}" href="/articles/{enc(x["slug"])}" role="group" aria-roledescription="slide" aria-label="{i + 1} من {min(8, len(arts))}">'
                    f'<div class="sl-img">{_img}</div><div class="sl-tx"><span class="tag">{E(cats.get(x["category"], {}).get("nameAr", ""))}</span>'
                    f'<h3>{E(x["title"])}</h3><p>{E(x["description"])}</p><span class="sl-m"><time datetime="{x["date"]}">{ardate(x["date"])}</time> · قراءة {rtime(x["body"])}</span>'
                    f'<span class="more">اقرأ الكبسولة ←</span></div></a>')
@@ -1993,6 +1993,13 @@ def main():
     news_h = (f'<aside class="nws" aria-label="آخر المستجدات"><h2><span class="lv"></span>آخر المستجدات</h2><div class="nws-v"><div class="nws-t"><div class="nws-g">{_one}</div>'
               f'<div class="nws-g" aria-hidden="true">{_one.replace("<a ", "<a tabindex=\"-1\" ")}</div></div></div>'
               f'<a class="nws-all" href="/orders/">كل الأوامر والتعاميم ←</a></aside>') if _nw else ""
+    _tl = ([("/services", "⚖", "الخدمات القانونية", "استشارة وصياغة ومراجعة بأتعاب محددة")] if SV_LIVE else []) + \
+          ([("/assistant", "✦", "المساعد النظامي", "اسأل واحصل على جواب بمواده ومصادره")] if ASK_LIVE else []) + [
+          ("/saudi-laws/", "§", "مكتبة الأنظمة", f"{len(laws)} نظامًا ولائحة بالمواد والأحكام"),
+          ("/orders/", "📜", "الأوامر والتعاميم", f"{n_orders:,} أمرًا وقرارًا وتعميمًا"),
+          ("/tools/", "🧮", "الحاسبات", "المواريث، العمالية، المهل، الإفلاس"),
+          ("/templates/", "📝", "النماذج", "صحف دعاوى وخطابات تُملأ وتُنزّل")]
+    SVC_TILES = "".join(f'<a class="svt-i" href="{h}"><span class="svt-ic" aria-hidden="true">{ic}</span><b>{E(t)}</b><small>{E(d)}</small><span class="svt-go" aria-hidden="true">←</span></a>' for h, ic, t, d in _tl[:6])
     home = f"""<section class="hx"><div class="hx-bg" aria-hidden="true"><i class="o1"></i><i class="o2"></i><i class="o3"></i><span class="grid"></span></div>
 <div class="hx-in">
 <div class="hx-txt"><p class="pill"><span class="dot"></span>{OLD_NAME} · توعية قانونية موثّقة</p>
@@ -2007,19 +2014,8 @@ def main():
 <ul class="stats sx"><li><b data-n="{len(arts)}">{len(arts)}</b><span>كبسولة ومقال</span></li><li><b data-n="{len(laws)}">{len(laws)}</b><span>نظامًا ولائحة</span></li><li><b data-n="{n_arts}">{n_arts}</b><span>مادة نظامية</span></li><li><b data-n="{n_judg}">{n_judg}</b><span>حكمًا قضائيًا مرتبطًا بالمواد</span></li><li><b data-n="{n_orders}">{n_orders}</b><span>أمرًا وقرارًا وتعميمًا</span></li></ul>
 <div class="sec-h"><div><p class="eyebrow">الجديد اليوم</p><h2>أحدث الكبسولات</h2></div><a href="/articles/">كل الكبسولات ←</a></div>
 <section class="hl"><div class="sld" data-sld aria-roledescription="carousel" aria-label="أحدث الكبسولات">{slides_h}</div>{news_h}</section>
-<div class="grid g3">{''.join(card(a, cats) for a in arts[5:11])}</div>
-<div class="sec-h"><div><p class="eyebrow">تصفّح حسب الموضوع</p><h2>مجالات الكبسولات</h2></div><a href="/categories/">كل التصنيفات ←</a></div>
-<div class="ctiles">{cat_tiles}</div>
-<section class="band dark"><div class="sec-h"><div><p class="eyebrow">مرجع النصوص</p><h2>مكتبة الأنظمة السعودية</h2></div><a href="/saudi-laws/">عرض المكتبة ←</a></div>
-<p class="band-p">نصوص الأنظمة واللوائح مرتبة بالأبواب والمواد على تصنيف هيئة الخبراء، مع رابط النص الرسمي، ومعها الأوامر والتعاميم ومشاريع الأنظمة من جريدة أم القرى.</p>
-<div class="grid g3">{lcards_home}</div>
-<div class="band-links"><a href="/orders/"><b>الأوامر والتعاميم</b><small>{n_orders} مستندًا من أم القرى</small></a><a href="/law-projects/"><b>مشاريع الأنظمة</b><small>المطروحة لأخذ المرئيات</small></a><a href="/templates/"><b>النماذج الإرشادية</b><small>خطابات وطلبات جاهزة</small></a></div></section>
-<div class="sec-h"><div><p class="eyebrow">أدوات مجانية</p><h2>الحاسبات القانونية</h2></div><a href="/tools/">كل الحاسبات ←</a></div>
-{TOOLS_HTML}
-<section class="bk-home"><div><p class="eyebrow">قسم متخصص</p><h2>دليل الإفلاس السعودي</h2>
-<p>الإجراءات السبعة، وتعليق المطالبات، وتصويت الدائنين، وترتيب سداد الديون، والمدد والعقوبات، مع نص النظام ولوائحه وقواعد لجنة الإفلاس.</p>
-<a class="btn" href="/bankruptcy/">افتح الدليل الكامل</a></div>
-<p class="hero-tools"><a href="/bankruptcy/#selector">أي إجراء إفلاس يناسبني؟</a><a href="/tools/bankruptcy-claim">جهّز مطالبتك كدائن</a><a href="/tools/bankruptcy-vote">حاسبة تصويت الدائنين</a><a href="/tools/bankruptcy-distribution">حاسبة توزيع حصيلة التصفية</a><a href="/saudi-laws/{enc('نظام_الإفلاس_ولائحته_التنفيذية')}">نص نظام الإفلاس</a></p></section>
+<div class="sec-h"><div><p class="eyebrow">ماذا نقدّم</p><h2>خدماتنا وأدواتنا</h2></div>{'<a href="/services">كل الخدمات ←</a>' if SV_LIVE else '<a href="/tools/">كل الأدوات ←</a>'}</div>
+<div class="svt">{SVC_TILES}</div>
 <section class="me me2"><div class="emb"><span class="ring" aria-hidden="true"></span><img src="{AUTHOR_IMG}" alt="{LAWYER_FULL}" width="150" height="150" loading="lazy" style="border-radius:50%;object-fit:cover"></div>
 <div><p class="kicker">الإشراف على المحتوى</p><h2>{LAWYER}</h2><p class="role">{LAWYER_LINE}</p>
 <p>يقدّم «{BRAND}» محتوى قانونيًا توعويًا مختصرًا عن الأنظمة السعودية، يذكر فيه النظام ورقم المادة والمصدر الرسمي، بلغة واضحة يفهمها غير المتخصص.</p>
