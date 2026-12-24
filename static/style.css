@@ -1979,3 +1979,7 @@ h1{font-weight:700;line-height:1.45}h2{font-weight:700;line-height:1.5}h3{font-w
 .brand b{font-weight:700}
 .mw-out .q{font-family:Amiri,'Traditional Arabic',serif}
 b,strong{font-weight:700}
+
+/* الشعار الدائري في دائرة الصورة السابقة */
+.emb-img{object-fit:contain;border-radius:50%;aspect-ratio:1}
+.ph-emb .emb-img{width:100%;height:100%}
