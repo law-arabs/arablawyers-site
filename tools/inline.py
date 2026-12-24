@@ -13,8 +13,9 @@ from bgthemes import bg_svg, THEMES as BG_THEMES, P as ICON_PATHS  # noqa: E402
 
 OUT = ROOT / "static/img/inline"
 import base64 as _b64
-LOGO = _b64.b64encode((ROOT / "static/img/logo-300.png").read_bytes()).decode()
-SAMI = _b64.b64encode((ROOT / "static/img/sami/sami-portrait-300.jpg").read_bytes()).decode()  # صورة المحامي الأصلية (21 ديسمبر 2026)  # شعار الموقع بدل الصورة الشخصية (قرار المالك 16 ديسمبر 2026)
+from covers import brand as _brand  # noqa: E402
+BRAND, BRAND_SUB, _LOGO_PATH = _brand()
+LOGO = _b64.b64encode(_LOGO_PATH.read_bytes()).decode()  # شعار الشركة، بلا صورة شخصية (قرار المالك 24 ديسمبر 2026)
 SKIP_SECTIONS = ("أسئلة شائعة", "السند النظامي")
 TIP_SECTIONS = ("نصائح", "إرشادات", "ماذا تفعل")
 
@@ -101,7 +102,7 @@ def summary_html(a, f, cut):
     cols = "1fr" if numbered else "1fr 1fr"
     H = summary_height(a)
     eg = a.get("jurisdiction") == "eg"
-    name = "إعداد: فريق المنصة"
+    name = f"إعداد: فريق {BRAND}"
     return head(f, 1200, H) + f"""<style>
 .wrap{{position:absolute;inset:44px 48px 40px;z-index:3;display:flex;flex-direction:column}}
 .top{{display:flex;align-items:center;gap:16px}}
@@ -117,7 +118,7 @@ li p{{margin:{4 if not numbered else 0}px 0 0;font-size:{21 if not numbered else
 .who img{{width:76px;height:76px;border-radius:50%;object-fit:cover;background:#0A1730;border:2px solid #C9A24D}}
 .who span{{font-size:18px;color:#E6C87F;font-weight:800;line-height:1.3}}.who small{{display:block;color:#C8D1E2;font-weight:600;font-size:14px}}
 </style>{bg_svg(th, 1200, H)}<div class="frame"></div>
-<div class="who"><span>{name}<small>{"الطلحي للمحاماة" if a.get("jurisdiction") == "eg" else "الطلحي للمحاماة · 0533349886"}</small></span><img src="{"data:image/png;base64," + LOGO if a.get("jurisdiction") == "eg" else "data:image/jpeg;base64," + SAMI}"></div>
+<div class="who"><span>{name}<small>{BRAND if a.get("jurisdiction") == "eg" else BRAND + " · 0533349886"}</small></span><img src="data:image/png;base64,{LOGO}"></div>
 <div class="wrap"><div class="kick">{html.escape(CATS.get(a.get('category'), ''))}</div><h1 class="gold">{ttl}</h1>
 <p class="sub">{html.escape(a['title'])}</p><ul>{items}</ul></div><div class="brand">{brand_line(a)}</div></body></html>"""
 
