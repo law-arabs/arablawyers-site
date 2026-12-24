@@ -4,7 +4,7 @@
 الاستخدام: python3 build.py
 إضافة مقال جديد: أنشئ ملفًا في content/articles/<slug>.md بالرأس نفسه المستخدم في بقية المقالات.
 """
-import collections, gzip, html, json, os, re, shutil, datetime
+import collections, gzip, html, importlib.util, json, os, re, shutil, datetime
 from pathlib import Path
 from urllib.parse import quote, unquote
 import markdown
@@ -3114,7 +3114,7 @@ def main():
     def dl_ref(slug, n, aid=None, mk=""):
         d = dl_laws.get(slug)
         if not d or not any(str(x.get("articleNumber")) == str(n) for x in d["getArticles"]):
-            raise SystemExit(f"content/deadlines.json: المادة {n} من {slug} غير موجودة في المكتبة")
+            raise SystemExit(f"إحالة في المهل أو النماذج: المادة {n} من {slug} غير موجودة في المكتبة")
         nm = re.sub(r"\s*[١1]448هـ$", "", law_title(d["meta"]["titleAr"]))
         return f"/saudi-laws/{enc(slug)}#{aid or 'a' + str(n)}", f"المادة ({n}{mk}) من {nm}"
 
@@ -3295,28 +3295,56 @@ def main():
 <li><strong>الأحكام التجارية:</strong> يُرفع الاستئناف بصحيفة تتضمن بيانات الحكم والأسباب والطلبات وما تحدده اللائحة ({rl(CO, 81)}).</li>
 <li><strong>اربط كل سبب بأثره:</strong> اذكر موضع الخطأ في أسباب الحكم، ودليله في ملف القضية، والطلب المبني عليه.</li></ul>"""),
     ]
+    # بقية النماذج نصوص في content/templates (الصيغة في tools/templates.py)
+    _sp = importlib.util.spec_from_file_location("templates", ROOT / "tools/templates.py"); TM = importlib.util.module_from_spec(_sp); _sp.loader.exec_module(TM)
+    tcat = {"resignation": "labor", "end-of-service-claim": "labor", "resignation-withdrawal": "labor", "service-certificate": "labor", "penalty-grievance": "labor", "debt-demand": "civil", "default-notice": "civil",
+            "promissory-note": "civil", "admin-grievance": "admin", "data-request": "tech", "online-purchase-withdrawal": "consumer", "statement-of-claim": "litigation", "appeal-memo": "appeal"}
+    tdef = {}
+    for t in TM.load(ROOT):
+        if t["k"] in tcat: raise SystemExit(f"content/templates: slug مكرر {t['k']}")
+        tcat[t["k"]], tdef[t["k"]] = t["cat"], t
+        TPLS.append((t["k"], t["ic"], t["h"], f"{t['h']} {YEAR} | صيغة جاهزة Word وPDF", t["d"], t["q"] or "اكتب البيانات فتظهر الوثيقة جاهزة للطباعة أو النسخ أو التنزيل بصيغة Word.", TM.notes_html(t, dl_ref)))
     tcard = {k: f'<a class="tool" href="/templates/{k}"><span class="ti">{ic}</span><span><b>{E(h)}</b><small>{E(d)}</small></span><i>املأ النموذج ←</i></a>' for k, ic, h, _, d, _, _ in TPLS}
     tcard["bk"] = '<a class="tool" href="/tools/bankruptcy-claim"><span class="ti">📝</span><span><b>مطالبة الدائن في الإفلاس</b><small>آخر موعد لتقديم المطالبة إلى الأمين، وفحص اكتمال بياناتها ومستنداتها، وملخص قابل للطباعة.</small></span><i>جهّز مطالبتك ←</i></a>'
-    tpl_cards = "".join(tcard.values())
+    tcat["bk"] = "execution"
     TPL_NOTE = '<p class="note">نماذج إرشادية عامة للتوعية، تُراجع وتُعدّل بحسب الحالة، ولا تُعد استشارة قانونية. ما تكتبه يبقى في متصفحك ولا يُرسل إلى الموقع، إلا إذا اخترت حفظه في ملف قضية بحسابك.</p>'
+    CATN = {c: n for c, _, n in TM.CATS}
     for k, ic, h, ttl, d, intro, notes in TPLS:
+        c = tcat[k]
         cr, crld = crumbs([("الرئيسية", "/"), ("النماذج", "/templates/"), (h, None)])
+        dfn = f'<script type="application/json" id="tpl-def">{json.dumps(TM.spec(tdef[k]), ensure_ascii=False).replace("</", "<" + chr(92) + "/")}</script>' if k in tdef else ""
+        same = [kk for kk in tcard if kk != k and tcat[kk] == c]; i0 = next((i for i, kk in enumerate([x for x in tcard if tcat[x] == c]) if kk == k), 0)
+        rel = (same[i0:] + same[:i0])[:6]  # الستة التالية في القسم، لا الأولى دائمًا
+        rel += [kk for kk in tcard if kk != k and kk not in rel][:max(0, 3 - len(rel))]
         body = f"""{cr}<h1>{E(h)}</h1><p class="lead">{E(intro)}</p>
-<div id="tpl" class="tpl" data-t="{k}"></div>
+<div id="tpl" class="tpl" data-t="{k}">{TM.blank_html(tdef[k]) if k in tdef else ""}</div>{dfn}
 {TPL_NOTE}
 <section class="content"><h2>قبل أن تستعمل النموذج</h2>{notes}</section>
-<h2>نماذج أخرى</h2><section class="tools">{"".join([v for kk, v in tcard.items() if kk != k][:6])}</section><p><a href="/templates/">كل النماذج ←</a></p>
+<h2>نماذج أخرى: {E(CATN[c])}</h2><section class="tools">{"".join(tcard[x] for x in rel)}</section><p><a href="/templates/#{c}">كل نماذج {E(CATN[c])} ←</a> · <a href="/templates/">كل الأقسام ←</a></p>
 <script src="/static/calc-tools.js?v={VER}" defer></script><script src="/static/tpl.js?v={VER}" defer></script>"""
         ld = [crld, {"@context": "https://schema.org", "@type": "WebApplication", "name": h, "url": SITE + f"/templates/{k}", "description": d,
                      "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "inLanguage": "ar", "isAccessibleForFree": True,
                      "publisher": {"@type": "Organization", "name": NAME, "url": SITE + "/"}}]
         write(f"/templates/{k}", page(f"/templates/{k}", ttl, body, d, None, ld, full_title=True), TODAY)
+    n_tpl = len(tcard)
+    gr = [(c, ic, n, [k for k in tcard if tcat[k] == c]) for c, ic, n in TM.CATS]
+    gr = [g for g in gr if g[3]]
     tp_cr, tp_ld = crumbs([("الرئيسية", "/"), ("النماذج", None)])
-    write("/templates/", page("/templates/", "نماذج قانونية إرشادية مجانية: صحيفة دعوى واعتراض وتظلم وإعذار", f"""{tp_cr}
-<h1>النماذج الإرشادية</h1><p class="lead">خطابات ومذكرات تُملأ في المتصفح وتُطبع أو تُنزّل Word أو تُحفظ في ملف القضية، ومعها الأحكام النظامية التي تحتاجها قبل الإرسال.</p>
-<section class="tools">{tpl_cards}</section>{TPL_NOTE}""",
-          "نماذج إرشادية مجانية تُملأ وتنزل Word: صحيفة دعوى، ومذكرة استئناف، وتظلم إداري وتأديبي، وإعذار، وسند لأمر، واستقالة، ومطالبات، وفق الأنظمة السعودية.",
-          None, [tp_ld]), TODAY)
+    write("/templates/", page("/templates/", f"نماذج قانونية جاهزة Word مجانًا: {n_tpl} نموذجًا من العقود والدعاوى والخطابات", f"""{tp_cr}
+<h1>النماذج الإرشادية</h1><p class="lead">{n_tpl} نموذجًا في {len(gr)} قسمًا: عقود، ودعاوى ومذكرات، وإنذارات ومطالبات، وخطابات وقرارات. تُملأ في المتصفح وتُطبع أو تُنزّل Word أو تُحفظ في ملف القضية، ومعها الأحكام النظامية التي تحتاجها قبل استعمالها.</p>
+<div class="libbar" role="search"><input id="tq" type="search" placeholder="ابحث في النماذج، مثال: عقد مقاولة" aria-label="بحث في النماذج"></div>
+<nav class="ktabs tp-tabs" aria-label="أقسام النماذج">{"".join(f'<a class="chip" href="#{c}">{ic} {E(n)} ({len(l)})</a>' for c, ic, n, l in gr)}</nav>
+<p id="tq0" class="note" hidden>لا يوجد نموذج بهذه الكلمات. جرّب كلمة أخرى.</p>
+{"".join(f'<section class="lfold tp-g" id="{c}"><h2>{ic} {E(n)} <small>({len(l)})</small></h2><div class="tools">{"".join(tcard[k] for k in l)}</div></section>' for c, ic, n, l in gr)}{TPL_NOTE}
+<script>(function(){{var q=document.getElementById('tq'),G=[].slice.call(document.querySelectorAll('.tp-g')),z=document.getElementById('tq0');
+function n(s){{return s.replace(/[\u064B-\u0652\u0640]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').toLowerCase();}}
+q.addEventListener('input',function(){{var w=n(q.value).split(/\\s+/).filter(Boolean),any=false;G.forEach(function(g){{var c=0;[].forEach.call(g.querySelectorAll('.tool'),function(a){{var h=n(a.textContent),ok=w.every(function(k){{return h.indexOf(k)>-1;}});a.hidden=!ok;if(ok)c++;}});g.hidden=!c;if(c)any=true;}});z.hidden=any;}});}})();</script>""",
+          f"{n_tpl} نموذجًا قانونيًا مجانيًا وفق الأنظمة السعودية تُملأ وتنزل Word وPDF: عقود، وصحف دعاوى، ومذكرات، واعتراضات، وإنذارات، ونماذج عمالية وتجارية وعقارية وأحوال شخصية وتنفيذ وتحكيم.",
+          None, [tp_ld, {"@context": "https://schema.org", "@type": "ItemList", "name": "النماذج الإرشادية", "itemListElement": [
+              {"@type": "ListItem", "position": i + 1, "url": SITE + f"/templates/{x[0]}", "name": x[2]} for i, x in enumerate(TPLS)]}]), TODAY)
+
+    sidx = json.loads((OUT / "search-index.json").read_text(encoding="utf-8")) + [{"t": x[2], "d": x[4], "u": f"/templates/{x[0]}", "c": "نموذج"} for x in TPLS]
+    (OUT / "search-index.json").write_text(json.dumps(sidx, ensure_ascii=False), encoding="utf-8")
 
     # ---------- صفحة الحاسبات ----------
     tl = f"""{crumbs([("الرئيسية", "/"), ("الحاسبات", None)])[0]}

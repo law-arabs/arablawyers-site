@@ -1980,6 +1980,12 @@ h1{font-weight:700;line-height:1.45}h2{font-weight:700;line-height:1.5}h3{font-w
 .mw-out .q{font-family:Amiri,'Traditional Arabic',serif}
 b,strong{font-weight:700}
 
+/* النماذج الإرشادية: أقسام الفهرس وتوقيعا الطرفين */
+.tp-signs{display:flex;flex-wrap:wrap;gap:18px 30px;justify-content:space-between}.tp-signs .tp-sign{margin-inline-start:0;width:auto;flex:1 1 200px}
+.tp-tabs{margin:0 0 8px}@media(max-width:700px){.tp-tabs{flex-wrap:nowrap;overflow-x:auto;padding-bottom:6px}.tp-tabs .chip{flex:none}}.tp-tabs .chip{text-decoration:none}.tp-g{scroll-margin-top:90px}
+.tp-g .tools{grid-template-columns:repeat(3,1fr);gap:14px}.tp-g .tool{padding:16px 16px 40px;gap:12px}.tp-g .tool .ti{flex-basis:42px;height:42px;font-size:21px}.tp-g .tool b{font-size:16.5px}.tp-g .tool small{font-size:13.5px}
+.tp-g .tool[hidden],.tp-g[hidden]{display:none}
+@media(max-width:1000px){.tp-g .tools{grid-template-columns:1fr 1fr}}@media(max-width:640px){.tp-g .tools{grid-template-columns:1fr}}
 /* الشعار الدائري في دائرة الصورة السابقة */
 .emb-img{object-fit:contain;border-radius:50%;aspect-ratio:1}
 .ph-emb .emb-img{width:100%;height:100%}

@@ -213,7 +213,43 @@
       }, sign: 'المعترض أو من يمثله'
     }
   };
-  var key = box.getAttribute('data-t'), t = T[key]; if (!t) return;
+
+  // النماذج المكتوبة نصًّا (content/templates، صيغتها في tools/templates.py): الوصف في #tpl-def، وهذا يحوله إلى نموذج
+  var ORD = ['الأول', 'الثاني', 'الثالث', 'الرابع', 'الخامس', 'السادس', 'السابع', 'الثامن', 'التاسع', 'العاشر', 'الحادي عشر', 'الثاني عشر', 'الثالث عشر', 'الرابع عشر', 'الخامس عشر',
+    'السادس عشر', 'السابع عشر', 'الثامن عشر', 'التاسع عشر', 'العشرون', 'الحادي والعشرون', 'الثاني والعشرون', 'الثالث والعشرون', 'الرابع والعشرون', 'الخامس والعشرون'];
+  function fromSpec(d) {
+    var F = {}; d.f.forEach(function (f) { F[f[0]] = f; if (f[3] === 'today') f[3] = iso; if (f[2] === 'select') f[3] = f[3].split('/').join('|'); });
+    function val(v, id) { var x = v[id], k = F[id][2]; return k === 'date' ? dt(x) : k === 'money' ? money(x) : k === 'check' ? (x ? 'نعم' : '') : x; }
+    function inl(s, v) {
+      return E(s).replace(/\{(\w+)(?:\|([^{}]*))?\}/g, function (_, id, opt) { var x = val(v, id); return opt === undefined ? blank(x) : x ? opt.split('$').join(E(x)) : ''; }).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+    }
+    return {
+      title: d.title, fields: d.f, bare: !d.head, end: d.end, signs: d.s,
+      render: function (v) {
+        var out = '', ol = '', n = 0;
+        d.b.forEach(function (ln) {
+          var m, ok = true;
+          while ((m = /^([?!])(\w+)(?:=([^ ]+))? /.exec(ln))) { ok = ok && (m[3] ? v[m[2]] === m[3].replace(/_/g, ' ') : !!val(v, m[2]) === (m[1] === '?')); ln = ln.slice(m[0].length); }
+          if (!ok) return;
+          if (/^\+ /.test(ln)) { ol += '<li>' + inl(ln.slice(2), v) + '</li>'; return; }
+          if (ol) { out += '<ol>' + ol + '</ol>'; ol = ''; }
+          if (/^\* \w+$/.test(ln)) out += lines(v[ln.slice(2)]);
+          else if (/^> \w+$/.test(ln)) out += paras(v[ln.slice(2)]);
+          else if (/^@/.test(ln)) {
+            var k = ln.slice(1), p = d.p[k];
+            out += '<p><b>' + E(p[0]) + ' (' + E(p[1]) + '):</b> ' + blank(v[k]) + '، رقم الهوية أو السجل التجاري: ' + blank('') + (v[k + '_ad'] ? '، وعنوانه: ' + E(v[k + '_ad']) : '') + (v[k + '_rep'] ? '، ويمثله: ' + E(v[k + '_rep']) : '') + '.</p>';
+          } else if (/^## /.test(ln)) out += '<p><b>البند ' + ORD[n++] + ': ' + inl(ln.slice(3), v) + '</b></p>';
+          else if (/^# /.test(ln)) out += '<p><b>' + inl(ln.slice(2), v) + '</b></p>';
+          else if (inl(ln, v).trim()) out += '<p>' + inl(ln, v) + '</p>';
+        });
+        return out + (ol ? '<ol>' + ol + '</ol>' : '');
+      }
+    };
+  }
+  var key = box.getAttribute('data-t'), t = T[key], def = document.getElementById('tpl-def');
+  if (!t && def) t = fromSpec(JSON.parse(def.textContent));
+  if (!t) return;
+  box.innerHTML = '';
 
   // بناء النموذج
   var form = document.createElement('div'); form.className = 'eos tp-form';
@@ -222,7 +258,7 @@
     if (f[2] === 'check') return '<label class="ck"><input type="checkbox" id="' + id + '"' + (f[3] ? ' checked' : '') + '> ' + E(f[1]) + '</label>';
     if (f[2] === 'select') return '<label>' + lab + '<select id="' + id + '">' + f[3].split('|').map(function (o) { return '<option>' + E(o) + '</option>'; }).join('') + '</select></label>';
     if (f[2] === 'area') return '<label class="tp-w">' + lab + '<textarea id="' + id + '" rows="4">' + E(f[3]) + '</textarea></label>';
-    return '<label>' + lab + '<input id="' + id + '" type="' + f[2] + '"' + (f[2] === 'number' ? ' min="1" max="90" inputmode="numeric"' : '') + ' value="' + E(f[3]) + '"></label>';
+    return '<label>' + lab + '<input id="' + id + '" type="' + (f[2] === 'money' ? 'text' : f[2]) + '"' + (f[2] === 'money' ? ' inputmode="decimal"' : f[2] === 'number' && t.signs ? ' min="1" inputmode="numeric"' : f[2] === 'number' ? ' min="1" max="90" inputmode="numeric"' : '') + ' value="' + E(f[3]) + '"></label>';
   }).join('') +
     '<label class="ck"><input type="checkbox" id="tp_src" checked> إظهار سطر صغير بمصدر النموذج أسفل الخطاب</label>' +
     '<div class="tp-acts"><button type="button" class="btn" id="tp_print">طباعة أو حفظ PDF</button><button type="button" class="btn ghost" id="tp_copy">نسخ النص</button><button type="button" class="btn ghost" id="tp_word">تنزيل Word</button><button type="button" class="btn ghost" id="tp_case">📁 حفظ في ملف قضية</button></div>';
@@ -238,8 +274,9 @@
   function letter(v) {
     return (t.bare ? '' : '<div class="tp-head"><span>') + (t.bare ? '' : (v.city ? E(v.city) + '، ' : '') + (dt(v.date) || '') + '</span></div>') +
       '<h2 class="tp-t">' + E(t.title) + '</h2>' + t.render(v) +
-      (t.bare ? '' : '<p>' + (t.end || 'وتقبلوا وافر التحية والتقدير.') + '</p>') +
-      '<div class="tp-sign"><p><b>' + E(t.sign) + ':</b> ' + blank(v.name || v.cr) + '</p><p><b>التوقيع:</b> ........................</p></div>' +
+      (t.bare || t.end === '' ? '' : '<p>' + (t.end || 'وتقبلوا وافر التحية والتقدير.') + '</p>') +
+      (t.signs ? '<div class="tp-signs">' + t.signs.map(function (s) { return '<div class="tp-sign"><p><b>' + E(s[0]) + ':</b> ' + blank(s[1] ? v[s[1]] : '') + '</p><p><b>التوقيع:</b> ........................</p></div>'; }).join('') + '</div>' :
+      '<div class="tp-sign"><p><b>' + E(t.sign) + ':</b> ' + blank(v.name || v.cr) + '</p><p><b>التوقيع:</b> ........................</p></div>') +
       (document.getElementById('tp_src').checked ? '<p class="tp-from">نموذج إرشادي عام من موقع الطلحي للمحاماة arablawyers.xyz، ويُراجع قبل استعماله بحسب الحالة.</p>' : '');
   }
   function upd() { prev.innerHTML = letter(vals()); }
@@ -291,13 +328,14 @@
     var s = document.createElement('script'); s.src = '/static/docx.js?' + VQ; s.onload = go; s.onerror = function () { toast('تعذر تجهيز الملف.'); }; document.head.appendChild(s);
   });
   var did = (/[?&]d=([\w-]+)/.exec(location.search) || [])[1] || null, cb = document.getElementById('tp_case');
+  function who() { var v = vals(); return v.name || v.cr || (t.signs && t.signs[0][1] && v[t.signs[0][1]]) || ''; }
   function data() { var v = vals(); v._src = document.getElementById('tp_src').checked; return JSON.stringify(v); }
   cb.addEventListener('click', function () {
     if (!window.ALCTX) return toast('الحفظ غير متاح الآن.');
     ALCTX.need('سجّل دخولك لحفظ النموذج', function () {
       var s = data(); if (s.length > 20000) return toast('النص أطول من الحد المسموح للحفظ. نزّله ملف Word.');
       if (did && ALDESK.draft(did)) return ALDESK.updateDraft(did, s);
-      ALDESK.saveDraft({ kind: 'tpl', key: key, title: t.title + ((vals().name || vals().cr) ? ' - ' + (vals().name || vals().cr) : ''), data: s, url: '/templates/' + key }, function (id) { did = id; cb.textContent = '📁 حفظ التعديلات'; });
+      ALDESK.saveDraft({ kind: 'tpl', key: key, title: t.title + (who() ? ' - ' + who() : ''), data: s, url: '/templates/' + key }, function (id) { did = id; cb.textContent = '📁 حفظ التعديلات'; });
     });
   });
   function load() {
