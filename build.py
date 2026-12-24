@@ -47,10 +47,6 @@ COMPANY_LINE = f"{COMPANY}، {COMPANY_KIND}، سجل تجاري (الرقم ال
 CONTACT_LINE = f"{COMPANY} · {LAWYER}، ترخيص {LAWYER_LIC} · للتواصل {PHONE}"
 CONTACT_HTML = (f'<p class="note contact-line">{html.escape(COMPANY)} · {LAWYER}، ترخيص {LAWYER_LIC} · للتواصل '
                 f'<a href="tel:{PHONE_INTL}" dir="ltr">{PHONE}</a>. محتوى توعوي عام، لا يُغني عن استشارة.</p>')  # لا تظهر على المقالات المصرية
-AUTHOR_IMG = "/static/img/sami/sami-portrait-300.jpg"  # صور المحامي الأصلية بتحسين خفيف، نُشرت بطلب المالك في 21 ديسمبر 2026
-AUTHOR_IMG2 = "/static/img/sami/sami-portrait.jpg"
-SAMI_OFFICE = "/static/img/sami/sami-office.jpg"
-SAMI_DESK = "/static/img/sami/sami-desk.jpg"
 _S = json.loads((Path(__file__).parent / "content/settings.json").read_text(encoding="utf-8"))
 DESC_DEFAULT = f"{BRAND} ({COMPANY}) منصة قانونية بالأنظمة السعودية، يشرف على محتواها {LAWYER}، {LAWYER_LINE}."
 DESC = _S.get("description") or DESC_DEFAULT

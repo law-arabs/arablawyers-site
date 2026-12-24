@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""يولّد صور أغلفة المقالات (1200×630) بهوية الموقع وأيقونة الموضوع، ومع صورة أصلية للمحامي سامي تختلف بحسب نوع المقال (عدا المقالات المصرية).
+"""يولّد صور أغلفة المقالات (1200×630) بهوية الموقع وأيقونة الموضوع وشعار الشركة، دون أي صورة شخصية
+(قرار المالك 24 ديسمبر 2026: واجهة قانونية مؤسسية لا شخصية). الاسم والشعار يُقرآن من BRAND وBRAND_SUB وLOGO_MD في build.py.
 
 الاستخدام: python3 tools/covers.py          (يولّد الأغلفة الناقصة فقط)
            python3 tools/covers.py --all    (يعيد توليد الكل)
@@ -43,7 +44,12 @@ CAT_THEME = {"labor-law": "work", "commercial-law": "money", "criminal-law": "co
              "family-law": "family", "bankruptcy-law": "money", "saudi-regulations": "court", "administrative-law": "court", "egyptian-law": "court"}
 
 
-TYPE_PHOTOS = {}  # لقطات أصلية للمحامي سامي لكل نوع موضوع: static/img/sami/type/<theme>.jpg
+def brand():
+    """الاسم والسطر الفرعي ومسار الشعار من build.py (موضع واحد للهوية)، دون استيراد build.py."""
+    src = (ROOT / "build.py").read_text(encoding="utf-8")
+    get = lambda k: re.search(rf'^{k} = "([^"]+)"', src, re.M).group(1)
+    logo_md = re.search(r'^LOGO_SM, LOGO_MD, LOGO = "[^"]+", "([^"]+)"', src, re.M).group(1)
+    return get("BRAND"), get("BRAND_SUB"), ROOT / logo_md.lstrip("/")
 
 
 def theme_for(a):
@@ -79,20 +85,15 @@ def html_for(a, fonts, cuts):
     cat = CATS.get(a.get("category"), "")
     title = html.escape(a["title"])
     eg = a.get("jurisdiction") == "eg"
-    name = "إعداد: فريق الطلحي للمحاماة"
-    role = ("توعية قانونية بالأنظمة" if eg else "المحامي سامي الطلحي · ترخيص 45232")
+    bname, bsub, _ = brand()
+    name = f"إعداد: فريق {bname}"
+    role = "توعية قانونية بالأنظمة" if eg else bsub
     site = "arablawyers.xyz" + ("" if eg else " · 0533349886")
     n = len(a["title"])
     fs = 58 if n < 38 else 50 if n < 55 else 44 if n < 70 else 38
-    # بلا صورة شخصية (قرار المالك 16 ديسمبر 2026): شارة دائرية فيها أيقونة الموضوع وشعار الموقع
-    if eg or len(cuts) < 2:
-        ph = (f'<div class="emb"><svg viewBox="0 0 200 200">{icon}</svg></div>'
-              f'<img class="logo" src="data:image/png;base64,{cuts[0]}">')
-    else:  # صورة المحامي سامي الأصلية بحسب نوع المقال (بطلب المالك 21 ديسمبر 2026): لقطة مختلفة لكل موضوع، دون أي تعديل للوجه
-        tp = TYPE_PHOTOS.get(theme_for(a)) or cuts[1]
-        ph = (f'<div class="pcard"><img class="pp" src="data:image/jpeg;base64,{tp}"></div>'
-              f'<div class="pemb"><svg viewBox="0 0 200 200">{icon}</svg></div>'
-              f'<img class="logo lg2" src="data:image/png;base64,{cuts[0]}">')
+    # بلا أي صورة شخصية (قرار المالك 24 ديسمبر 2026): شارة دائرية فيها أيقونة الموضوع، وشعار الشركة
+    ph = (f'<div class="emb"><svg viewBox="0 0 200 200">{icon}</svg></div>'
+          f'<img class="logo" src="data:image/png;base64,{cuts[0]}">')
     deco = '<div class="arc"></div>' if layout == 0 else ('<div class="slab"></div>' if layout == 2 else "")
     return f"""<html dir="rtl"><head><meta charset="utf-8"><style>
 @font-face{{font-family:Cairo;font-weight:800;src:url(data:font/woff2;base64,{fonts['c8']})}}
@@ -151,8 +152,7 @@ def main():
         return
     fonts = {"c8": b64(FONTS / "cairo-arabic-800-normal.woff2"), "c6": b64(FONTS / "cairo-arabic-600-normal.woff2"),
              "l8": b64(FONTS / "cairo-latin-800-normal.woff2"), "l6": b64(FONTS / "cairo-latin-600-normal.woff2")}
-    cuts = [b64(ROOT / "static/img/logo-300.png"), b64(ROOT / "static/img/sami/sami-portrait.jpg")]
-    TYPE_PHOTOS.update({f.stem: b64(f) for f in (ROOT / "static/img/sami/type").glob("*.jpg")})
+    cuts = [b64(brand()[2])]
     from PIL import Image
     chrome = shutil.which("google-chrome") or shutil.which("chromium") or "/opt/pw-browsers/chromium/chrome-linux64/chrome"
     with tempfile.TemporaryDirectory() as td:
