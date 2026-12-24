@@ -25,7 +25,12 @@ OLD_NAME = "كبسولات قانونية"  # اسم سلسلة المحتوى �
 BRAND_SUB = "محاماة واستشارات قانونية"  # السطر الصغير تحت الاسم في الرأس والتذييل
 LOGO_SM, LOGO_MD, LOGO = "/static/img/logo-104.png", "/static/img/logo-300.png", "/static/img/logo.png"
 # الشعار الدائري في الدائرة التي كانت تحمل صورة المحامي (طلب المستخدم 24 ديسمبر 2026): static/img/emblem.svg متى وُجد، وإلا الشعار العادي
-EMBLEM = "/static/img/emblem.svg" if os.path.exists(os.path.join(os.path.dirname(os.path.abspath(__file__)), "static/img/emblem.svg")) else LOGO_MD
+_EMB_F = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static/img/emblem.svg")
+if os.path.exists(_EMB_F):
+    import hashlib as _hl
+    EMBLEM = "/static/img/emblem.svg?v=" + _hl.md5(open(_EMB_F, "rb").read()).hexdigest()[:8]
+else:
+    EMBLEM = LOGO_MD
 # بيانات الشركة من السجل التجاري وعقد التأسيس (صدر السجل 20/12/2026)
 COMPANY = "شركة سامي شاكر الطلحي للمحاماة والاستشارات القانونية"
 COMPANY_KIND = "شركة مهنية ذات مسؤولية محدودة من شخص واحد"
