@@ -23,7 +23,12 @@ NAME = BRAND  # الاسم الظاهر (21 ديسمبر 2026 بعد صدور ا
 OLD_NAME = "كبسولات قانونية"  # اسم سلسلة المحتوى اليومي والاسم السابق، يظهر سطرًا فرعيًا صغيرًا
 # الشعار من موضع واحد: لتغيير الاسم والشعار عند اعتماد البراند عدّل BRAND أعلاه وهذه المسارات فقط (الصور في static/img/)
 BRAND_SUB = "محاماة واستشارات قانونية"  # السطر الصغير تحت الاسم في الرأس والتذييل
-LOGO_SM, LOGO_MD, LOGO = "/static/img/logo-104.png", "/static/img/logo-300.png", "/static/img/logo.png"
+def _vimg(p):
+    """رابط صورة بمعامل إصدار من بصمتها، حتى لا تبقى النسخة القديمة في ذاكرة المتصفح بعد تغيير الشعار."""
+    import hashlib
+    f = os.path.join(os.path.dirname(os.path.abspath(__file__)), p.lstrip("/"))
+    return p + "?v=" + hashlib.md5(open(f, "rb").read()).hexdigest()[:8] if os.path.exists(f) else p
+LOGO_SM, LOGO_MD, LOGO = _vimg("/static/img/logo-104.png"), _vimg("/static/img/logo-300.png"), _vimg("/static/img/logo.png")
 # الشعار الدائري في الدائرة التي كانت تحمل صورة المحامي (طلب المستخدم 24 ديسمبر 2026): static/img/emblem.svg متى وُجد، وإلا الشعار العادي
 _EMB_F = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static/img/emblem.svg")
 if os.path.exists(_EMB_F):
@@ -384,8 +389,8 @@ def page(path, title, body, description=DESC, image=None, jsonld=None, og_type="
 <meta name="twitter:image" content="{img}">
 <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 {extra_head}{A11Y_HEAD}
-<link rel="icon" href="/static/img/favicon.png">
-<link rel="apple-touch-icon" href="/static/img/apple-touch-icon.png">
+<link rel="icon" href="{_vimg('/static/img/favicon.png')}">
+<link rel="apple-touch-icon" href="{_vimg('/static/img/apple-touch-icon.png')}">
 <link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#0A2350"><meta name="apple-mobile-web-app-title" content="{BRAND}">
 <link rel="preload" href="/static/fonts/ibm-plex-sans-arabic-arabic-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/static/fonts/noto-kufi-arabic-arabic-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
@@ -1515,8 +1520,8 @@ def office_app(path, title, scripts, body=""):
 <meta name="theme-color" content="#0A2350">
 <meta name="al-fb" content="{E(json.dumps(AUTH_CFG))}">
 <meta name="al-of" content="{E(json.dumps(cfg, ensure_ascii=False))}">
-<link rel="icon" href="/static/img/favicon.png">
-<link rel="apple-touch-icon" href="/static/img/apple-touch-icon.png">
+<link rel="icon" href="{_vimg('/static/img/favicon.png')}">
+<link rel="apple-touch-icon" href="{_vimg('/static/img/apple-touch-icon.png')}">
 <link rel="manifest" href="/office.webmanifest"><meta name="apple-mobile-web-app-title" content="{E(OF["short"])}">
 <link rel="stylesheet" href="/static/office.css?v={VER}">
 {js}</head>
