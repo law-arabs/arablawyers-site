@@ -26,6 +26,8 @@ jobs:
         continue-on-error: true
         run: python tools/inline.py --all
       - run: python build.py
+      # النسخة الاحتياطية تحت حد GitHub Pages (1 غيغابايت): بلا مقتطفات البحث في الأحكام والقرارات؛ الصفحات نفسها باقية
+      - run: rm -rf _site/ds/p/s _site/ds/p/a _site/ds/p/j && du -sh --apparent-size _site
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
