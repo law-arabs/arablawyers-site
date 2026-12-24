@@ -169,7 +169,8 @@ NAV_MENU = [("/", "الرئيسية"), ("/articles/", "الكبسولات"),
                          ("/bankruptcy/", "دليل الإفلاس", "الإجراءات والأدوات ونص النظام"),
                          ("/commercial/", "المركز التجاري", "المواد والأحكام والمهل والنماذج"),
                          ("/evidence/", "مركز الإثبات", "مواد الإثبات وتطبيقاتها القضائية"),
-                         ("/labor/", "المركز العمالي", "نظام العمل والمهل والحاسبات")]),
+                         ("/labor/", "المركز العمالي", "نظام العمل والمهل والحاسبات"),
+                         ("/ports/", "مركز الموانئ", "لوائح هيئة الموانئ وتعاميمها")]),
             ("/categories/", "التصنيفات"), ("/about", "عن المحامي")]
 
 # المساعد النظامي (content/assistant.json): روابطه في القائمة والواجهة والتذييل تظهر مع live=true وحده
@@ -258,7 +259,7 @@ FOOT_EXPLORE = [("/", "الرئيسية"), ("/articles/", "الكبسولات ا
 FOOT_LIB = [("/saudi-laws/", "الأنظمة واللوائح"), ("/ahkam/", "الأحكام القضائية"), ("/orders/", "الأوامر والتعاميم"), ("/circulars/", "فهرس التعاميم"), ("/law-projects/", "مشاريع الأنظمة"),
             ("/bog-principles/", "مبادئ الإدارية العليا"), ("/gstc-codices/", "مدونات اللجان الضريبية"), ("/bfc-codex/", "المبادئ المصرفية والتمويلية"), ("/templates/", "النماذج الإرشادية"), ("/en/laws", "الأنظمة بالإنجليزية")]
 FOOT_TOOLS = [("/tools/", "كل الحاسبات"), ("/tools/mawarith", "حاسبة المواريث"), ("/tools/end-of-service", "الحاسبة العمالية"), ("/tools/deadlines", "حاسبة المهل النظامية"),
-              ("/commercial/", "المركز التجاري"), ("/evidence/", "مركز الإثبات"), ("/labor/", "المركز العمالي"),
+              ("/commercial/", "المركز التجاري"), ("/evidence/", "مركز الإثبات"), ("/labor/", "المركز العمالي"), ("/ports/", "مركز الموانئ"),
               ("/bankruptcy/", "دليل الإفلاس"), ("/tools/bankruptcy-distribution", "توزيع حصيلة التصفية"), ("/tools/bankruptcy-vote", "تصويت الدائنين")] + ([("/law-office", OF["name"])] if OF else []) + ([("/assistant", "المساعد النظامي")] if ASK_LIVE else [])
 # روابط رسمية (مواقع الجهات نفسها؛ الموقع غير تابع لأي منها)
 FOOT_OFFICIAL = [("https://laws.boe.gov.sa/", "هيئة الخبراء بمجلس الوزراء"), ("https://uqn.gov.sa/", "جريدة أم القرى"),
@@ -3418,6 +3419,8 @@ fetch('/search-index.json').then(function(r){return r.json();}).then(function(d)
     _hb.build({"laws": laws, "precs": precs, "arts": arts, "deadlines": json.loads((ROOT / "content/deadlines.json").read_text(encoding="utf-8")), "madda_links": madda_links,
                "prec": PREC, "law_title": law_title, "enc": enc, "crumbs": crumbs, "share": share, "page": page, "write": write, "today": TODAY, "site": SITE, "out": OUT,
                "later": {"/bfc-codex/", "/circulars/", "/ahkam/"}})  # صفحات تُبنى بعد هذه
+    _spp = _iu.spec_from_file_location("ports", ROOT / "tools/ports.py"); _pt = _iu.module_from_spec(_spp); _spp.loader.exec_module(_pt)
+    _pt.build({"laws": laws, "law_title": law_title, "enc": enc, "crumbs": crumbs, "share": share, "page": page, "write": write, "today": TODAY, "site": SITE}, ROOT)
 
     build_orders()
     _sp2 = _iu.spec_from_file_location("docsearch", ROOT / "tools/docsearch.py"); _ds = _iu.module_from_spec(_sp2); _sp2.loader.exec_module(_ds)
