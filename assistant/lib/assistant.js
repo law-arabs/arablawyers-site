@@ -116,7 +116,9 @@ function fit(items, max) {
 function write(llm, T, req, all, docTitle, rejected) {
   const parts = [`<مصادر>\n${sourceBlock(all)}\n</مصادر>`, `تاريخ اليوم: ${new Date(Date.now() + 108e5).toISOString().slice(0, 10)}`];
   if (docTitle) parts.push(`الوثيقة: ${docTitle}`);
-  parts.push(`المهمة: ${T.how}`);
+  parts.push(`المهمة: ${(req.text && T.doc) || T.how}`);
+  // اسم الشخص الواحد يأخذ بديلًا لكل صيغة كُتب بها، فلا يُبنى على اختلاف البدائل شيء
+  if (req.text || req.facts) parts.push("تنبيه: البدائل بين المعقوفين من أداة الحجب لا من الوثيقة. الشخص الواحد قد يأخذ أكثر من بديل لأن اسمه كُتب بصيغتين، و[محجوب] قد يكون كلمة عادية. فلا تعدّ اختلافها أو وجودها نقصًا ولا تعارضًا في الوثيقة، ولا تعلق عليها في الجواب ولا في gaps.");
   if (req.task === "ask") parts.push(`المطلوب: ${req.detail ? "مفصل" : "موجز"}`);
   if (req.kind) parts.push(`النوع: ${req.kind}`);
   if (req.side) parts.push(`الطرف الممثَّل: ${req.side}`);

@@ -53,6 +53,10 @@ export default {
     // التحليل والصياغة لحالة بعينها: للمحامي المرخص وحده
     if (isPro(req.task) && !pro) return fail(h, 403, "الصياغة ومراجعة العقود لمحامٍ تحققنا من ترخيصه، أو لمتدرب يشرف عليه");
 
+    // وثائق العموم: يفتحها upload، ولها حد طول تتيسر معه مراجعة النص قبل إرساله
+    if (!pro && req.text && !CFG.upload) return fail(h, 403, "تحليل الوثائق المرفوعة غير متاح للعموم بعد");
+    if (!pro && req.text?.length > CFG.limits.text) return fail(h, 413, `الوثيقة أطول من الحد المتاح (${CFG.limits.text} حرف)`);
+
     const day = library.today(), units = UNITS[req.task];
     const mine = env.QUOTA.get(env.QUOTA.idFromName("u:" + (await sha256(user.uid)))), site = env.QUOTA.get(env.QUOTA.idFromName("site"));
     if ((await site.spend(month)) >= CFG.limits.usd) return fail(h, 503, PAUSED);
