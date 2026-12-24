@@ -20,7 +20,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
-from legal_links import norm, pub_date  # noqa: E402
+from legal_links import approx as greg, norm, pub_date  # noqa: E402
 
 ALIAS = {"الموافقات والتوجيهات الكريمة": "أمر سامي", "قرار إداري": "قرار مجالس وهيئات"}
 UNIQUE = ("مرسوم ملكي", "أمر ملكي", "أمر سامي", "قرار مجلس الوزراء")
@@ -38,11 +38,6 @@ def day(s):
 def sim(a, b):
     A, B = ({w for w in norm(x).split() if len(w) > 2} for x in (a, b))
     return len(A & B) / max(1, min(len(A), len(B)))
-
-
-def greg(h):
-    """تاريخ ميلادي تقريبي (± يومين) لتاريخ هجري (سنة، شهر، يوم)."""
-    return datetime.date(622, 7, 19) + datetime.timedelta(days=int((h[0] - 1) * 354.367 + (h[1] - 1) * 29.53 + h[2] - 1))
 
 
 def laws(idx):

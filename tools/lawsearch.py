@@ -78,7 +78,7 @@ def build(laws, out, law_title, law_kind, status=None):
                 if c["state"] == "merged":
                     text, amend = c["cur"], ""
                 elif c["state"] == "repealed":
-                    text = "أُلغيت هذه المادة."
+                    text = (c.get("gone") or "أُلغيت هذه المادة") + "."
             body = " ".join(filter(None, [x.get("titleAr") or "", text, amend]))
             anchors.append(a)
             texts.append([lab, x.get("titleAr") or "", body])

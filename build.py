@@ -610,6 +610,27 @@ def ll_ref(kind, i):
     return f"/orders/{i}", (d["type"] + (f" رقم {d['number']}" if i in LL.okey else "") + ": " + d["title"])
 
 
+def amend_source(cs):
+    """سطر مصدر النص المدمج إذا أُخذ من غير حاشية المادة نفسها: أداة التعديل المنشورة في الأوامر، أو حاشية مادة أخرى من النظام (مNNN)."""
+    def links(ids):
+        out = []
+        for i in ids or []:
+            if i.startswith("م"):
+                out.append(f'<a href="#a{i[1:]}">حاشية المادة ({i[1:]})</a>')
+            elif i in LL.orders:
+                d = LL.orders[i]
+                out.append(f'<a href="/orders/{i}">{E(d["type"])}{" رقم " + E(d["number"]) if d.get("number") else ""}</a>')
+        return "، و".join(out)
+    t = []
+    if links(cs.get("src")):
+        t.append(f'أُخذ نص التعديل من {links(cs["src"])} كما نُشر رسميًا، لأن حاشية هيئة الخبراء على هذه المادة لا تورده كاملًا.')
+    if links(cs.get("via")):
+        t.append(f'واستند الدمج أيضًا إلى {links(cs["via"])}.')
+    if cs.get("heir"):
+        t.append("ورد اسم الجهة المستبدل في نص المادة المنشور بلفظ مختلف عن لفظ التعديل، ويدل على الجهة نفسها.")
+    return f'<p class="note">{" ".join(t)}</p>' if t else ""
+
+
 def law_validity(L):
     """لافتة سريان النظام: ما حلّ محله بنص صريح، أو ما هو أحدث منه، أو أنه لم يبدأ العمل به بعد."""
     if not LL:
@@ -969,8 +990,19 @@ def build_orders():
             vtxt = f"غير محدد <small>(يوردها المركز الوطني للوثائق والمحفوظات غير سارية، والنص الصادر بها مدرج ساريًا لدى هيئة الخبراء: {A(vsrc)})</small>"
         elif vwhy == "new":
             vtxt = "غير محدد <small>(نُشرت حديثًا، ولا يوردها المركز الوطني للوثائق والمحفوظات سارية بعد؛ فتحقق من بدء العمل بها)</small>"
+        elif vwhy == "tool":
+            e = LL.effect[d["uid"]]
+            hd = "/".join(reversed(e["d"].split("/")))
+            vtxt = E(vst) + (f' <small>(يورده المركز الوطني للوثائق والمحفوظات برقم {E(e["n"])} وتاريخ {hd}هـ: {E(e["t"])})</small>' if e["same"] else
+                             f' <small>(صدر بموضوعه المرسوم الملكي رقم ({E(e["n"])}) وتاريخ {hd}هـ، والمرسوم {"سارٍ" if vst == "سارية" else "غير سارٍ"} بحسب المركز الوطني للوثائق والمحفوظات)</small>')
+        elif vwhy == "spec":
+            vtxt = "محددة الأثر <small>(تخص عقارات أو موقعًا أو جهة أو أشخاصًا بأعيانهم، وليست قاعدة عامة يُسأل عن سريانها)</small>"
+        elif vwhy == "budget":
+            vtxt = f'محددة الأثر <small>(تخص سنة مالية بعينها تنتهي في {"/".join(str(int(x)) for x in reversed(LL.effect[d["uid"]]["end"].split("-")))}م)</small>'
         elif vsrc:
-            why = {"repeal": "ألغاها أو حلّ محلها", "wait": "صدر ما يحل محلها ولم يثبت بدء العمل به"}.get(
+            why = {"repeal": "ألغاها أو حلّ محلها", "wait": "صدر ما يحل محلها ولم يثبت بدء العمل به",
+                   "noted": "تعديلها مثبت في نص النظام الساري لدى هيئة الخبراء", "appr": "الوثيقة الصادرة بها غير سارية" if vst == "غير سارية" else "الوثيقة الصادرة بها سارية",
+                   "decree": "المرسوم الملكي الصادر بناءً عليها " + ("غير سارٍ" if vst == "غير سارية" else "سارٍ")}.get(
                 vwhy, "الصادر بها غير سارٍ" if vst == "غير سارية" else "النص الصادر بها مدرج ساريًا لدى هيئة الخبراء")
             vtxt = f'{E(vst or "غير محدد")} <small>({why}: ' + '<a href="{}">{}</a>'.format(*map(E, ll_ref(*vsrc))) + ")</small>"
         else:
@@ -981,7 +1013,7 @@ def build_orders():
               "legislationJurisdiction": "SA", "inLanguage": "ar", "isBasedOn": d["url"],
               **({"legislationIdentifier": d["number"]} if d["number"] else {}), **({"datePublished": d["greg"]} if d.get("greg") else {}),
               **({"legislationPassedBy": {"@type": "Organization", "name": d["issuer"]}} if d["issuer"] else {})}
-        vcls = {"سارية": "dm-ok", "سارٍ": "dm-ok", "ساري": "dm-ok"}.get(vst or "", "dm-w" if vst else "")
+        vcls = {"سارية": "dm-ok", "سارٍ": "dm-ok", "ساري": "dm-ok"}.get(vst or "", "dm-w" if vst == "غير سارية" else "")
         dmeta = ('<div class="dmeta">' + f'<span class="dm-k">{E(d["type"])}</span>'
                  + (f'<span>رقم {E(d["number"])}</span>' if d["number"] else '') + (f'<span>{E(d["docDate"])}هـ</span>' if d["docDate"] else '')
                  + (f'<span>{E(d["issuer"])}</span>' if d["issuer"] else '')
@@ -1013,7 +1045,7 @@ def build_orders():
 <label>المصدر (الجهة)<input id="oi" list="oil" placeholder="ابحث باسم الجهة"><datalist id="oil">{"".join(f'<option value="{E(x)}">' for x in issuers)}</datalist></label>
 <label>الموضوع الرئيسي<select id="op"><option value="">كل الموضوعات</option>{"".join(f'<option>{E(t)}</option>' for t in tops)}</select></label>
 <label>رقم المستند<input id="on" inputmode="text" placeholder="مثال: م/151"></label>
-<label>النفاذ<select id="ov"><option value="">الكل</option><option value="سارية">سارية</option><option value="غير سارية">غير سارية</option><option value="غير محدد">غير محدد</option></select></label>
+<label>النفاذ<select id="ov"><option value="">الكل</option><option value="سارية">سارية</option><option value="غير سارية">غير سارية</option><option value="محددة الأثر">محددة الأثر (تخص حالة بعينها)</option><option value="غير محدد">غير محدد</option></select></label>
 <label>السنة (هجري)<select id="oy"><option value="">كل السنوات</option>{"".join(f'<option value="{y}">{y}هـ</option>' for y in years)}</select></label>
 <label>نوع الملف<select id="of"><option value="">الكل</option><option>نص</option><option>نص وجداول</option></select></label>
 </div><p id="oc" class="meta" aria-live="polite"></p></div>
@@ -1747,11 +1779,12 @@ def main():
             if cs["state"] in ("merged", "repealed"):
                 hist = "".join(f'<div class="notes amend">{para(ev[1])}</div>' for ev in cs["events"])
                 added = all(ev[2] == "add" for ev in cs["events"])
-                badge = ' <span class="abadge">' + ("ملغاة" if cs["state"] == "repealed" else "مضافة" if added else "معدّلة") + "</span>"
-                cur_html = "<i>أُلغيت هذه المادة، وانظر التعديلات السابقة أدناه.</i>" if cs["state"] == "repealed" else X(para(cs["cur"]))
+                badge = ' <span class="abadge">' + ("أُعيدت صياغتها" if cs.get("gone") else "ملغاة" if cs["state"] == "repealed" else "مضافة" if added else "معدّلة") + "</span>"
+                cur_html = f'<i>{E(cs["gone"])}، وانظر التعديلات السابقة أدناه.</i>' if cs.get("gone") else "<i>أُلغيت هذه المادة، وانظر التعديلات السابقة أدناه.</i>" if cs["state"] == "repealed" else X(para(cs["cur"]))
                 body_html = f'<p class="v-cur">{cur_html}</p><p class="v-org">{orig_html}</p>'
                 panels.append(("hist", "نص الإضافة" if added else "التعديلات السابقة", len(cs["events"]),
                                ("" if added else f'<p class="h-orig"><b>النص الأصلي قبل التعديل:</b><br>{orig_html}</p>') + hist))
+                notes += amend_source(cs)
                 if cs.get("info"):
                     notes += '<p class="note">في حواشي هذه المادة حكم لا يغيّر نصها (كتفسير أو مادة مستقلة مضافة)، تجده في «التعديلات السابقة» أدناه.</p>'
             elif cs["state"] == "info":
@@ -3330,10 +3363,10 @@ fetch('/search-index.json').then(function(r){return r.json();}).then(function(d)
             madda_links[(L["slug"], n)] = path
             t = f' – {E(x["articleTitleAr"])}' if x.get("articleTitleAr") else ""
             cs = consolidate(x, L["id"]) if L.get("importedFrom") == "boe" or x.get("amendAr") else {"state": "orig"}
-            cur = cs["cur"] if cs["state"] == "merged" else "أُلغيت هذه المادة." if cs["state"] == "repealed" else x["contentAr"]
+            cur = cs["cur"] if cs["state"] == "merged" else (cs.get("gone") or "أُلغيت هذه المادة") + "." if cs["state"] == "repealed" else x["contentAr"]
             amd = ""
             if cs["state"] in ("merged", "repealed"):
-                amd = f'<p class="note">النص بعد دمج {'التعديلات التي أوردتها هيئة الخبراء' if L.get("importedFrom") == "boe" else 'التعديلات المنشورة رسميًا'} (صيغة موحدة غير رسمية)، ونصوص التعديلات في <a href="{enc(lawp)}#a{n}">صفحة النظام</a>.</p>'
+                amd = f'<p class="note">النص بعد دمج {'التعديلات التي أوردتها هيئة الخبراء' if L.get("importedFrom") == "boe" else 'التعديلات المنشورة رسميًا'} (صيغة موحدة غير رسمية)، ونصوص التعديلات في <a href="{enc(lawp)}#a{n}">صفحة النظام</a>.</p>' + amend_source(cs)
             elif cs["state"] == "unmerged":
                 amd = f'<div class="notes amend"><b>تعديل لم يُدمج في النص أعلاه (كما نُشر رسميًا):</b><br>{para(x["amendAr"])}</div>'
             notes = f'<h2>ما يتصل بها من اللائحة التنفيذية</h2><div class="notes">{para(x["notesAr"])}</div>' if x.get("notesAr") else ""

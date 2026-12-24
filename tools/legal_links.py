@@ -134,6 +134,11 @@ def norm(s):
     return re.sub(r"\s+", " ", s).strip()
 
 
+def approx(h):
+    """تاريخ ميلادي تقريبي (± يومين) لتاريخ هجري (سنة، شهر، يوم)."""
+    return datetime.date(622, 7, 19) + datetime.timedelta(days=int((h[0] - 1) * 354.367 + (h[1] - 1) * 29.53 + h[2] - 1))
+
+
 def pub_date(law):
     m = re.search(r"\((\d+)-(\d+)-(\d{4})م\)", law.get("uqnDate") or "")
     return datetime.date(int(m[3]), int(m[2]), int(m[1])) if m else None
@@ -224,6 +229,42 @@ class Links:
                         self.later[i].append(u)
                     if not any(r[1] == ("ord", u) for r in self.inb["law", i]):
                         self.inb["law", i].append(("amend", ("ord", u), None, d["title"]))
+
+        # أداة تعديل أثبتتها هيئة الخبراء في حاشية نظام ساري لديها
+        self.noted = {}
+        for i, a in self.arts.items():
+            if self.laws[i].get("boeStatus") == "ساري" and i not in self.st:
+                for x in a:
+                    for m, k in cites(clean(x.get("amendAr"))) if x.get("amendAr") else ():
+                        self.noted.setdefault((k, tool_type(clean(x["amendAr"])[max(0, m.start() - 60):m.start()])), i)
+        # قرار «الموافقة على <اسم وثيقة>» والوثيقة في المكتبة بالاسم نفسه، وأداتها أو نشرها في 62 يومًا من القرار
+        self.approved = {}
+        nm = defaultdict(list)
+        for i, x in self.laws.items():
+            nm[norm(x["titleAr"])].append(i)
+        for u, d in self.orders.items():
+            t = APPROVE.sub("", d["title"])
+            if t == d["title"] or re.match(r"(?:الموافقة على|اعتماد|إقرار)\s+(?:تعديل|تحديث)", d["title"]) or not d.get("greg"):
+                continue
+            g = datetime.date.fromisoformat(d["greg"])
+            for i in nm.get(re.sub(r"^مشروع ", "", norm(re.sub(r"،? وفق[اً]* (?:ال|لل)صي[غف]ة المرافقة.*$", "", t))), ()):
+                x = self.laws[i]
+                ds = [approx(k[1]) for _, k in cites(clean(x.get("boeDecree")))][:1] or ([pub_date(x)] if pub_date(x) else [])
+                if ds and -75 <= (ds[0] - g).days <= 75 and self.st.get(i, {}).get("k") not in ("same", "mix"):
+                    self.approved.setdefault(u, i)
+        # قرار مجلس الوزراء الذي استند إليه مرسوم ملكي صدر عقبه: {uid القرار: [uid المرسوم]}
+        self.decreed = defaultdict(list)
+        cab = {self.okey[u]: u for u in self.okey if self.orders[u]["type"] == "قرار مجلس الوزراء"}
+        for v in self.okey:
+            if self.orders[v]["type"] == "مرسوم ملكي":
+                b = clean(self.orders[v]["body"])
+                for m, k in cites(b):
+                    u = cab.get(k)
+                    if u and v not in self.decreed[u] and re.search(r"مجلس الوزراء", b[max(0, m.start() - 40):m.start()]) \
+                            and -3 <= (approx(self.okey[v][1]) - approx(k[1])).days <= 70:
+                        self.decreed[u].append(v)
+        f = c / "order-effect.json"
+        self.effect = json.loads(f.read_text(encoding="utf-8")) if f.exists() else {}
 
         self.by_slug = {x["slug"]: i for i, x in self.laws.items()}
         self.out = defaultdict(list)
@@ -317,6 +358,26 @@ class Links:
         for i in laws:
             if i not in self.st and self.laws[i].get("boeStatus") == "ساري":
                 return "سارية", "law", ("law", i)
+        i = self.noted.get((self.okey.get(u), tool_type(d["type"])))
+        if i:
+            return "سارية", "noted", ("law", i)
+        for v in self.decreed.get(u, ()):
+            st, why, _ = self.order(v)
+            if st in ("سارية", "غير سارية") or why == "pend":
+                return st, why if why == "pend" else "decree", _ if why == "pend" else ("order", v)
+        i = self.approved.get(u)
+        if i:
+            if self.pending(i):
+                return "", "pend", ("law", i)
+            m = (self.meta(i) or {}).get("st")
+            if m in ("ساري", "معدل", "ملغى"):
+                return "غير سارية" if m == "ملغى" else "سارية", "appr", ("law", i)
+        e = self.effect.get(u)
+        if e and e["k"] == "tool":
+            old = d.get("greg") and (self.today - datetime.date.fromisoformat(d["greg"])).days > 365
+            return (e["valid"], "tool", None) if e["valid"] == "سارية" or old else ("", "new", None)
+        if e:
+            return "محددة الأثر", e["k"], None
         return "", "", None
 
     def meta(self, i):

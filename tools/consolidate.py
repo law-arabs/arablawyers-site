@@ -179,15 +179,16 @@ def _partial(x, res, lid):
     """التعديل الجزئي (عبارة أو فقرة): بوصفة مراجعة، وإلا بقواعد partial_ops. ما تعذر يبقى unmerged ومعه سببه."""
     note = x["amendAr"]
     rec = RECIPES.get((lid, x.get("articleNumber"), hashlib.md5(" ".join(note.split()).encode()).hexdigest()[:8]))
+    out = {}
     try:
-        cur, n, info = partial_ops.recipe(res["cur"], note, rec) if rec else partial_ops.apply(res["cur"], note)
+        cur, n, info = partial_ops.recipe(res["cur"], note, rec, lid, out) if rec else partial_ops.apply(res["cur"], note)
     except partial_ops.Stop as e:
         return {**res, "why": str(e).split(":")[0]}
     if not n:
         return {**res, "state": "info"}  # حاشية لا تغيّر نص المادة (تفسير، أو مادة مستقلة مضافة، أو إعادة ترتيب)
     if not cur:
-        return {**res, "state": "repealed", "cur": ""}
-    return {**res, "state": "merged", "cur": cur, "info": info}
+        return {**res, "state": "repealed", "cur": "", "gone": out.get("gone")}
+    return {**res, "state": "merged", "cur": cur, "info": info, "src": out.get("src"), "via": out.get("via"), "heir": out.get("heir")}
 
 
 def consolidate(x, lid=None):
@@ -197,7 +198,7 @@ def consolidate(x, lid=None):
     content = x.get("contentAr") or ""
     if not amend.strip() and re.match(r"^[-–\s]*(أُ?ضيفت|اُضيفت|أضيفت|إضافة مادة|تم إضافة)", content):
         # مادة مضافة لاحقًا نصها في الهيئة حاشية الإضافة نفسها: يُستخرج النص المضاف
-        lines = content.split("\n")
+        lines = re.sub(r"\n[-–\s]*و[أا]ُ?ضيفت هذه المادة[^\n]*$", "", content.strip()).split("\n")  # ذكر الأداة بعد النص المضاف
         b = _body(lines)
         if b:
             return {"state": "merged", "cur": b, "events": [(lines[0], content, "add")]}
