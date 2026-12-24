@@ -8,7 +8,11 @@
   - كان للتعديل تاريخ نفاذ لم يحل.
 """
 import datetime
+import functools
+import html
+import json
 import re
+from pathlib import Path
 
 DIA = "\u064b-\u0652\u0670\u0640"
 NUM_AR = str.maketrans("٠١٢٣٤٥٦٧٨٩", "0123456789")
@@ -24,7 +28,7 @@ class Stop(Exception):
 
 def let_i(s):
     s = re.sub(f"[{DIA}]", "", s)
-    s = {"ه": "هـ", "ا": "أ", "إ": "أ"}.get(s, s)
+    s = {"ه": "هـ", "ا": "أ", "إ": "أ", "ى": "ي"}.get(s, s)
     return LET.index(s) + 1 if s in LET else None
 
 
@@ -711,10 +715,86 @@ FILL = re.compile(r"(?:⟪\d+⟫|و?(?:تم|جري|كان\s+اخرها)(?!\w)|(?
                   r"|(?:(?<=[\n\s:])|^)(?:\d{1,2}|ه|[ا-ي])\s*[-–)](?=\s)|[-–•*،؛.:\s\u200c]|(?<=\s)و(?=\s))")
 
 
+ROOT = Path(__file__).resolve().parent.parent
+ROLE = re.compile(r"^(?:رئيسا?ً?ا?|عضوا?ً?ا?|عضوين|أعضاء|نائبا?ً?ا? للرئيس|عضوا?ً?ا? ونائبا?ً?ا? للرئيس)\s*\.?$")
+
+
+def relay(t):
+    """يعيد أسطرًا كسرها إخراج المصدر: صفة العضو في سطر مستقل، وتسمية الفقرة في سطر مستقل («أ-» ثم نصها). لا يغيّر حرفًا."""
+    out = []
+    for x in (y.strip() for y in t.split("\n")):
+        if out and x and (ROLE.match(re.sub(f"[{DIA}]", "", x)) or re.fullmatch(r"(?:\d{1,2}|جـ|هـ|[أ-ي])\s*[-–]", out[-1])):
+            out[-1] += " " + x
+        elif x:
+            out.append(x)
+    return "\n".join(out)
+
+
+@functools.lru_cache(None)
+def order_text(uid):
+    """نص الأداة المنشور في content/orders (المركز الوطني أو أم القرى): (النص بلا وسوم، رقم الأداة، سنتها الهجرية)."""
+    d = json.loads((ROOT / f"content/orders/{uid}.json").read_text(encoding="utf-8"))
+    b = re.sub(r"<br\s*/?>|</(?:p|div|li|tr|h\d)>", "\n", d.get("body") or "")
+    b = re.sub("[\u200c\ufeff\u200f\u200e\u200b]", "", html.unescape(re.sub("<[^>]+>", "", b))).replace("\xa0", " ")
+    b = re.sub(rf"ـ+(?=[{AR}])", "", b)  # تطويل الكتابة داخل الكلمة
+    b = re.sub(r"(?m)^(\s*\W?(?:\d{1,2}|هـ|[أ-ي]))\s*_\s*", r"\1- ", re.sub("ـ{2,}", "ـ", b))
+    b = "\n".join(x for x in (re.sub(r"[ \t]+", " ", y).strip() for y in b.split("\n")) if x)
+    return b, str(d.get("number") or ""), str(d.get("hijri") or "")[:4]
+
+
+def from_order(c, ref):
+    """{المعرف:أوله…آخره}: نص حرفي من الأداة نفسها حين لا تورده الحاشية، بشرط أن تذكر الحاشية رقم الأداة وسنتها
+    (والمعرف! حيث خلت الحاشية من الرقم وثبت بالقراءة أن الأداة هي التي عدّلت هذه المادة). المعرف#2 للموضع الثاني."""
+    uid, _, rest = ref.strip("{}").partition(":")
+    uid, sure, k = re.fullmatch(r"(\w+)(!?)(?:#(\d))?", uid).groups()
+    txt, num, year = order_text(uid)
+    nt = norm(c.note)
+    if not sure and not re.search(r"(?<!\d)" + r"\s*/\s*".join(map(re.escape, norm(num).split("/"))) + r"(?!\d)", nt) or not sure and year not in nt:
+        raise Stop("الأداة المنقول منها غير مذكورة في الحاشية: " + uid)
+    a, _, b = rest.partition("…")
+    i = -1
+    for _ in range(int(k or 1)):
+        i = txt.find(a, i + 1)
+        if i < 0:
+            raise Stop("مرجع الوصفة غير موجود في الأداة: " + ref)
+    j = txt.find(b, i) if b else i
+    if j < 0:
+        raise Stop("مرجع الوصفة غير موجود في الأداة: " + ref)
+    got = txt[i:j + len(b or a)]
+    if len(re.findall(r"رسمنا بما|يقرر(?: ما يلي)?\s*:?\n|تعديل المادة|تعدل المادة", got)):
+        raise Stop("مرجع الوصفة يتجاوز نص المادة: " + ref)
+    lines = []
+    for x in got.split("\n"):  # أسطر كسرها إخراج المصدر داخل الجملة
+        if lines and not mark(x) and not re.match(r"[-–•]", x) and not re.search(r"[.:؛]$", lines[-1]):
+            lines[-1] += " " + x
+        else:
+            lines.append(x)
+    if uid not in c.src:
+        c.src.append(uid)
+    got = "\n".join(lines).strip(' \n"“”«»')
+    if len(re.findall('["“”]', got)) % 2:  # إغلاق التنصيص قبل النقطة: ...".
+        got = re.sub(r'["”]\s*(\.?)$', r"\1", got).replace("..", ".")
+    c.q.append(got)
+    return str(len(c.q) - 1)
+
+
 def span(c, ref):
-    """مرجع نص في الوصفة: رقم التنصيص في الحاشية، أو {أوله…آخره} أو {أوله…} إلى آخر الحاشية، لنص غير منصص (يؤخذ حرفيًا من الحاشية)."""
+    """مرجع نص في الوصفة: رقم التنصيص في الحاشية، أو {أوله…آخره} أو {أوله…} إلى آخر الحاشية، لنص غير منصص (يؤخذ حرفيًا من الحاشية)،
+    أو {م240:أوله…آخره} من حاشية مادة أخرى في النظام نفسه، أو {المعرف:أوله…آخره} من نص الأداة في content/orders."""
     if ref.isdigit():
         return ref
+    m = re.match(r"\{(م\d+|[np\d][0-9a-f]{4,}!?(?:#\d)?):", ref)
+    if m and m.group(1)[0] != "م":
+        return from_order(c, ref)
+    if m:
+        c.src.append(m.group(1))
+        keep, c.note = c.note, next(re.sub("[\u200f\u200e\u200c]", "", x["amendAr"]).replace("\xa0", " ") for x in
+                                    json.loads((ROOT / f"content/laws/{c.lid}.json").read_text(encoding="utf-8"))["getArticles"]
+                                    if x.get("articleNumber") == int(m.group(1)[1:]) and x.get("amendAr"))
+        try:
+            return span(c, "{" + ref[m.end():])
+        finally:
+            c.note = keep
     if ref[0] == "<":  # عبارة من نص المادة نفسها (للمستبدل والمحذوف والمرجع، لا للنص المدرج)
         a, _, b = ref.strip("<>").partition("…")
         cur = "\n".join(c.lines)
@@ -732,7 +812,7 @@ def span(c, ref):
     j = c.note.find(b, i) if b else (len(c.note) if "…" in ref else i)
     if i < 0 or j < 0 or c.note.count(a) != 1:
         raise Stop("مرجع الوصفة غير موجود في الحاشية مرة واحدة: " + ref)
-    c.q.append(re.sub(r'["”»]\s*\.?\s*$', "", c.note[i:j + len(b or a)]).strip(' \n"“”«»'))
+    c.q.append(relay(re.sub(r'["”»]\s*\.?\s*$', "", c.note[i:j + len(b or a)]).strip(' \n"“”«»')))
     return str(len(c.q) - 1)
 
 
@@ -748,18 +828,34 @@ def psc(p):
     return "" if p == "-" else norm(" من ".join("الفقرة (%s)" % x for x in reversed(p.split("/"))))
 
 
-def recipe(text, note, rec):
+def lit_sub(c, new, ref, last=False, nl=""):
+    """إحلال أو حذف لعبارة <...> مأخوذة حرفيًا من المادة: تُعيَّن مرة واحدة بالضبط (أو آخر موضع مع last)."""
+    cur, old = "\n".join(c.lines), nl + c.q[int(span(c, ref))]
+    if cur.count(old) != 1 and not last:
+        raise Stop("مرجع الوصفة مكرر في المادة: " + ref)
+    i = cur.rfind(old)
+    cur = cur[:i] + new + cur[i + len(old):]
+    c.lines = [x for x in (re.sub(r" +([،؛.])", r"\1", re.sub(r"[ \t]{2,}", " ", y)).strip() for y in cur.split("\n")) if x]
+
+
+def recipe(text, note, rec, lid=None, out=None):
     """ينفذ وصفة مكتوبة يدويًا لحاشية لا تفهمها القواعد. الأوامر (تفصلها ;):
     full ن | edit مسار ن | edits م1,م2 ن | add مسار|- ن [رقم] [renum] | del م1,م2 [renum] | rep جديد قديم [مسار|-] [all] | ins نص after|before مرجع [مسار]
     rm ن [مسار|-] [all] | lead مسار|- ن | tail مسار|- ن | app مسار ن | def اسم ن | defadd ن | defdel اسم | info | repeal (إلغاء المادة)
     cut ن (فصل آخر ن أسطر خاتمةً للمادة) | foot نص (بديل الخاتمة) | after مسار نص [تسمية] (فقرة مكررة)
-    <نص> أو <أوله…آخره> عبارة من المادة نفسها للمستبدل أو المحذوف
+    <نص> أو <أوله…آخره> عبارة من المادة نفسها للمستبدل أو المحذوف (تُعيَّن حرفيًا مرة واحدة)
+    sub جديد <قديم> [last] | cutx <قديم> [last]: إحلال أو حذف حرفي بلا حدود كلمات (لوزارة...) | end نص (فقرة تُضاف في آخر المادة) | br <عبارة> (سطر جديد قبلها حيث التصق سطران في المصدر) وعكسه join <عبارة> | wrap (نص المادة كله يصير الفقرة 1)
+    lin نص before|after <عبارة> [{تسمية}] (سطر غير مرقم، أو مكرر بتسميته) | heir (العبارة في المادة باسم الجهة السابق) | gone كلام (لم يعد للمادة نص مستقل، وكلامه يظهر للقارئ)
+    lst نص <عبارة> (رمز فقرة يُضاف إلى قائمة إحالات) | lam جديد القديم (إحلال «للقديم» المتصل بلام الجر) | by معرف (أداة وسيطة يستند إليها الدمج ولم تذكرها الحاشية)
+    out (dict): via الأدوات الوسيطة، وsrc معرفات الأدوات التي أُخذ منها النص، وheir، وgone.
     والنصوص المدرجة كلها بمراجع إلى الحاشية نفسها، وتخضع لشروط الدمج ذاتها.
     """
     if future(note):
         raise Stop("للتعديل تاريخ نفاذ لم يحل أو يتعذر التثبت منه")
+    out = {} if out is None else out
     c = Ctx(text)
-    c.note = re.sub("[\u200f\u200e\u200c]", "", note).replace("\xa0", " ")
+    c.src, c.lid = out.setdefault("src", []), lid
+    c.note = re.sub("[\u200f\u200e\u200c\u200b\ufeff]", "", note).replace("\xa0", " ")
     try:
         c.q = quotes(c.note)[1]
     except Stop:
@@ -774,9 +870,19 @@ def recipe(text, note, rec):
             continue
         if k == "repeal":
             return "", 1, 0
+        if k == "gone":
+            out["gone"] = op[5:].strip()
+            return "", 1, 0
+        if k == "heir":
+            out["heir"] = True
+            continue
+        if k == "by":
+            out.setdefault("via", []).append(a[0])
+            order_text(a[0])
+            continue
         if not c.lines:
             raise Stop("لا نص أصلي للمادة")
-        opt = [x for x in a if x in ("all", "renum")]
+        opt = [x for x in a if x in ("all", "renum", "last")]
         a = [x for x in a if x not in opt]
         if k == "cut":  # آخر ن أسطر خاتمة للمادة مستقلة عن فقرتها الأخيرة
             foot = c.lines[-int(a[0]):] + foot
@@ -811,6 +917,36 @@ def recipe(text, note, rec):
                 do_add(c, rpath(a[0]), None, t, "renum" in opt)
         elif k == "del":
             do_del(c, [rpath(x) for x in a[0].split(",")], "renum" in opt)
+        elif k == "end":
+            c.lines += [x for x in _qml(c, span(c, a[0])).split("\n") if x.strip()]
+        elif k == "br":
+            lit_sub(c, "\n" + a[0].strip("<>"), a[0])
+        elif k == "join":  # عكس br: سطر كسره إخراج المصدر داخل الجملة
+            lit_sub(c, " " + a[0].strip("<>"), a[0], nl="\n")
+        elif k == "wrap":
+            if mark(c.lines[0]):
+                raise Stop("أول المادة مرقم أصلًا")
+            c.lines[0] = "1- " + c.lines[0]
+        elif k == "lin":
+            t = (a[3].strip("{}") + "- " if len(a) > 3 else "") + _qml(c, span(c, a[0]))
+            i = next((j for j, x in enumerate(c.lines) if c.q[int(span(c, a[2]))] in x), None)
+            c.lines[i + (a[1] == "after"):i + (a[1] == "after")] = [t]
+        elif k in ("sub", "cutx"):  # sub جديد <قديم>: إحلال حرفي ولو اتصلت بالعبارة أداة جر أو امتدت أسطرًا؛ cutx <قديم>: حذفه
+            k = {"sub": "rep", "cutx": "rm"}[k]
+            lit_sub(c, _qml(c, span(c, a[0])).rstrip(".") if k == "rep" else "", a[k == "rep"], "last" in opt)
+        elif k == "lam":  # العبارة المستبدلة متصلة بلام الجر: للوزارة ⟵ للهيئة
+            w = _q(c, span(c, a[0])).strip()
+            o = " ".join(a[1:]).strip("{}<>")
+            if o[:2] != "ال":
+                raise Stop("lam لعبارة معرفة فقط")
+            w = "لل" + w[2:] if w[:2] == "ال" else "ل" + w
+            now = re.sub(rf"(?<![{AR}{DIA}])([وف]?)لل" + words_rx(o[2:]) + rf"(?![{AR}])", lambda m: m.group(1) + w, "\n".join(c.lines))
+            if now == "\n".join(c.lines):
+                raise Stop("لم يتغير النص")
+            c.lines = now.split("\n")
+        elif k == "lst":  # إضافة رمز فقرة إلى قائمة إحالات: (ج،د،ز) ⟵ (ج،د،ز،ح)
+            old = c.q[int(span(c, a[1]))]
+            lit_sub(c, old + "،" + _qml(c, span(c, a[0])), a[1])
         elif k == "rep":
             op_replace(c, span(c, a[0]), span(c, a[1]), psc(a[2]) if len(a) > 2 else "", "all" if "all" in opt else "")
         elif k == "ins":
