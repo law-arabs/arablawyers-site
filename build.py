@@ -24,6 +24,8 @@ OLD_NAME = "كبسولات قانونية"  # اسم سلسلة المحتوى �
 # الشعار من موضع واحد: لتغيير الاسم والشعار عند اعتماد البراند عدّل BRAND أعلاه وهذه المسارات فقط (الصور في static/img/)
 BRAND_SUB = "محاماة واستشارات قانونية"  # السطر الصغير تحت الاسم في الرأس والتذييل
 LOGO_SM, LOGO_MD, LOGO = "/static/img/logo-104.png", "/static/img/logo-300.png", "/static/img/logo.png"
+# الشعار الدائري في الدائرة التي كانت تحمل صورة المحامي (طلب المستخدم 24 ديسمبر 2026): static/img/emblem.svg متى وُجد، وإلا الشعار العادي
+EMBLEM = "/static/img/emblem.svg" if os.path.exists(os.path.join(os.path.dirname(os.path.abspath(__file__)), "static/img/emblem.svg")) else LOGO_MD
 # بيانات الشركة من السجل التجاري وعقد التأسيس (صدر السجل 20/12/2026)
 COMPANY = "شركة سامي شاكر الطلحي للمحاماة والاستشارات القانونية"
 COMPANY_KIND = "شركة مهنية ذات مسؤولية محدودة من شخص واحد"
@@ -1737,7 +1739,7 @@ def main():
 <p class="note">{a_note}{DISCLAIMER}</p>
 {share(url, a['title'])}
 {FOLLOW}
-<aside class="author"><a href="/about"><img src="{LOGO_MD}" alt="{LAWYER_FULL if not eg else E(AUTHOR_FULL)}" width="56" height="56" loading="lazy" style="border-radius:50%;object-fit:cover"></a><div><strong><a href="/about" rel="author">{a_name}</a></strong><span>{a_title if eg else f"{a_title} · بإشراف {LAWYER}"}</span>
+<aside class="author"><a href="/about"><img class="emb-img" src="{EMBLEM}" alt="{BRAND}" width="56" height="56" loading="lazy"></a><div><strong><a href="/about" rel="author">{a_name}</a></strong><span>{a_title if eg else f"{a_title} · بإشراف {LAWYER}"}</span>
 <p>{a_note}«{BRAND}»: شرح قانوني مختصر بذكر النص ورقم المادة والمصدر الرسمي.</p></div></aside>
 {"" if eg else CONTACT_HTML}
 </article>
@@ -2105,7 +2107,7 @@ def main():
 <li><span aria-hidden="true">②</span><b>الأحكام تحت المواد</b><small>{n_judg:,} حكمًا قضائيًا منشورًا مربوطًا بالمادة التي استند إليها.</small></li>
 <li><span aria-hidden="true">③</span><b>المادة بآخر صيغة</b><small>تُدمج التعديلات في النص، ويبقى النص الأصلي وتعديلاته بتواريخها في زر تحت المادة.</small></li>
 <li><span aria-hidden="true">④</span><b>بحث في كل شيء</b><small>الأنظمة والأحكام والأوامر والتعاميم والمبادئ، برقمها أو بجملة من نصها.</small></li></ul></div>{news_h}</section>
-<section class="me me2"><div class="emb"><span class="ring" aria-hidden="true"></span><img src="{LOGO_MD}" alt="{BRAND}" width="150" height="150" loading="lazy" style="border-radius:50%;object-fit:cover"></div>
+<section class="me me2"><div class="emb"><span class="ring" aria-hidden="true"></span><img class="emb-img" src="{EMBLEM}" alt="{BRAND}" width="150" height="150" loading="lazy"></div>
 <div><p class="kicker">الشركة والإفصاح</p><h2>{BRAND}</h2><p class="role">{E(COMPANY_LINE)}</p>
 <p>المحامي المسؤول: {LAWYER}، {LAWYER_LINE}. يُبنى المحتوى على النصوص النظامية المنشورة رسميًا، ويُذكر فيه النظام ورقم المادة والمصدر.</p>
 <p class="me-btns">{'<a class="btn" href="/services">الخدمات القانونية</a>' if SV_LIVE else '<a class="btn" href="/about">عن الشركة</a>'}<a class="btn ghost" href="/contact">تواصل معنا</a></p></div></section>
@@ -2136,7 +2138,7 @@ def main():
             raise SystemExit("lawyer.json: approved=true مرفوض قبل استكمال: " + "، ".join(_todo))
         rows = "".join(f'<li><b>{E(f["label"])}:</b> {E(f["value"])}</li>' for f in LW.get("facts", []) if f.get("value"))
         bio = (f'<h2>نبذة عن {LAWYER}</h2>' + "".join(f"<p>{E(x)}</p>" for x in LW.get("bio", [])) + (f'<ul class="bio-facts">{rows}</ul>' if rows else ""))
-    about = f"""<section class="profile-hero"><span class="ph-emb"><img src="{LOGO_MD}" alt="{BRAND}" width="200" height="200" fetchpriority="high"></span>
+    about = f"""<section class="profile-hero"><span class="ph-emb"><img class="emb-img" src="{EMBLEM}" alt="{BRAND}" width="200" height="200" fetchpriority="high"></span>
 <div><p class="kicker">المؤسس والمحامي المسؤول · {BRAND}</p><h1>{LAWYER_FULL}</h1><p class="role">مؤسس الشركة والمحامي المسؤول · يقود فريقًا قانونيًا متكاملًا في {CITY}</p>
 <p>يقود فريق «{E(COMPANY)}» الذي يغطي التخصصات القانونية كافة، ويتركز الثقل الأكبر للشركة في القضايا الجزائية والمنازعات التجارية ومنازعات الشركات. يُمثَّل الأفراد والمنشآت من مرحلة التحقيق والتفاوض حتى صدور الحكم وتنفيذه، برأي قانوني واضح يبني القرار على النص والدليل.</p>
 <p class="ab-cta"><a class="btn" href="/contact">تواصل مع المكتب</a><a class="btn ghost" href="tel:{PHONE_INTL}" dir="ltr">{PHONE}</a></p>
