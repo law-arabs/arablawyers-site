@@ -153,5 +153,10 @@
     LONG.lastIndex = 0; if (LONG.test(t)) out.push('رقم'); LONG.lastIndex = 0;
     return out;
   }
-  root.Redact = { vocab: vocab, run: run, restore: restore, leaks: leaks };
+  // نسبة الكلمات المعتادة في النص (1 = كلها)، لكشف ملف خرجت حروفه مختلة. لا أثر لها في الحجب
+  function share(text) {
+    var w = String(text || '').match(/[\u0621-\u064A\u064B-\u0652]{3,}/g) || [];
+    return !WORDS || w.length < 20 ? 1 : w.filter(usual).length / w.length;
+  }
+  root.Redact = { vocab: vocab, share: share, run: run, restore: restore, leaks: leaks };
 })(typeof globalThis !== 'undefined' ? globalThis : window);

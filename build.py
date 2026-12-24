@@ -2193,10 +2193,11 @@ def main():
         legal["privacy"] = [[h, t.replace(o, n) if o else t] for h, t in legal["privacy"]]
         k = len(legal.get("privacy_auth") or []) + 1 if AUTH_ON else 1
         legal["privacy"][k:k] = legal["privacy_services"]
-    ASK_LIVE = json.loads((ROOT / "content/assistant.json").read_text(encoding="utf-8"))["live"]
+    ASK = json.loads((ROOT / "content/assistant.json").read_text(encoding="utf-8"))
+    ASK_LIVE, ask_privacy = ASK["live"], ["privacy_assistant"] + ["privacy_assistant_upload"] * bool(ASK.get("upload"))
     if ASK_LIVE:  # بيان المساعد النظامي: يظهر مع فتحه للعموم فقط
         i = next(n for n, (h, _) in enumerate(legal["privacy"]) if h == "حذف الحساب")
-        legal["privacy"][i:i] = legal["privacy_assistant"]
+        legal["privacy"][i:i] = [x for k in ask_privacy for x in legal[k]]
     if SV_LIVE and legal.get("terms_services"):  # شروط الخدمات المدفوعة: تُدرج قبل بند النظام الحاكم مع إطلاق الخدمات فقط
         i = next((n for n, (h, _) in enumerate(legal["terms"]) if h == legal.get("terms_services_before")), len(legal["terms"]))
         legal["terms"][i:i] = legal["terms_services"]
@@ -2209,7 +2210,6 @@ def main():
                              "لوحة تحكم مالك الموقع.", index=False, wide=True))
         urls[:] = [u for u in urls if u[0] != "/owner"]
     # المساعد الذكي: مخفي (noindex وخارج القوائم وخريطة الموقع) حتى live=true في content/assistant.json
-    ASK = json.loads((ROOT / "content/assistant.json").read_text(encoding="utf-8"))
     if ASK["live"]:
         ev = json.loads((ROOT / "assistant/eval/questions.json").read_text(encoding="utf-8"))["items"]
         if any(not x["approved"] for x in ev):
@@ -2217,7 +2217,7 @@ def main():
         if not json.loads((ROOT / "content/legal.json").read_text(encoding="utf-8")).get("privacy_assistant"):
             raise SystemExit("content/assistant.json: لا يُطلق المساعد قبل إضافة بيانه إلى سياسة الخصوصية (docs/ASSISTANT.md)")
     if AUTH_ON:
-        ask_cfg = json.dumps({"live": ASK["live"], "offices": bool(ASK.get("offices")), "endpoint": ASK["endpoint"], "v": VER, "pro": sorted(set(ASK["pro"]) | set(_A.get("owners") or []))})
+        ask_cfg = json.dumps({"live": ASK["live"], "offices": bool(ASK.get("offices")), "upload": bool(ASK.get("upload")), "text": ASK["limits"]["text"], "endpoint": ASK["endpoint"], "v": VER, "pro": sorted(set(ASK["pro"]) | set(_A.get("owners") or []))})
         write("/assistant", page("/assistant", "المساعد النظامي", '<h1>المساعد النظامي</h1><p class="lead">يجيب من نصوص الأنظمة والأحكام والقرارات المنشورة في الموقع، ومع كل فقرة نصها الأصلي ورابطه. وما لا يجد له سندًا يقول ذلك.</p>'
                                  '<div id="al-ask"><p>جارٍ التحميل…</p><noscript>يتطلب المساعد تفعيل JavaScript.</noscript></div>'
                                  f'<script>window.ALASK={ask_cfg}</script><script src="/static/redact.js?v={VER}" defer></script><script src="/static/assistant.js?v={VER}" defer></script>',
@@ -2245,7 +2245,7 @@ def main():
             EN["privacy"][k:k] = EN["privacy_services"]
         if ASK_LIVE:
             i = next((n for n, (h, _) in enumerate(EN["privacy"]) if h == EN["privacy_auth"][-2][0]), len(EN["privacy"]))
-            EN["privacy"][i:i] = EN["privacy_assistant"]
+            EN["privacy"][i:i] = [x for k in ask_privacy for x in EN[k]]
         if SV_LIVE and EN.get("terms_services"):
             i = next((n for n, (h, _) in enumerate(EN["terms"]) if h == "Governing law and jurisdiction"), len(EN["terms"]))
             EN["terms"][i:i] = EN["terms_services"]

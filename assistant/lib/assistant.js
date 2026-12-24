@@ -116,7 +116,7 @@ function fit(items, max) {
 function write(llm, T, req, all, docTitle, rejected) {
   const parts = [`<مصادر>\n${sourceBlock(all)}\n</مصادر>`, `تاريخ اليوم: ${new Date(Date.now() + 108e5).toISOString().slice(0, 10)}`];
   if (docTitle) parts.push(`الوثيقة: ${docTitle}`);
-  parts.push(`المهمة: ${T.how}`);
+  parts.push(`المهمة: ${(req.text && T.doc) || T.how}`);
   if (req.task === "ask") parts.push(`المطلوب: ${req.detail ? "مفصل" : "موجز"}`);
   if (req.kind) parts.push(`النوع: ${req.kind}`);
   if (req.side) parts.push(`الطرف الممثَّل: ${req.side}`);

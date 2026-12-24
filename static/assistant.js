@@ -13,7 +13,7 @@
   var TASKS = [
     { id: 'ask', t: 'اسأل عن نظام', go: 'السؤال', f: [{ k: 'question', t: 'سؤالك', rows: 4, max: 2000, req: 1, ph: 'مثال: ما مدة الإشعار عند إنهاء عقد العمل غير محدد المدة؟' }, { k: 'detail', t: 'أريد جوابًا مفصلًا بالشروط والاستثناءات والأحكام', chk: 1 }],
       ex: ['ما مدة فترة التجربة وهل يجوز تمديدها؟', 'متى يسقط حق الشفعة؟', 'ما ميعاد رفع دعوى بطلان حكم التحكيم؟'] },
-    { id: 'summary', t: 'لخّص وثيقة', go: 'التلخيص', f: [{ k: 'law', t: 'نظام أو لائحة من المكتبة', law: 1 }, { k: 'text', t: 'أو الصق نص وثيقة أو ارفعها', rows: 6, max: 120000, file: 1 }, { k: 'question', t: 'سؤال محدد عن الوثيقة (اختياري)', line: 1 }] },
+    { id: 'summary', t: 'حلّل وثيقة', go: 'التحليل', f: [{ k: 'text', t: 'ارفع عقدًا أو حكمًا أو خطابًا، أو الصق نصه', rows: 6, max: 120000, file: 1 }, { k: 'law', t: 'أو اختر نظامًا أو لائحة من المكتبة', law: 1 }, { k: 'question', t: 'سؤال محدد عن الوثيقة (اختياري)', line: 1 }] },
     { id: 'compare', t: 'قارن مشروعًا بنظام', go: 'المقارنة', f: [{ k: 'law', t: 'النظام القائم', law: 1, req: 1 }, { k: 'text', t: 'نص المشروع', rows: 7, max: 120000, file: 1, req: 1 }] },
     { id: 'contract', pro: 1, t: 'راجع عقدًا', go: 'المراجعة', f: [SIDE, { k: 'text', t: 'نص العقد', rows: 9, max: 120000, file: 1, req: 1 }] },
     { id: 'reply', pro: 1, t: 'مذكرة رد', go: 'الصياغة', f: [SIDE, { k: 'text', t: 'مذكرة الخصم', rows: 6, max: 120000, file: 1 }, FACTS] },
@@ -21,23 +21,28 @@
     { id: 'draft', pro: 1, t: 'صياغة عقد', go: 'الصياغة', f: [{ k: 'kind', t: 'نوع العقد', line: 1, req: 1, ph: 'مثال: عقد توريد' }, SIDE, { k: 'facts', t: 'بيانات العقد', rows: 9, max: 30000, req: 1, ph: 'الالتزامات، والمقابل، والمدد، وما يهمك تضمينه.' }] }
   ];
   var STAGE = { search: 'يبحث في الأنظمة والأحكام والقرارات…', write: 'يصوغ الجواب من النصوص التي وجدها…', verify: 'يطابق كل استشهاد بنصه الأصلي…' };
+  // رفع الوثائق للعموم يتبع upload في content/assistant.json، والعامل يفرضه أيضًا
+  var docs = function () { return pro || A.upload; };
+  var fields = function (x) { return x.f.filter(function (f) { return docs() || !f.file; }); };
+  var tasks = function () { return TASKS.filter(function (x) { return (pro || !x.pro) && (docs() || !x.f.some(function (f) { return f.file && f.req; })); }); };
+  var most = function (f) { return f.file && !pro && A.text ? Math.min(f.max, A.text) : f.max; };
   var task = function () { return TASKS.filter(function (x) { return x.id === cur; })[0]; };
 
   // ---------- النموذج ----------
   function form(values) {
     values = values || {};
     var T = task();
-    box.innerHTML = '<div class="ask-tabs" role="tablist">' + TASKS.filter(function (x) { return pro || !x.pro; }).map(function (x) {
+    box.innerHTML = '<div class="ask-tabs" role="tablist">' + tasks().map(function (x) {
       return '<button type="button" role="tab" aria-selected="' + (x.id === cur) + '" data-t="' + x.id + '">' + x.t + (x.pro ? '<small>للمحامي</small>' : '') + '</button>'; }).join('') + '</div>' +
-      '<form class="ask-f" novalidate>' + T.f.map(function (f) {
+      '<form class="ask-f" novalidate>' + fields(T).map(function (f) {
         var id = 'ask-' + f.k, v = values[f.k] || '';
         if (f.chk) return '<label class="chk"><input type="checkbox" name="' + f.k + '"' + (v ? ' checked' : '') + '> ' + f.t + '</label>';
         var lab = '<label for="' + id + '">' + f.t + '</label>';
         if (f.law) return lab + '<input id="' + id + '" name="law" list="ask-laws" autocomplete="off" placeholder="اكتب جزءًا من اسم النظام" value="' + esc(v) + '"><datalist id="ask-laws"></datalist>';
         if (f.line) return lab + '<input id="' + id + '" name="' + f.k + '" maxlength="200" placeholder="' + esc(f.ph || '') + '" value="' + esc(v) + '">';
-        return lab + '<textarea id="' + id + '" name="' + f.k + '" rows="' + f.rows + '" maxlength="' + f.max + '" placeholder="' + esc(f.ph || '') + '">' + esc(v) + '</textarea>' +
+        return lab + '<textarea id="' + id + '" name="' + f.k + '" rows="' + f.rows + '" maxlength="' + most(f) + '" placeholder="' + esc(f.ph || '') + '">' + esc(v) + '</textarea>' +
           (f.file ? '<div class="ask-up"><label class="btn ghost sm">رفع ملف PDF أو Word<input type="file" class="vh" accept=".pdf,.docx,.txt" data-for="' + id + '"></label><span role="status">يُقرأ الملف في متصفحك، ولا يُرفع إلينا.</span></div>' : '');
-      }).join('') + (T.pro ? '' : '<p class="note">لا تكتب اسمًا ولا رقم هوية، ولا بيانات صحية أو جنائية تخص شخصًا، ولا تفاصيل نادرة تدل على صاحبها. اسأل عن الحكم العام.</p>') + (T.ex ? '<p class="ask-ex">' + T.ex.map(function (e) { return '<button type="button">' + e + '</button>'; }).join('') + '</p>' : '') +
+      }).join('') + (T.pro ? '' : cur !== 'ask' && docs() ? '<p class="note">الوثائق تحمل غالبًا أسماء أطراف آخرين. تُحجب في متصفحك، ثم تراجع النص كله قبل إرساله. لا ترفع وثيقة ممنوعًا إفشاؤها، ولا ما فيه بيانات صحية أو جنائية أو ائتمانية تخص شخصًا.</p>' : '<p class="note">لا تكتب اسمًا ولا رقم هوية، ولا بيانات صحية أو جنائية تخص شخصًا، ولا تفاصيل نادرة تدل على صاحبها. اسأل عن الحكم العام.</p>') + (T.ex ? '<p class="ask-ex">' + T.ex.map(function (e) { return '<button type="button">' + e + '</button>'; }).join('') + '</p>' : '') +
       '<p class="ask-msg" role="alert"></p><button type="submit" class="btn">متابعة</button></form>';
     all('.ask-tabs button').forEach(function (b) { b.onclick = function () { cur = b.dataset.t; last = null; form(); }; });
     all('.ask-ex button').forEach(function (b) { b.onclick = function () { $('textarea').value = b.textContent; $('textarea').focus(); }; });
@@ -52,10 +57,11 @@
   function say(t) { var m = $('.ask-msg'); if (m) m.textContent = t; }
   function collect() {
     var T = task(), v = {}, miss = null;
-    T.f.forEach(function (f) { var el = $('[name="' + f.k + '"]'); v[f.k] = f.chk ? el.checked : el.value.trim(); if (f.req && !v[f.k] && !miss) miss = f; });
+    fields(T).forEach(function (f) { var el = $('[name="' + f.k + '"]'); v[f.k] = f.chk ? el.checked : el.value.trim(); if (f.req && !v[f.k] && !miss) miss = f; });
     if (miss) return say('أكمل حقل «' + miss.t + '».');
     if (v.law && !(laws && laws[v.law])) return say('اختر النظام من القائمة كما يظهر فيها.');
-    if (cur === 'summary' && !v.law && !v.text) return say('اختر نظامًا من المكتبة، أو الصق نص الوثيقة.');
+    if (cur === 'summary' && !v.law && !v.text) return say(docs() ? 'ارفع الوثيقة أو الصق نصها، أو اختر نظامًا من المكتبة.' : 'اختر نظامًا من المكتبة.');
+    if (cur === 'summary' && v.law && v.text) return say('اختر واحدًا: الوثيقة المرفوعة، أو نظام المكتبة.');
     if (cur === 'ask' && v.question.length < 6) return say('اكتب السؤال كاملًا.');
     // المفردات شرط: بلا تحميلها يفوت الحجبَ أكثر الأسماء، فلا نعرض المراجعة
     words().then(function () { review(v, []); }, function () { say('تعذر تحميل أداة حجب الأسماء. تحقق من الاتصال ثم أعد المحاولة.'); });
@@ -160,7 +166,7 @@
       return '<li id="ask-s' + s.n + '" value="' + s.n + '">' + (s.url ? '<a href="' + esc(s.url) + '" target="_blank" rel="noopener">' + esc(s.title) + '</a>' : esc(s.title)) + ' <small>' + KIND[s.kind] + (s.sub ? ' · ' + esc(s.sub) : '') + '</small>' +
         (s.status ? '<span class="ask-st">' + esc(s.status) + '</span>' : '') + (s.origin || s.checked ? '<small>' + (s.origin ? 'نقلًا عن ' + esc(s.origin) : '') + (s.checked ? (s.origin ? '، ' : '') + 'آخر تحديث للنسخة ' + esc(s.checked) : '') + '</small>' : '') + '</li>'; }).join('') + '</ol></div>';
     h += '<div class="ask-acts"><button type="button" class="btn sm" data-a="new">' + (cur === 'ask' ? 'سؤال جديد' : 'طلب جديد') + '</button>' +
-      (o.sections && o.sections.length ? '<button type="button" class="btn ghost sm" data-a="copy">نسخ</button>' + (draft ? '<button type="button" class="btn ghost sm" data-a="word">تنزيل Word</button>' + (office ? '<button type="button" class="btn ghost sm" data-a="office">احفظ في مسودات المكتب</button>' : '') : '') : '') + '</div>';
+      (o.sections && o.sections.length ? '<button type="button" class="btn ghost sm" data-a="copy">نسخ</button>' + (draft || cur === 'summary' ? '<button type="button" class="btn ghost sm" data-a="word">تنزيل Word</button>' + (draft && office ? '<button type="button" class="btn ghost sm" data-a="office">احفظ في مسودات المكتب</button>' : '') : '') : '') + '</div>';
     if (cur === 'summary') h += '<form class="ask-f ask-more"><label for="ask-fu">اسأل عن الوثيقة نفسها</label><input id="ask-fu" maxlength="500"><p class="ask-msg" role="alert"></p><button class="btn sm">متابعة</button></form>';
     box.innerHTML = h + '</section>';
     all('.ask-c').forEach(function (b) { b.onclick = function () { quote(b, o); }; });
@@ -191,7 +197,7 @@
   }
   function word(o, T) {
     var html = '<html dir="rtl"><head><meta charset="utf-8"><style>body{font-family:"Traditional Arabic",Arial;font-size:16pt;direction:rtl;text-align:right}</style></head><body>' + plain(o).split('\n').map(function (l) { return '<p>' + esc(l) + '</p>'; }).join('') + '</body></html>';
-    var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + html], { type: 'application/msword' })); a.download = T.t + ' (مسودة).doc'; a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000);
+    var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + html], { type: 'application/msword' })); a.download = (o.draft ? T.t + ' (مسودة)' : 'ملخص الوثيقة') + '.doc'; a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000);
   }
 
   // ---------- قراءة الملفات داخل المتصفح ----------
@@ -205,9 +211,15 @@
       // التطويل، والهمزة المقدمة على اللام في ملفات PDF («اإللكترونية» ← «الإلكترونية»)
       t = t.replace(/[\u0640\u0000]/g, '').replace(/ا([أإآ])ل/g, 'ال$1').replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
       if (t.length < 30) throw { msg: 'لا نص في الملف. الأرجح أنه صورة ممسوحة، فالصق النص يدويًا.' };
+      // ملف خطه لا يحمل حروفه كاملة يخرج نصه مختلًا، والتحليل عليه يضلل
+      return words().then(function () { return Redact.share(t); }, function () { return 1; }).then(function (s) {
+        if (s < 0.75) throw { msg: 'نص هذا الملف لا يُقرأ سليمًا بسبب خطه. ارفع نسخة Word، أو الصق النص.' };
+        return t;
+      });
+    }).then(function (t) {
       var cut = t.length > ta.maxLength;
       ta.value = t.slice(0, ta.maxLength);
-      st.textContent = 'قُرئ الملف' + (cut ? '، وأُخذ منه أول ' + ta.maxLength.toLocaleString('en') + ' حرف فقط.' : '. قد تختل حروف بعض ملفات PDF، فراجع النص قبل المتابعة.');
+      st.textContent = 'قُرئ الملف' + (cut ? '، وأُخذ منه أول ' + ta.maxLength.toLocaleString('en') + ' حرف فقط.' : /^pdf$/i.test(ext) ? '. قد يختل ترتيب بعض الكلمات في ملفات PDF، فراجع النص قبل المتابعة.' : '. راجع النص قبل المتابعة.');
     }).catch(function (e) { st.textContent = (e && e.msg) || 'تعذرت قراءة الملف. الصق النص يدويًا.'; }).then(function () { input.value = ''; });
   }
   function pdf(f) {
@@ -219,10 +231,38 @@
       return (function next() {
         if (i > n) return out.join('\n');
         return d.getPage(i++).then(function (p) { return p.getTextContent({ disableNormalization: true }); }).then(function (c) {
-          out.push(logical(c.items.map(function (t) { return t.str + (t.hasEOL ? '\n' : ''); }).join('')).normalize('NFKC')); return next();
+          out.push(logical(lines(c.items)).normalize('NFKC')); return next();
         });
       })();
     });
+  }
+  // مقاطع السطر الواحد ترد في الملف بأي ترتيب، فيُرتب كل سطر بمواضعه: من اليمين إن كان عربيًا، والأرقام واللاتينية المتجاورة من اليسار
+  function lines(items) {
+    var L = [], cur = null, all = '';
+    items.forEach(function (t) {
+      var y = t.transform[5], h = Math.abs(t.transform[3]) || t.height || 10, x = t.transform[4];
+      if (t.str.replace(/[\s\u064B-\u0652\u0670]/g, '')) { // التشكيل المنفرد لا يُعد سطرًا
+        if (!t.width && !/[\u0600-\u06FF\uFB50-\uFEFF]/.test(t.str)) return; // رمز بلا عرض ولا حرف: زخرفة خط
+        if (!cur || Math.abs(cur.y - y) > Math.max(cur.h, h) * 0.45) L.push(cur = { y: y, h: h, a: [] });
+        cur.a.push({ s: t.str, x: x, e: x + t.width, h: h }); all += t.str;
+      }
+    });
+    var ar = /[\u0600-\u06FF\uFB50-\uFEFF]/, rtl = (all.match(/[\u0600-\u06FF\uFB50-\uFEFF]/g) || []).length > (all.match(/[A-Za-z]/g) || []).length;
+    return L.map(function (l) {
+      var a = l.a.sort(function (p, q) { return rtl ? q.e - p.e || q.x - p.x : p.x - q.x; }), out = '', i = 0, prev = null;
+      if (rtl) a = a.reduce(function (r, it) { // المقاطع اللاتينية المتتالية تُقرأ من اليسار
+        var g = r[r.length - 1], n = !ar.test(it.s) && /[0-9A-Za-z]/.test(it.s);
+        if (n && g && g.n && g.x - it.e < it.h * 0.15) { g.s = it.s + g.s; g.x = it.x; } else r.push({ s: it.s, x: it.x, e: it.e, h: it.h, n: n });
+        return r;
+      }, []);
+      for (; i < a.length; i++) {
+        var gap = prev ? (rtl ? prev.x - a[i].e : a[i].x - prev.e) : 0;
+        out += (prev && gap > a[i].h * 0.12 ? ' ' : '') + a[i].s; prev = a[i];
+      }
+      // بعض البرامج تكتب القوس بصورته المعكوسة في السطر العربي
+      var b = out.replace(/[^()]/g, '');
+      return rtl && /^(?:\)\()+$/.test(b) ? out.replace(/[()]/g, function (c) { return c === '(' ? ')' : '('; }) : out;
+    }).join('\n');
   }
   // بعض ملفات PDF تُستخرج حروفها معكوسة. العلامة: «ال» في أواخر الكلمات لا في أوائلها، فيُقلب كل سطر وتبقى الأرقام واللاتينية على ترتيبها
   function logical(t) {

@@ -206,6 +206,12 @@
    "No service guarantees any particular outcome. Neither the site nor the firm is liable for decisions taken on the basis of the free content without specific advice. The firm's liability for a paid service is limited to what the law and the fee agreement provide."
   ]
  ],
+ "privacy_assistant_upload": [
+  [
+   "Documents you give the assistant",
+   "The file is read inside your browser and is not uploaded to us or to anyone else. What is sent is its text, after redaction and after you have reviewed and approved it. That text is treated like a question: we do not store it, and it is processed outside the Kingdom. Please review the whole text before sending it, because documents often name other people. Do not submit a document you are not allowed to disclose, or one with health, criminal or credit data about a particular person."
+  ]
+ ],
  "privacy_assistant": [
   [
    "The legal assistant",

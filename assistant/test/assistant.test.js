@@ -131,3 +131,11 @@ test("مقتطف الحكم الطويل يحوي المنطوق لا محضر �
   const x = ruling(t, 3500);
   assert.ok(x.length <= 3500 && x.startsWith("الكلمات الدالة") && x.includes(GAP) && x.includes("حكمت برد دعوى المدعي"));
 });
+
+test("الوثيقة المرفوعة تُحلَّل بحسب نوعها، ونظام المكتبة يُلخَّص كنظام", async () => {
+  const doc = mock(answer([])), law = mock(answer([]));
+  await run(validate({ task: "summary", text: "عقد إيجار. المدة ثلاث سنوات." }), { library, llm: doc });
+  await run(validate({ task: "summary", ref: { law: "نظام_العمل" } }), { library, llm: law });
+  assert.match(doc.calls[0].user, /حلّل الوثيقة المرفوعة/);
+  assert.match(law.calls[0].user, /لخص الوثيقة المرفقة/);
+});
