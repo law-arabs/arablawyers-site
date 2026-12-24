@@ -21,6 +21,9 @@ SITE = "https://arablawyers.xyz"
 BRAND = "الطلحي للمحاماة"
 NAME = BRAND  # الاسم الظاهر (21 ديسمبر 2026 بعد صدور السجل التجاري)
 OLD_NAME = "كبسولات قانونية"  # اسم سلسلة المحتوى اليومي والاسم السابق، يظهر سطرًا فرعيًا صغيرًا
+# الشعار من موضع واحد: لتغيير الاسم والشعار عند اعتماد البراند عدّل BRAND أعلاه وهذه المسارات فقط (الصور في static/img/)
+BRAND_SUB = "محاماة واستشارات قانونية"  # السطر الصغير تحت الاسم في الرأس والتذييل
+LOGO_SM, LOGO_MD, LOGO = "/static/img/logo-104.png", "/static/img/logo-300.png", "/static/img/logo.png"
 # بيانات الشركة من السجل التجاري وعقد التأسيس (صدر السجل 20/12/2026)
 COMPANY = "شركة سامي شاكر الطلحي للمحاماة والاستشارات القانونية"
 COMPANY_KIND = "شركة مهنية ذات مسؤولية محدودة من شخص واحد"
@@ -152,7 +155,7 @@ else{var p=location.pathname.replace(/\.html$/,'').replace(/\/$/,'')||'/';
 NAV = [("/", "الرئيسية"), ("/articles/", "الكبسولات"), ("/saudi-laws/", "الأنظمة السعودية"), ("/orders/", "الأوامر والتعاميم"), ("/law-projects/", "مشاريع الأنظمة"),
        ("/tools/", "الحاسبات"), ("/bankruptcy/", "الإفلاس"), ("/categories/", "التصنيفات"), ("/about", "عن المحامي"), ("/contact", "تواصل")]
 # القائمة العلوية مجمّعة: (رابط، اسم) أو (اسم المجموعة، [(رابط، اسم، وصف)])
-NAV_MENU = [("/", "الرئيسية"), ("/articles/", "الكبسولات"),
+NAV_MENU = [("/", "الرئيسية"),
             ("المكتبة النظامية", [("/saudi-laws/", "الأنظمة السعودية", "نصوص الأنظمة واللوائح بالمواد"),
                                   ("/ahkam/", "الأحكام القضائية", "أحكام المحاكم بنصوصها الكاملة"),
                                   ("/crsd/", "قرارات الأوراق المالية", "قرارات لجان الفصل والاستئناف بنصوصها"),
@@ -171,7 +174,9 @@ NAV_MENU = [("/", "الرئيسية"), ("/articles/", "الكبسولات"),
                          ("/commercial/", "المركز التجاري", "المواد والأحكام والمهل والنماذج"),
                          ("/evidence/", "مركز الإثبات", "مواد الإثبات وتطبيقاتها القضائية"),
                          ("/labor/", "المركز العمالي", "نظام العمل والمهل والحاسبات")]),
-            ("/categories/", "التصنيفات"), ("/about", "عن المحامي")]
+            ("عن المحامي", [("/about", "عن المحامي", "الشركة والمحامي المسؤول والترخيص"),
+                            ("/articles/", "الكبسولات القانونية", "مقالات توعوية من إعداد الفريق"),
+                            ("/categories/", "التصنيفات", "الكبسولات مرتبة بالموضوع")])]
 
 # المساعد النظامي (content/assistant.json): روابطه في القائمة والواجهة والتذييل تظهر مع live=true وحده
 ASK = json.loads((Path(__file__).parent / "content/assistant.json").read_text(encoding="utf-8"))
@@ -211,9 +216,9 @@ if OF:
 TICKER = ""  # شريط الأخبار أعلى كل صفحة، يُبنى في main()
 
 
-def news_items(arts, n=14):
+def news_items(arts, n=14, caps=True):
     """أحدث المستجدات للعمود الجانبي المتحرك: الكبسولات والأوامر والتعاميم ومشاريع الأنظمة المفتوحة، الأحدث أولًا."""
-    it = [(a["date"], "كبسولة", f"/articles/{enc(a['slug'])}", a["title"]) for a in arts[:8]]
+    it = [(a["date"], "كبسولة", f"/articles/{enc(a['slug'])}", a["title"]) for a in arts[:8]] if caps else []
     for f in (ROOT / "content/orders").glob("*.json"):
         d = json.loads(f.read_text(encoding="utf-8"))
         it.append((d.get("greg") or "", d["type"], f"/orders/{d['uid']}", d["title"]))
@@ -228,7 +233,7 @@ def news_items(arts, n=14):
 
 def build_ticker(arts):
     """شريط متحرك من أحدث الكبسولات والأوامر والتعاميم ومشاريع الأنظمة المفتوحة للمرئيات (كله من محتوى الموقع)."""
-    items = [("كبسولة", f"/articles/{enc(a['slug'])}", a["title"]) for a in arts[:4]]
+    items = [("كبسولة", f"/articles/{enc(a['slug'])}", a["title"]) for a in arts[:4]]  # تُحذف من شريط الرئيسية (tk-cap)
     od = []
     for f in (ROOT / "content/orders").glob("*.json"):
         d = json.loads(f.read_text(encoding="utf-8"))
@@ -244,7 +249,7 @@ def build_ticker(arts):
         return ""
     # ترتيب متداخل حتى لا تتوالى عناصر النوع الواحد
     mixed = [x for grp in __import__("itertools").zip_longest(items[:4], items[4:8], items[8:]) for x in grp if x]
-    one = "".join(f'<a href="{h}"><i>{E(k)}</i>{E(t)}</a>' for k, h, t in mixed)
+    one = "".join('<a ' + ('class="tk-cap" ' if k == "كبسولة" else '') + f'href="{h}"><i>{E(k)}</i>{E(t)}</a>' for k, h, t in mixed)
     dup = one.replace("<a ", '<a tabindex="-1" ')
     return (f'<div class="tick" role="region" aria-label="آخر المستجدات"><div class="wrap tk"><b class="tk-l"><span></span>آخر المستجدات</b>'
             f'<div class="tk-v"><div class="tk-t"><div class="tk-g">{one}</div><div class="tk-g" aria-hidden="true">{dup}</div></div></div></div></div>')
@@ -296,7 +301,7 @@ def footer():
 <div class="wrap fcta"><div><b>عندك سؤال عن حقك في النظام السعودي؟</b><span>كل يوم كبسولة موثقة بالمادة والمصدر الرسمي، وللتواصل المباشر اتصل بنا.</span></div>
 <div class="fsoc">{f'<a class="wa" href="{WHATSAPP}" rel="noopener" target="_blank">{ico("wa", 16)} راسلنا عبر واتساب</a>' if WHATSAPP else f'<a class="wa" href="tel:{PHONE_INTL}">اتصل بنا {PHONE}</a>'}</div></div>
 <div class="wrap fgrid">
-<div class="fcol fabout"><a class="brand" href="/"><img src="/static/img/logo-104.png" alt="" width="52" height="52" loading="lazy"><span>{BRAND}<small>{OLD_NAME}</small></span></a>
+<div class="fcol fabout"><a class="brand" href="/"><img src="{LOGO_SM}" alt="" width="52" height="52" loading="lazy"><span>{BRAND}<small>{BRAND_SUB}</small></span></a>
 <p>{E(DESC)}</p><p class="fby"><a href="/about"><span><strong>{LAWYER}</strong><small>{LAWYER_LINE}، يشرف على المحتوى</small></span></a></p>
 <p class="fco"><small>{E(COMPANY_LINE)}</small><br><a href="tel:{PHONE_INTL}" dir="ltr">{PHONE}</a></p>
 <div class="fbadges" id="trust-badges">{badges}</div></div>
@@ -350,7 +355,7 @@ def page(path, title, body, description=DESC, image=None, jsonld=None, og_type="
     robots = "index,follow,max-image-preview:large" if index else "noindex,follow"
     body, ph = page_hero(body)
     return f"""<!DOCTYPE html>
-<html lang="ar" dir="rtl">
+<html lang="ar" dir="rtl" data-brand="{BRAND}" data-logo="{LOGO_SM}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -378,7 +383,7 @@ def page(path, title, body, description=DESC, image=None, jsonld=None, og_type="
 <link rel="icon" href="/static/img/favicon.png">
 <link rel="apple-touch-icon" href="/static/img/apple-touch-icon.png">
 <link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#0A2350"><meta name="apple-mobile-web-app-title" content="{BRAND}">
-<link rel="preload" href="/static/fonts/cairo-arabic-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/static/fonts/ibm-plex-sans-arabic-arabic-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/static/style.css?v={VER}">
 <link rel="alternate" type="application/rss+xml" title="{NAME}" href="/feed.xml">
 <meta name="google-site-verification" content="lOFS8F8Ys7OqE767OKuILuRWJnfN8XkNqvr3vDgUnZY">
@@ -388,7 +393,7 @@ def page(path, title, body, description=DESC, image=None, jsonld=None, og_type="
 <div class="prog" aria-hidden="true"><i></i></div>
 {TICKER}
 <header class="top"><div class="wrap bar">
-<a class="brand" href="/"><img src="/static/img/logo-104.png" alt="" width="44" height="44"><span>{BRAND}<small>{OLD_NAME}</small></span></a>
+<a class="brand" href="/"><img src="{LOGO_SM}" alt="" width="44" height="44"><span>{BRAND}<small>{BRAND_SUB}</small></span></a>
 <input type="checkbox" id="mnav" class="mnav-t" aria-label="القائمة"><label for="mnav" class="mnav-b" aria-hidden="true"><i></i><i></i><i></i></label>
 <nav class="mainnav" aria-label="القائمة الرئيسية">{navh}</nav>
 <div class="tbtns"><a class="srch" href="/search" aria-label="بحث" title="بحث"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg></a>
@@ -1734,7 +1739,7 @@ def main():
 <p class="note">{a_note}{DISCLAIMER}</p>
 {share(url, a['title'])}
 {FOLLOW}
-<aside class="author"><a href="/about"><img src="{AUTHOR_IMG if not eg else "/static/img/logo-300.png"}" alt="{LAWYER_FULL if not eg else E(AUTHOR_FULL)}" width="56" height="56" loading="lazy" style="border-radius:50%;object-fit:cover"></a><div><strong><a href="/about" rel="author">{a_name}</a></strong><span>{a_title if eg else f"{a_title} · بإشراف {LAWYER}"}</span>
+<aside class="author"><a href="/about"><img src="{LOGO_MD}" alt="{LAWYER_FULL if not eg else E(AUTHOR_FULL)}" width="56" height="56" loading="lazy" style="border-radius:50%;object-fit:cover"></a><div><strong><a href="/about" rel="author">{a_name}</a></strong><span>{a_title if eg else f"{a_title} · بإشراف {LAWYER}"}</span>
 <p>{a_note}«{BRAND}»: شرح قانوني مختصر بذكر النص ورقم المادة والمصدر الرسمي.</p></div></aside>
 {"" if eg else CONTACT_HTML}
 </article>
@@ -1745,7 +1750,7 @@ def main():
         ld = {"@context": "https://schema.org", "@type": "Article", "headline": a["title"], "description": a["description"],
               "inLanguage": "ar", "datePublished": a["date"], "dateModified": a["date"],
               "author": {"@type": "Organization", "name": NAME, "url": SITE + "/about"},
-              "publisher": {"@type": "Organization", "name": NAME, "logo": {"@type": "ImageObject", "url": SITE + "/static/img/logo.png"}},
+              "publisher": {"@type": "Organization", "name": NAME, "logo": {"@type": "ImageObject", "url": SITE + LOGO}},
               "mainEntityOfPage": SITE + "/articles/" + enc(a["slug"]),
               **({"image": [SITE + cover(a)]} if cover(a) else {})}
         faq = re.findall(r"\*\*([^*\n]+؟)\*\*\n([^\n]+)", a["body"])
@@ -2056,18 +2061,7 @@ def main():
               f'<p>{E(_a84t)}</p></a>') if _a84t else ""
     show_b = (f'<a class="gc gc2" href="/saudi-laws/"><span class="gk">⚖ أحكام قضائية تحت المواد</span><b data-n="{n_judg}">{n_judg}</b><small>حكمًا من البوابة القانونية لوزارة العدل مرتبطًا بنص المادة</small></a>') if n_judg else ""
     show_c = (f'<a class="gc gc3" href="/articles/{enc(feat["slug"])}"><span class="gk">✦ أحدث كبسولة</span><p>{E(feat["title"])}</p></a>') if feat else ""
-    _sl = []
-    for i, x in enumerate(arts[:8]):
-        _c = cover(x)
-        _img = pic(_c, f'alt="" width="1200" height="630" {"fetchpriority=\"high\"" if i == 0 else "loading=\"lazy\""}', "(max-width:900px) 100vw, 760px") if _c else '<div class="ph"><span class="ph-i">⚖</span></div>'
-        _sl.append(f'<a class="sl{" on" if i == 0 else ""}" href="/articles/{enc(x["slug"])}" role="group" aria-roledescription="slide" aria-label="{i + 1} من {min(8, len(arts))}">'
-                   f'<div class="sl-img">{_img}</div><div class="sl-tx"><span class="tag">{E(cats.get(x["category"], {}).get("nameAr", ""))}</span>'
-                   f'<h3>{E(x["title"])}</h3><p>{E(x["description"])}</p><span class="sl-m"><time datetime="{x["date"]}">{ardate(x["date"])}</time> · قراءة {rtime(x["body"])}</span>'
-                   f'<span class="more">اقرأ الكبسولة ←</span></div></a>')
-    slides_h = ("".join(_sl) + '<div class="sl-nav"><button type="button" class="sl-p" aria-label="السابق">›</button><div class="sl-dots">'
-                + "".join(f'<button type="button" aria-label="الشريحة {i + 1}"{" class=on" if i == 0 else ""}></button>' for i in range(len(_sl)))
-                + '</div><button type="button" class="sl-n" aria-label="التالي">‹</button></div><span class="sl-bar"><i></i></span>') if _sl else ""
-    _nw = news_items(arts)
+    _nw = news_items(arts, caps=False)
     _one = "".join(f'<a href="{h}"><span class="nk">{E(k)}</span><b>{E(t)}</b><time>{ardate(d) if d else ""}</time></a>' for d, k, h, t in _nw)
     news_h = (f'<aside class="nws" aria-label="آخر المستجدات"><h2><span class="lv"></span>آخر المستجدات</h2><div class="nws-v"><div class="nws-t"><div class="nws-g">{_one}</div>'
               f'<div class="nws-g" aria-hidden="true">{_one.replace("<a ", "<a tabindex=\"-1\" ")}</div></div></div>'
@@ -2079,43 +2073,61 @@ def main():
           ("/tools/", "🧮", "الحاسبات", "المواريث، العمالية، المهل، الإفلاس"),
           ("/templates/", "📝", "النماذج", "صحف دعاوى وخطابات تُملأ وتُنزّل")]
     SVC_TILES = "".join(f'<a class="svt-i" href="{h}"><span class="svt-ic" aria-hidden="true">{ic}</span><b>{E(t)}</b><small>{E(d)}</small><span class="svt-go" aria-hidden="true">←</span></a>' for h, ic, t, d in _tl[:6])
+    _sv = ([("/assistant", "✦", "المساعد النظامي", "اسأل سؤالك النظامي، واحصل على جواب مسند بالمادة ومصدرها الرسمي.", "", "جواب بالمادة والمصدر", "اسأل المساعد")] if ASK_LIVE else []) + \
+          ([("/services", "⚖", "الخدمات القانونية", f"استشارات وصياغة مذكرات ومراجعة عقود بأتعاب محددة، يقدمها {LAWYER}.", "", "أتعاب محددة مسبقًا", "تصفح الخدمات")] if SV_LIVE else []) + [
+          ("/saudi-laws/", "§", "مكتبة الأنظمة السعودية", "كل نظام ولائحة مرتبة بالأبواب والمواد، بآخر صيغة بعد التعديلات، مع النص الأصلي ورابط المصدر الرسمي.", f"{len(laws):,}", "نظامًا ولائحة", "افتح المكتبة"),
+          ("/search", "⚖", "الأحكام القضائية تحت المواد", "الأحكام المنشورة مربوطة بالمادة التي استندت إليها، وتُبحث برقمها أو بجملة من منطوقها.", f"{n_judg:,}", "حكمًا مرتبطًا بالمواد", "ابحث في الأحكام"),
+          ("/orders/", "📜", "الأوامر والقرارات والتعاميم", "المراسيم والأوامر والقرارات والتعاميم بنصها وحالة سريانها وما عدّلته أو ألغته.", f"{n_orders:,}", "أمرًا وقرارًا وتعميمًا", "تصفح الأوامر"),
+          ("/tools/deadlines", "⏱", "أدوات المحامي", "حاسبة المهل النظامية، وملفات القضايا بمراجعها ومواعيدها، ومتابعة المواد والتنبيه بتعديلها.", "", "مهلك ومراجعك في مكان واحد", "جرّب حاسبة المهل"),
+          ("/tools/", "🧮", "الحاسبات والنماذج", "الحاسبة العمالية والمواريث والإفلاس، ونماذج صحف الدعاوى والخطابات تُملأ وتُنزّل Word.", "", "تُحسب في متصفحك", "كل الأدوات")]
+    _sl = []
+    for i, (h, ic, t, d, n, nl, cta) in enumerate(_sv):
+        _sl.append(f'<a class="sl sv-sl{" on" if i == 0 else ""}" href="{h}" role="group" aria-roledescription="slide" aria-label="{i + 1} من {len(_sv)}">'
+                   f'<div class="sl-art sa{i % 4}" aria-hidden="true"><span class="sa-ic">{ic}</span>' + (f'<b class="sa-n">{n}</b>' if n else '') + f'<small>{E(nl)}</small><i class="sa-r"></i></div>'
+                   f'<div class="sl-tx"><h3>{E(t)}</h3><p>{E(d)}</p><span class="more">{E(cta)} ←</span></div></a>')
+    slides_h = ("".join(_sl) + '<div class="sl-nav"><button type="button" class="sl-p" aria-label="السابق">›</button><div class="sl-dots">'
+                + "".join(f'<button type="button" aria-label="الشريحة {i + 1}"{" class=on" if i == 0 else ""}></button>' for i in range(len(_sl)))
+                + '</div><button type="button" class="sl-n" aria-label="التالي">‹</button></div><span class="sl-bar"><i></i></span>')
     home = f"""<section class="hx"><div class="hx-bg" aria-hidden="true"><i class="o1"></i><i class="o2"></i><i class="o3"></i><span class="grid"></span></div>
 <div class="hx-in">
-<div class="hx-txt"><p class="pill"><span class="dot"></span>{OLD_NAME} · توعية قانونية موثّقة</p>
-<h1><span class="brand-t">{BRAND}</span><span class="sub-t">الأنظمة السعودية <em>بوضوح</em>: النص، والمادة، والمصدر.</span></h1>
-<p class="hero-p">{E(HERO)}</p>
-<form class="hsearch" action="/search" role="search"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input type="search" name="q" data-ls placeholder="ابحث في الأنظمة والكبسولات: فسخ العقد، نظام العمل 77..." aria-label="بحث"><button>بحث</button></form>
+<div class="hx-txt"><p class="pill"><span class="dot"></span>الأنظمة · الأحكام · {'الخدمات القانونية' if SV_LIVE else 'أدوات المحامي'}</p>
+<h1><span class="brand-t">{BRAND}</span><span class="sub-t">مرجع المتخصص في الأنظمة السعودية <em>وأحكام القضاء</em>{'، وخدمات قانونية بأتعاب محددة' if SV_LIVE else ''}.</span></h1>
+<p class="hero-p">نصوص الأنظمة بآخر تعديلاتها، والأحكام المنشورة تحت كل مادة، والأوامر والتعاميم بحالة سريانها، وبحث يصل إلى الرقم أو الجملة من النص.</p>
+<form class="hsearch" action="/search" role="search"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input type="search" name="q" data-ls placeholder="ابحث في الأنظمة والأحكام والأوامر: نظام العمل 77، فسخ العقد، رقم حكم..." aria-label="بحث"><button>بحث</button></form>
 <script src="/static/dsearch.js?v={VER}" defer></script><script src="/static/lsearch.js?v={VER}" defer></script>
-<p class="hero-tools"><span>{'وصول سريع:' if ASK_LIVE else 'الأكثر طلبًا:'}</span>{'<a href="/assistant">المساعد النظامي</a>' if ASK_LIVE else ''}<a href="/tools/mawarith">حاسبة المواريث</a><a href="/tools/end-of-service">الحاسبة العمالية</a><a href="/bankruptcy/">دليل الإفلاس</a><a href="/saudi-laws/">مكتبة الأنظمة</a></p>
+<p class="hero-tools"><span>وصول سريع:</span>{'<a href="/assistant">المساعد النظامي</a>' if ASK_LIVE else ''}{'<a href="/request">اطلب خدمة</a>' if SV_LIVE else ''}<a href="/saudi-laws/">مكتبة الأنظمة</a><a href="/tools/deadlines">حاسبة المهل</a><a href="/tools/end-of-service">الحاسبة العمالية</a></p>
 </div>
-<div class="hx-show" aria-label="من محتوى الموقع">{show_a}{show_b}{show_c}</div>
+<div class="hx-sld"><div class="sld" data-sld aria-roledescription="carousel" aria-label="خدمات الموقع وأدواته">{slides_h}</div></div>
 </div></section>
-<ul class="stats sx"><li><b data-n="{len(arts)}">{len(arts)}</b><span>كبسولة ومقال</span></li><li><b data-n="{len(laws)}">{len(laws)}</b><span>نظامًا ولائحة</span></li><li><b data-n="{n_arts}">{n_arts}</b><span>مادة نظامية</span></li><li><b data-n="{n_judg}">{n_judg}</b><span>حكمًا قضائيًا مرتبطًا بالمواد</span></li><li><b data-n="{n_orders}">{n_orders}</b><span>أمرًا وقرارًا وتعميمًا</span></li></ul>
-<div class="sec-h"><div><p class="eyebrow">الجديد اليوم</p><h2>أحدث الكبسولات</h2></div><a href="/articles/">كل الكبسولات ←</a></div>
-<section class="hl"><div class="sld" data-sld aria-roledescription="carousel" aria-label="أحدث الكبسولات">{slides_h}</div>{news_h}</section>
+<ul class="stats sx"><li><b data-n="{len(laws)}">{len(laws)}</b><span>نظامًا ولائحة</span></li><li><b data-n="{n_arts}">{n_arts}</b><span>مادة نظامية</span></li><li><b data-n="{n_judg}">{n_judg}</b><span>حكمًا قضائيًا مرتبطًا بالمواد</span></li><li><b data-n="{n_orders}">{n_orders}</b><span>أمرًا وقرارًا وتعميمًا</span></li></ul>
 <div class="sec-h"><div><p class="eyebrow">ماذا نقدّم</p><h2>خدماتنا وأدواتنا</h2></div>{'<a href="/services">كل الخدمات ←</a>' if SV_LIVE else '<a href="/tools/">كل الأدوات ←</a>'}</div>
 <div class="svt">{SVC_TILES}</div>
-<section class="me me2"><div class="emb"><span class="ring" aria-hidden="true"></span><img src="{AUTHOR_IMG}" alt="{LAWYER_FULL}" width="150" height="150" loading="lazy" style="border-radius:50%;object-fit:cover"></div>
-<div><p class="kicker">الإشراف على المحتوى</p><h2>{LAWYER}</h2><p class="role">{LAWYER_LINE}</p>
-<p>يقدّم «{BRAND}» محتوى قانونيًا توعويًا مختصرًا عن الأنظمة السعودية، يذكر فيه النظام ورقم المادة والمصدر الرسمي، بلغة واضحة يفهمها غير المتخصص.</p>
-<p class="me-btns"><a class="btn" href="/about">عن المحامي المشرف</a>{f'<a class="btn ghost" href="{WHATSAPP}" rel="noopener" target="_blank">تواصل عبر واتساب</a>' if WHATSAPP else '<a class="btn ghost" href="/contact">تواصل معنا</a>'}</p></div></section>
+<section class="why-w"><div class="why"><p class="eyebrow">مرجع تثق به</p><h2>لماذا {BRAND}؟</h2>
+<ul class="why-l"><li><span aria-hidden="true">①</span><b>النص من مصدره الرسمي</b><small>كل نظام برابط نصه في هيئة الخبراء أو جريدة أم القرى، وتاريخ آخر تحديث للنسخة.</small></li>
+<li><span aria-hidden="true">②</span><b>الأحكام تحت المواد</b><small>{n_judg:,} حكمًا قضائيًا منشورًا مربوطًا بالمادة التي استند إليها.</small></li>
+<li><span aria-hidden="true">③</span><b>المادة بآخر صيغة</b><small>تُدمج التعديلات في النص، ويبقى النص الأصلي وتعديلاته بتواريخها في زر تحت المادة.</small></li>
+<li><span aria-hidden="true">④</span><b>بحث في كل شيء</b><small>الأنظمة والأحكام والأوامر والتعاميم والمبادئ، برقمها أو بجملة من نصها.</small></li></ul></div>{news_h}</section>
+<section class="me me2"><div class="emb"><span class="ring" aria-hidden="true"></span><img src="{LOGO_MD}" alt="{BRAND}" width="150" height="150" loading="lazy" style="border-radius:50%;object-fit:cover"></div>
+<div><p class="kicker">الشركة والإفصاح</p><h2>{BRAND}</h2><p class="role">{E(COMPANY_LINE)}</p>
+<p>المحامي المسؤول: {LAWYER}، {LAWYER_LINE}. يُبنى المحتوى على النصوص النظامية المنشورة رسميًا، ويُذكر فيه النظام ورقم المادة والمصدر.</p>
+<p class="me-btns">{'<a class="btn" href="/services">الخدمات القانونية</a>' if SV_LIVE else '<a class="btn" href="/about">عن الشركة</a>'}<a class="btn ghost" href="/contact">تواصل معنا</a></p></div></section>
 """
     org = {"@context": "https://schema.org", "@type": ["Organization", "LegalService"], "name": NAME, "legalName": COMPANY, "alternateName": OLD_NAME, "url": SITE + "/",
-           "logo": SITE + "/static/img/logo.png", "image": SITE + "/static/img/logo.png", "telephone": PHONE_INTL, "areaServed": "SA",
+           "logo": SITE + LOGO, "image": SITE + LOGO, "telephone": PHONE_INTL, "areaServed": "SA",
            "address": {"@type": "PostalAddress", "addressLocality": CITY, "addressCountry": "SA"},
            "identifier": {"@type": "PropertyValue", "propertyID": "الرقم الوطني الموحد للسجل التجاري", "value": CR_NO},
            "founder": {"@type": "Person", "name": LAWYER_FULL}, "sameAs": [u for _, u in SOCIAL]}
-    images["/"] = [("/static/img/logo-300.png", BRAND)]
+    images["/"] = [(LOGO_MD, BRAND)]
     web = {"@context": "https://schema.org", "@type": "WebSite", "name": NAME, "alternateName": OLD_NAME, "url": SITE + "/", "inLanguage": "ar",
            "potentialAction": {"@type": "SearchAction", "target": SITE + "/search?q={search_term_string}",
                                "query-input": "required name=search_term_string"}}
-    write("/", page("/", f"{BRAND}: توعية قانونية مبسطة في الأنظمة السعودية | {OLD_NAME}", home, jsonld=[org, web], full_title=True))
+    write("/", re.sub(r'<a (?:tabindex="-1" )?class="tk-cap"[^>]*>.*?</a>', '', page("/", f"{BRAND}: الأنظمة السعودية والأحكام والخدمات القانونية", home, jsonld=[org, web], full_title=True)))
 
     person = {"@context": "https://schema.org", "@type": "ProfilePage", "url": SITE + "/about", "inLanguage": "ar",
               "mainEntity": {"@type": "Person", "@id": SITE + "/about#person", "name": LAWYER_FULL, "alternateName": LAWYER,
                              "jobTitle": "محامٍ، مؤسس الشركة ومديرها", "description": f"{LAWYER}، {LAWYER_LINE}، مؤسس {COMPANY} ويقود فريقها القانوني في التخصصات كافة، وأبرزها القضايا الجزائية والمنازعات التجارية، ويشرف على محتوى «{BRAND}».",
-                             "url": SITE + "/about", "image": SITE + AUTHOR_IMG2, "worksFor": {"@type": "LegalService", "name": COMPANY}, "knowsAbout": ["القضايا الجزائية", "نظام الإجراءات الجزائية", "القضايا التجارية والعقود", "القضايا العمالية", "الأنظمة السعودية"]}}
-    images["/about"] = [(AUTHOR_IMG2, LAWYER_FULL), (SAMI_OFFICE, LAWYER_FULL), ("/static/img/sami/type/court.jpg", LAWYER_FULL), ("/static/img/sami/type/work.jpg", LAWYER_FULL), ("/static/img/sami/ai/yard.jpg", LAWYER_FULL + " (صورة مُنشأة بالذكاء الاصطناعي)"), ("/static/img/sami/ai/meeting.jpg", LAWYER_FULL + " (صورة مُنشأة بالذكاء الاصطناعي)"), ("/static/img/sami/ai/team.jpg", LAWYER_FULL + " (صورة مُنشأة بالذكاء الاصطناعي)")]
+                             "url": SITE + "/about", "worksFor": {"@type": "LegalService", "name": COMPANY}, "knowsAbout": ["القضايا الجزائية", "نظام الإجراءات الجزائية", "القضايا التجارية والعقود", "القضايا العمالية", "الأنظمة السعودية"]}}
+    images["/about"] = [(LOGO_MD, BRAND)]  # لا صور شخصية في الواجهة العامة (قرار المستخدم 24 ديسمبر 2026)
     mine = "".join(card(a, cats) for a in arts[:6])
     # نبذة المحامي (content/lawyer.json): لا تظهر إلا بعد approved=true، والبناء يرفضها ما دامت فيها حقول بين معقوفين
     LW = json.loads((ROOT / "content/lawyer.json").read_text(encoding="utf-8")) if (ROOT / "content/lawyer.json").exists() else {}
@@ -2126,20 +2138,19 @@ def main():
             raise SystemExit("lawyer.json: approved=true مرفوض قبل استكمال: " + "، ".join(_todo))
         rows = "".join(f'<li><b>{E(f["label"])}:</b> {E(f["value"])}</li>' for f in LW.get("facts", []) if f.get("value"))
         bio = (f'<h2>نبذة عن {LAWYER}</h2>' + "".join(f"<p>{E(x)}</p>" for x in LW.get("bio", [])) + (f'<ul class="bio-facts">{rows}</ul>' if rows else ""))
-    about = f"""<section class="profile-hero"><img src="{AUTHOR_IMG2}" alt="{LAWYER_FULL}" width="260" height="260" fetchpriority="high" style="border-radius:50%;object-fit:cover">
+    about = f"""<section class="profile-hero"><span class="ph-emb"><img src="{LOGO_MD}" alt="{BRAND}" width="200" height="200" fetchpriority="high"></span>
 <div><p class="kicker">المؤسس والمحامي المسؤول · {BRAND}</p><h1>{LAWYER_FULL}</h1><p class="role">مؤسس الشركة والمحامي المسؤول · يقود فريقًا قانونيًا متكاملًا في {CITY}</p>
 <p>يقود فريق «{E(COMPANY)}» الذي يغطي التخصصات القانونية كافة، ويتركز الثقل الأكبر للشركة في القضايا الجزائية والمنازعات التجارية ومنازعات الشركات. يُمثَّل الأفراد والمنشآت من مرحلة التحقيق والتفاوض حتى صدور الحكم وتنفيذه، برأي قانوني واضح يبني القرار على النص والدليل.</p>
 <p class="ab-cta"><a class="btn" href="/contact">تواصل مع المكتب</a><a class="btn ghost" href="tel:{PHONE_INTL}" dir="ltr">{PHONE}</a></p>
 <p class="soc-row">{"".join(f'<a href="{u}" rel="noopener" target="_blank">{E(n)}</a>' for n, u in SOCIAL)}</p></div></section>
 <ul class="ab-bar"><li><b>الترخيص</b><span>رقم {LAWYER_LIC} · {LAWYER_LIC_DATE}</span></li><li><b>فريق العمل</b><span>متكامل في كل التخصصات</span></li><li><b>الثقل الأكبر</b><span>الجزائي والتجاري</span></li><li><b>جهات الترافع</b><span>النيابة العامة والمحاكم ودرجات التقاضي</span></li><li><b>المقر</b><span>{CITY}</span></li></ul>
 {bio}
-<section class="ab-row"><img src="{SAMI_OFFICE}" alt="{LAWYER_FULL} في مكتبه بجدة" width="750" height="900" loading="lazy">
+<section class="ab-row" style="grid-template-columns:1fr">
 <div><p class="ab-k">الملف المهني</p><h2>شركة محاماة بفريق متكامل وقيادة واحدة</h2>
 <p>{LAWYER_FULL} محامٍ سعودي مرخص، ومؤسس «{E(COMPANY)}» في {CITY} ومديرها. يعمل معه فريق من المحامين والمستشارين القانونيين والباحثين والمساندين، موزّع على التخصصات القانونية المختلفة، فيجد الموكل في مكان واحد من يتولى قضيته الجزائية، ونزاع منشأته التجاري، وعقودها، وشؤونها العمالية والإدارية والأسرية.</p>
 <p>يتولى المحامي سامي الإشراف على الملفات وتوجيه خطة كل قضية، ويباشر بنفسه الملفات الجزائية والتجارية الكبرى، بينما يعمل الفريق على البحث والإعداد والصياغة والمتابعة، فيحظى كل ملف بعناية أكثر من محامٍ قبل أن يصل إلى قاعة المحكمة.</p>
 <p>ويقوم عمل الشركة على قاعدة بسيطة: لا رأي قبل قراءة الملف كاملًا، ولا دفع بلا دليل وسند. لذلك يبدأ كل تكليف بدراسة الوقائع والمستندات، ثم بتقدير صريح للموقف يبيّن مواطن القوة والضعف والخيارات المتاحة وكلفتها، ليتخذ الموكل قراره على بيّنة.</p>
 <p>ويشرف على المحتوى القانوني في «{BRAND}»، الذي يُبنى على النصوص النظامية المنشورة رسميًا، إيمانًا بأن معرفة الناس بحقوقهم أول خطوة في حمايتها.</p></div></section>
-<figure class="ab-fig"><img src="/static/img/sami/ai/yard.jpg" alt="{LAWYER_FULL} في ساحة المكتب (صورة مُنشأة بالذكاء الاصطناعي)" width="1248" height="832" loading="lazy"><figcaption>في مقر المكتب بجدة. <span>صورة مُنشأة بالذكاء الاصطناعي</span></figcaption></figure>
 <section class="ab-strip"><p class="ab-k">مجالات الممارسة</p><h2 class="ab-h">تغطية شاملة للتخصصات القانونية</h2>
 <p>يعمل فريق الشركة في المجالات التالية، ويبقى الثقل الأكبر في القضايا الجزائية والمنازعات التجارية:</p><div class="ab-cards">
 <div class="ab-card lead"><b>القضايا الجزائية</b><span>الدفاع والادعاء بالحق الخاص في الاستدلال والتحقيق والمحاكمة والاعتراض، والجرائم المالية والمعلوماتية.</span></div>
@@ -2201,7 +2212,6 @@ def main():
 <li>عدم مشروعية الدليل الرقمي أو الإخلال بسلامة حفظه.</li>
 </ul></div><div><h3>الأنظمة الأكثر حضورًا في العمل</h3><p class="ab-chips"><span>نظام الإجراءات الجزائية</span><span>نظام مكافحة الاحتيال المالي وخيانة الأمانة</span><span>نظام مكافحة الجرائم المعلوماتية</span><span>نظام مكافحة غسل الأموال</span><span>نظام مكافحة التستر</span><span>نظام مكافحة الرشوة</span><span>نظام مكافحة المخدرات والمؤثرات العقلية</span><span>نظام الأوراق التجارية</span></p></div></div>
 </section>
-<figure class="ab-fig"><img src="/static/img/sami/ai/meeting.jpg" alt="{LAWYER_FULL} يدير اجتماع عمل (صورة مُنشأة بالذكاء الاصطناعي)" width="1248" height="832" loading="lazy"><figcaption>في اجتماع لدراسة ملف قبل الجلسة. <span>صورة مُنشأة بالذكاء الاصطناعي</span></figcaption></figure>
 <section class="ab-deep"><p class="ab-k">التخصص التجاري</p><h2>المنازعات التجارية والشركات: حماية المنشأة قبل النزاع وأثناءه</h2>
 <p class="ab-lead">أغلب النزاعات التجارية تولد من بند غامض في عقد، أو قرار لم يُوثَّق في شركة، أو مستحقات بلا سند قابل للتنفيذ. لذلك يجمع العمل في هذا الجانب بين الوقاية والترافع: عقود ووثائق تسد الثغرات قبل أن تتحول إلى خلاف، وتمثيل للمنشأة أمام المحاكم التجارية ومحاكم التنفيذ وهيئات التحكيم بمذكرات تقوم على المستندات والأرقام، لا على العموميات.</p>
 <h3>أنواع القضايا</h3>
@@ -2230,7 +2240,7 @@ def main():
 <li><b>الحكم والتنفيذ</b><span>الاعتراض على الحكم في مواعيده، ثم متابعة التنفيذ حتى استيفاء الحق.</span></li>
 </ol>
 </section>
-<section class="ab-row rev"><img src="/static/img/sami/type/court.jpg" alt="{LAWYER_FULL} أثناء دراسة ملف قضية" width="840" height="1050" loading="lazy">
+<section class="ab-row rev" style="grid-template-columns:1fr">
 <div><p class="ab-k">مبادئ العمل</p><h2>ما يمكن أن يتوقعه الموكل</h2>
 <ul class="ab-ticks"><li><b>السرية:</b> ما يطّلع عليه المحامي من أسرار الموكل يبقى محفوظًا، وفاءً بواجب نظامي ومهني.</li>
 <li><b>الصراحة في تقدير الموقف:</b> تقدير واقعي للقضية وخياراتها، دون تهوين أو تهويل، ودون وعود بنتيجة لا يملكها أحد.</li>
@@ -2242,8 +2252,7 @@ def main():
 <li><b>الإعداد والصياغة</b><span>مذكرات ولوائح تربط كل دفع بدليله وسنده.</span></li>
 <li><b>الترافع والمتابعة</b><span>حضور الجلسات ومتابعة المواعيد حتى الحكم وتنفيذه.</span></li>
 </ol></section>
-<figure class="ab-fig"><img src="/static/img/sami/ai/team.jpg" alt="{LAWYER_FULL} مع زملائه في المكتب (صورة مُنشأة بالذكاء الاصطناعي)" width="1248" height="832" loading="lazy"><figcaption>فريق الشركة: يُدرس كل ملف بعمل جماعي قبل الترافع فيه. <span>صورة مُنشأة بالذكاء الاصطناعي</span></figcaption></figure>
-<section class="ab-row"><img src="/static/img/sami/type/work.jpg" alt="{LAWYER_FULL} أثناء العمل على مذكرة" width="840" height="1050" loading="lazy">
+<section class="ab-row" style="grid-template-columns:1fr">
 <div><p class="ab-k">الترخيص والجهة</p><h2>بيانات موثّقة</h2>
 <ul class="ab-facts"><li><b>المحامي:</b> {LAWYER_FULL}</li><li><b>الترخيص:</b> مرخص بمزاولة مهنة المحاماة برقم {LAWYER_LIC} وتاريخ {LAWYER_LIC_DATE}</li>
 <li><b>الشركة:</b> {E(COMPANY)}، {COMPANY_KIND}</li><li><b>السجل التجاري:</b> الرقم الوطني الموحد {CR_NO}</li><li><b>المقر:</b> {CITY}، المملكة العربية السعودية</li>
@@ -2252,12 +2261,12 @@ def main():
 <p>تنشر المنصة كبسولات قانونية يومية ومقالات موسعة تساعد الأفراد والمنشآت على فهم حقوقهم والتزاماتهم في الأنظمة السعودية، وتُبنى على النصوص الرسمية المنشورة لدى هيئة الخبراء بمجلس الوزراء وجريدة أم القرى والجهات المختصة.</p>
 <p class="ab-note">المحتوى معلومات قانونية عامة لأغراض التوعية، ولا يُعد استشارة قانونية ولا ينشئ علاقة محامٍ بموكل، ولا ينشأ أي تكليف مهني بمجرد تصفح الموقع أو مراسلتنا.</p>
 <p class="ab-cta"><a class="btn" href="/contact">تواصل مع المكتب</a></p></section>
-<div class="sec-h"><h2>أحدث الكبسولات</h2><a href="/articles/">كل المقالات ←</a></div>
+<div class="sec-h" id="capsules"><div><p class="eyebrow">من إعداد الفريق</p><h2>الكبسولات القانونية</h2></div><a href="/articles/">كل الكبسولات ←</a></div>
 <div class="grid">{mine}</div>
 <script src="/static/about-motion.js?v={VER}" defer></script>"""
     write("/about", page("/about", f"{LAWYER_FULL}: محامٍ في القضايا الجزائية والتجارية بجدة | {BRAND}", about,
                          f"{LAWYER}، محامٍ مرخص في جدة ومؤسس {COMPANY}، يقود فريقًا قانونيًا متكاملًا في التخصصات كافة، وأبرزها القضايا الجزائية والمنازعات التجارية.",
-                         AUTHOR_IMG, [person], "profile", full_title=True))
+                         None, [person], "profile", full_title=True))
     # ---------- صفحة المحكّم ----------
     ARB = "/saudi-laws/" + enc("نظام_التحكيم")
     ARB_R = "/saudi-laws/" + enc("اللائحة_التنفيذية_لنظام_التحكيم")
