@@ -155,8 +155,9 @@ NAV = [("/", "الرئيسية"), ("/articles/", "الكبسولات"), ("/saudi
 NAV_MENU = [("/", "الرئيسية"), ("/articles/", "الكبسولات"),
             ("المكتبة النظامية", [("/saudi-laws/", "الأنظمة السعودية", "نصوص الأنظمة واللوائح بالمواد"),
                                   ("/ahkam/", "الأحكام القضائية", "أحكام المحاكم بنصوصها الكاملة"),
+                                  ("/crsd/", "قرارات الأوراق المالية", "قرارات لجان الفصل والاستئناف بنصوصها"),
                                   ("/orders/", "الأوامر والتعاميم", "الأوامر الملكية والمراسيم والقرارات"),
-                                  ("/circulars/", "فهرس التعاميم", "تعاميم البنك المركزي ووزارة العدل"),
+                                  ("/circulars/", "فهرس التعاميم", "تعاميم البنك المركزي ووزارة العدل وهيئة السوق"),
                                   ("/law-projects/", "مشاريع الأنظمة", "المشروعات المطروحة لأخذ المرئيات"),
                                   ("/bog-principles/", "مبادئ الإدارية العليا", "مبادئ ديوان المظالم بروابطها الرسمية"),
                                   ("/gstc-codices/", "مدونات اللجان الضريبية", "مبادئ وقرارات اللجان الزكوية والضريبية والجمركية"),
@@ -255,7 +256,7 @@ SOC_ID = {"فيسبوك": "fb", "X": "x", "إنستغرام": "ig", "يوتيو�
 ico = lambda i, n=18: f'<svg width="{n}" height="{n}" aria-hidden="true"><use href="/static/img/social.svg#{i}"/></svg>'
 EXT = '<svg class="ext" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>'
 FOOT_EXPLORE = [("/", "الرئيسية"), ("/articles/", "الكبسولات القانونية"), ("/categories/", "التصنيفات"), ("/about", "عن المحامي المشرف"), ("/search", "البحث في الموقع"), ("/contact", "تواصل معنا")]
-FOOT_LIB = [("/saudi-laws/", "الأنظمة واللوائح"), ("/ahkam/", "الأحكام القضائية"), ("/orders/", "الأوامر والتعاميم"), ("/circulars/", "فهرس التعاميم"), ("/law-projects/", "مشاريع الأنظمة"),
+FOOT_LIB = [("/saudi-laws/", "الأنظمة واللوائح"), ("/ahkam/", "الأحكام القضائية"), ("/crsd/", "قرارات لجان الأوراق المالية"), ("/orders/", "الأوامر والتعاميم"), ("/circulars/", "فهرس التعاميم"), ("/law-projects/", "مشاريع الأنظمة"),
             ("/bog-principles/", "مبادئ الإدارية العليا"), ("/gstc-codices/", "مدونات اللجان الضريبية"), ("/bfc-codex/", "المبادئ المصرفية والتمويلية"), ("/templates/", "النماذج الإرشادية"), ("/en/laws", "الأنظمة بالإنجليزية")]
 FOOT_TOOLS = [("/tools/", "كل الحاسبات"), ("/tools/mawarith", "حاسبة المواريث"), ("/tools/end-of-service", "الحاسبة العمالية"), ("/tools/deadlines", "حاسبة المهل النظامية"),
               ("/commercial/", "المركز التجاري"), ("/evidence/", "مركز الإثبات"), ("/labor/", "المركز العمالي"),
@@ -1257,7 +1258,7 @@ def build_circulars():
     y, mo, dd = map(int, J["checked"].split("-"))
     cr, crld = crumbs([("الرئيسية", "/"), ("فهرس التعاميم", None)])
     body = f"""{cr}<h1>فهرس التعاميم</h1>
-<p class="lead">{len(idx):,} تعميمًا، أكثرها من البنك المركزي السعودي ووزارة العدل، ومعها القرارات العامة لوزارة الموارد البشرية، برقم كل تعميم وتاريخه وموضوعه، وبحالته حيث تعلنها الجهة. يفتح عنوان تعميم البنك المركزي نصه في موقع البنك.</p>
+<p class="lead">{len(idx):,} تعميمًا، من البنك المركزي السعودي ووزارة العدل وهيئة السوق المالية، ومعها القرارات العامة لوزارة الموارد البشرية، برقم كل تعميم وتاريخه وموضوعه وحالته حيث تعلنها الجهة. ويفتح عنوان تعميم البنك المركزي وهيئة السوق المالية نصه في موقع الجهة.</p>
 <div class="ofilt" role="search">
 <div class="ktabs" role="group" aria-label="الجهة">{chips}</div>
 <div class="orow">
@@ -1269,10 +1270,10 @@ def build_circulars():
 </div><p id="cc" class="meta" aria-live="polite"></p></div>
 <ol id="cl" class="olist">{"".join(map(li, idx[:40]))}</ol>
 <p><button type="button" id="cm" class="btn" hidden>عرض المزيد</button></p>
-<p class="note">المصدر: دليل القواعد في موقع <a href="https://rulebook.sama.gov.sa/ar" rel="noopener" target="_blank">البنك المركزي السعودي</a>، وبوابة التعاميم في وزارة العدل، و<a href="https://www.hrsd.gov.sa/knowledge-centre/decisions-and-regulations/ministerial-decisions" rel="noopener" target="_blank">القرارات العامة</a> في موقع وزارة الموارد البشرية (بتاريخ نشرها في الموقع لا بتاريخ صدورها)، وجريدة أم القرى. وهذه الصفحة فهرس لا نص: آخر مراجعة له {dd} {AR_MONTHS[mo - 1]} {y}م، والحالة كما أعلنها البنك المركزي في ذلك اليوم. وتعاميم وزارة العدل في بوابتها أرشيف لا يبيّن السريان، فلا يُحتج بأي منها قبل التحقق من بقائه. ولم تُدرج القرارات الفردية التي تسمّي منشأة صرافة بعينها.</p>
+<p class="note">المصدر: دليل القواعد في موقع <a href="https://rulebook.sama.gov.sa/ar" rel="noopener" target="_blank">البنك المركزي السعودي</a>، وبوابة التعاميم في وزارة العدل، و<a href="https://www.hrsd.gov.sa/knowledge-centre/decisions-and-regulations/ministerial-decisions" rel="noopener" target="_blank">القرارات العامة</a> في موقع وزارة الموارد البشرية (بتاريخ نشرها في الموقع لا بتاريخ صدورها)، وصفحة <a href="https://cma.gov.sa/RulesRegulations/circulars/Pages/default.aspx" rel="noopener" target="_blank">التعاميم</a> في موقع هيئة السوق المالية (وهي لا تبيّن تاريخ التعميم ولا سريانه، فيُراجعان في نصه)، وجريدة أم القرى. وهذه الصفحة فهرس لا نص: آخر مراجعة له {dd} {AR_MONTHS[mo - 1]} {y}م، والحالة كما أعلنها البنك المركزي في ذلك اليوم. وتعاميم وزارة العدل في بوابتها أرشيف لا يبيّن السريان، فلا يُحتج بأي منها قبل التحقق من بقائه. ولم تُدرج القرارات الفردية التي تسمّي منشأة صرافة بعينها.</p>
 <script src="/static/circulars.js?v={VER}" defer></script>"""
-    write("/circulars/", page("/circulars/", "فهرس تعاميم البنك المركزي ووزارة العدل", body,
-                              f"فهرس {len(idx):,} تعميمًا من البنك المركزي السعودي ووزارة العدل وجهات أخرى، بالرقم والتاريخ والموضوع والحالة، مع رابط النص الرسمي حيث يتاح.",
+    write("/circulars/", page("/circulars/", "فهرس تعاميم البنك المركزي ووزارة العدل وهيئة السوق المالية", body,
+                              f"فهرس {len(idx):,} تعميمًا من البنك المركزي السعودي ووزارة العدل وهيئة السوق المالية وجهات أخرى، بالرقم والتاريخ والموضوع والحالة، مع رابط النص الرسمي حيث يتاح.",
                               jsonld=[crld]))
 
 
@@ -1369,6 +1370,85 @@ def build_ahkam():
     write("/ahkam/", page("/ahkam/", "الأحكام القضائية بنصوصها الكاملة", body,
                           "أحكام المحاكم السعودية الجزائية والحقوقية والأحوال الشخصية والإنهائية بنصوصها الكاملة من مجموعات وزارة العدل، مع تصفية بالنوع والمحكمة والموضوع والسنة.",
                           jsonld=[crld]))
+
+
+def build_crsd():
+    """قرارات لجان الفصل والاستئناف في منازعات الأوراق المالية: صفحة لكل قرار بنصه المنشور، وفهرس بالتصفية (content/crsd، tools/crsd.py)."""
+    files = sorted((ROOT / "content" / "crsd").glob("*.json.gz"))
+    if not files:
+        return
+    D = [d for f in files for d in json.loads(gzip.decompress(f.read_bytes()))]
+    D.sort(key=lambda d: (d.get("ad") or d.get("dd") or "", d["k"], d["n"]), reverse=True)
+    CH = "2026-12-24"  # تاريخ النقل من موقع الأمانة العامة للجان
+    BODY = {"a": "لجنة الاستئناف", "r": "لجنة الفصل"}
+    DIR = {"a": "AppealDecisions", "r": "ResolutionDecisions"}
+    num = lambda d: (d.get("ap") if d["k"] == "a" else d.get("dec")) or str(d["n"])
+    sub = lambda d: d.get("sub") or "منازعة في الأوراق المالية"
+    ttl = lambda d: f"قرار {BODY[d['k']]} في منازعات الأوراق المالية رقم {num(d)}"
+    day = lambda d: d.get("ad") or d.get("dd") or ""
+    ids = {d["id"] for d in D}
+    same, later = collections.defaultdict(list), {}
+    for d in D:
+        same[(d.get("type"), sub(d))].append(d)
+        if d["k"] == "a" and d.get("dec"):
+            later[d["dec"].split("/")[0]] = d["id"]
+    li = lambda d: f'<li><a href="/crsd/{d["id"]}"><b>{E(sub(d))}</b></a><span class="om">{E(" · ".join(filter(None, [BODY[d["k"]] + " " + num(d), hdate(day(d)) if day(d) else "", d.get("type"), d.get("out")])))}</span></li>'
+    idx = []
+    for d in D:
+        path = f"/crsd/{d['id']}"
+        idx.append({"i": d["id"], "t": sub(d), "k": d["k"], "n": num(d), "c": d.get("case", ""), "e": d.get("dec", ""), "d": day(d), "y": d.get("type", ""), "o": d.get("out", "")})
+        first = (d.get("dec") or "").split("/")[0]
+        dec = E(d.get("dec", "")) + (f" بتاريخ {E(hdate(d['dd']))}" if d.get("dd") else "")
+        if d["k"] == "a" and "r" + first in ids:
+            dec = f'<a href="/crsd/r{first}">{dec}</a>'
+        rows = [("رقم القضية لدى لجنة الفصل", E(d.get("case", ""))), ("قرار لجنة الفصل", dec),
+                ("قرار لجنة الاستئناف", (E(d.get("ap", "")) + (f" بتاريخ {E(hdate(d['ad']))}" if d.get("ad") else "")) if d["k"] == "a" else (f'<a href="/crsd/{later[first]}">صدر فيه قرار من لجنة الاستئناف</a>' if first in later else "")),
+                ("نتيجة الاستئناف", E(d.get("out", "")) if d["k"] == "a" else ""), ("سبب النهائية", E(d.get("fin", ""))), ("نوع الدعوى", E(d.get("type", ""))), ("التصنيف الموضوعي", E(d.get("sub", "")))]
+        meta = "".join(f"<tr><th>{k}</th><td>{v}</td></tr>" for k, v in rows if v)
+        sim = [x for x in same[(d.get("type"), sub(d))] if x is not d]
+        at = next((i for i, x in enumerate(sim) if day(x) <= day(d)), len(sim))
+        sim = sim[max(0, at - 2):max(0, at - 2) + 5]
+        txt = "".join(f"<h3>{E(p[3:])}</h3>" if p.startswith("## ") else f"<p>{E(p)}</p>" for p in d["text"])
+        src = f"https://crsd.gov.sa/ar/OpenData/{DIR[d['k']]}/Documents/{d.get('f') or d['n']}.pdf"
+        cr, crld = crumbs([("الرئيسية", "/"), ("قرارات لجان الأوراق المالية", "/crsd/"), (num(d), None)])
+        body = f"""{cr}<article class="order"><h1>{E(ttl(d))}</h1>
+<p class="lead">{E(sub(d))}: القرار بنصه كما نشرته الأمانة العامة للجان الفصل في منازعات الأوراق المالية.</p><div class="dmeta"><span class="dm-k">{E(d.get("type") or "أوراق مالية")}</span>{f'<span>{E(hdate(day(d)))}</span>' if day(d) else ""}{f'<span class="dm-ok">{E(d["out"])}</span>' if d.get("out") else ""}</div>
+<table class="otab">{meta}</table>
+<h2>نص القرار</h2>
+<div class="obody hkm">{txt}</div>
+{'<h2>قرارات في الموضوع نفسه</h2><ol class="olist">' + "".join(map(li, sim)) + '</ol>' if sim else ''}
+<p class="note"><b>المصدر:</b> <a href="{src}" rel="noopener" target="_blank">ملف القرار</a> في قسم «البيانات المفتوحة» بموقع الأمانة العامة للجان الفصل في منازعات الأوراق المالية. تاريخ النقل: {ardate(CH)}. حذفت الأمانة العامة أسماء الأطراف وبعض التواريخ قبل النشر، والعلامة (--) من أصل الملف. استُخرج النص آليًا وقُسمت فقراته للقراءة، وحُجب ما بقي فيه من أرقام تدل على أشخاص، وتُقرأ الجداول من الأصل، والعبرة به. وأرقام المواد هي أرقامها في الأنظمة واللوائح السارية وقت نظر الدعوى.</p>
+<p><a href="/contact" rel="nofollow">أبلغ عن خطأ في هذا القرار أو اطلب حجب بيان فيه</a> · <a href="/crsd/">كل قرارات لجان الأوراق المالية ←</a></p></article>"""
+        desc = f"{ttl(d)}{' بتاريخ ' + hdate(day(d)) if day(d) else ''}، في دعوى {d.get('type') or ''} موضوعها: {sub(d)}. الوقائع والأسباب والمنطوق كما نُشرت."
+        write(path, page(path, f"{ttl(d)}: {sub(d)}"[:110], body, re.sub(r"\s+", " ", desc), jsonld=[crld], og_type="article"), CH)
+    (OUT / "crsd").mkdir(parents=True, exist_ok=True)
+    (OUT / "crsd" / "index.json").write_text(json.dumps(idx, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    ck = collections.Counter(d["k"] for d in D)
+    chips = f'<button type="button" class="chip on" data-t="" aria-pressed="true">الكل ({len(D):,})</button>' + "".join(
+        f'<button type="button" class="chip" data-t="{k}" aria-pressed="false">{BODY[k]} ({ck[k]:,})</button>' for k in "ar" if ck[k])
+    opt = lambda key: "".join(f'<option value="{E(x)}">{E(x)} ({n:,})</option>' for x, n in sorted(collections.Counter(d[key] for d in D if d.get(key)).items(), key=lambda x: (-x[1], x[0])))
+    years = sorted({day(d)[:4] for d in D} - {""}, reverse=True)
+    cr, crld = crumbs([("الرئيسية", "/"), ("قرارات لجان الأوراق المالية", None)])
+    body = f"""{cr}<h1>قرارات لجان الفصل والاستئناف في منازعات الأوراق المالية</h1>
+<p class="lead">{len(D):,} قرارًا بنصوصها المنشورة: {ck["a"]:,} من لجنة الاستئناف و{ck["r"]:,} قرارًا نهائيًا من لجنة الفصل، في الدعاوى المدنية والجزائية والإدارية الناشئة عن نظام السوق المالية ولوائحه، بوقائعها وأسبابها ومنطوقها.</p>
+<form class="libbar" role="search" action="/search"><input name="q" type="search" placeholder="ابحث داخل نصوص القرارات، مثال: التلاعب في سعر السهم" aria-label="بحث داخل نصوص القرارات"><button class="btn" type="submit">بحث في النصوص</button></form>
+<div class="ofilt" role="search">
+<div class="ktabs" role="group" aria-label="اللجنة">{chips}</div>
+<div class="orow">
+<label>بحث في الموضوع<input id="rq" type="search" placeholder="مثال: صناديق الاستثمار"></label>
+<label>الموضوع<select id="rs"><option value="">كل الموضوعات</option>{opt("sub")}</select></label>
+<label>نوع الدعوى<select id="rt"><option value="">الكل</option>{opt("type")}</select></label>
+<label>نتيجة الاستئناف<select id="ro"><option value="">الكل</option>{opt("out")}</select></label>
+<label>رقم القرار أو القضية<input id="rn" placeholder="مثال: 4298"></label>
+<label>السنة (هجري)<select id="ry"><option value="">كل السنوات</option>{"".join(f'<option value="{y}">{y}هـ</option>' for y in years)}</select></label>
+</div><p id="rc" class="meta" aria-live="polite"></p></div>
+<ol id="rl" class="olist">{"".join(map(li, D[:40]))}</ol>
+<p><button type="button" id="rm" class="btn" hidden>عرض المزيد</button></p>
+<p class="note">المصدر: <a href="https://crsd.gov.sa/ar/OpenData/AppealDecisions/Pages/default.aspx" rel="noopener" target="_blank">قرارات لجنة الاستئناف</a> و<a href="https://crsd.gov.sa/ar/OpenData/ResolutionDecisions/Pages/default.aspx" rel="noopener" target="_blank">قرارات لجنة الفصل</a> في قسم «البيانات المفتوحة» بموقع الأمانة العامة للجان الفصل في منازعات الأوراق المالية، ورابط الملف الرسمي في كل قرار. وهي نسخ مختزلة حذفت منها الأمانة العامة أسماء الأطراف. والتصنيف الموضوعي ونوع الدعوى من القرار نفسه. وهذا الموقع مستقل عن الأمانة العامة للجان.</p>
+<script src="/static/crsd.js?v={VER}" defer></script>"""
+    write("/crsd/", page("/crsd/", "قرارات لجان الفصل والاستئناف في منازعات الأوراق المالية", body,
+                         f"{len(D):,} قرارًا من لجنتي الفصل والاستئناف في منازعات الأوراق المالية بنصوصها المنشورة، مع تصفية بالموضوع ونوع الدعوى والنتيجة والسنة.",
+                         jsonld=[crld]))
 
 
 def owner_stats(arts, cats, laws, precs):
@@ -3417,7 +3497,7 @@ fetch('/search-index.json').then(function(r){return r.json();}).then(function(d)
     _sph = _iu.spec_from_file_location("hubs", ROOT / "tools/hubs.py"); _hb = _iu.module_from_spec(_sph); _sph.loader.exec_module(_hb)
     _hb.build({"laws": laws, "precs": precs, "arts": arts, "deadlines": json.loads((ROOT / "content/deadlines.json").read_text(encoding="utf-8")), "madda_links": madda_links,
                "prec": PREC, "law_title": law_title, "enc": enc, "crumbs": crumbs, "share": share, "page": page, "write": write, "today": TODAY, "site": SITE, "out": OUT,
-               "later": {"/bfc-codex/", "/circulars/", "/ahkam/"}})  # صفحات تُبنى بعد هذه
+               "later": {"/bfc-codex/", "/circulars/", "/ahkam/", "/crsd/"}})  # صفحات تُبنى بعد هذه
 
     build_orders()
     _sp2 = _iu.spec_from_file_location("docsearch", ROOT / "tools/docsearch.py"); _ds = _iu.module_from_spec(_sp2); _sp2.loader.exec_module(_ds)
@@ -3427,6 +3507,7 @@ fetch('/search-index.json').then(function(r){return r.json();}).then(function(d)
     build_gstc_codices()
     build_bfc_codex()
     build_ahkam()
+    build_crsd()
     build_circulars()
 
     if AUTH_ON:
