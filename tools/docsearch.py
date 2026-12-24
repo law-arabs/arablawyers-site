@@ -163,6 +163,20 @@ def collect(root, madda):
                          [x for x in [num, d.get("ap"), d.get("deed")] if x], ("a", d["id"], body), mentioned(words),
                          F("حكم " + {"جزائية": "جزائي", "حقوقية": "حقوقي", "إنهائية": "إنهائي", "أحوال شخصية": "أحوال شخصية"}[d["cls"]], court, court.split(" ب", 1)[1] if " ب" in court else "", laws)))
 
+    # قرارات لجان الفصل والاستئناف في منازعات الأوراق المالية (content/crsd، tools/crsd.py)
+    for f in sorted((C / "crsd").glob("*.json.gz")):
+        for d in json.loads(gzip.decompress(f.read_bytes())):
+            who = "لجنة الاستئناف" if d["k"] == "a" else "لجنة الفصل"
+            num = (d.get("ap") if d["k"] == "a" else d.get("dec")) or str(d["n"])
+            subj, org, day = d.get("sub") or "منازعة في الأوراق المالية", who + " في منازعات الأوراق المالية", d.get("ad") or d.get("dd") or ""
+            sub = " · ".join(filter(None, ["بنصه المنشور", org, "قرار رقم " + num, hfmt(day), d.get("out", "")]))
+            body = "\n".join(p.removeprefix("## ") for p in d["text"])
+            nb = LS.norm(body)
+            laws = sorted(t for t, n in titles.items() if n in nb and re.search(re.escape(n) + r"(?![ء-ي])", nb))
+            docs.append((hsort(day), [0, f"{subj} (قرار {who} {d['n']})", sub, "", f"/crsd/{d['id']}", 0], subj + " " + org, " ".join(["حكم قضائي سابقه قرار", d.get("type", ""), org, body]),
+                         [x for x in [num, d.get("dec") if d["k"] == "a" else "", d.get("case")] if x], ("s", d["id"], body), mentioned(body),
+                         F("قرار لجنة الأوراق المالية", org, "", laws)))
+
     # الأوامر والمراسيم والقرارات والتعاميم
     od = C / "orders"
     try:

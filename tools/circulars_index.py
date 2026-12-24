@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """فهرس التعاميم (content/circulars.json → /circulars/): رقم التعميم وعنوانه وتاريخه وحالته ورابطه الرسمي، دون نصه.
-الاستعمال: python3 tools/circulars_index.py sama.txt moj.txt hrsd.txt
+الاستعمال: python3 tools/circulars_index.py sama.txt moj.txt hrsd.txt cma.txt
 - sama.txt: صفوف جدول «تعاميم البنك المركزي» في rulebook.sama.gov.sa (المعرّف ¦ الرقم ¦ العنوان ¦ هـ ¦ م ¦ الحالة ¦ النطاق).
 - moj.txt: صفوف بوابة التعاميم في وزارة العدل (المسلسل ¦ الرقم ¦ الموضوع ¦ هـ). يتكرر الرقم بعدد موضوعاته فتُدمج.
 - hrsd.txt: قائمة «القرارات العامة» في موقع وزارة الموارد البشرية (المسار ¦ العنوان ¦ تاريخ النشر في الموقع). تاريخ النشر ليس تاريخ القرار، فيُعلَّم pub.
-لا يفتح أي منها من الحاوية؛ يُجمع الجدول من المتصفح. لا تُنقل النصوص: شروط المواقع الثلاثة تمنع النسخ لغرض تجاري.
+- cma.txt: صفحة «التعاميم» في موقع هيئة السوق المالية (# المجال، ثم: اسم الملف|العنوان). الصفحة لا تذكر رقم التعميم ولا تاريخه إلا ما ورد في عنوانه.
+لا يفتح أي منها من الحاوية؛ يُجمع الجدول من المتصفح. لا تُنقل النصوص: شروط هذه المواقع تمنع النسخ لغرض تجاري أو تقصره على الاستعمال الشخصي.
 """
 import datetime
 import json
@@ -97,10 +98,28 @@ def hrsd(txt):
     return out
 
 
+def cma(txt):
+    out, sec, dropped = [], "", []
+    for ln in filter(None, map(str.strip, txt.split("\n"))):
+        if ln.startswith("#"):
+            sec = ln[1:].strip()
+            continue
+        f, t = ln.split("|", 1)
+        t = clean(t).replace("...", "").strip()
+        if "مكتب المحاسبة" in t or "أحد مكاتب المحاسبة" in t:  # تعميم يسمّي منشأة بعينها
+            dropped.append(f)
+            continue
+        m = re.search(r"(?<=رقم )(\d{5,})(?= (?:إلى|قواعد))", t)
+        out.append({"id": "c" + f.lower(), "iss": "هيئة السوق المالية", "no": m.group(1) if m else "", "t": t, "h": "", "g": "", "st": "", "sec": ["السوق المالية: " + sec],
+                    "url": f"https://cma.gov.sa/RulesRegulations/circulars/Documents/{f}.pdf"})
+    return out, dropped
+
+
 if __name__ == "__main__":
     s, dropped = sama(Path(sys.argv[1]).read_text(encoding="utf-8"))
     m = moj(Path(sys.argv[2]).read_text(encoding="utf-8"))
     w = hrsd(Path(sys.argv[3]).read_text(encoding="utf-8"))
-    D = sorted(s + m + w, key=lambda r: (r["h"], r["id"]), reverse=True)
-    OUT.write_text(json.dumps({"checked": "2026-12-23", "items": D}, ensure_ascii=False, indent=0) + "\n", encoding="utf-8")
-    print(len(s), "البنك المركزي،", len(m), "وزارة العدل،", len(w), "الموارد البشرية، استُبعد", len(dropped), dropped, "تاريخ متعارض:", [(r["no"], r["h"], r["g"]) for r in s if r.get("dq")])
+    c, cd = cma(Path(sys.argv[4]).read_text(encoding="utf-8"))
+    D = sorted(s + m + w + c, key=lambda r: (r["h"], r["id"]), reverse=True)
+    OUT.write_text(json.dumps({"checked": "2026-12-24", "items": D}, ensure_ascii=False, indent=0) + "\n", encoding="utf-8")
+    print(len(s), "البنك المركزي،", len(m), "وزارة العدل،", len(w), "الموارد البشرية،", len(c), "هيئة السوق المالية، استُبعد", len(dropped), dropped, cd, "تاريخ متعارض:", [(r["no"], r["h"], r["g"]) for r in s if r.get("dq")])
