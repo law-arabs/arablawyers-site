@@ -48,7 +48,8 @@ def brand():
     """الاسم والسطر الفرعي ومسار الشعار من build.py (موضع واحد للهوية)، دون استيراد build.py."""
     src = (ROOT / "build.py").read_text(encoding="utf-8")
     get = lambda k: re.search(rf'^{k} = "([^"]+)"', src, re.M).group(1)
-    logo_md = re.search(r'^LOGO_SM, LOGO_MD, LOGO = "[^"]+", "([^"]+)"', src, re.M).group(1)
+    # السطر قد يكون نصًا مباشرًا أو مغلفًا بـ_vimg("...") لمعامل الإصدار
+    logo_md = re.search(r'^LOGO_SM, LOGO_MD, LOGO = (?:_vimg\()?"[^"]+"\)?, (?:_vimg\()?"([^"?]+)', src, re.M).group(1)
     return get("BRAND"), get("BRAND_SUB"), ROOT / logo_md.lstrip("/")
 
 
