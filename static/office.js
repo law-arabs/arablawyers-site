@@ -228,7 +228,7 @@
   // ---- مكونات العرض ----
   function B(a, t, c, x) { return '<button type="button" class="b ' + (c || '') + '" data-a="' + a + '"' + (x || '') + '>' + t + '</button>'; }
   function idA(id) { return ' data-id="' + id + '"'; }
-  function addB(t, init, txt) { return canW(t) ? B('new', txt || 'أضف ' + DT[t].n, '', ' data-t="' + t + '"' + (init ? ' data-i="' + esc(JSON.stringify(init)) + '"' : '')) : ''; }
+  function addB(t, init, txt) { return canW(t) ? B('new', txt || 'إضافة ' + DT[t].n, '', ' data-t="' + t + '"' + (init ? ' data-i="' + esc(JSON.stringify(init)) + '"' : '')) : ''; }
   function L(id, t) { var r = get(id); return !id ? '' : r ? '<button type="button" class="l" data-a="open"' + idA(id) + '>' + esc(t || label(r)) + '</button>' : esc(lab(id)); }
   function ops(r) { return !canW(r.t) ? '' : B('edit', 'تعديل', 'g s', idA(r.id)) + (isL() || DT[r.t].c === 'fin' ? ' ' + B('trash', 'حذف', 'r s', idA(r.id)) : ''); }
   function table(H, rows) { return rows.length ? '<div class="tw"><table class="rt"><thead><tr>' + H.map(function (h) { return '<th>' + h + '</th>'; }).join('') + '</tr></thead><tbody>' + rows.map(function (r) { return '<tr>' + r.map(function (c, i) { return '<td' + (H[i] ? ' data-l="' + H[i] + '"' : ' class="op"') + '><span>' + (c == null ? '' : c) + '</span></td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table></div>' : '<p class="em">لا توجد سجلات.</p>'; }
@@ -675,6 +675,7 @@
     lockMin = +localStorage.getItem('of_lock') || 15; S.ready = true; touch(); log('open'); watchInv(); route(); if (bad) toast('تعذرت قراءة ' + bad + ' سجلًا.'); takeDraft();
   }
   function route() { var h = location.hash.slice(1).split('/'); if (V[h[0]]) { S.view = h[0]; S.arg = h[1] || ''; } paint(); }
+  addEventListener('hashchange', function () { if (S.ready) route(); });
   // مسودة قادمة من المساعد النظامي (sessionStorage: al_office_draft = {title, text, src:[{t, u}]})، وتُحذف من المتصفح فور استيرادها
   function takeDraft() {
     var s = sessionStorage.getItem('al_office_draft'), d; if (!s || !canW()) return; sessionStorage.removeItem('al_office_draft'); try { d = JSON.parse(s); } catch (e) { return; }
