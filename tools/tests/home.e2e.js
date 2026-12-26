@@ -21,7 +21,7 @@ const P = ['lawyers', 'clients', 'research'];
       const r = await p.evaluate(() => { const w = document.documentElement.clientWidth, out = []; document.querySelectorAll('main h1,main h2,main h3,main p,main a,main li,main button,main input').forEach((e) => { const b = e.getBoundingClientRect(); if (b.width && !e.closest('.sld,.pk-sw,.pk-shot') && (b.left < -2 || b.right > w + 2)) out.push(e.tagName + ':' + e.textContent.slice(0, 30)); else if (e.scrollWidth > e.clientWidth + 2 && getComputedStyle(e).overflowX === 'visible' && getComputedStyle(e).display !== 'inline' && !e.closest('.sld,.nws,.pk-sw')) out.push('ضاق ' + e.tagName + ':' + e.textContent.slice(0, 30)); }); return { sw: document.documentElement.scrollWidth, w, dir: getComputedStyle(document.documentElement).direction, out: out.slice(0, 6) }; });
       ok(r.sw <= r.w + 1 && !r.out.length && r.dir === 'rtl', `${nm} ${k}: ${JSON.stringify(r)}`);
     };
-    const shot = async (k, full) => { await p.evaluate(() => document.fonts.ready); await p.waitForTimeout(300); if (full) { await p.evaluate(async () => { for (let y = 0; y < document.body.scrollHeight; y += 500) { scrollTo(0, y); await new Promise((r) => setTimeout(r, 40)); } scrollTo(0, 0); }); await p.waitForTimeout(400); } await p.screenshot({ path: `${OUT}/home-${nm}-${k}.png`, fullPage: !!full }); };
+    const shot = async (k, full) => { await p.evaluate(() => document.fonts.ready); await p.waitForTimeout(300); if (full) { await p.evaluate(async () => { for (let y = 0; y < document.body.scrollHeight; y += 500) { scrollTo({ top: y, behavior: 'instant' }); await new Promise((r) => setTimeout(r, 40)); } scrollTo({ top: 0, behavior: 'instant' }); }); await p.waitForTimeout(400); } await p.screenshot({ path: `${OUT}/home-${nm}-${k}.png`, fullPage: !!full }); };
     const a11y = async (k) => { if (!axe) return; await p.evaluate(axe); const v = await p.evaluate(() => axe.run('main', { runOnly: ['wcag2a', 'wcag2aa', 'wcag21aa'] }).then((r) => r.violations.map((x) => x.id + ' ' + x.nodes.slice(0, 3).map((n) => n.target + ' ' + (n.any[0] ? n.any[0].message.slice(0, 140) : '')).join(' | ')))); v.forEach((x) => bad.push(`${nm} ${k} axe: ${x}`)); };
     await p.goto(U + '/', { waitUntil: 'load' });
     ok(await seen() === '', nm + ': ظهر مسار قبل الاختيار'); ok(await p.locator('.pk-d').count() === 2, nm + ': البابان'); await fit('الواجهة'); await shot('0'); await shot('0-full', 1); await a11y('الواجهة');
@@ -30,7 +30,7 @@ const P = ['lawyers', 'clients', 'research'];
       ok(await p.evaluate(() => document.activeElement.id) === k + '-t', `${nm}: التركيز بعد ${k}`); ok(p.url().endsWith('#' + k), `${nm}: العنوان ${k}`);
       await fit(k); await shot(k); await p.evaluate(() => document.querySelectorAll('details').forEach((e) => { e.open = true; })); await fit(k + ' مفتوحًا'); await shot(k + '-full', 1); await a11y(k);
       if (k !== 'research') { ok(await p.locator(`#${k} .pk-of .pk-go`).isVisible(), `${nm}: زر التجربة في ${k}`); ok(await p.locator(`#${k} .pk-p`).count() === 2, `${nm}: المدتان في ${k}`); }
-      await p.evaluate(() => scrollTo(0, 0));
+      await p.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
     }
     await p.locator('#research .pk-sw a[data-path=clients]').click(); ok(await seen() === 'clients', nm + ': التبديل من شريط المسارات');
     await p.goBack(); await p.waitForTimeout(200); ok(await seen() === 'research', nm + ': زر الرجوع');

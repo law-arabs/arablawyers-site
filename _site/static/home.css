@@ -88,8 +88,8 @@ html:not(.pk-js) .pk-sw{display:none}
 .pk-how summary{cursor:pointer;padding:11px 0;font-weight:600;font-size:15px;color:#174290}
 .pk-how ol,.pk-how ul{margin:0 0 10px;padding-inline-start:20px}.pk-how li{font-size:15px;line-height:1.85;margin-bottom:4px}.pk-how p{margin:0 0 10px;font-size:14.5px;color:#4E5B73}
 .pk-tr{list-style:none;margin:0 0 10px;padding:0!important}
-html.pk-in .pk-of{animation:pkof .55s .12s var(--ease) both}
-html.pk-in .pk-m{animation:pkof .4s var(--ease) both}
+html.pk-mv .pk-of{animation:pkof .55s .12s var(--ease) both}
+html.pk-mv .pk-m{animation:pkof .4s var(--ease) both}
 @keyframes pkof{from{opacity:0;transform:translateY(22px)}}
 /* الجولة: الشرائح المتحركة بخدمات الموقع */
 .pk-tour{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(22px,4vw,64px);align-items:center;margin:14px 0 46px}
@@ -120,7 +120,7 @@ main .stats.sx{margin-top:30px}
  .pk-dt{font-size:17.5px;grid-column:2}.pk-dd{font-size:15px;line-height:1.75;grid-column:2}
  .pk-dl{display:none}
  .pk-dg{grid-column:3;grid-row:1/span 2;margin:0;align-self:center}.pk-dg span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
- .pk-base{grid-template-columns:1fr;margin:10px 0 0;padding:12px 14px 14px;gap:9px}
+ .pk-base{grid-template-columns:minmax(0,1fr);margin:10px 0 0;padding:12px 14px 14px;gap:9px}
  .pk-base p span{font-size:14px}
  .pk-sw{flex-wrap:nowrap;overflow-x:auto;gap:20px;scrollbar-width:none;margin-inline:calc(var(--gut)*-1);padding-inline:var(--gut)}.pk-sw::-webkit-scrollbar{display:none}.pk-sw a{flex:none;font-size:15px}
  .pk-w{padding-top:18px}
@@ -128,6 +128,6 @@ main .stats.sx{margin-top:30px}
  .pk-of{padding:18px 17px 14px}
  .pk-tour dl{grid-template-columns:1fr}
 }
-@media(prefers-reduced-motion:reduce){.pk-d,.pk-ar,.pk-c{transition:none}html.pk-in .pk-of,html.pk-in .pk-m{animation:none}.pk-d:hover{transform:none}}
+@media(prefers-reduced-motion:reduce){.pk-d,.pk-ar,.pk-c{transition:none}html.pk-mv .pk-of,html.pk-mv .pk-m{animation:none}.pk-d:hover{transform:none}}
 html.a11y-hc .pk-c,html.a11y-hc .pk-of,html.a11y-hc .pk-p{border-color:#333}html.a11y-hc .pk-c>span,html.a11y-hc .pk-c small,html.a11y-hc .pk-m header p{color:#111!important}
 @media print{.pk{color:#000;background:none}.pk-ped,.pk-base,.pk-sw,.pk-shot{display:none}html.pk-js .pk-w{display:block}}
