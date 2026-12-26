@@ -121,7 +121,7 @@ CF_BEACON = ("<script>(function(){try{if(localStorage.getItem('al_owner')&&!loca
 SEC_HEAD = ('<meta http-equiv="Content-Security-Policy" content="object-src \'none\'; base-uri \'self\'; upgrade-insecure-requests">\n'
             '<meta name="referrer" content="strict-origin-when-cross-origin">\n'
             "<script>if(self!==top){document.documentElement.style.display='none';try{top.location=self.location.href}catch(e){}}</script>")
-VER = __import__("hashlib").md5(b"".join((ROOT / "static" / f).read_bytes() for f in sorted(["style.css", "report.css", "eos.js", "mawarith.js", "mawarith-engine.js", "calc-tools.js", "bk.js", "law.js", "tpl.js", "lib.js", "orders.js", "projects.js", "lsearch.js", "dsearch.js", "auth.js", "desk.js", "docx.js", "deadlines.js", "pwa.js", "owner.js", "request.js", "redact.js", "redact-vocab.txt", "assistant.js", "assistant.css", "fx.js", "about-motion.js", "office.js", "office-pro.js", "office-lib.js", "deadline-core.js", "office-core.js", "office-ui.js", "client.js", "office.css", "home.css", "home.js", "img/logo-104.png"]) if (ROOT / "static" / f).exists())).hexdigest()[:8]
+VER = __import__("hashlib").md5(b"".join((ROOT / "static" / f).read_bytes() for f in sorted(["style.css", "report.css", "eos.js", "mawarith.js", "mawarith-engine.js", "calc-tools.js", "bk.js", "law.js", "tpl.js", "lib.js", "orders.js", "projects.js", "lsearch.js", "dsearch.js", "auth.js", "desk.js", "docx.js", "deadlines.js", "pwa.js", "owner.js", "request.js", "redact.js", "redact-vocab.txt", "assistant.js", "assistant.css", "fx.js", "about-motion.js", "office.js", "office-pro.js", "office-lib.js", "deadline-core.js", "office-core.js", "office-ui.js", "client.js", "office.css", "home.css", "home.js", "tour.js", "img/logo-104.png"]) if (ROOT / "static" / f).exists())).hexdigest()[:8]
 AR_MONTHS = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"]
 urls = []
 images = {}
@@ -1508,7 +1508,7 @@ def owner_stats(arts, cats, laws, precs):
 
 def office_app(path, title, scripts, body=""):
     """صفحة مستقلة لبرنامج المكتب أو صفحة العميل: بلا رأس الموقع ولا سكربت خارجي ولا إحصاءات، وبسياسة محتوى صارمة."""
-    csp = ("default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; manifest-src 'self'; worker-src 'self'; "
+    csp = ("default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self'; font-src 'self'; manifest-src 'self'; worker-src 'self'; "
            "connect-src 'self' https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com; base-uri 'none'; form-action 'none'")
     cfg = {"name": OF["name"], "short": OF["short"], "hours": OF["trial_hours"], "seats": OF["trial_seats"], "terms": OF["ver"], "v": VER, "ai": bool(json.loads((ROOT / "content/assistant.json").read_text(encoding="utf-8")).get("offices"))}
     js = "".join(f'<script src="/static/{f}?v={VER}" defer></script>\n' for f in ["vendor/firebase/firebase-app-compat.js", "vendor/firebase/firebase-auth-compat.js", "vendor/firebase/firebase-firestore-compat.js", "office-core.js", "office-ui.js"] + scripts)
@@ -1551,7 +1551,7 @@ def office_help(n):
     for i, h in enumerate(heads, 1):
         body = body.replace(f"<h2>{h}</h2>", f'<h2 id="h{i}">{h}</h2>', 1)
     toc = "".join(f'<li><a href="#h{i}">{E(h)}</a></li>' for i, h in enumerate(heads, 1))
-    write("/office-help", page("/office-help", f"دليل {OF['name']}", f'<h1>دليل {n}</h1><p class="lead">خطوات العمل من إنشاء المكتب إلى تصدير بياناته.</p><p><a class="btn" href="/office" rel="nofollow">افتح البرنامج</a> <a class="btn ghost" href="/office?demo=1" rel="nofollow">جرّبه ببيانات افتراضية</a></p><nav aria-label="أقسام الدليل"><ol>{toc}</ol></nav><section class="content">{body}</section>',
+    write("/office-help", page("/office-help", f"دليل {OF['name']}", f'<h1>دليل {n}</h1><p class="lead">خطوات العمل من إنشاء المكتب إلى تصدير بياناته.</p><p><a class="btn" href="/office" rel="nofollow">افتح البرنامج</a> <a class="btn ghost" href="/office?demo=1" rel="nofollow">جرّبه ببيانات افتراضية</a> <a class="btn ghost" href="/static/video/offices-w.mp4" data-tour="offices">شرح مصوّر</a></p><script src="/static/tour.js?v={VER}" defer></script><nav aria-label="أقسام الدليل"><ol>{toc}</ol></nav><section class="content">{body}</section>',
                                "دليل استعمال برنامج إدارة مكاتب المحاماة: إنشاء المكتب واستيراد القضايا وحساب المهل ونتائج الجلسات والقوالب والأتعاب والنسخ الاحتياطي."))
 
 
@@ -1583,6 +1583,8 @@ def build_office():
     body = f"""<h1>{n}</h1>
 <p class="lead">قضايا مكتبك وعملاؤه وجلساته وأتعابه في مكان واحد، وصفحة يتابع منها كل عميل قضيته. يناسب المحامي المنفرد وشركة المحاماة، ويعمل من المتصفح والجوال.</p>
 <p><a class="btn" href="/office" rel="nofollow">ابدأ تجربة 24 ساعة</a> <a class="btn ghost" href="/office?demo=1" rel="nofollow">شاهده ببيانات افتراضية</a></p>
+<p><a href="/static/video/offices-w.mp4" data-tour="offices">شاهد شرح البرنامج في أقل من دقيقة</a></p>
+<script src="/static/tour.js?v={VER}" defer></script>
 <p class="meta">تجربة {OF["trial_hours"]} ساعة حتى {OF["trial_seats"]} مستخدمين، دون بيانات دفع ولا خصم تلقائي. والمعاينة بالبيانات الافتراضية لا تحتاج إلى حساب ولا تُحسب من المدة.</p>
 {shot("dash", "الشاشة الرئيسية ببيانات افتراضية: جلسات الأسبوعين القادمين والمهام والدفعات المتأخرة")}
 <h2>ما الذي يديره؟</h2>
@@ -1610,7 +1612,8 @@ def build_office():
                               extra_head="<style>.of-sh{margin:22px 0}.of-sh img{width:100%;height:auto;border:1px solid #dfe5ef;border-radius:16px}.of-sh figcaption{font-size:14px;color:#5a6477;margin-top:6px}</style>"))
     terms = "".join(f"<h2>{i}. {E(h)}</h2><p>{E(t)}</p>" for i, (h, t) in enumerate(OF["terms"], 1))
     write("/office-terms", page("/office-terms", f"شروط {OF['name']} ومعالجة البيانات", f'<h1>شروط {n} ومعالجة البيانات</h1>{terms}<p class="meta">إصدار النص: {OF["ver"]}</p>', "شروط استعمال برنامج إدارة مكاتب المحاماة واتفاق معالجة البيانات بين المكتب والمشغّل."))
-    office_app("/office", OF["name"], ["deadline-core.js", "office-lib.js", "docx.js", "office-pro.js", "office.js"])
+    office_app("/office", OF["name"], ["deadline-core.js", "office-lib.js", "docx.js", "office-pro.js", "tour.js", "office.js"])
+    office_data("tours", json.loads((ROOT / "content/tours.json").read_text(encoding="utf-8")))
     office_help(n)
     office_app("/client", "متابعة قضيتي", ["client.js"])
     (OUT / "office.webmanifest").write_text(json.dumps({
@@ -2137,7 +2140,7 @@ def main():
 <p>المحامي المسؤول: {LAWYER}، {LAWYER_LINE}. يُبنى المحتوى على النصوص النظامية المنشورة رسميًا، ويُذكر فيه النظام ورقم المادة والمصدر.</p>
 <p class="me-btns">{'<a class="btn" href="/services">الخدمات القانونية</a>' if SV_LIVE else '<a class="btn" href="/about">عن الشركة</a>'}<a class="btn ghost" href="/contact">تواصل معنا</a></p></div></section>
 <div class="pk-news">{news_h}</div></div>
-<script src="/static/dsearch.js?v={VER}" defer></script><script src="/static/lsearch.js?v={VER}" defer></script><script src="/static/home.js?v={VER}" defer></script>
+<script src="/static/dsearch.js?v={VER}" defer></script><script src="/static/lsearch.js?v={VER}" defer></script><script src="/static/home.js?v={VER}" defer></script><script src="/static/tour.js?v={VER}" defer></script>
 """
     org = {"@context": "https://schema.org", "@type": ["Organization", "LegalService"], "name": NAME, "legalName": COMPANY, "alternateName": OLD_NAME, "url": SITE + "/",
            "logo": SITE + LOGO, "image": SITE + LOGO, "telephone": PHONE_INTL, "areaServed": "SA",

@@ -53,6 +53,7 @@ html:not(.pk-js) .pk-sw{display:none}
 .pk-f p{margin:0;line-height:1.9;font-size:16px}
 .pk-fl{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;margin-top:16px!important}
 .pk-l{display:inline-flex;align-items:center;gap:7px;min-height:40px;font-weight:600;color:#F1D27C;text-underline-offset:5px}
+.pk-v{margin:18px 0 0}.pk-v .pk-l{color:#174290}
 .pk-shot{display:block;align-self:stretch;position:relative;min-height:230px;overflow:hidden}
 .pk-shot img{position:absolute;top:26px;right:0;width:auto;height:calc(100% + 70px);max-width:none;border-radius:0 10px 0 0;box-shadow:0 18px 44px rgba(0,0,0,.4)}
 .pk-cs{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,238px),1fr));gap:12px}
