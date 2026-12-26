@@ -6,39 +6,9 @@
   var $ = function (i) { return document.getElementById(i); }, C = window.CalcTools;
   var R = {}; JSON.parse($('dl-data').textContent).forEach(function (r) { R[r.id] = r; });
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
-  var DAY = 864e5, parse = function (v) { return /^\d{4}-\d{2}-\d{2}$/.test(v || '') ? new Date(v + 'T00:00:00Z') : null; }, iso = function (d) { return d.toISOString().slice(0, 10); }, plus = function (d, n) { return new Date(+d + n * DAY); };
-  function fmt(d) {
-    var o = { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' };
-    var g = new Intl.DateTimeFormat('ar-SA-u-ca-gregory-nu-latn', Object.assign({ weekday: 'long' }, o)).format(d), h = new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura-nu-latn', o).format(d);
-    return g + 'م (الموافق ' + h + ')';
-  }
+  var D = window.ALDL, DAY = 864e5, parse = D.parse, iso = D.iso, fmt = D.fmt, span = D.span, compute = D.compute; // الحساب في static/deadline-core.js
   // العطل التي أدخلها المستخدم: من تاريخ إلى تاريخ
   function hols() { return Array.prototype.map.call($('dlhol').querySelectorAll('.hr'), function (r) { var i = r.querySelectorAll('input'), a = parse(i[0].value), b = parse(i[1].value) || a; return a && b >= a ? [a, b] : null; }).filter(Boolean); }
-  function off(d, H) { var w = d.getUTCDay(); return w === 5 || w === 6 || H.some(function (h) { return d >= h[0] && d <= h[1]; }); }
-  function hijri(d, m) {
-    var h = C.g2h(d), t = h.y * 12 + (h.m - 1) + m, y = Math.floor(t / 12), mo = t % 12 + 1;
-    return C.h2g(y, mo, h.d) || C.h2g(y, mo, 29); // إذا كان الشهر تسعة وعشرين يومًا
-  }
-  function add(d, s, H) {
-    if (s.unit === 'day') return plus(d, s.n);
-    if (s.unit === 'workday') { var n = 0, x = d; while (n < s.n) { x = plus(x, 1); if (!off(x, H)) n++; } return x; }
-    return hijri(d, s.unit === 'hyear' ? s.n * 12 : s.n);
-  }
-  function compute(r, start, asks, H) {
-    var prev = null, out = [];
-    r.steps.forEach(function (s, i) {
-      var from = i === 0 || s.same ? start : (asks[i] || prev);
-      if (!from) return;
-      // رفض التظلم بعد انتهاء مدة البت لا يمدّ الموعد: يبدأ من أسبق التاريخين
-      if (i > 0 && !s.same && prev && out[i - 1].s.kind === 'done' && prev < from) from = prev;
-      var e = add(from, s, H), ext = null;
-      if (s.kind !== 'done' && s.unit === 'day' && off(e, H)) { ext = e; while (off(ext, H)) ext = plus(ext, 1); }
-      out.push({ s: s, from: from, end: e, ext: ext, assumed: i > 0 && !s.same && !asks[i], spec: i > 0 && !s.same && !asks[i] && (out[i - 1].s.kind !== 'done' || out[i - 1].spec) }); prev = e;
-    });
-    return out;
-  }
-  var UN = { day: 'يومًا', workday: 'أيام عمل', hmonth: 'شهرًا هجريًا', hyear: 'سنوات هجرية' };
-  function span(s) { return s.unit === 'day' ? (s.n <= 10 ? s.n + ' أيام' : s.n + ' يومًا') : s.unit === 'hyear' && s.n === 1 ? 'سنة هجرية' : s.n + ' ' + UN[s.unit]; }
   var url = function (s) { return s.u; };
   var last = null;
 
@@ -75,8 +45,7 @@
     box.innerHTML = body() + '<div class="ct-bar"><button type="button" data-d="case">📁 احفظه في ملف قضية</button><button type="button" data-d="ics">📅 أضفه إلى التقويم</button><button type="button" data-d="print">🖨 طباعة</button></div>';
     box.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   });
-  function list() { return last.out.filter(function (o) { return o.s.kind !== 'done' && !o.spec; }) // لا يُحفظ موعد مبني على تاريخ مفترض
-    .map(function (o) { return { title: o.s.t + ' (' + last.r.t + ')', date: iso(o.end), basis: span(o.s) + ' من ' + fmt(o.from) + '، ' + o.s.a + '. موعد استرشادي، فتحقق منه.', url: '/tools/deadlines' }; }); }
+  function list() { return D.dates(last.out, last.r).map(function (d) { d.url = '/tools/deadlines'; return d; }); }
   function desk(fn) {
     if (!window.ALCTX) return C.toast('الحفظ غير متاح الآن.');
     ALCTX.need('سجّل دخولك لحفظ الموعد', function () { if (window.ALDESK && ALDESK.isReady()) fn(); else document.addEventListener('al-desk', fn, { once: true }); });
