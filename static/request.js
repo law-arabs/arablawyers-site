@@ -28,6 +28,9 @@
     var f = box.querySelector('form'), msg = box.querySelector('.req-msg');
     // نص جاهز من ملف قضية (static/desk.js): يراجعه المستخدم ولا يُرسل إلا بضغطه
     try { var pre = /[?&]from=case/.test(location.search) && JSON.parse(sessionStorage.getItem('al_req') || 'null'); if (pre) { f.subject.value = String(pre.subject || '').slice(0, 150); f.details.value = String(pre.details || '').slice(0, 4000); msg.textContent = 'جهّزنا النص من ملف القضية. راجعه، واكتب سؤالك، واحذف ما لا تريد إرساله.'; } } catch (x) {}
+    // طلب الاشتراك: نص مبدئي يعدّله المشترك، ليُفعَّل على المكتب المسجل بالحساب نفسه (static/office-pro.js: sub)
+    var PLAN = 'أرغب في هذا الاشتراك، وتفعيله على مكتبي المسجل بهذا الحساب في برنامج إدارة المكتب.\nعدد المستخدمين المتوقع: ';
+    f.svc.onchange = function () { if (/^plan-/.test(f.svc.value)) { if (!f.subject.value) f.subject.value = SVC[f.svc.value] || ''; if (!f.details.value) f.details.value = PLAN; } else if (f.details.value === PLAN) { f.details.value = ''; f.subject.value = ''; } }; f.svc.onchange();
     f.onsubmit = function (e) {
       e.preventDefault();
       var d = { svc: f.svc.value, subject: f.subject.value.trim(), details: f.details.value.trim(), phone: f.phone.value.replace(/[^\d+]/g, ''), parties: f.parties.value.trim() };
