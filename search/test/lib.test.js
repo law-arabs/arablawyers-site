@@ -1,0 +1,24 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { core, norm, topk } from "../lib.js";
+
+test("norm يحذف التشكيل وعلامات التنصيص", () => {
+  assert.equal(norm(' «الفَصْلُ  التعسفي» '), "الفصل التعسفي");
+});
+
+test("topk يعيد الأقرب لكل نوع", () => {
+  const dim = 4, V = new Int8Array([127, 0, 0, 0, 0, 127, 0, 0, 90, 90, 0, 0, 0, 0, 127, 0]), K = new Uint8Array([0, 0, 1, 1]);
+  const q = new Float32Array([1, 0, 0, 0]);
+  const [L, D] = topk(q, V, K, dim, [1, 2]);
+  assert.deepEqual(L.map((x) => x[0]), [0]);
+  assert.deepEqual(D.map((x) => x[0]), [2, 3]);
+  assert.ok(Math.abs(L[0][1] - 1) < 1e-6);
+});
+
+test("core يسقط المتجه على المكوّنات ويطبعه", () => {
+  const mu = new Float32Array(1024), P = new Float32Array(1024 * 2);
+  P[0] = 1; P[1 * 2 + 1] = 1;
+  const v = new Float32Array(1024); v[0] = 3; v[1] = 4;
+  const o = core(v, mu, P, 2);
+  assert.ok(Math.abs(o[0] - 0.6) < 1e-6 && Math.abs(o[1] - 0.8) < 1e-6);
+});

@@ -18,6 +18,7 @@ import project_links as PLK  # noqa: E402
 ROOT = Path(__file__).parent
 OUT = ROOT / "_site"
 SITE = "https://arablawyers.xyz"
+SEM_URL = "https://altalhi-search.arablawyers-com.workers.dev"  # عامل البحث بالمعنى (search/)
 BRAND = "الطلحي للمحاماة"
 NAME = BRAND  # الاسم الظاهر (21 ديسمبر 2026 بعد صدور السجل التجاري)
 OLD_NAME = "كبسولات قانونية"  # اسم سلسلة المحتوى اليومي والاسم السابق، يظهر سطرًا فرعيًا صغيرًا
@@ -3379,6 +3380,7 @@ q.addEventListener('input',function(){{var w=n(q.value).split(/\\s+/).filter(Boo
 <p class="lead">ابحث باسم النظام أو اللائحة، أو بكلمات من نص المادة، أو اكتب اسم النظام ورقم المادة (مثل: نظام العمل 77). وابحث في الأحكام القضائية والأوامر والمراسيم والقرارات والتعاميم والمبادئ وصفحات مدونات اللجان برقمها أو بجزء منه أو بأي جملة من نصها، وضع الجملة بين علامتي تنصيص "…" لتطابقها بلفظها. البحث لا يتأثر بالهمزات والتاء المربوطة والتشكيل.</p>
 <form class="hsearch big" role="search" onsubmit="return false"><input id="q" type="search" name="q" data-ls placeholder="مثال: فسخ العقد، نظام العمل 77، رقم حكم أو قرار" aria-label="بحث" autofocus></form>
 <div id="sdir"></div>
+<section id="sem" class="semb" hidden aria-live="polite"></section>
 <div class="stabs" role="tablist"><button type="button" class="chip on" data-t="law">في نصوص الأنظمة <small id="c1"></small></button><button type="button" class="chip" data-t="lawn">أسماء الأنظمة <small id="c3"></small></button><button type="button" class="chip" data-t="doc">الأحكام والأوامر والتعاميم <small id="c4"></small></button><button type="button" class="chip" data-t="site">الكبسولات والصفحات <small id="c2"></small></button></div>
 <div id="dflt" class="ofilt dflt" hidden role="group" aria-label="تصفية الأحكام والأوامر"><div class="orow"><label>النوع<select id="fs"></select></label><label>الجهة أو المحكمة<select id="fo"></select></label><label>المدينة<select id="fc"></select></label><label>النظام المستند إليه<select id="fl"></select></label></div><div class="orow"><label>السريان<select id="fv"></select></label><label>من سنة (هـ)<input id="fy1" type="number" inputmode="numeric" min="1300" max="1500" placeholder="1440"></label><label>إلى سنة (هـ)<input id="fy2" type="number" inputmode="numeric" min="1300" max="1500" placeholder="1448"></label><label>الترتيب<select id="fsort"><option value="">الأقرب للبحث</option><option value="new">الأحدث</option><option value="old">الأقدم</option></select></label><button type="button" class="chip" id="freset">إلغاء التصفية</button></div><p class="note">تلميح: ضع الجملة بين علامتي تنصيص "…" لمطابقتها بلفظها، واكتب -كلمة لاستبعاد ما فيه هذه الكلمة.</p></div>
 <div id="lflt" class="ofilt dflt" hidden role="group" aria-label="تصفية نتائج الأنظمة"><div class="orow"><label>نوع الوثيقة<select id="lk"></select></label><label>النظام أو اللائحة<select id="ll"></select></label><label>الحالة<select id="lst"></select></label><button type="button" class="chip" id="lreset">إلغاء التصفية</button></div></div>
@@ -3412,12 +3414,20 @@ fill('lk',ck,function(v){return LK[v]||v;},'كل الأنواع');fill('ll',cl,f
 document.getElementById('lflt').hidden=tab!=='law'||R.ids.length<2;document.getElementById('c1').textContent='('+(RV.length===R.ids.length?'':RV.length.toLocaleString('ar')+' من ')+R.ids.length.toLocaleString('ar')+')';
 [].forEach.call(rl.querySelectorAll('.sr'),function(e){e.remove();});shown=0;if(RV.length)more();else mw.hidden=true;});}
 ['lk','ll','lst'].forEach(function(id){document.getElementById(id).addEventListener('change',applyL);});document.getElementById('lreset').addEventListener('click',function(){['lk','ll','lst'].forEach(function(id){document.getElementById(id).value='';});applyL();});
+var SEM='SEMURL',sb=document.getElementById('sem'),st0;
+function sem(v,isnum,my){clearTimeout(st0);sb.hidden=true;sb.innerHTML='';var w=v.replace(/["«»“”]/g,'').replace(/(^|\s)-\S+/g,' ').trim();if(isnum||n(w).replace(/\s/g,'').length<4||!/[ء-ي]{3}/.test(w))return;
+st0=setTimeout(function(){fetch(SEM+'/q?l=12&d=8&q='+encodeURIComponent(w)).then(function(r){return r.ok?r.json():null;}).then(function(d){if(my!==seq||!d||(!d.l.length&&!d.d.length))return;var T=S.toks(w);
+function li(x,i){return '<a class="sr sem'+(i>=5?' semx':'')+'" href="'+x.u+'"'+(i>=5?' hidden':'')+'><span class="sr-h"><b>المادة ('+S.esc(x.a)+')</b> · '+S.esc(x.t)+(x.st==='ملغى'?' · <em>ملغى</em>':'')+'</span><span class="sr-t">'+S.mark(x.s,T)+'</span></a>';}
+function di(x,i){return '<a class="sr sem'+(i>=3?' semx':'')+'" href="'+x.u+'"'+(i>=3?' hidden':'')+'><span class="sr-h"><b>'+S.esc(x.x||'وثيقة')+'</b> · '+S.esc(x.t)+'</span><span class="sr-t">'+S.mark(x.s,T)+'</span></a>';}
+sb.innerHTML='<h2>بالمعنى <small>ما يوافق مقصود البحث ولو اختلفت ألفاظه</small></h2>'+(d.l.length?'<h3>في الأنظمة</h3>'+d.l.map(li).join(''):'')+(d.d.length?'<h3>في الأحكام والأوامر والتعاميم</h3>'+d.d.map(di).join(''):'')+((d.l.length>5||d.d.length>3)?'<p><button type="button" class="btn ghost" id="semm">عرض مزيد بالمعنى</button></p>':'')+'<p class="note">ترتيب هذه النتائج بقرب المعنى آليًا، فراجع نص كل مادة قبل الاستناد إليها.</p>';sb.hidden=false;
+var b=document.getElementById('semm');if(b)b.addEventListener('click',function(){[].forEach.call(sb.querySelectorAll('.semx'),function(e){e.hidden=false;});b.parentNode.remove();});}).catch(function(){});},500);}
 function run(){var v=q.value.trim(),my=++seq;history.replaceState(null,'',v?'?q='+encodeURIComponent(v):location.pathname);
 rl.innerHTML='';rn.innerHTML='';rd.innerHTML='';dir.innerHTML='';shown=0;dshown=0;DR=null;DV=[];RV=[];document.getElementById('dflt').hidden=true;document.getElementById('lflt').hidden=true;mw.hidden=true;dw.hidden=true;document.getElementById('c4').textContent='';if(!ltab&&tab!=='law')setTab('law');
 var st=site(v);document.getElementById('c2').textContent=v?'('+st.length+')':'';
 rs.innerHTML=st.map(function(x){return '<a class="card" href="'+x.u+'"><div class="cb"><span class="tag">'+S.esc(x.c)+'</span><h3>'+S.esc(x.t)+'</h3><p>'+S.esc(x.d)+'</p></div></a>';}).join('')||(v?'<p class="lnone">لا نتائج في الكبسولات والصفحات.</p>':'');
 if(n(v).length<1||!v){document.getElementById('c1').textContent='';document.getElementById('c3').textContent='';return;}
 var isnum=/[0-9٠-٩]{4,}/.test(v)&&!/[ء-ي]{3,}/.test(v.replace(/(حكم|قرار|رقم|تعميم|امر|أمر|مرسوم|ملكي|سامي|م\/)/g,''));
+sem(v,isnum,my);
 DS.search(v).then(function(r){if(my!==seq)return;DR=r;if(r.ids.length<3||r.partial)DS.suggest(v).then(function(sg){if(my!==seq||!sg)return;var w2=function(){if(my!==seq)return;if(!R)return setTimeout(w2,150);if(R.partial||DR.partial||R.ids.length+DR.ids.length<5)dir.insertAdjacentHTML('beforeend','<p class="dym">هل تقصد: <a href="?q='+encodeURIComponent(sg)+'" id="dyml">'+DS.esc(sg)+'</a>؟</p>');var a=document.getElementById('dyml');if(a)a.addEventListener('click',function(e){e.preventDefault();q.value=sg;run();});};w2();});document.getElementById('c4').textContent='('+r.ids.length.toLocaleString('ar')+')';if(!r.ids.length){rd.innerHTML='<p class="lnone">لا يطابق هذا البحث حكمًا أو أمرًا أو تعميمًا'+(/["«“]/.test(v)?' بهذا اللفظ؛ احذف علامتي التنصيص لعرض الأقرب':'. جرّب الرقم وحده أو كلمات أقل')+'.</p>';return;}dnote=r.partial?'<p class="note">لا مستند يجمع كل الكلمات؛ هذه أقرب النتائج.</p>':(r.exact?'<p class="note">وردت العبارة بلفظها متصلة في '+r.exact.toLocaleString('ar')+' مستند، وهي في أول القائمة. ضع العبارة بين علامتي تنصيص "…" لعرضها وحدها.</p>':'');document.getElementById('dflt').hidden=tab!=='doc';applyF();if(!ltab&&r.exact&&!isnum)setTimeout(function(){if(my===seq&&!ltab&&(!R||R.ids.length<r.exact))setTab('doc');},300);if(!ltab&&(isnum||r.sc[r.ids[0]]>=80))S.direct(v).then(function(d){if(my===seq&&!d&&!ltab)setTab('doc');});});
 if(n(v).length<2){document.getElementById('c1').textContent='';document.getElementById('c3').textContent='';return;}
 S.direct(v).then(function(d){if(my===seq&&d)dir.innerHTML='<a class="toolcta" href="'+S.url(d.L,d.a)+'">انتقل إلى المادة ('+S.esc(d.n)+') من '+S.esc(d.L[1])+' ←</a>';});
@@ -3428,7 +3438,7 @@ document.getElementById('dmore').addEventListener('click',dmore);
 document.getElementById('more').addEventListener('click',more);
 var t;q.addEventListener('input',function(){clearTimeout(t);t=setTimeout(run,350);});
 fetch('/search-index.json').then(function(r){return r.json();}).then(function(d){D=d;var p=new URLSearchParams(location.search).get('q');if(p){q.value=p;}run();});});
-</script>""".replace("VERX", VER)
+</script>""".replace("VERX", VER).replace("SEMURL", SEM_URL)
     (OUT / "search.html").write_text(page("/search", "البحث", search, "ابحث في كبسولات قانونية ومكتبة الأنظمة السعودية.", index=False), encoding="utf-8")
 
     (OUT / "404.html").write_text(page("/404", "الصفحة غير موجودة",

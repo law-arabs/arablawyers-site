@@ -1,0 +1,19 @@
+# عامل البحث بالمعنى. ينشره .github/workflows/semantic.yml، ولا يُنشر يدويًا. الشرح: docs/SEARCH.md
+name = "altalhi-search"
+account_id = "c85655bc5aacf462341d6cf36117a734"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+[ai]
+binding = "AI"
+
+# المتجهات وسجلات العرض (يولّدها tools/semantic.py pack). لا تُخدم مباشرة: العامل أولًا
+[assets]
+directory = "./assets"
+binding = "ASSETS"
+run_worker_first = true
+
+# لا سجلات للطلبات: نص البحث لا يُحفظ
+[observability]
+enabled = false
