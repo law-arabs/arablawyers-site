@@ -42,8 +42,8 @@ let n = 0; const ok = (t) => { n++; console.log('✓', t); };
 
   const a = await open('new'); await create(a.p); await usable(a.p); let h = await left(a.uid); assert(h > 23.9 && h <= 24.05, h); assert((await J(`${DOC}/trials/${a.uid}`)).fields.at); ok('حساب Google جديد من أندرويد: تبدأ التجربة 24 ساعة');
   const a2 = await open('new'); assert.equal(a2.uid, a.uid); await a2.p.waitForSelector('h1:has-text("افتح المكتب")'); await a2.p.fill('[name=p]', PASS); await a2.p.click('button.b:has-text("افتح")'); await a2.p.waitForSelector('main h1'); await usable(a2.p); assert(Math.abs(await left(a.uid) - h) < 0.1); ok('حساب له مكتب: يُفتح بعبارة السر، ولا تتجدد التجربة');
-  await J(`${DOC}/trials/${a.uid}`, 'DELETE'); await J(`${DOC}/offices/${a.uid}?updateMask.fieldPaths=until`, 'PATCH', { fields: { until: ts(Date.now() + 240 * H) } });
-  const a3 = await open('new'); await a3.p.waitForSelector('h1:has-text("افتح المكتب")'); await a3.p.fill('[name=p]', PASS); await a3.p.click('button.b:has-text("افتح")'); await a3.p.waitForSelector('main h1'); await usable(a3.p); ok('مكتب أُنشئ قبل القواعد الجديدة: يعمل على مدته');
+  await J(`${DOC}/trials/${a.uid}`, 'DELETE'); await J(`${DOC}/offices/${a.uid}?updateMask.fieldPaths=until`, 'PATCH', { fields: { until: ts(Date.now() + 140 * H) } });
+  const a3 = await open('new'); await a3.p.waitForSelector('h1:has-text("افتح المكتب")'); await a3.p.fill('[name=p]', PASS); await a3.p.click('button.b:has-text("افتح")'); await a3.p.waitForSelector('main h1'); await a3.p.waitForSelector('.nt:has-text("يبقى 6 أيام على انتهاء التجربة")'); await usable(a3.p); ok('مكتب أُنشئ قبل القواعد الجديدة: يعمل على مدته');
 
   const b = await open('again'); await b.p.waitForSelector('text=أنشئ مكتبك'); await J(`${DOC}/trials/${b.uid}`, 'PATCH', { fields: { at: ts(Date.now() - 72 * H) } });
   const said = b.p.waitForSelector('.ts:has-text("سبق استعمالها بهذا الحساب")'); await create(b.p); await said; await b.p.waitForSelector('.nt.e:has-text("انتهت التجربة")'); assert(await left(b.uid) <= 0); ok('تجربة سبق استعمالها: يُنشأ المكتب منتهيًا مع بيان السبب ورابط الاشتراك');
