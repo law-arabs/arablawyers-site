@@ -150,15 +150,19 @@ def pack():
             if f.is_file():
                 f.unlink()
     (OUT / "r").mkdir(parents=True, exist_ok=True)
-    (OUT / "v.bin").write_bytes(Q.tobytes())
+    # ملفات العامل الثابتة حدها 25 م.ب، فتُقسم المتجهات أجزاءً
+    parts = []
+    for c in range(0, len(Q), 60000):
+        parts.append(f"v{c // 60000}.bin")
+        (OUT / parts[-1]).write_bytes(Q[c:c + 60000].tobytes())
     (OUT / "p.bin").write_bytes(np.concatenate([mu.astype(np.float32), P.ravel()]).tobytes())
     (OUT / "k.bin").write_bytes(bytes(0 if i["k"] == "l" else 1 for i in items))
     rows = [[i["k"], i["t"], i["a"], i["u"], snip(i["s"], 200), i["x"], snip(i["st"], 160)] for i in items]
     for c in range(0, len(rows), CHUNK):
         (OUT / "r" / f"{c // CHUNK}.json").write_text(json.dumps(rows[c:c + CHUNK], ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     ver = hashlib.sha1(Q.tobytes()[:1 << 20] + str(len(rows)).encode()).hexdigest()[:10]
-    (OUT / "meta.json").write_text(json.dumps({"dim": DIM, "n": len(rows), "chunk": CHUNK, "ver": ver}), encoding="utf-8")
-    print(f"pack: {len(rows)} متجهًا × {DIM}، {(OUT / 'v.bin').stat().st_size >> 20} م.ب، الإصدار {ver}")
+    (OUT / "meta.json").write_text(json.dumps({"dim": DIM, "n": len(rows), "chunk": CHUNK, "ver": ver, "parts": parts}), encoding="utf-8")
+    print(f"pack: {len(rows)} متجهًا × {DIM}، {Q.nbytes >> 20} م.ب في {len(parts)} ملف، الإصدار {ver}")
 
 if __name__ == "__main__":
     cmd = sys.argv[1] if len(sys.argv) > 1 else ""
