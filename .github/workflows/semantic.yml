@@ -75,4 +75,4 @@ jobs:
       - name: Check
         run: |
           sleep 15
-          curl -s -G "$URL/q" --data-urlencode "q=الفصل التعسفي" -H 'Origin: https://arablawyers.xyz' | python -c "import json,sys;d=json.load(sys.stdin);[print(x['sc'],x['t'],x['a']) for x in d['l']];[print(x['sc'],x['t'][:80]) for x in d['d']]" | tee -a "$GITHUB_STEP_SUMMARY"
+          curl -s -G "$URL/q" -A altalhi-check --data-urlencode "q=الفصل التعسفي" -H 'Origin: https://arablawyers.xyz' | python -c "import json,sys;d=json.load(sys.stdin);[print(x['sc'],x['t'],x['a']) for x in d['l']];[print(x['sc'],x['t'][:80]) for x in d['d']]" | tee -a "$GITHUB_STEP_SUMMARY"
