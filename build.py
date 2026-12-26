@@ -166,7 +166,8 @@ NAV = [("/", "الرئيسية"), ("/articles/", "الكبسولات"), ("/saudi
 # القائمة العلوية مجمّعة: (رابط، اسم) أو (اسم المجموعة، [(رابط، اسم، وصف)])
 NAV_MENU = [("/", "الرئيسية"),
             ("المكتبة النظامية", [("/saudi-laws/", "الأنظمة السعودية", "نصوص الأنظمة واللوائح بالمواد"),
-                                  ("/ahkam/", "الأحكام القضائية", "أحكام المحاكم بنصوصها الكاملة"),
+                                  ("/hukm/", "أحكام المحاكم", "بنصوصها الكاملة ونتيجة استئنافها ومواد الأنظمة التي طبقتها"),
+                                  ("/ahkam/", "مجموعات الأحكام 1434 و1435هـ", "أحكام جزائية وحقوقية وأحوال شخصية"),
                                   ("/crsd/", "قرارات الأوراق المالية", "قرارات لجان الفصل والاستئناف بنصوصها"),
                                   ("/orders/", "الأوامر والتعاميم", "الأوامر الملكية والمراسيم والقرارات"),
                                   ("/circulars/", "فهرس التعاميم", "تعاميم البنك المركزي ووزارة العدل وهيئة السوق"),
@@ -271,7 +272,7 @@ SOC_ID = {"فيسبوك": "fb", "X": "x", "إنستغرام": "ig", "يوتيو�
 ico = lambda i, n=18: f'<svg width="{n}" height="{n}" aria-hidden="true"><use href="/static/img/social.svg#{i}"/></svg>'
 EXT = '<svg class="ext" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>'
 FOOT_EXPLORE = [("/", "الرئيسية"), ("/articles/", "الكبسولات القانونية"), ("/categories/", "التصنيفات"), ("/about", "عن المحامي المشرف"), ("/search", "البحث في الموقع"), ("/contact", "تواصل معنا")]
-FOOT_LIB = [("/saudi-laws/", "الأنظمة واللوائح"), ("/ahkam/", "الأحكام القضائية"), ("/crsd/", "قرارات لجان الأوراق المالية"), ("/orders/", "الأوامر والتعاميم"), ("/circulars/", "فهرس التعاميم"), ("/law-projects/", "مشاريع الأنظمة"),
+FOOT_LIB = [("/saudi-laws/", "الأنظمة واللوائح"), ("/hukm/", "أحكام المحاكم"), ("/ahkam/", "مجموعات الأحكام 1434 و1435هـ"), ("/crsd/", "قرارات لجان الأوراق المالية"), ("/orders/", "الأوامر والتعاميم"), ("/circulars/", "فهرس التعاميم"), ("/law-projects/", "مشاريع الأنظمة"),
             ("/bog-principles/", "مبادئ الإدارية العليا"), ("/gstc-codices/", "مدونات اللجان الضريبية"), ("/bfc-codex/", "المبادئ المصرفية والتمويلية"), ("/templates/", "النماذج الإرشادية"), ("/en/laws", "الأنظمة بالإنجليزية")]
 FOOT_TOOLS = [("/tools/", "كل الحاسبات"), ("/tools/mawarith", "حاسبة المواريث"), ("/tools/end-of-service", "الحاسبة العمالية"), ("/tools/deadlines", "حاسبة المهل النظامية"),
               ("/commercial/", "المركز التجاري"), ("/evidence/", "مركز الإثبات"), ("/labor/", "المركز العمالي"), ("/ports/", "مركز الموانئ"),
@@ -1621,7 +1622,8 @@ def main():
     laws.sort(key=lambda d: d["meta"].get("sortOrder") or 0)
     import importlib.util as _iu0
     _sp0 = _iu0.spec_from_file_location("precedents", ROOT / "tools/precedents.py"); PREC = _iu0.module_from_spec(_sp0); _sp0.loader.exec_module(PREC)
-    precs = PREC.load()  # {slug: {المادة: [(حكم, موضع الاستناد)]}}
+    _sph0 = _iu0.spec_from_file_location("hukm", ROOT / "tools/hukm.py"); HUKM = _iu0.module_from_spec(_sph0); _sph0.loader.exec_module(HUKM)
+    precs = HUKM.precs(PREC.load())  # {slug: {المادة: [(حكم, موضع الاستناد)]}}
     MADDA_KEYS = {"نظام_العمل_ولائحته_التنفيذية": "labor", "نظام_الأحوال_الشخصية": "personal-status", "نظام_المعاملات_المدنية": "civil-transactions", "نظام_الإفلاس_ولائحته_التنفيذية": "bankruptcy",
                   "نظام_الإثبات": "evidence", "نظام_المحاكم_التجارية": "commercial-courts", "نظام_الشركات": "companies", "نظام_المرافعات_الشرعية": "civil-procedure",
                   "نظام_المحاماة": "lawyers", "نظام_التحكيم": "arbitration"}  # يطابق MADDA أدناه
@@ -3514,7 +3516,7 @@ fetch('/search-index.json').then(function(r){return r.json();}).then(function(d)
             refl, tooll = _rl(lambda u: not _tool(u)), _rl(_tool)
             _hub = {"labor": ("labor", "المركز العمالي"), "evidence": ("evidence", "مركز الإثبات"), "commercial-courts": ("commercial", "المركز التجاري"), "companies": ("commercial", "المركز التجاري")}.get(key)
             hubl = f'<p><a href="/{_hub[0]}/">{_hub[1]}: كل المواد والأحكام والنماذج ←</a></p>' if _hub else ""
-            prech = PREC.render_madda(lprec.get(n), n)
+            prech = PREC.render_madda(lprec.get(n), n, slug=L["slug"])
             nav = []
             if i > 0:
                 nav.append(f'<a href="/madda/{key}/{nums[i-1]}">→ المادة ({nums[i-1]})</a>')
@@ -3550,18 +3552,19 @@ fetch('/search-index.json').then(function(r){return r.json();}).then(function(d)
     _sph = _iu.spec_from_file_location("hubs", ROOT / "tools/hubs.py"); _hb = _iu.module_from_spec(_sph); _sph.loader.exec_module(_hb)
     _hb.build({"laws": laws, "precs": precs, "arts": arts, "deadlines": json.loads((ROOT / "content/deadlines.json").read_text(encoding="utf-8")), "madda_links": madda_links,
                "prec": PREC, "law_title": law_title, "enc": enc, "crumbs": crumbs, "share": share, "page": page, "write": write, "today": TODAY, "site": SITE, "out": OUT,
-               "later": {"/bfc-codex/", "/circulars/", "/ahkam/", "/crsd/"}})  # صفحات تُبنى بعد هذه
+               "later": {"/bfc-codex/", "/circulars/", "/ahkam/", "/hukm/", "/crsd/"}})  # صفحات تُبنى بعد هذه
     _spp = _iu.spec_from_file_location("ports", ROOT / "tools/ports.py"); _pt = _iu.module_from_spec(_spp); _spp.loader.exec_module(_pt)
     _pt.build({"laws": laws, "law_title": law_title, "enc": enc, "crumbs": crumbs, "share": share, "page": page, "write": write, "today": TODAY, "site": SITE}, ROOT)
 
     build_orders()
     _sp2 = _iu.spec_from_file_location("docsearch", ROOT / "tools/docsearch.py"); _ds = _iu.module_from_spec(_sp2); _sp2.loader.exec_module(_ds)
-    _ds.build(ROOT, OUT, madda_links)
+    _ds.build(ROOT, OUT, madda_links, HUKM)
     build_projects()
     build_bog_principles()
     build_gstc_codices()
     build_bfc_codex()
     build_ahkam()
+    hukm_maps = HUKM.build({"laws": laws, "law_title": law_title, "enc": enc, "crumbs": crumbs, "page": page, "write": write, "ardate": ardate, "ver": VER, "site": SITE, "out": OUT, "checked": "2026-12-26"}) or []
     build_crsd()
     build_circulars()
 
@@ -3606,7 +3609,7 @@ fetch('/search-index.json').then(function(r){return r.json();}).then(function(d)
 <p class="lead">هذه الصفحة لم تُحفظ على جهازك من قبل. تبقى آخر الصفحات التي فتحتها متاحة دون اتصال.</p>
 <p><button type="button" class="btn" onclick="location.reload()">أعد المحاولة</button></p>""", "لا يوجد اتصال بالإنترنت.", index=False))
     urls[:] = [u for u in urls if u[0] != "/offline"]
-    (OUT / "robots.txt").write_text(f"User-agent: *\nAllow: /\nDisallow: /owner\nDisallow: /admin/\n\nSitemap: {SITE}/sitemap.xml\n", encoding="utf-8")
+    (OUT / "robots.txt").write_text(f"User-agent: *\nAllow: /\nDisallow: /owner\nDisallow: /admin/\n\nSitemap: {SITE}/sitemap.xml\n" + "".join(f"Sitemap: {SITE}/{m}\n" for m in hukm_maps), encoding="utf-8")
     print(f"built {len(urls)} pages: {len(arts)} articles, {len(laws)} laws")
 
 

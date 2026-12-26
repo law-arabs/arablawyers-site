@@ -9,6 +9,7 @@
 
 الشرح: docs/SEARCH.md («البحث بالمعنى»).
 """
+import gzip
 import hashlib
 import json
 import re
@@ -58,6 +59,12 @@ def export():
                 "k": "l", "t": title, "a": lab, "u": f"/saudi-laws/{slug}#{anchors[g]}", "s": snip(body), "x": kind,
                 "st": st, "e": f"{title}، المادة {lab}{(' (' + clean(head) + ')') if head else ''}: {body}"[:MAXC],
             })
+    # نصوص أحكام /hukm/ ليست ملفات مستقلة، بل في أجزاء _site/hk (tools/hukm.py)
+    judg = {}
+    for p in (SITE / "hk").glob("*.json.gz"):
+        for k, r in json.loads(gzip.decompress(p.read_bytes())).items():
+            s = [x[1] for x in r["s"] if x[0] in "sj"] or [x[1] for x in r["s"]]
+            judg[f"/ds/p/j/{k}.txt"] = " ".join(s)[:MAXC * 2]
     dm = json.loads((SITE / "ds/meta.json").read_text(encoding="utf-8"))
     types = dm["types"]
     for c in range((dm["n"] + dm["chunk"] - 1) // dm["chunk"]):
@@ -66,7 +73,9 @@ def export():
             text = ""
             if len(r) > 7 and r[7]:
                 p = SITE / r[7].lstrip("/")
-                if p.exists():
+                if r[7] in judg:
+                    text = clean(judg[r[7]])
+                elif p.exists():
                     text = clean(p.read_text(encoding="utf-8"))
             body = " ".join(filter(None, [clean(sn), text]))
             items.append({

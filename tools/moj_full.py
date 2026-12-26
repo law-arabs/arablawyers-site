@@ -1,0 +1,422 @@
+#!/usr/bin/env python3
+"""الأحكام بنصوصها الكاملة من البوابة القانونية لوزارة العدل (content/moj-full/*.json.xz → /hukm/<الرقم>).
+
+الجمع: tools/moj_full.js في متصفح المالك. ثم:
+  python3 tools/moj_full.py import <ملفات الناتج...>   يحجب الأسماء، ويستخرج المواد والنتيجة، ويدمج (المفتاح معرّف الحكم في البوابة)
+  python3 tools/moj_full.py redo                       يعيد استخراج المواد والنتيجة على المحفوظ بعد تعديل القواعد
+  python3 tools/moj_full.py stats
+
+السند: سياسة البيانات المفتوحة للوزارة تشمل «الأحكام والسوابق القضائية»، بشرط ذكر الوزارة وعدم التعديل. فلا يُغيَّر النص إلا بالحجب،
+ويُذكر الحجب في الصفحة. الملف الخام فيه أسماء لم تحجبها الوزارة: لا يُحفظ في المستودع.
+
+السجل: {n رقم، id، d تاريخ هجري، o المحكمة، y المدينة، t النص، r النتيجة، a {n, d, o, y, t, r} حكم الاستئناف،
+        c [[ملف النظام، المادة، x صريح|r إحالة، f ابتدائي|a استئناف، بداية المقتطف، نهايته]]، m عدد ما حُجب}
+"""
+import gzip
+import importlib.util
+import json
+import lzma
+import re
+import sys
+from collections import Counter, defaultdict
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+DIR = ROOT / "content" / "moj-full"
+_s = importlib.util.spec_from_file_location("precedents", ROOT / "tools" / "precedents.py")
+P = importlib.util.module_from_spec(_s)
+_s.loader.exec_module(P)
+
+W = r"[ء-يﷲ\u064B-\u0652ـ]"
+NM = re.compile(r"(?!كامل\Z)(?:" + P._NM + r")\Z")
+NEU = set(re.sub(r"\\s\?", "", P._NEU).split("|"))
+STOPW = set("""من في على الى إلى عن مع أن إن ان ضد بن ما لا ثم أو او حيث وحيث كما بأن وأن لأن قد التي الذي هو هي هذا هذه ذلك بصفته بصفتها وكيل وكيلا وكيلة المدعي المدعية المدعى عليه عليها عليهم
+مالك مالكة لصاحبها لصاحبه صاحبها مالكها لمالكها لصاحبته لصاحبتها مؤسسة شركة مكتب مصنع محل المواطن المواطنة السيد السيدة والسيد الشاهد القاضي الشيخ المحامي المحامية حامل حاملة يحمل تحمل سعودي سعودية الجنسية بموجب
+رئيسا رئيساً رئيس عضوا عضواً عضو أمين السر الدائرة أصالة وكالة أصيلا أصالةً وكالةً بإلزام إلزام الزام بالزام للمدعي للمدعية يدفع تدفع بدفع مبلغ لصالح وهو وهي كل الأول الثاني الثالث وقد حضر حضرت تاجر""".split())
+SCHOLAR = re.compile(r"تيمي[ةه]|قدام[ةه]|القيم|حجر|رجب|عابدين|باز|عثيمين|الصامت|شعيب|عباس|مسعود|حنبل|ماجه?|حزم|كثير|رشد|عمر|الخطاب|عفان|أبي|ابي|مالك|أنس|انس|سعدي|إبراهيم آل|ابراهيم آل|عبدالبر|البر|عقيل|مفلح|فرحون|نجيم|الهمام|حبان|خزيمة|العربي|جبل|حزام|سيرين|المسيب|العاص|جندب|سمرة|هبيرة|المنذر|شهاب|سليمان المرداوي|حصين|عوف|سلمة|سلمه|مسلم[ةه]|سلمان|عبدالعزيز آل سعود|عبد العزيز آل سعود|عبدالعزيز ولي|فيصل بن عبد|خالد بن الوليد|ثابت|كعب|زيد|بشير|وهب|يسار|سعيد الخدري|الأثير|جزي|منظور|فارس|عبدالله بن محمد بن|سلمان بن")
+HADITH = re.compile(r"رضي الله|رحمه|حديث|رواه|أخرجه|صلى الله عليه|قال ابن|فتاوى|المغني|الإمام|خادم الحرمين|ولي العهد|الملك |أبي |عن أبيه|عن جده|مجموع|كشاف|شرح")
+_V = None
+
+
+def vocab():
+    global _V
+    if _V is None:
+        _V = set((ROOT / "static/redact-vocab.txt").read_text(encoding="utf-8").split("\n"))
+    return _V
+
+
+def _norm(s):
+    return re.sub("[\u064B-\u0652\u0640]", "", s).translate(str.maketrans("أإآٱىة", "اااايه"))
+
+
+_PRE = re.compile("^(?:[وف])?(?:ال|لل|[بلكس]ال|[بلكس])?(.{3,})$")
+
+
+def common(w):
+    """كلمة معتادة في النصوص النظامية، فليست اسمًا."""
+    if w in STOPW or w in NEU:
+        return True
+    n = _norm(w)
+    m = _PRE.match(n)
+    return len(n) < 3 or (m.group(1) if m else n) in vocab() or n in vocab()
+
+
+def _grab(words, limit):
+    """عدد الكلمات المتتالية من أول القائمة التي يظهر أنها من اسم شخص."""
+    k = 0
+    while k < min(limit, len(words)):
+        w = words[k]
+        if w in ("بن", "بنت", "ابن", "آل", "ال") or NM.match(w) or not common(w):
+            k += 1
+        else:
+            break
+    while k and words[k - 1] in ("بن", "بنت", "ابن", "آل", "ال"):
+        k -= 1
+    return k
+
+
+ROLE = re.compile(r"(?<!" + W + r")((?:[وفبلك]{0,2}(?:ال)?(?:مدع[يى](?:[ةه]|ان|ين)?(?: عليه(?:ما|م|ا|ن)?)?|مستأنف(?: ضده[ام]?|[ةه])?|محامي[ةه]?|وكيل(?:[ةه]|ه|ها)?|شاهد|سيد[ةه]?|مواطن[ةه]?|قاضي|شيخ|مهندس|دكتور|مدير|شريك|كفيل|ورث[ةه]|خبير|مصفي|أمين)|"
+                  r"لصاحب[هةت]*ا?|صاحب[هةت]*ا?|لمالك[هةت]*ا?|مالك[هةت]*ا?|بإلزام|بالزام|إلزام|ضد|المدعو[ةه]?|والمدعو[ةه]?|الأستاذ[ةه]?|القاضي|وعضوي[ةه]|عضو|رئيس الدائرة)(?: وكال[ةه]| أصال[ةه])?)([\s/:\\\-–(\[،]{1,4})(" + W + r"+(?: +" + W + r"+){0,6})")
+IDM = re.compile(r"((?:" + W + r"+\s+){1,6}" + W + r"+)([\s،,–\-(\[]*(?:رقم )?(?:ب?ال)?(?:هوي[ةه]|سجل[ه]?ا? (?:ال)?مدني|إقام[ةه]|اقام[ةه]|جواز سفر)(?!" + W + r"))")
+CHAIN = re.compile(r"(?<!" + W + r")(" + W + r"+)((?: +(?:بن|بنت|ابن) +" + W + r"+(?:\s?الله|\s?ﷲ|\s+الرحمن|\s+العزيز)?)+)((?: +" + W + r"+){0,2})")
+SIGROLE = re.compile(r"^[\s\-–/]*(?:القاضي|القضاة|(?:ال)?عضو[ًا]*(?: الأول| الثاني| الدائرة)?|رئيس(?: الدائرة)?(?: القضائية)?|رئيس[ًا]+|(?:أمين|امين) السر|كاتب الضبط)(?![ء-ي])")
+
+
+def unsign(t):
+    """يقطع أسماء القضاة وأمناء السر الموقعة في آخر الحكم."""
+    L = t.split("\n")
+    k = len(L)
+    while k > 1:
+        w = L[k - 1].strip(" .،/:-")
+        short = len(w.split()) <= 9 and not re.search(r"حكم|قرر|الدعوى|رفض|إلزام|الزام|قبول|\d", w)
+        if not w or short and (SIGROLE.search(w) or re.fullmatch(r"(?:د\.)?\(?[.…]+\)?(?:\s*(?:عضو|رئيس|أمين|القاضي)[ء-ي\u064B ]*)?|(?:د\.)?" + W + r"+(?: " + W + r"+){1,8} (?:عضو[ًا]*|رئيس[ًا]*|القاضي|(?:أمين|امين) السر)(?: الدائرة)?", w)
+                               or k > 1 and SIGROLE.fullmatch(L[k - 2].strip(" .،/:-")) and len(w.split()) <= 6):
+            k -= 1
+        else:
+            break
+    return "\n".join(L[:k]).rstrip()
+
+
+_WD = re.compile(r"[ء-يﷲ]+")
+_AMB = {"حسن", "علي", "عادل", "هند", "حمد", "كامل", "أمل", "امل", "منى", "هدى", "ماهر", "حامد"}  # أسماء ترد كلماتٍ معتادة
+
+
+def pairs(t):
+    """اسم أول معروف تليه كلمة ليست من لغة الأنظمة (فهد المقبل): اسم فرد لم يُحجب ولا يسبقه وصف."""
+    ws = [(m.group(0), m.start(), m.end()) for m in _WD.finditer(t)]
+    out, last, i, n = [], 0, 0, 0
+    first = lambda w: NM.match(w) or (w[:1] in "ولب" and w[1:4] == "عبد" and NM.match(w[1:]))
+    near = lambda a, b: 0 < ws[b][1] - ws[a][2] <= 2 and "\n" not in t[ws[a][2]:ws[b][1]] and not re.search("[.،؛:)(\"]", t[ws[a][2]:ws[b][1]])
+    while i < len(ws) - 1:
+        w = ws[i][0]
+        j = i + 1
+        if first(w) and near(i, j) and (NM.match(ws[j][0]) or not common(ws[j][0])):
+            co = i and re.search("مؤسس|شرك[ةه]|صاحب|مالك|المدعو|السيد", ws[i - 1][0])
+            sure = w not in _AMB or co or NM.match(ws[j][0]) and ws[j][0] not in _AMB
+            ctx = t[max(0, ws[i][1] - 60):ws[j][2] + 40]
+            if sure and not HADITH.search(ctx) and not SCHOLAR.search(ctx) and not re.match("و(?:عل|آل)", ws[j][0]) and "نبينا" not in ctx:
+                while j + 1 < len(ws) and j - i < 5 and near(j, j + 1) and (NM.match(ws[j + 1][0]) or not common(ws[j + 1][0])):
+                    j += 1
+                out.append(t[last:ws[i][1]] + (w[0] if not NM.match(w) else "") + "(...)")
+                last, i, n = ws[j][2], j + 1, n + 1
+                continue
+        i += 1
+    return "".join(out) + t[last:], n
+
+
+def mask(t):
+    """حجب ما بقي في النص من أسماء الأفراد وأرقام هوياتهم. يعيد (النص، عدد المحجوب)."""
+    n = 0
+
+    def role(m):
+        nonlocal n
+        ws = m.group(3).split()
+        head = " ".join(ws[:2])
+        if re.search("صاحب|مالك|مدير|شريك|كفيل|ورث", m.group(1)) and not (NM.match(ws[0]) or NM.match(head)):
+            return m.group(0)
+        if not (NM.match(ws[0]) or NM.match(head) or (len(ws) > 1 and not common(ws[0]) and (not common(ws[1]) or NM.match(ws[1]) or ws[1] == "بن"))):
+            return m.group(0)
+        if m.group(1).endswith(("شيخ", "الشيخ")) and SCHOLAR.search(m.group(3)):
+            return m.group(0)
+        k = max(1, _grab(ws, 6))
+        if k == 1 and (common(ws[0]) and not NM.match(ws[0])):
+            return m.group(0)
+        n += 1
+        return m.group(1) + m.group(2) + "(...)" + (" " + " ".join(ws[k:]) if ws[k:] else "")
+
+    def byid(m):
+        nonlocal n
+        ws = m.group(1).split()
+        k = _grab(ws[::-1], 6)
+        if k < 2:
+            return m.group(0)
+        n += 1
+        return (" ".join(ws[:-k]) + " " if ws[:-k] else "") + "(...)" + m.group(2)
+
+    def chain(m):
+        nonlocal n
+        near = t2[max(0, m.start() - 45):m.end() + 30]
+        if HADITH.search(near) or SCHOLAR.search(m.group(0)):
+            return m.group(0)
+        if common(m.group(1)) and not NM.match(m.group(1)):
+            return m.group(0)
+        tail = m.group(3).split()
+        k = _grab(tail, 2)
+        n += 1
+        return "(...)" + (" " + " ".join(tail[k:]) if tail[k:] else "")
+    t = unsign(t)
+    t2 = P.IDN.sub(r"\1(...)", t)
+    t2 = CHAIN.sub(chain, t2)
+    t2 = ROLE.sub(role, t2)
+    t2 = IDM.sub(byid, t2)
+    t2, k2 = pairs(t2)
+    n += k2
+    return unsign(re.sub(r"\(\.\.\.\)(?:[\s،]*\(\.\.\.\))+", "(...)", t2)), n
+
+
+# ---------- أقسام الحكم ----------
+SEC = re.compile(r"^[\s(\[]*(الوقائع|وقائع الدعوى|الأسباب|الاسباب|أسباب الحكم|نص الحكم|منطوق الحكم|المنطوق|الحكم|لذلك|لهذه الأسباب|لذا)[\s)\]:.،]*$", re.M)
+# «الوقائع:» وما بعدها على السطر نفسه
+SEC = re.compile(SEC.pattern + r"|^[\s(\[]*(الوقائع|الأسباب|الاسباب|أسباب الحكم|منطوق الحكم|نص الحكم)[\s)\]]*:(?=[^\n]*\S)", re.M)
+KIND = {"الوقائع": "f", "وقائع الدعوى": "f", "الأسباب": "s", "الاسباب": "s", "أسباب الحكم": "s"}
+
+
+def sections(t):
+    """[(f|s|j|h, بداية، نهاية)]: الديباجة والوقائع والأسباب والمنطوق، بمواضعها في النص."""
+    ms = list(SEC.finditer(t))
+    out, last = [], 0
+    kind = "h"
+    for m in ms:
+        k = KIND.get(m.group(1) or m.group(2), "j")
+        if k == kind:
+            continue
+        if t[last:m.start()].strip():
+            out.append((kind, last, m.start()))
+        kind, last = k, m.end()
+    if t[last:].strip():
+        out.append((kind, last, len(t)))
+    return out
+
+
+def ruling(t):
+    s = [x for x in sections(t) if x[0] == "j"]
+    if s:
+        return t[s[-1][1]:].strip()
+    i = max(t.rfind(x) for x in ("حكمت الدائرة", "حكمت المحكمة", "قررت الدائرة", "قررت المحكمة"))
+    return t[i:].strip() if i > len(t) * .4 else ""
+
+
+def reasons(t):
+    s = [x for x in sections(t) if x[0] == "s"]
+    if s:
+        return s[0][1], len(t)
+    i = max(t.rfind(x) for x in ("قفل باب المرافعة", "فبناء على ما تقدم", "فبناءً على ما تقدم", "وبناء على ما تقدم", "وحيث إن المدعي"))
+    return (i, len(t)) if i > 0 else (len(t), len(t))
+
+
+def _n(s):
+    return re.sub(" +", " ", re.sub(r"[^ء-ي ]", " ", re.sub("[أإآ]", "ا", re.sub("[\u064B-\u0652\u0640]", "", s)).replace("ة", "ه").replace("ى", "ي")))
+
+
+def outcome(t):
+    """نتيجة الحكم الابتدائي من منطوقه، أو فراغ إذا لم تُقرأ بيقين."""
+    op = ruling(t)[:400]
+    o = P.outcome({"op": op})
+    if not o:
+        n = _n(op)
+        o = ("انقضاء الدعوى" if re.search(r"(?<![ء-ي])ب?انقضاء (?:هذه )?(?:ال)?دعوي", n) else "رفض" if re.match(r"(?:\S+ ){0,6}ب?رد (?:هذه )?(?:ال)?دعوي", n)
+             else "صلح" if re.search("(?<![ء-ي])[وب]?الصلح", n[:250]) else "فسخ عقد" if re.search(r"(?<![ء-ي])ب?فسخ", n[:120]) else "")
+    return o or ""
+
+
+def appeal_outcome(t):
+    o = _n(ruling(t)[:700])
+    if not o:
+        return ""
+    can = re.search(r"(?<![ء-ي])[وب]{0,2}(?:الغاء|نقض)(?: (?:ال)?(?:حكم|قرار|ما))", o)
+    yes = re.search(r"(?<![ء-ي])و?ب?تاييد", o)
+    mod = re.search(r"(?<![ء-ي])و?ب?تعديل", o)
+    if can and not yes:
+        return "إلغاء الحكم"
+    if mod and not can:
+        return "تأييد الحكم مع تعديله" if yes else "تعديل الحكم"
+    if can and yes:
+        return "إلغاء جزئي وتأييد"
+    if yes:
+        return "تأييد الحكم"
+    if re.search(r"عدم (?:ال)?(?:قبول|جواز|سماع)|سقوط|عدم الاختصاص|عدم اختصاص", o):
+        return "عدم قبول الاعتراض أو عدم نظره"
+    if re.search(r"(?:رفض|رد) (?:ال)?(?:استيناف|استئناف|اعتراض|طلب)", o):
+        return "رفض الاعتراض"
+    return ""
+
+
+# ---------- المواد المستند إليها ----------
+_L = None
+
+
+def lawtable():
+    """[(اسم النظام، ملفه، أعلى مادة، أول تاريخ مقبول، كلمات مستبعدة، المرسوم)] مرتبة بالأطول."""
+    global _L
+    if _L is not None:
+        return _L
+    cfg = json.loads((ROOT / "content/precedents/laws.json").read_text(encoding="utf-8"))
+    out = {k: (k, v["slugs"][0], v["max"], v.get("minDate", ""), tuple(v.get("not", ())), v.get("decree")) for k, v in cfg.items() if k != "_"}
+    for f in sorted((ROOT / "content/laws").glob("*.json")):
+        d = json.loads(f.read_text(encoding="utf-8"))
+        m = d["law"][0] if isinstance(d["law"], list) else d["law"]
+        name = re.sub(r"\s*\(.*?\)\s*", " ", (m.get("titleAr") or "").replace("_", " ")).strip()
+        g = re.fullmatch(r"مرسوم ملكي رقم\s*(م/\d+)\s*بتاريخ\s*(\d+)\s*/\s*(\d+)\s*/\s*(1[34]\d\d)", (m.get("boeDecree") or "").strip())
+        if not name.startswith("نظام ") or name in out or not g or "ملغ" in (m.get("boeStatus") or "") or re.search(r"\d", name) or len(name.split()) < 2:
+            continue
+        mx = max([a["articleNumber"] for a in d["getArticles"] if isinstance(a.get("articleNumber"), int)] or [0])
+        out[name] = (name, m["slug"], mx, f"{g[4]}-{int(g[3]):02d}-{int(g[2]):02d}", (), g[1])
+    _L = sorted(out.values(), key=lambda x: -len(x[0]))
+    return _L
+
+
+CITE = re.compile(r"(?:الماد[ةهّ]+|المواد|المادتين|المادتان|للماد[ةه]|بالماد[ةه]|للمادتين|بالمادتين|المادَّة)\s*(?:رقم\s*)?([^.؛:\n]{1,70}?)\s*من\s*(النظام (?:ذاته|نفسه|المذكور|ذات[هه])|ذات النظام|نظام (?:ذاته|نفسه)|(?:ال)?نظام [^\s،,.؛:()]+(?: [^\s،,.؛:()]+){0,7})")
+
+
+def cites(t, a, date, part):
+    out, last = {}, None
+    for m in CITE.finditer(t, a):
+        grp, tgt = m.group(1), re.sub(r"^النظام ", "نظام ", m.group(2))
+        how = "x"
+        if re.match(r"نظام (?:ذاته|نفسه|المذكور|ذات)|ذات النظام", tgt):
+            if not last:
+                continue
+            law, how = last, "r"
+        else:
+            law = next((L for L in lawtable() if tgt == L[0] or tgt.startswith(L[0] + " ")), None)
+            if law and set(tgt[len(law[0]):].split()[:1]) & set(law[4]):
+                law = None
+            last = law
+        if not law or re.search(r"\sمن\s|اللائح", f" {grp} ") or (law[3] and date < law[3]):
+            continue
+        if law[5] and how == "x":
+            after = t[m.end():m.end() + 90].translate(P.AR)
+            dm = re.search(r"م\s*/\s*(\d+)", after)
+            if dm and "م/" + dm.group(1) != law[5] and not re.search("المعدل|تعديل", after[:dm.start()]):
+                last = None
+                continue
+        g = re.sub(r"(\d+)\s*/\s*(\d+)", lambda x: P._slash(int(x.group(1)), int(x.group(2))), grp.translate(P.AR))
+        if re.search(r"فقر[ةه]", grp):
+            continue
+        nums = [int(x) for x in re.findall(r"\d+", g)]
+        if not nums:
+            o = P.ordinal(grp)
+            nums = [o] if o else []
+        for n in nums:
+            if 1 <= n <= law[2] and (law[1], n) not in out:
+                b = max(t.rfind(c, 0, m.start()) for c in ("،", ". ", "؛", ":", "\n"))
+                b = b + 1 if m.start() - b < 160 else max(0, t.rfind(" ", 0, max(1, m.start() - 110)))
+                e = min(len(t), m.end() + 190)
+                if e < len(t):
+                    e = max(m.end(), t.rfind(" ", m.end(), e))
+                nl = t.find("\n", m.end(), e)
+                out[(law[1], n)] = [law[1], n, how, part, b, nl if nl > 0 else e]
+    return list(out.values())
+
+
+def redo(r):
+    r["t"], k = pairs(r["t"])
+    r["m"] += k
+    if r.get("a"):
+        r["a"]["t"], k = pairs(r["a"]["t"])
+        r["m"] += k
+    r["n"] = re.sub(r"\s+", " ", r["n"]).strip()
+    return derive(r)
+
+
+def derive(r):
+    r["r"] = outcome(r["t"]) if "العليا" not in r["o"] else ""
+    c = cites(r["t"], reasons(r["t"])[0], r["d"], "f")
+    if r.get("a"):
+        r["a"]["r"] = appeal_outcome(r["a"]["t"])
+        have = {(x[0], x[1]) for x in c}
+        c += [x for x in cites(r["a"]["t"], 0, r["a"]["d"] or r["d"], "a") if (x[0], x[1]) not in have]
+    r["c"] = c
+    return r
+
+
+def convert(x):
+    t, k = mask(x["t"])
+    r = {"n": re.sub(r"\s+", " ", x["no"] or "").strip(), "id": x["id"], "d": x["hd"] or "", "o": re.sub(" +", " ", x["court"] or "").strip(), "y": (x["city"] or "").strip(), "t": t}
+    if x.get("ap") and x["ap"].get("t"):
+        a = x["ap"]
+        at, k2 = mask(a["t"])
+        k += k2
+        r["a"] = {"n": re.sub(r"\s+", " ", a["no"] or "").strip(), "d": a["hd"] or "", "o": (a["court"] or "").strip(), "y": (a["city"] or "").strip(), "t": at}
+    r["m"] = k
+    return derive(r)
+
+
+# ---------- الملفات ----------
+def shard(r):
+    return (r["d"][:7] or "0000") if r["d"][:4] >= "1441" else (r["d"][:4] or "0000")
+
+
+def load():
+    for f in sorted(DIR.glob("*.json.xz")):
+        yield from json.loads(lzma.decompress(f.read_bytes()))
+
+
+def save(recs):
+    DIR.mkdir(parents=True, exist_ok=True)
+    by = defaultdict(list)
+    for r in recs:
+        by[shard(r)].append(r)
+    for k, v in by.items():
+        v.sort(key=lambda r: (r["d"], r["n"], r["id"]))
+        b = lzma.compress(json.dumps(v, ensure_ascii=False, separators=(",", ":")).encode(), preset=9 | lzma.PRESET_EXTREME)
+        f = DIR / f"{k}.json.xz"
+        if not f.exists() or f.read_bytes() != b:
+            f.write_bytes(b)
+
+
+def read(files):
+    parts = defaultdict(dict)
+    for fn in files:
+        if str(fn).endswith(".gz"):  # ملف واحد من المتصفح: سجل في كل سطر
+            with gzip.open(fn, "rt", encoding="utf-8") as fh:
+                yield from (json.loads(x) for x in fh if x.strip())
+            continue
+        d = json.loads(Path(fn).read_text(encoding="utf-8"))
+        for p in re.findall(r"@@BEGIN@@(.*?)@@END@@", "".join(x.get("text", "") for x in d), re.S):
+            if p.startswith("@P"):
+                i, k, c, s = p[2:].split("|", 3)
+                parts[i][int(k)] = (int(c), s)
+                continue
+            for line in p.split("\n"):
+                if line.startswith("{"):
+                    yield json.loads(line)
+    for i, v in parts.items():
+        c = next(iter(v.values()))[0]
+        if len(v) == c:
+            yield json.loads("".join(v[k][1] for k in range(c)))
+        else:
+            print("ناقص الأجزاء:", i)
+
+
+if __name__ == "__main__":
+    from multiprocessing import Pool
+    a = sys.argv[1:]
+    if a[:1] == ["import"]:
+        have = {r["id"]: r for r in load()}
+        raw = {x["id"]: x for x in read(a[1:])}
+        with Pool() as pool:
+            for r in pool.imap_unordered(convert, raw.values(), 50):
+                have[r["id"]] = r
+        save(have.values())
+        print("وصل", len(raw), "والمجموع", len(have))
+    elif a[:1] == ["redo"]:
+        with Pool() as pool:
+            save(pool.map(redo, list(load()), 100))
+    else:
+        R = list(load())
+        print(len(R), "حكمًا،", sum(len(r["t"]) + len(r.get("a", {}).get("t", "")) for r in R) // 10 ** 6, "مليون حرف")
+        print(sorted(Counter(r["d"][:4] for r in R).items()))
+        print("بلا مواد:", sum(not r["c"] for r in R), "النتيجة:", Counter(r["r"] for r in R).most_common(), "الاستئناف:", Counter(r["a"]["r"] for r in R if r.get("a")).most_common())
+        print(Counter(c[0] for r in R for c in r["c"]).most_common(40))
+        print("حجب:", sum(r["m"] for r in R), "في", sum(r["m"] > 0 for r in R))

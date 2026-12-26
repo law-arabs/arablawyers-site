@@ -18,6 +18,7 @@ build.py يستدعي load() وrender_*() لعرض الأحكام تحت كل م
 import html, json, re, sys
 from collections import Counter
 from pathlib import Path
+from urllib.parse import quote
 
 ROOT = Path(__file__).resolve().parent.parent
 DIR = ROOT / "content/precedents"
@@ -237,7 +238,7 @@ def count_phrase(k):
 
 
 def url(it):
-    return f"https://laws.moj.gov.sa/ar/JudicialDecisionsList/1/{it['id']}"
+    return f"/hukm/{it['k']}" if it.get("k") else f"https://laws.moj.gov.sa/ar/JudicialDecisionsList/1/{it['id']}"
 
 
 def li(it, c):
@@ -246,19 +247,19 @@ def li(it, c):
         lvl = "قرار " + ("الهيئة الدائمة" if "الدائمة" in court else "المحكمة العليا")
     else:
         lvl = "حكم ابتدائي" if it.get("level") == "first-final" else "حكم صدر فيه استئناف"
-    # نتيجة الاستئناف غير محفوظة في بياناتنا: لا يوصف الحكم بأنه مؤيد أو معدل، ويُنبَّه القارئ
+    # نتيجة الاستئناف تُذكر إن قُرئت من منطوقه (content/moj-full)، وإلا نُبّه القارئ إلى مراجعتها
     apn = ""
     if it.get("appeal"):
         ap = it["appeal"]
         ref = "، ".join(filter(None, [f"رقمه {ap['no']}" if ap.get("no") and ap["no"] != it.get("no") else "", f"تاريخه {hdate(ap['hd'])}" if ap.get("hd") else ""]))
         src = "والاستناد إلى المادة ورد في أسباب حكم الاستئناف. " if c.get("part") == "a" else ""
-        apn = f'<p class="pap"><b>صدر في القضية حكم استئناف{" (" + E(ref) + ")" if ref else ""}.</b> {src}راجع نتيجته في النص الكامل قبل الاحتجاج بالحكم.</p>'
+        apn = f'<p class="pap"><b>صدر في القضية حكم استئناف{" (" + E(ref) + ")" if ref else ""}.</b> {src}{"نتيجته: " + E(ap["r"]) + " (قراءة آلية لمنطوقه)." if ap.get("r") else "راجع نتيجته في النص الكامل قبل الاحتجاج بالحكم."}</p>'
     via = ' <span class="pv" title="ذكرت المحكمة النظام صراحة قبلها ثم أحالت إليه بعبارة «النظام ذاته»">بإحالة «النظام ذاته»</span>' if c.get("via") == "r" else ""
     op = f'<p class="pop"><b>المنطوق:</b> {E(it["op"])}</p>' if it.get("op") else ""
     return (f'<li class="pc"><div class="prh"><span class="prt">{lvl}</span> <b>{E(it.get("court") or "")}{(" – " + E(it["city"])) if it.get("city") else ""}</b>'
             f' · رقم {E(it.get("no") or "")} · {E(hdate(it.get("date") or ""))}{via}</div>'
             f'<blockquote>«{E(c["ex"])}»</blockquote>{op}{apn}'
-            f'<a class="psrc" href="{E(url(it))}" rel="nofollow noopener" target="_blank">نص الحكم كاملًا في {SRC_NAME} ↗</a></li>')
+            + (f'<a class="psrc" href="{url(it)}">اقرأ نص الحكم كاملًا ←</a></li>' if it.get("k") else f'<a class="psrc" href="{E(url(it))}" rel="nofollow noopener" target="_blank">نص الحكم كاملًا في {SRC_NAME} ↗</a></li>'))
 
 
 NOTE = (f'<p class="pnote">مصدر الأحكام: <a href="{SRC_URL}" rel="nofollow noopener" target="_blank">{SRC_NAME}</a> (منشورة رسميًا مع حجب أسماء الأطراف). '
@@ -317,11 +318,11 @@ def render_law(items, n, more_url=None, top=1):
             f'<ul class="plist">{lst}</ul>{more}{NOTE}</details>')
 
 
-def render_madda(items, n, top=25):
+def render_madda(items, n, top=25, slug=None):
     if not items:
         return ""
-    more = (f'<p class="pmore">ويُعرض هنا أحدث {top} حكمًا من {len(items)}. ابحث عن غيرها في '
-            f'<a href="{SRC_URL}" rel="nofollow noopener" target="_blank">{SRC_NAME}</a> بعبارة «المادة ({n})» واسم النظام.</p>') if len(items) > top else ""
+    more = (f'<p class="pmore">يُعرض هنا أحدث {top} حكمًا. <a href="/hukm/?l={quote(slug)}&amp;art={n}">تصفّح الأحكام التي طبّقت المادة ({n}) بنصوصها الكاملة، وصفّها بالنتيجة والمدينة والسنة ←</a></p>'
+            if slug and any(it.get("k") for it, _ in items) else "") if len(items) > top else ""
     return (analysis(items, n) + f'<h2 id="prec">أحكام قضائية استندت إلى المادة ({n}) <small>({len(items)})</small></h2>'
             f'<ul class="plist">{"".join(li(it, c) for it, c in items[:top])}</ul>{more}{NOTE}')
 

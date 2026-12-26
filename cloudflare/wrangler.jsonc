@@ -5,7 +5,11 @@
   "account_id": "c85655bc5aacf462341d6cf36117a734",
   "compatibility_date": "2026-12-01",
   "workers_dev": true,
+  // صفحات الأحكام /hukm/<رقم> ونصوص بحثها يركبها العامل من أجزاء /hk/ (tools/hukm.py)، وبقية الموقع ملفات ثابتة
+  "main": "worker.js",
   "assets": {
+    "binding": "ASSETS",
+    "run_worker_first": ["/hukm/*", "/ds/p/j/*"],
     "directory": "../_site",
     "html_handling": "auto-trailing-slash",
     "not_found_handling": "404-page"

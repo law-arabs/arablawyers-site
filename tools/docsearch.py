@@ -92,11 +92,28 @@ def F(sub, org="", city="", laws=(), valid=""):
     return (sub, org or "", city or "", tuple(laws), valid or "")
 
 
-def collect(root, madda):
+def collect(root, madda, hukm=None):
     docs = []  # (مفتاح الترتيب، السجل، نص العنوان، نص الفهرس، الأرقام، النص، الأرقام الواردة، بيانات التصفية)
     C = root / "content"
 
-    # الأحكام القضائية (البوابة القانونية لوزارة العدل)
+    # أحكام البوابة القانونية بنصوصها الكاملة (content/moj-full، tools/hukm.py): تُفهرس الأسباب والمنطوق والاستئناف دون الوقائع
+    full = hukm.load() if hukm else []
+    done = {r["id"] for r in full}
+    lt = {L[1]: L[0] for L in hukm.M.lawtable()} if full else {}
+    for r in full:
+        a, sup = r.get("a") or {}, "العليا" in r["o"]
+        title = hukm.name(r) + (f" في {r['p']}" if r["p"] else "") + (f" رقم {r['n']}" if r["n"] else "")
+        sub = " · ".join(filter(None, ["بنصه الكامل", hfmt(r["d"]), r["r"], ("الاستئناف: " + a["r"]) if a.get("r") else ("صدر فيه استئناف" if a else "")]))
+        body = hukm.search_text(r)
+        laws = sorted({lt[c[0]] for c in r["c"] if c[0] in lt})
+        rec = [0, title, sub, "", f"/hukm/{r['k']}", 0]
+        mp = next((madda[(c[0], c[1])] for c in r["c"] if (c[0], c[1]) in madda), None)
+        if mp:
+            rec.append(mp)
+        docs.append((hsort(r["d"]), rec, title + " " + " ".join(laws), "حكم قضائي سابقه " + r["r"] + " " + body, [x for x in dict.fromkeys([r["n"], a.get("n")]) if x], ("@j", r["k"], body), mentioned(body),
+                     F("قرار المحكمة العليا" if sup else ("حكم صدر فيه استئناف" if a else "حكم ابتدائي"), r["o"], r["y"], laws)))
+
+    # ما لم يرد فيها من الأحكام المفهرسة تحت المواد (البوابة القانونية لوزارة العدل)
     pd = C / "precedents"
     if pd.exists():
         names = {}
@@ -112,6 +129,8 @@ def collect(root, madda):
             lname = db.get("name") or names.get(db["law"]) or db["law"].replace("_", " ")
             sl = [db["law"]] + db.get("aliases", [])
             for it in db["items"]:
+                if it["id"] in done:
+                    continue
                 k = it.get("no") or it["id"]
                 e = P.setdefault(k, {"it": it, "cites": []})
                 for n, c in it["cites"].items():
@@ -288,9 +307,9 @@ def collect(root, madda):
     return docs
 
 
-def build(root, out, madda=None):
+def build(root, out, madda=None, hukm=None):
     """madda: {(slug, رقم المادة): مسار صفحة المادة}"""
-    docs = collect(Path(root), madda or {})
+    docs = collect(Path(root), madda or {}, hukm)
     docs.sort(key=lambda d: d[0], reverse=True)
     base = Path(out) / "ds"
     (base / "i").mkdir(parents=True, exist_ok=True)
@@ -304,8 +323,11 @@ def build(root, out, madda=None):
         if len(d) > 5 and d[5] and d[5][2].strip():
             hk, n, txt = d[5]
             n = str(n) if re.fullmatch(r"[A-Za-z0-9_-]+", str(n)) else hashlib.md5(str(n).encode()).hexdigest()[:12]
-            (base / "p" / hk).mkdir(exist_ok=True)
-            (base / "p" / hk / f"{n}.txt").write_text(txt, encoding="utf-8")
+            if hk == "@j":  # نصه في أجزاء /hk/، ويقدمه العامل cloudflare/worker.js
+                hk = "j"
+            else:
+                (base / "p" / hk).mkdir(exist_ok=True)
+                (base / "p" / hk / f"{n}.txt").write_text(txt, encoding="utf-8")
             while len(rec) < 7:
                 rec.append(None)
             rec[7:] = [f"/ds/p/{hk}/{n}.txt"]
