@@ -9,9 +9,14 @@ let IDX = null; // يبقى في ذاكرة العامل بين الطلبات
 
 async function load(env) {
   if (IDX) return IDX;
-  const get = (p) => env.ASSETS.fetch(new Request("https://assets.local/" + p));
+  const get = async (p) => {
+    const r = await env.ASSETS.fetch(new Request("https://assets.local/" + p));
+    if (!r.ok) throw new Error("asset " + p);
+    return r;
+  };
   const [m, v, p, k] = await Promise.all([get("meta.json").then((r) => r.json()), get("v.bin").then((r) => r.arrayBuffer()), get("p.bin").then((r) => r.arrayBuffer()), get("k.bin").then((r) => r.arrayBuffer())]);
   const P = new Float32Array(p);
+  if (!m.n || v.byteLength !== m.n * m.dim) throw new Error("index");
   IDX = { meta: m, V: new Int8Array(v), mu: P.subarray(0, 1024), P: P.subarray(1024), K: new Uint8Array(k), chunks: new Map() };
   return IDX;
 }

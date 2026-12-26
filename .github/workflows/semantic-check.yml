@@ -1,0 +1,23 @@
+# فحص البحث بالمعنى على العامل الحي بأسئلة يدخلها من يشغّله (لا يغيّر شيئًا)
+name: Semantic search check
+on:
+  workflow_dispatch:
+    inputs:
+      q:
+        description: "عبارات البحث، بينها |"
+        default: "الفصل التعسفي|فصل العامل بدون سبب|التعويض عن الضرر المعنوي|حضانة الأطفال بعد الطلاق|الشيك بدون رصيد"
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          Q: ${{ inputs.q }}
+        run: |
+          IFS='|' read -ra A <<< "$Q"
+          for x in "${A[@]}"; do
+            echo "## $x" | tee -a "$GITHUB_STEP_SUMMARY"
+            curl -s -G https://altalhi-search.arablawyers-com.workers.dev/q -A altalhi-check --data-urlencode "q=$x" --data-urlencode "l=10" --data-urlencode "d=5" -H 'Origin: https://arablawyers.xyz' > r.json
+            python3 -c "import json;d=json.load(open('r.json'));print('\n'.join([f\"- {x['sc']} {x['t']} م{x['a']}\" for x in d.get('l',[])]+[f\"- {x['sc']} {x['x']}: {x['t'][:90]}\" for x in d.get('d',[])]) or json.dumps(d,ensure_ascii=False))" | tee -a "$GITHUB_STEP_SUMMARY"
+          done
