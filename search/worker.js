@@ -1,7 +1,10 @@
 // البحث بالمعنى لموقع الطلحي للمحاماة — عامل Cloudflare. الشرح: docs/SEARCH.md («البحث بالمعنى»)
 // GET  /q?q=نص&l=8&d=6  ← أقرب المواد والوثائق في المعنى (لا يحفظ نص البحث ولا يسجله)
 // POST /embed            ← متجهات النصوص لـtools/semantic.py (برمز EMBED_KEY وحده)
-import { core, norm, topk } from "./lib.js";
+import CONCEPTS from "../content/search-concepts.json";
+import { concepts, core, norm, topk } from "./lib.js";
+
+const EXPAND = concepts(CONCEPTS.map);
 
 const MODEL = "@cf/baai/bge-m3";
 const ORIGINS = new Set(["https://arablawyers.xyz", "https://www.arablawyers.xyz", "https://arablawyers-site.arablawyers-com.workers.dev"]);
@@ -14,10 +17,13 @@ async function load(env) {
     if (!r.ok) throw new Error("asset " + p);
     return r;
   };
-  const [m, v, p, k] = await Promise.all([get("meta.json").then((r) => r.json()), get("v.bin").then((r) => r.arrayBuffer()), get("p.bin").then((r) => r.arrayBuffer()), get("k.bin").then((r) => r.arrayBuffer())]);
+  const m = await (await get("meta.json")).json();
+  const [parts, p, k] = await Promise.all([Promise.all((m.parts || ["v.bin"]).map(async (f) => new Int8Array(await (await get(f)).arrayBuffer()))), get("p.bin").then((r) => r.arrayBuffer()), get("k.bin").then((r) => r.arrayBuffer())]);
+  const v = new Int8Array(parts.reduce((a, x) => a + x.length, 0));
+  parts.reduce((o, x) => (v.set(x, o), o + x.length), 0);
   const P = new Float32Array(p);
-  if (!m.n || v.byteLength !== m.n * m.dim) throw new Error("index");
-  IDX = { meta: m, V: new Int8Array(v), mu: P.subarray(0, 1024), P: P.subarray(1024), K: new Uint8Array(k), chunks: new Map() };
+  if (!m.n || v.length !== m.n * m.dim) throw new Error("index");
+  IDX = { meta: m, V: v, mu: P.subarray(0, 1024), P: P.subarray(1024), K: new Uint8Array(k), chunks: new Map() };
   return IDX;
 }
 
@@ -54,12 +60,13 @@ export default {
     if (hit) { const r = new Response(hit.body, hit); Object.entries(h).forEach(([a, b]) => r.headers.set(a, b)); return r; }
 
     try {
-      const [idx, e] = await Promise.all([load(env), env.AI.run(MODEL, { text: [q] })]);
+      const [idx, e] = await Promise.all([load(env), env.AI.run(MODEL, { text: [EXPAND(q)] })]);
       const qv = core(e.data[0], idx.mu, idx.P, idx.meta.dim);
-      const [L, D] = topk(qv, idx.V, idx.K, idx.meta.dim, [nl, nd]);
+      const [L, D] = topk(qv, idx.V, idx.K, idx.meta.dim, [nl * 2, nd * 2]);
       const [rl, rd] = await Promise.all([rows(env, idx, L.map((x) => x[0])), rows(env, idx, D.map((x) => x[0]))]);
-      const out = (R, S) => R.map((r, i) => r && { t: r[1], a: r[2], u: r[3], s: r[4], x: r[5], st: r[6], sc: Math.round(S[i][1] * 1000) / 1000 }).filter(Boolean);
-      const res = Response.json({ l: out(rl, L), d: out(rd, D) }, { headers: { ...h, "Cache-Control": "public, max-age=86400" } });
+      // المادة نفسها في نسختين (النظام، والنظام ولائحته) والحكم المكرر: يُعرض أولهما وحده
+      const out = (R, S, n) => { const seen = new Set(); return R.map((r, i) => r && { t: r[1], a: r[2], u: r[3], s: r[4], x: r[5], st: r[6], sc: Math.round(S[i][1] * 1000) / 1000 }).filter((x) => x && !seen.has(x.s) && seen.add(x.s)).slice(0, n); };
+      const res = Response.json({ l: out(rl, L, nl), d: out(rd, D, nd) }, { headers: { ...h, "Cache-Control": "public, max-age=86400" } });
       ctx.waitUntil(caches.default.put(key, res.clone()));
       return res;
     } catch (err) {

@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { core, norm, topk } from "../lib.js";
+import { concepts, core, norm, topk } from "../lib.js";
+import MAP from "../../content/search-concepts.json" with { type: "json" };
 
 test("norm يحذف التشكيل وعلامات التنصيص", () => {
   assert.equal(norm(' «الفَصْلُ  التعسفي» '), "الفصل التعسفي");
@@ -21,4 +22,11 @@ test("core يسقط المتجه على المكوّنات ويطبعه", () => 
   const v = new Float32Array(1024); v[0] = 3; v[1] = 4;
   const o = core(v, mu, P, 2);
   assert.ok(Math.abs(o[0] - 0.6) < 1e-6 && Math.abs(o[1] - 0.8) < 1e-6);
+});
+
+test("القاموس يضيف العبارة النظامية للمصطلح", () => {
+  const e = concepts(MAP.map);
+  assert.match(e("الفصل التعسفي"), /لسبب غير مشروع.*الفصل التعسفي$/);
+  assert.match(e("مكافاة نهاية الخدمة للعامل"), /^مكافأة نهاية الخدمة المستحقة/);
+  assert.equal(e("نزع الملكية"), "نزع الملكية");
 });

@@ -41,3 +41,17 @@ export function topk(q, V, K, dim, ks) {
   }
   return best.map((b, k) => b.sort((x, y) => y[1] - x[1]).slice(0, ks[k]));
 }
+
+// تطبيع المطابقة للقاموس: الهمزات والتاء المربوطة والألف المقصورة
+const fold = (s) => norm(s).replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي");
+
+// قاموس مصطلحات الممارسين (content/search-concepts.json): يضيف إلى البحث عبارته النظامية قبل حساب متجهه
+export function concepts(map) {
+  const list = map.flatMap(([keys, text]) => keys.split("|").map((k) => [fold(k), text])).sort((a, b) => b[0].length - a[0].length);
+  return (q) => {
+    let f = fold(q);
+    const add = [];
+    for (const [k, t] of list) if (f.includes(k)) { add.push(t); f = f.split(k).join(" "); }
+    return add.length ? `${add.join("، ")}. ${q}` : q;
+  };
+}
