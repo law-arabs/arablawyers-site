@@ -99,13 +99,14 @@ def embed(url, key):
         body = json.dumps({"texts": [t for _, t in b]}).encode("utf-8")
         for attempt in range(6):
             try:
-                rq = urllib.request.Request(url.rstrip("/") + "/embed", data=body, headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"})
+                rq = urllib.request.Request(url.rstrip("/") + "/embed", data=body, headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json", "User-Agent": "altalhi-semantic/1.0"})
                 with urllib.request.urlopen(rq, timeout=120) as r:
                     v = json.loads(r.read())["v"]
                 assert len(v) == len(b)
                 return [(k, np.asarray(x, dtype=np.float16)) for (k, _), x in zip(b, v)]
             except Exception as e:  # noqa: BLE001
-                print("retry", attempt, type(e).__name__, str(e)[:120], flush=True)
+                body = e.read()[:200].decode("utf-8", "replace") if hasattr(e, "read") else ""
+                print("retry", attempt, type(e).__name__, str(e)[:120], body, flush=True)
                 time.sleep(3 * (attempt + 1))
         raise RuntimeError("embed failed")
 
