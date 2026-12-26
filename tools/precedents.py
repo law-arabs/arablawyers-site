@@ -309,6 +309,28 @@ def analysis(items, n, least=10):
             '<p class="pnote">الأعداد للأحكام المفهرسة في هذا الموقع وحدها، لا لكل ما أصدرته المحاكم. وتصنيف المنطوق آلي، ويصف نتيجة الدعوى كلها لا أثر هذه المادة فيها.</p>')
 
 
+def samples(items, n, least=10):
+    """نموذج حديث من كل نتيجة انتهت إليها الأحكام: في الدعوى، ثم في الاستئناف."""
+    if len(items) < least:
+        return ""
+    got = {}
+    for it, _ in items:
+        if not it.get("k"):
+            continue
+        ap = (it.get("appeal") or {}).get("r")
+        keys = ["استئناف: " + ap] if ap else [] if it.get("appeal") else [outcome(it)]
+        for x in keys:
+            if x and not x.startswith("منطوق"):
+                got.setdefault(x, []).append(it)
+    if len(got) < 2:
+        return ""
+    row = lambda k, v: (f'<li><a href="{url(v[0])}"><b>{E(k)}</b>: {E(v[0].get("court") or "")}{(" – " + E(v[0]["city"])) if v[0].get("city") else ""} رقم {E(v[0].get("no") or "")}</a>'
+                        f'<span class="om">{E(hdate(v[0].get("date") or ""))} · وله {len(v):,} من الأحكام المنشورة هنا</span></li>')
+    order = sorted(got.items(), key=lambda kv: (kv[0].startswith("استئناف"), -len(kv[1])))
+    return (f'<h2 id="trends">نموذج من كل نتيجة</h2><p>أحدث حكم من كل نتيجة انتهت إليها الدعاوى التي طُبقت فيها المادة ({n})، لتقارن بين الوقائع. والنتيجة قراءة آلية للمنطوق.</p>'
+            f'<ol class="olist">{"".join(row(k, v) for k, v in order)}</ol>')
+
+
 def render_law(items, n, more_url=None, top=1):
     if not items:
         return ""
@@ -323,7 +345,7 @@ def render_madda(items, n, top=25, slug=None):
         return ""
     more = (f'<p class="pmore">يُعرض هنا أحدث {top} حكمًا. <a href="/hukm/?l={quote(slug)}&amp;art={n}">تصفّح الأحكام التي طبّقت المادة ({n}) بنصوصها الكاملة، وصفّها بالنتيجة والمدينة والسنة ←</a></p>'
             if slug and any(it.get("k") for it, _ in items) else "") if len(items) > top else ""
-    return (analysis(items, n) + f'<h2 id="prec">أحكام قضائية استندت إلى المادة ({n}) <small>({len(items)})</small></h2>'
+    return (analysis(items, n) + samples(items, n) + f'<h2 id="prec">أحكام قضائية استندت إلى المادة ({n}) <small>({len(items)})</small></h2>'
             f'<ul class="plist">{"".join(li(it, c) for it, c in items[:top])}</ul>{more}{NOTE}')
 
 
