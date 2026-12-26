@@ -6,7 +6,7 @@ on:
     branches: [main]
     paths: ["content/**", "tools/semantic.py", "tools/lawsearch.py", "tools/docsearch.py", "search/**", ".github/workflows/semantic.yml"]
   pull_request:
-    paths: ["search/**", "tools/semantic.py", ".github/workflows/semantic.yml"]
+    paths: ["search/**", "content/search-concepts.json", "tools/semantic.py", "tools/search_terms.py", ".github/workflows/semantic.yml"]
   workflow_dispatch:
 permissions:
   contents: read
@@ -22,6 +22,9 @@ jobs:
         with: { node-version: "22" }
       - run: npm ci && npm test
         working-directory: search
+      # عبارات القاموس من النص النافذ. عند الطلب فقط: تعديل نظام لا يوقف نشر البحث
+      - if: github.event_name == 'pull_request'
+        run: python3 tools/search_terms.py
   deploy:
     if: github.event_name != 'pull_request'
     needs: test
@@ -71,7 +74,8 @@ jobs:
       - run: python tools/semantic.py pack
       - name: Deploy with vectors
         working-directory: search
-        run: npx wrangler deploy --var VERSION:$(python -c "import json;print(json.load(open('assets/meta.json'))['ver'])")
+        # الإصدار مفتاح الذاكرة المؤقتة: من المتجهات والقاموس معًا، فيظهر أثر تغيير القاموس وحده فورًا
+        run: npx wrangler deploy --var VERSION:$(python -c "import json;print(json.load(open('assets/meta.json'))['ver'])")-$(sha256sum ../content/search-concepts.json | cut -c1-8)
       - name: Check
         run: |
           sleep 15
