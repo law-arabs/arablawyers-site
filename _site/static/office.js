@@ -285,6 +285,11 @@
     root.querySelector('.sd').scrollLeft = sx; scrollTo(0, sy);
   }
   function go(v, arg) { S.view = v; S.arg = arg || ''; S.q = ''; if (v !== 'fin') S.f = {}; history.replaceState(null, '', location.pathname + location.search + '#' + v + (arg ? '/' + arg : '')); paint(); scrollTo(0, 0); }
+  // شرح البرنامج بالفيديو (static/tour.js) طوال مدة التجربة، ولمن أراده بعدها رابطه في الدليل
+  function tour() {
+    if (DEMO || S.off.plan !== 'trial' || localStorage.getItem('of_tour_' + S.oid)) return '';
+    return sec('تعرّف على البرنامج', '<p class="em">شرح مصوّر قصير من شاشات البرنامج نفسها، ومعه نصه مكتوبًا.</p><div class="ac"><a class="b" href="/static/video/offices-w.mp4" data-tour="offices">شرح البرنامج</a><a class="b g" href="/static/video/clients-w.mp4" data-tour="clients">كيف تطلب خدمة قانونية</a></div>', B('hidetour', 'أخفه', 'g s'));
+  }
   var V = {};
   V.dash = function () {
     var ev = all('event').filter(function (e) { return !e.done; }).sort(evd), up = ev.filter(function (e) { var n = days(e.date); return n >= 0 && n <= 14; }), past = ev.filter(function (e) { return days(e.date) < 0; });
@@ -292,7 +297,7 @@
     var poa = PRO.poas().filter(function (p) { return p.e && days(p.e) <= 30; }).sort(by('e')), un = isL() ? all('case').filter(dirtyShare) : [], rv = isL() ? all('draft').filter(function (d) { return d.st === 'review'; }) : [];
     var late = canFin() ? all('fee').map(function (f) { return { f: f, s: feeState(f) }; }).filter(function (x) { return x.s.late > 0; }) : [], lb = +localStorage.getItem('of_bk_' + S.oid) || 0;
     return hd(esc(fmt(today(), { weekday: 'long', day: 'numeric', month: 'long' })) + ' <small style="font-weight:400;font-size:15px;color:var(--mut)">' + esc(hij(today())) + '</small>', addB('event', { kind: 'hearing' }) + addB('case')) +
-      PRO.start() +
+      tour() + PRO.start() +
       '<div class="kp">' + kpi(all('case').filter(isOpen).length, 'ملف قائم', 'cases') + kpi(up.filter(function (e) { return e.kind === 'hearing'; }).length, 'جلسة خلال 14 يومًا', 'cal') + kpi(dl, 'مهلة نظامية خلال 14 يومًا', 'cal', dl) + kpi(tk.length, 'مهمة مفتوحة', 'tasks') + (canFin() ? kpi(mon(sum(late, function (x) { return x.s.late; })), 'دفعات متأخرة', 'fin', late.length) : '') + '</div>' +
       '<div class="g2">' + sec('المواعيد القادمة', UL(up.slice(0, 10), evLi)) + sec('المهام', UL(tk.slice(0, 10), tkLi)) +
       (rv.length ? sec('مسودات تنتظر اعتمادك', UL(rv, function (d) { return '<li>' + L(d.id) + '<span class="m">' + esc(who(d.cr)) + '</span></li>'; })) : '') +
@@ -471,6 +476,7 @@
   var NOREC = ['kick', 'uninv'];
   function run(a, b) { if (!A[a] || (b.dataset.id && NOREC.indexOf(a) < 0 && !get(b.dataset.id))) return; Promise.resolve(A[a](b)).catch(function (x) { toast(errT(x)); draw(); }); }
   var A = {
+    hidetour: function () { localStorage.setItem('of_tour_' + S.oid, 1); paint(); },
     go: function (b) { go(b.dataset.v); }, 'new': function (b) { edit(b.dataset.t, null, b.dataset.i ? JSON.parse(b.dataset.i) : null); },
     open: function (b) { var r = get(b.dataset.id); if (r.t === 'case' || r.t === 'client') go(r.t, r.id); else if (r.t === 'draft') draftView(r); else edit(r.t, r.id); }, edit: function (b) { var r = get(b.dataset.id); edit(r.t, r.id); },
     trash: async function (b) {
@@ -625,7 +631,7 @@
         try { await bt.commit(); done = q; } catch (x) { if (q === 2 || x.code !== 'permission-denied') throw x; }
       }
       if (done === 2) toast('لم تُفتح تجربة جديدة: سبق استعمالها بهذا الحساب، أو أن ساعة جهازك غير مضبوطة. أُنشئ المكتب، وتُفتح الإضافة بعد الاشتراك.');
-      await showCode(code); await enter(u, oid, raw);
+      await showCode(code); await enter(u, oid, raw); if (window.alTour) alTour('offices');
     });
   }
   function join(u, j) {

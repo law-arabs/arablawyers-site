@@ -7,11 +7,8 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - run: (sudo apt-get update -qq; sudo apt-get install -y -qq ffmpeg) >/dev/null 2>&1; npm i --no-save playwright@1 >/dev/null && npx playwright install --with-deps chromium >/dev/null 2>&1
+      - run: npm i --no-save playwright@1 >/dev/null
       - run: |
-          sed -i 's/PORT = 8127/PORT = process.argv[2] === "clients" ? 8128 : 8127/' tools/video/tour.js
-          node tools/video/tour.js offices > o.log 2>&1 & node tools/video/tour.js clients > c.log 2>&1 & wait; cat o.log c.log
-          mkdir -p shots; cp *.log shots/; cp static/video/* shots/ || true
-          for f in static/video/*.mp4; do b=$(basename $f .mp4); s=640; c=4; case $b in *-m) s=300; c=8;; esac; ffmpeg -y -loglevel error -i $f -vf "fps=1/2,scale=$s:-1,tile=${c}x8" -frames:v 1 -q:v 4 shots/sheet-$b.jpg; done
+          mkdir -p shots; node tools/tests/dlg.js > shots/dlg.log 2>&1 || true; cat shots/dlg.log
           cd shots; git init -q -b out; git add -A; git -c user.name=ci -c user.email=ci@localhost commit -qm out
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" out:tmp-home-shots-out
