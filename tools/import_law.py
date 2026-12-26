@@ -229,6 +229,14 @@ def import_id(uid, quiet=False, rules=False, first=False, anytitle=False, approv
         return "موجود مسبقًا"
     s = fetch(url)
     title, dates, body = page_meta(s)
+    if (not title or not body) and url.startswith(BASE) and str(uid).isdigit():
+        # المسار الجديد في أم القرى (ديسمبر 2026): decisions-and-regulations/<القسم>/<المعرّف>؛ الأنظمة واللوائح في rules-and-regulations
+        url2 = f"{BASE}rules-and-regulations/{uid}"
+        if any(L.get("sourceUrl") == url2 for L in idx):
+            return "موجود مسبقًا"
+        title, dates, body = page_meta(fetch(url2))
+        if title and body:
+            url = url2
     if not title or not body:
         return "لا يوجد نص"
     # أم القرى تنشر أحيانًا النظام المعتمد بعنوان «مشروع نظام ...» بجوار قرار «الموافقة على مشروع نظام ...»

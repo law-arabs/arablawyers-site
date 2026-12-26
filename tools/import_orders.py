@@ -91,7 +91,14 @@ def fetch(url):
     return ""
 
 
+# أم القرى صارت (ديسمبر 2026) تنشر الجديد تحت decisions-and-regulations/<القسم>/<المعرّف>، ولا يفتح بالمسار القديم.
+# يُحفظ هنا المسار الذي ظهر في القائمة ليُفتح به المستند.
+PATHS = {}
+
+
 def url_of(uid):
+    if uid in PATHS:
+        return f"{UQN}/decisions-and-regulations/{PATHS[uid]}"
     return f"{UQN}/details?p={uid[1:]}" if uid.startswith("p") else f"{UQN}/decisions-and-regulations/{uid}"
 
 
@@ -244,7 +251,11 @@ def scan(pages):
     for cat in CATS:
         for p in range(1, pages + 1):
             s = fetch(f"{UQN}/decisions/{cat}?pgno={p}")
-            ids = [(a or "p" + b) for a, b in dict.fromkeys(re.findall(r"decisions-and-regulations/(\d+)|details\?p=(\d+)", s))]
+            found = re.findall(r"decisions-and-regulations/((?:[a-z-]+/)?(\d+))|details\?p=(\d+)", s)
+            for path, a, b in found:
+                if a and "/" in path:
+                    PATHS[a] = path
+            ids = list(dict.fromkeys(a or "p" + b for _, a, b in found))
             new = [i for i in ids if i not in have]
             todo += [(i, cat) for i in new]
             if not new:
