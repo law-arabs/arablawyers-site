@@ -65,7 +65,7 @@ export default {
       const [L, D] = topk(qv, idx.V, idx.K, idx.meta.dim, [nl * 2, nd * 2]);
       const [rl, rd] = await Promise.all([rows(env, idx, L.map((x) => x[0])), rows(env, idx, D.map((x) => x[0]))]);
       // المادة نفسها في نسختين (النظام، والنظام ولائحته) والحكم المكرر: يُعرض أولهما وحده
-      const out = (R, S, n) => { const seen = new Set(); return R.map((r, i) => r && { t: r[1], a: r[2], u: r[3], s: r[4], x: r[5], st: r[6], sc: Math.round(S[i][1] * 1000) / 1000 }).filter((x) => x && !seen.has(x.s) && seen.add(x.s)).slice(0, n); };
+      const out = (R, S, n) => { const seen = new Set(); return R.map((r, i) => r && { t: r[1], a: r[2], u: r[3], s: r[4], x: r[5], st: r[6], sc: Math.round(S[i][1] * 1000) / 1000 }).filter((x) => { const k = x && (x.a ? x.t.replace(/ و(لائحته|لوائحه)( التنفيذية)?$/, "") + "|" + x.a : x.s); return x && !seen.has(k) && seen.add(k); }).slice(0, n); };
       const res = Response.json({ l: out(rl, L, nl), d: out(rd, D, nd) }, { headers: { ...h, "Cache-Control": "public, max-age=86400" } });
       ctx.waitUntil(caches.default.put(key, res.clone()));
       return res;
