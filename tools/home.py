@@ -141,10 +141,11 @@ def build(c):
                 + (f'<a class="pk-jump" href="#{k}-of">ما يمنحه الاشتراك وكيف تجرّبه {ARROW}</a>' if off else "") + f'</header>{inner}</div>{off}</div></section>')
 
     feat = (f'<div class="pk-f"><div><h3>{E(of["name"])}</h3><p>القضايا والعملاء والجلسات والمهل والأتعاب في مكان واحد، وبياناتك معمّاة لا يقرؤها غير مكتبك.</p>'
-            f'<p class="pk-fl"><a class="btn" href="/office" rel="nofollow">ابدأ تجربة 24 ساعة</a><a class="pk-l" href="/office?demo=1" rel="nofollow">شاهده ببيانات افتراضية {ARROW}</a><a class="pk-l" href="/law-office">تفاصيل البرنامج {ARROW}</a></p></div>'
+            f'<p class="pk-fl"><a class="btn" href="/office" rel="nofollow">ابدأ تجربة 24 ساعة</a><a class="pk-l" href="/office?demo=1" rel="nofollow">شاهده ببيانات افتراضية {ARROW}</a><a class="pk-l" href="/static/video/offices-w.mp4" data-tour="offices">شرح مصوّر {ARROW}</a><a class="pk-l" href="/law-office">تفاصيل البرنامج {ARROW}</a></p></div>'
             '<a class="pk-shot" href="/office?demo=1" rel="nofollow" tabindex="-1" aria-hidden="true"><img src="/static/img/office/dash.webp" alt="" width="1280" height="800" loading="lazy" decoding="async"></a></div>')
     steps = (f'<ol class="pk-st"><li><b>ترسل طلبك</b><span>تختار الخدمة وتكتب الوقائع من حسابك.</span></li><li><b>يصلك الرد</b><span>بالقبول أو الاعتذار خلال {E(sv["reply_days"])}.</span></li>'
-             '<li><b>توافق على العقد</b><span>عقد أتعاب مكتوب يحدد النطاق والمقابل.</span></li><li><b>يبدأ العمل</b><span>بعد السداد، وتتابع حالته من صفحة طلبك.</span></li></ol>')
+             '<li><b>توافق على العقد</b><span>عقد أتعاب مكتوب يحدد النطاق والمقابل.</span></li><li><b>يبدأ العمل</b><span>بعد السداد، وتتابع حالته من صفحة طلبك.</span></li></ol>'
+             f'<p class="pk-v"><a class="pk-l" href="/static/video/clients-w.mp4" data-tour="clients">شرح مصوّر: كيف تطلب خدمة {ARROW}</a></p>')
     who = (f'<p class="pk-who">يقدم هذه الخدمات {E(c["company"])}، والمحامي المسؤول {E(c["lawyer"])}، ترخيص رقم {E(c["lic"])}. '
            'ولا يلزمك الاشتراك لطلب خدمة واحدة، ولا تقوم علاقة التوكيل إلا بعد قبول الطلب وتوقيع العقد.</p>')
     body = panel("lawyers", "للمحامين ومكاتب المحاماة", "برنامج يدير مكتبك، ومكتبة تسند مذكراتك، وأدوات تضبط مهلك.",

@@ -36,6 +36,8 @@ const P = ['lawyers', 'clients', 'research'];
     await p.goBack(); await p.waitForTimeout(200); ok(await seen() === 'research', nm + ': زر الرجوع');
     await p.goto(U + '/', { waitUntil: 'load' }); ok(await seen() === 'research', nm + ': حفظ الاختيار'); ok(await p.evaluate(() => scrollY) < 5, nm + ': تبدأ من أعلى الصفحة عند العودة');
     await p.locator('.pk-d[data-path=lawyers]').focus(); await p.keyboard.press('Enter'); ok(await seen() === 'lawyers', nm + ': لوحة المفاتيح');
+    await p.locator('#lawyers [data-tour]').click(); const v = p.locator('dialog.tour video'); await v.waitFor(); ok(await v.evaluate((e) => new Promise((r) => { if (e.readyState) r(true); e.onloadedmetadata = () => r(true); e.onerror = () => r(false); setTimeout(() => r(false), 8000); })), nm + ': الفيديو لا يعمل'); await p.waitForTimeout(400);
+    const bx = await p.locator('dialog.tour').boundingBox(); ok(bx.y >= 0 && bx.y + bx.height <= height + 1 && bx.x >= 0 && bx.x + bx.width <= width + 1, `${nm}: نافذة الفيديو ${JSON.stringify(bx)}`); await shot('tour'); await p.keyboard.press('Escape'); await p.waitForTimeout(150); ok(await p.locator('dialog.tour').count() === 0, nm + ': إغلاق الفيديو');
     if (nm === 'm' && !LIVE) { const L = await p.evaluate(() => [...new Set([...document.querySelectorAll('main a[href^="/"]')].map((a) => a.getAttribute('href')))]); L.filter((u) => !file(u)).forEach((u) => bad.push('رابط لا صفحة له: ' + u)); }
     await cx.close();
     const c2 = await br.newContext({ ...o, javaScriptEnabled: false }), q = await c2.newPage(); if (!LIVE) await q.route((u) => u.hostname !== 'localhost', (r) => r.abort());
