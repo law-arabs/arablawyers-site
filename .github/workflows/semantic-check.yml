@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       q:
-        description: "عبارات البحث، بينها |"
+        description: "عبارات البحث، بينها | (أو terms لقائمة الاختبار كلها)"
         default: "الفصل التعسفي|فصل العامل بدون سبب|مكافأة نهاية الخدمة|الشرط الجزائي|التعويض عن الضرر المعنوي|حضانة الأطفال بعد الطلاق|الشيك بدون رصيد|الخلع"
 permissions:
   contents: read
@@ -12,7 +12,12 @@ jobs:
   check:
     runs-on: ubuntu-latest
     steps:
-      - env:
+      - if: inputs.q == 'terms'
+        uses: actions/checkout@v4
+      - if: inputs.q == 'terms'
+        run: python3 tools/search_terms.py live https://altalhi-search.arablawyers-com.workers.dev | tee -a "$GITHUB_STEP_SUMMARY"
+      - if: inputs.q != 'terms'
+        env:
           Q: ${{ inputs.q }}
         run: |
           IFS='|' read -ra A <<< "$Q"

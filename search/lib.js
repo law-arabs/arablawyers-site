@@ -46,12 +46,13 @@ export function topk(q, V, K, dim, ks) {
 const fold = (s) => norm(s).replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي");
 
 // قاموس مصطلحات الممارسين (content/search-concepts.json): يضيف إلى البحث عبارته النظامية قبل حساب متجهه
+// المفتاح يطابق أي موضع في البحث، وما بدأ بـ"=" يطابق الكلمة كاملة وحدها ("=الدية" لا تطابق "والديه")
 export function concepts(map) {
-  const list = map.flatMap(([keys, text]) => keys.split("|").map((k) => [fold(k), text])).sort((a, b) => b[0].length - a[0].length);
+  const list = map.flatMap(([keys, text]) => keys.split("|").map((k) => [k[0] === "=" ? ` ${fold(k.slice(1))} ` : fold(k), text])).sort((a, b) => b[0].length - a[0].length);
   return (q) => {
-    let f = fold(q);
+    let f = ` ${fold(q)} `;
     const add = [];
-    for (const [k, t] of list) if (f.includes(k)) { add.push(t); f = f.split(k).join(" "); }
+    for (const [k, t] of list) if (f.includes(k)) { if (!add.includes(t)) add.push(t); f = f.split(k).join(" "); }
     return add.length ? `${add.join("، ")}. ${q}` : q;
   };
 }
