@@ -52,7 +52,7 @@ def load():
     seen, by = set(), collections.defaultdict(list)
     for r in M.load():
         x = hashlib.md5((r["t"] + "|" + (r["a"]["t"] if r.get("a") else "")).encode()).digest()
-        if x in seen or not r["t"].strip():
+        if x in seen or len(r["t"].strip()) < 60:  # نشرته البوابة بلا نص
             continue
         seen.add(x)
         by[r["n"] if re.fullmatch(r"\d{4,14}", r["n"]) else ""].append(r)
