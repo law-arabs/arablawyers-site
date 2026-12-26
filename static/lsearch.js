@@ -186,7 +186,13 @@
     });
   }
 
-  window.LawSearch = { meta: meta, search: search, lawOf: function (i) { return lawOf(i); }, expand: expand, laws: laws, direct: direct, rows: rows, snip: snip, mark: mark, esc: esc, url: url, toks: toks, KIND: KIND, badge: badge };
+  // سؤال أو طلب، لا كلمات بحث: يُعرض معه المساعد النظامي. ويُنقل النص بعد علامة # فلا يبلغ خادمًا قبل أن يراجعه صاحبه
+  function asks(q) {
+    var w = q.trim().split(/\s+/);
+    return document.body.hasAttribute('data-ask') && !/["«“]/.test(q) && (w.length > 5 || (w.length > 2 && /[؟?]|^(?:هل|ما|ماذا|متى|كيف|كم|من|لماذا|ليش|وش|ايش|إيش|شنو|اريد|أريد|ابغى|أبغى|ابي|أبي|اكتب|أعد|أعدّ|اعد|جهز|جهّز|صغ|صُغ)\s/.test(q.trim())));
+  }
+  function askUrl(q) { return '/assistant#q=' + encodeURIComponent(q.trim()); }
+  window.LawSearch = { asks: asks, askUrl: askUrl, meta: meta, search: search, lawOf: function (i) { return lawOf(i); }, expand: expand, laws: laws, direct: direct, rows: rows, snip: snip, mark: mark, esc: esc, url: url, toks: toks, KIND: KIND, badge: badge };
 
   // ---------- الاقتراحات الفورية: لكل حقل يحمل data-ls ----------
   function attach(inp) {
@@ -218,7 +224,8 @@
           var ha = rs.length ? '<div class="lsg"><b>في نصوص المواد</b>' + rs.map(function (x) { return '<a href="' + url(x.L, x.a) + '"><span class="lk">م ' + esc(x.lab) + '</span><span><em>' + esc(x.L[1]) + badge(x.L) + '</em>' + snip(x.body, res.ts, 110) + '</span></a>'; }).join('') + '</div>' : '';
           var all = '<a class="lall" href="/search?q=' + encodeURIComponent(q) + '">عرض كل النتائج' + (res.ids.length ? ' (' + res.ids.length.toLocaleString('ar') + ' مادة)' : '') + ' ←</a>';
           var numq = /[0-9٠-٩]{4,}/.test(q);
-          box.innerHTML = (numq ? hd + dall + h + ha : h + ha + hd) + (h || ha ? all : (hd ? (numq ? '' : dall) : '<p class="lnone">لا نتائج. جرّب كلمة أقصر أو مرادفًا، أو رقم الحكم أو القرار.</p>'));
+          var ai = asks(q) ? '<div class="lsg"><b>المساعد النظامي</b><a href="' + askUrl(q) + '"><span class="lk">ذكاء اصطناعي</span><span><em>اسأل المساعد هذا السؤال</em>جواب من نصوص الأنظمة والأحكام بروابطها</span></a></div>' : '';
+          box.innerHTML = ai + (numq ? hd + dall + h + ha : h + ha + hd) + (h || ha ? all : (hd ? (numq ? '' : dall) : ai ? '' : '<p class="lnone">لا نتائج. جرّب كلمة أقصر أو مرادفًا، أو رقم الحكم أو القرار.</p>'));
           box.hidden = false; sel = -1;
         });
       });

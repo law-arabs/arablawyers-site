@@ -44,8 +44,9 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: "22" }
       - run: pip install markdown==3.7 pyyaml pillow && python build.py
+      # وسم assistant-eval-drafts يقيس المستندات (eval/drafts.js)، ومعه أرقام بعضها إن لزم
       # وسم assistant-eval-docs يقيس تحليل الوثائق وحده (eval/docs.js)
-      - run: npm ci && node eval/${{ github.event.label.name == 'assistant-eval-docs' && 'docs' || 'run' }}.js
+      - run: npm ci && node eval/${{ github.event.label.name == 'assistant-eval-docs' && 'docs' || startsWith(github.event.label.name, 'assistant-eval-drafts') && 'drafts' || 'run' }}.js
         working-directory: assistant
       - if: always()
         run: cat assistant/eval/out/summary.md >> "$GITHUB_STEP_SUMMARY"

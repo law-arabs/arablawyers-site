@@ -69,7 +69,18 @@ export function findLaw(laws, name) {
 
 export class Library {
   /** get(path) يعيد JSON أو null، وtext(path) يعيد نصًا أو "" */
-  constructor(get, text, site) { this.get = get; this.text = text; this.site = site; }
+  constructor(get, text, site, near) {
+    this.site = site; this.text = text;
+    /** near(نص، عدد المواد، عدد الوثائق) يعيد نتائج البحث بالمعنى {l, d} (search/worker.js). وبدونه يبقى البحث باللفظ وحده */
+    this.near = near || (async () => null);
+    this.get = get;
+  }
+
+  /** نسخة لطلب واحد: الملف الذي يتكرر طلبه في مسائل المستند يُجلب مرة. */
+  session() {
+    const seen = new Map();
+    return Object.assign(Object.create(this), { get: (p) => { if (!seen.has(p)) seen.set(p, this.get(p)); return seen.get(p); } });
+  }
 
   today() { return new Date(Date.now() + 3 * 36e5).toISOString().slice(0, 10); } // بتوقيت الرياض
 
@@ -94,7 +105,7 @@ export class Library {
     return { sc, idfs };
   }
 
-  /** plan: {question, terms?: [عبارات], laws?: [أسماء أنظمة مرجحة]} */
+  /** plan: {question, terms?: [عبارات], laws?: [أسماء أنظمة مرجحة], near?: [صيغ السؤال للبحث بالمعنى]} */
   async retrieve(plan, { laws = 10, judgments = 4, others = 4 } = {}) {
     const W = new Map();
     const add = (s, weight) => { for (const w of tokens(s)) if (!ASK.has(w) && !/^\d{1,2}$/.test(w)) W.set(w, Math.max(W.get(w) || 0, weight)); };
@@ -102,7 +113,7 @@ export class Library {
     for (const t of plan.terms || []) add(t, 0.9);
     const words = [...W].slice(0, 28).map(([w, weight]) => ({ w, weight }));
     if (!words.length) return [];
-    const [N, A, D] = await Promise.all([this.named(plan.question), this.articles(words, plan, laws), this.documents(words, judgments, others)]);
+    const [N, A, D, M] = await Promise.all([this.named(plan.question), this.articles(words, plan, laws), this.documents(words, judgments, others), this.meaning(plan, judgments, others)]);
     const direct = new Set(N.map((x) => x.url)), have = new Set(A.map((x) => x.url));
     // ألفاظ الواقعة قد تغلب على القاعدة العامة التي تحكمها («الفسخ بعد الإعذار» في سؤال عن الإيجار)،
     // فتُبحث كل عبارة من الخطة وحدها أيضًا وتُضم أعلى موادها
@@ -115,7 +126,120 @@ export class Library {
     const named = (plan.laws || []).map((x) => norm(x).replace(/\s+/g, " ").trim()); // من الأنظمة التي رجحتها الخطة وحدها
     const each = await Promise.all(single);
     for (const x of [...each.map((l) => l[0]), ...each.map((l) => l[1])]) if (x && named.includes(norm(x.law).trim()) && x.cover >= 0.6 && x.validity.state !== "repealed" && !have.has(x.url) && extra.length < 5) { have.add(x.url); extra.push(x); }
-    return [...N, ...[...A, ...extra].filter((x) => !direct.has(x.url)), ...D].map((s, i) => ({ ...s, id: `S${i + 1}` }));
+    // ما وافق المعنى ولم يوافق اللفظ: يُضم بعد نتائج اللفظ، والمادة نفسها في نسختي النظام تُعد واحدة
+    const same = new Set([...N, ...A, ...extra].map(twin)), docs = new Set(D.map((x) => x.url));
+    const add2 = M.articles.filter((x) => !same.has(twin(x)) && same.add(twin(x))).slice(0, 8);
+    return [...N, ...[...A, ...extra].filter((x) => !direct.has(x.url)), ...add2, ...D, ...M.docs.filter((x) => !docs.has(x.url))].map((s, i) => ({ ...s, id: `S${i + 1}` }));
+  }
+
+  /** مسائل المستند: لكل مسألة بحثها، ثم تُضم النتائج بلا تكرار، ومعها أحكام طبّقت مواد المسألة نفسها أو وافقت واقعتها. */
+  async issues(list, base, { laws = 5, others = 1, max = 34, cases = 8 } = {}) {
+    const all = await Promise.all([base && { x: { t: base.question, terms: base.terms }, got: await this.retrieve(base, { laws: 8, judgments: 4, others: 2 }) }, ...list.slice(0, 6).map(async (x) => {
+      const got = await this.retrieve({ question: x.t, terms: x.terms, laws: x.laws }, { laws, judgments: 4, others });
+      return { x, got, applied: await this.applied(got.filter((s) => s.kind === "article").slice(0, 3), x, 2) };
+    })].filter(Boolean));
+    const seen = new Set(), turn = (lists, k) => {
+      // بالتناوب بين المسائل حتى لا تستأثر الأولى بالحد
+      const out = [];
+      for (let n = 0; lists.some((l) => n < l.length) && out.length < k; n++) for (const l of lists) { const s = l[n]; if (s && out.length < k && !seen.has(twin(s))) { seen.add(twin(s)); out.push(s); } }
+      return out;
+    };
+    // الأحكام لها حصتها، فلا تزاحمها المواد: تُرتب في كل مسألة بشمولها ألفاظ المسألة وموضوع المستند معًا
+    const bag = (x) => new Set([x?.t || x?.question, ...(x?.terms || [])].flatMap((t) => tokens(t || "")).filter((w) => !ASK.has(w)).map(root)), topic = bag(base);
+    const share = (W, T) => (W.size ? [...W].filter((w) => T.has(w)).length / W.size : 0);
+    const market = [...list, base || {}].some((x) => (x.laws || []).some((l) => /السوق المالي/.test(l)));
+    const rank = ({ x, got, applied = [] }, kind, min) => {
+      const W = bag(x), done = new Set(applied.map((s) => s.url));
+      return [...(kind === "judgment" ? applied : []), ...got.filter((s) => (kind === "judgment") === (s.kind === "judgment") && !["article", "absent"].includes(s.kind) && !done.has(s.url))].filter((s) => market || !/\/crsd\//.test(s.url)).map((s) => {
+        const T = new Set(tokens(s.title + " " + s.text).map(root));
+        return { s, v: share(W, T) + 0.7 * share(topic, T) + (done.has(s.url) ? 0.25 : 0) - (s.past ? 0.2 : 0) };
+      }).filter((r) => r.v >= min).sort((a, b) => b.v - a.v).map((r) => r.s);
+    };
+    const arts = turn(all.map((l) => l.got.filter((s) => s.kind === "article" || s.kind === "absent")), max);
+    return [...arts, ...turn(all.map((l) => rank(l, "judgment", 0.55)), cases), ...turn(all.map((l) => rank(l, "other", 0.8)), 4)].map((s, i) => ({ ...s, id: `S${i + 1}` }));
+  }
+
+  async meaning(plan, nj, no) {
+    const law = (plan.laws || [])[0], q = [...new Set(plan.near || [plan.question]), plan.terms?.length && `${law ? law + ": " : ""}${plan.terms.slice(0, 4).join("، ")}`].filter(Boolean);
+    const got = (await Promise.all(q.map((x) => this.near(x.slice(0, 300), 8, 6).catch(() => null)))).filter(Boolean);
+    const mix = (k) => { const out = []; for (let i = 0; i < 8; i++) for (const g of got) if (g[k]?.[i]) out.push(g[k][i]); return out; };
+    const [articles, docs] = await Promise.all([this.byUrl([...new Set(mix("l").filter((x) => x.st !== "ملغى").map((x) => x.u))].slice(0, 12)), this.byIndex(mix("d"), nj, no)]);
+    return { articles, docs };
+  }
+
+  /** مواد بروابطها من فهرس الأنظمة، بنصها الساري وبترتيب الروابط. */
+  async byUrl(urls) {
+    const meta = await this.get("/ls/meta.json"), docs = new Map();
+    const doc = (law) => { if (!docs.has(law)) docs.set(law, this.document({ law })); return docs.get(law); };
+    const got = await Promise.all(urls.map(async (u) => {
+      const m = /\/saudi-laws\/([^#]+)#(.+)$/.exec(u || "");
+      if (!m) return null;
+      const x = (await doc(m[1]))?.items.find((i) => i.url.endsWith("#" + m[2]));
+      // النسخة التي تجمع النظام ولائحته أقدم غالبًا: تُقدَّم عليها المادة نفسها من نص النظام وحده
+      const base = x && FAMILY.test(x.law) && meta.laws.find((L) => L[1] === x.law.replace(FAMILY, ""));
+      const own = base && (await doc(base[0]))?.items.find((i) => i.article === x.article && overlap(new Set(tokens(i.text)), new Set(tokens(x.text))) > 0.4);
+      return own || x;
+    }));
+    return got.filter((x) => x && x.validity.state !== "repealed").map((x) => clip(x, 5000));
+  }
+
+  /** مصادر جواب سابق بروابطها: يُعاد جلبها من المكتبة، فيبقى سند المسودة معها عند تعديلها. */
+  async cited(refs) {
+    const own = refs.flatMap((x) => { try { return x.u.startsWith(this.site + "/") ? [{ ...x, u: decodeURIComponent(x.u) }] : []; } catch { return []; } });
+    const [a, d] = await Promise.all([this.byUrl(own.map((x) => x.u).filter((u) => u.includes("/saudi-laws/"))), this.byIndex(refs.filter((x) => Number.isInteger(x.i)).map((x) => ({ i: x.i, u: x.u.startsWith(this.site) ? x.u.slice(this.site.length) : x.u })), 20, 20)]);
+    const h = await Promise.all(own.map((x) => /\/hukm\/([\w-]+)$/.exec(x.u)?.[1]).filter(Boolean).slice(0, 12).map((k) => this.ruling(k)));
+    return [...a, ...d, ...h.filter(Boolean).map((x) => clip(x))];
+  }
+  /** وثائق بأرقامها في فهرس /ds/. u يؤكد أن الرقم من البناء نفسه. */
+  async byIndex(rows, nj, no) {
+    const meta = rows.some((x) => Number.isInteger(x.i)) && (await this.get("/ds/meta.json"));
+    if (!meta) return [];
+    const out = [], n = { j: nj, o: no }, seen = new Set();
+    const got = await Promise.all(rows.filter((x) => Number.isInteger(x.i) && !seen.has(x.u) && seen.add(x.u)).slice(0, nj + no + 4).map(async (x) => {
+      const r = (await this.get(`/ds/r/${Math.floor(x.i / meta.chunk)}.json`))?.[x.i % meta.chunk];
+      return r && r[4] === x.u && r[0] !== 4 ? this.record(r, x.i) : null;
+    }));
+    for (const d of got) if (d && d.text) { const k = d.kind === "judgment" ? "j" : "o"; if (n[k]-- > 0) out.push(clip(d)); }
+    return out;
+  }
+
+  /** سجل من /ds/r/ بنصه */
+  async record(r, i) {
+    const text = (r[7] && (await this.text(r[7]))) || r[3] || "";
+    return {
+      kind: ["judgment", "order", "principle", "codex", "project", "codex"][r[0]] || "doc", title: r[1], sub: r[2], text,
+      url: r[4].startsWith("/") ? this.site + r[4] : r[4], ...(Number.isInteger(i) && { i }),
+      // مجموعتا وزارة العدل 1434 و1435هـ: أرقام المواد فيهما من الأنظمة النافذة وقت الحكم
+      ...(r[4].startsWith("/ahkam/") && { past: true }),
+    };
+  }
+
+  /** حكم من صفحات /hukm برقمه في الفهرس (tools/hukm.py). note: ما يُذكر معه في بياناته. */
+  async ruling(key, note = "") {
+    const idx = await this.get("/hukm/index.json"), at = idx ? [...idx.d[0]].findIndex((k) => String(k) === String(key)) : -1;
+    const text = at >= 0 && (await this.text(`/ds/p/j/${idx.d[0][at]}.txt`));
+    if (!text) return null;
+    const d = String(idx.d[1][at]), court = idx.o[idx.d[2][at]] || "المحكمة";
+    return { kind: "judgment", title: `حكم ${court} رقم ${String(key).split("-")[0]}`, sub: [d.length === 8 && `${+d.slice(6)}/${+d.slice(4, 6)}/${d.slice(0, 4)}هـ`, note].filter(Boolean).join(" · "), text, url: `${this.site}/hukm/${key}` };
+  }
+  /** أحدث الأحكام التي طبّقت هذه المواد وأقربها إلى المسألة (فهرس /hukm/c/ من tools/hukm.py). */
+  async applied(articles, issue, k = 1) {
+    const laws = await this.get("/hk/l.json"), idx = laws && (await this.get("/hukm/index.json"));
+    if (!idx) return [];
+    const words = new Set([issue.t, ...(issue.terms || [])].flatMap((t) => tokens(t)).filter((w) => !ASK.has(w)).map(root)), keys = new Map();
+    await Promise.all(articles.map(async (a) => {
+      const li = laws.findIndex(([t]) => t === a.law.replace(FAMILY, ""));
+      const list = li >= 0 && (await this.get(`/hukm/c/${li}.json`))?.[a.article];
+      let p = 0;
+      for (const d of (list || []).slice(0, 12)) { p += d; keys.set(idx.d[0][p], `طبّق المادة (${a.article}) من ${a.law.replace(FAMILY, "")}`); }
+    }));
+    const got = await Promise.all([...keys].slice(0, 24).map(async ([key, note]) => {
+      const x = await this.ruling(key, note);
+      if (!x) return null;
+      const t = new Set(tokens(x.text).map(root)), hit = [...words].filter((w) => t.has(w)).length / (words.size || 1);
+      return { hit, x: clip(x) };
+    }));
+    return got.filter((g) => g && g.hit >= 0.4).sort((a, b) => b.hit - a.hit).slice(0, k).map((g) => g.x);
   }
 
   /** المواد المسماة برقمها ونظامها في السؤال. فإن لم توجد مادة بالرقم عاد بيان بذلك حتى لا يُخترع نصها. */
@@ -208,16 +332,10 @@ export class Library {
     const { sc, idfs } = await this.score("ds", words, meta.n);
     const pool = [...sc].sort((a, b) => b[1] - a[1] || a[0] - b[0]).slice(0, 60);
     const chunks = new Map(await Promise.all([...new Set(pool.map(([i]) => Math.floor(i / meta.chunk)))].map(async (c) => [c, await this.get(`/ds/r/${c}.json`)])));
-    const rows = pool.map(([i, s]) => ({ r: chunks.get(Math.floor(i / meta.chunk))?.[i % meta.chunk], s })).filter((x) => x.r);
-    const full = await Promise.all(rows.map(async ({ r, s }) => {
-      const text = (r[7] && (await this.text(r[7]))) || r[3] || "";
-      return {
-        kind: ["judgment", "order", "principle", "codex", "project", "codex"][r[0]] || "doc",
-        title: r[1], sub: r[2], text, ...rerank(s, r[1] + " " + text, idfs),
-        url: r[4].startsWith("/") ? this.site + r[4] : r[4],
-        // مجموعتا وزارة العدل 1434 و1435هـ: أرقام المواد فيهما من الأنظمة النافذة وقت الحكم
-        ...(r[4].startsWith("/ahkam/") && { past: true }),
-      };
+    const rows = pool.map(([i, s]) => ({ i, r: chunks.get(Math.floor(i / meta.chunk))?.[i % meta.chunk], s })).filter((x) => x.r);
+    const full = await Promise.all(rows.map(async ({ i, r, s }) => {
+      const d = await this.record(r, i);
+      return { ...d, ...rerank(s, d.title + " " + d.text, idfs) };
     }));
     full.sort((a, b) => b.score - a.score);
     // ما لا نص له إلا عنوانه (المبادئ والمدونات والمشاريع) يُذكر مرجعًا، ولا يُقتبس إلا عنوانه
@@ -295,6 +413,11 @@ export function ruling(text, max) {
   const from = Math.max(head, Math.min(last - Math.floor(room * 0.65), text.length - room));
   return text.slice(0, head) + GAP + text.slice(from, from + room);
 }
+/** المادة نفسها في «النظام» وفي «النظام ولائحته» مصدر واحد */
+const FAMILY = / و(?:لائحته|لوائحه)(?: التنفيذية)?$/;
+const twin = (x) => (x.kind === "article" ? x.law.replace(FAMILY, "") + "|" + x.article : x.url || x.title);
+/** النص بالحد الذي يصل إلى النموذج، مع بيان أنه مقتطع */
+const clip = (x, max = x.kind === "judgment" ? 3500 : 5200) => (x.text.length > max ? { ...x, text: x.kind === "judgment" ? ruling(x.text, max) : x.text.slice(0, max), truncated: true } : x);
 /** أول k نتيجة بعد حذف الضعيف (دون minShare من أعلى نتيجة في مجموعتها) والمكرر (وثيقتان في المكتبة لنص واحد). */
 function cut(list, k, max, minCover = 0, minShare = 0) {
   const sets = [], out = [], top = list[0]?.score || 0;
