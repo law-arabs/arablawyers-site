@@ -174,7 +174,7 @@ window.OFPRO = function (X) {
   X.V.tpl = function () {
     var w = X.canW(), own = X.tpls('task').sort(X.by('title')), dr = X.tpls('draft').sort(X.by('title'));
     function op(r, a) { return w ? '<span class="m">' + B(a, 'تعديل', 'g s', idA(r.id)) + (X.isL() ? ' ' + B('trash', 'حذف', 'r s', idA(r.id)) : '') + '</span>' : ''; }
-    return X.hd('القوالب', w ? B('lib', 'مسودة من نموذج') : '') + '<div class="g2">' + sec('قوالب إجراءات المكتب', '<p class="em">يحوّل القالب خطواته إلى مهام بمواعيدها من زر «طبّق قالب إجراءات» في ملف القضية.</p>' + UL(own, function (r) { return '<li><b>' + esc(r.title) + '</b>' + op(r, 'ptpl') + '<small>' + (r.steps || []).length + ' خطوة</small></li>'; }), w ? B('ptpl', 'قالب جديد', 's') : '') +
+    return X.hd('القوالب', w ? B('lib', 'مسودة من نموذج') : '') + '<div class="g2">' + sec('قوالب إجراءات المكتب', '<p class="em">يحوّل القالب خطواته إلى مهام بمواعيدها من زر «طبّق قالب إجراءات» في ملف القضية.</p>' + UL(own, function (r) { return '<li><b>' + esc(r.title) + '</b>' + op(r, 'ptpl') + '<small>عدد الخطوات: ' + (r.steps || []).length + '</small></li>'; }), w ? B('ptpl', 'قالب جديد', 's') : '') +
       sec('قوالب نصوص المكتب', '<p class="em">نص ثابت فيه متغيرات مثل {العميل} و{رقم القضية}، تُعبأ من ملف القضية.</p>' + UL(dr, function (r) { return '<li><b>' + esc(r.title) + '</b> ' + (r.kind ? tag(r.kind) : '') + op(r, 'dtpl') + '</li>'; }), w ? B('dtpl', 'قالب جديد', 's') : '') +
       sec('قوائم إجراءات جاهزة', UL(PR, function (p) { return '<li><b>' + esc(p[0]) + '</b><span class="m">' + (w ? B('ptpl', 'انسخها وعدّلها', 'g s', ' data-b="' + PR.indexOf(p) + '"') : '') + '</span><small>' + esc(p[1].map(function (s) { return s[0]; }).join('، ')) + '</small></li>'; })) + '</div>';
   };

@@ -1551,7 +1551,7 @@ def office_help(n):
     for i, h in enumerate(heads, 1):
         body = body.replace(f"<h2>{h}</h2>", f'<h2 id="h{i}">{h}</h2>', 1)
     toc = "".join(f'<li><a href="#h{i}">{E(h)}</a></li>' for i, h in enumerate(heads, 1))
-    write("/office-help", page("/office-help", f"دليل {OF['name']}", f'<h1>دليل {n}</h1><p class="lead">خطوات العمل من إنشاء المكتب إلى تصدير بياناته. <a href="/office" rel="nofollow">افتح البرنامج</a> أو <a href="/office?demo=1" rel="nofollow">جرّبه ببيانات افتراضية</a>.</p><nav aria-label="أقسام الدليل"><ol>{toc}</ol></nav><section class="content">{body}</section>',
+    write("/office-help", page("/office-help", f"دليل {OF['name']}", f'<h1>دليل {n}</h1><p class="lead">خطوات العمل من إنشاء المكتب إلى تصدير بياناته.</p><p><a class="btn" href="/office" rel="nofollow">افتح البرنامج</a> <a class="btn ghost" href="/office?demo=1" rel="nofollow">جرّبه ببيانات افتراضية</a></p><nav aria-label="أقسام الدليل"><ol>{toc}</ol></nav><section class="content">{body}</section>',
                                "دليل استعمال برنامج إدارة مكاتب المحاماة: إنشاء المكتب واستيراد القضايا وحساب المهل ونتائج الجلسات والقوالب والأتعاب والنسخ الاحتياطي."))
 
 
@@ -1587,7 +1587,7 @@ def build_office():
 {shot("dash", "الشاشة الرئيسية ببيانات افتراضية: جلسات الأسبوعين القادمين والمهام والدفعات المتأخرة")}
 <h2>ما الذي يديره؟</h2>
 <div class="svc-grid">{"".join(f'<div class="svc-card"><h3>{E(h)}</h3><ul>{"".join(f"<li>{E(x)}</li>" for x in xs)}</ul></div>' for h, xs in feats)}</div>
-{shot("case", "ملف قضية ببيانات افتراضية: الجلسات والمهام وصفحة العميل والمسودات والأتعاب")}
+{shot("case", "ملف قضية ببيانات افتراضية: بياناتها وجلساتها ومهامها وحساب المهلة وقوالب الإجراءات")}
 <h2>كل عضو يرى ما يخص عمله</h2>
 <div class="tw"><table class="bk-tbl"><thead><tr><th>الدور</th><th>ما يستطيعه</th></tr></thead><tbody>
 <tr><td>مدير المكتب</td><td>كل شيء، ومنه الأعضاء وسجل العمليات والحسابات والحذف النهائي</td></tr>
@@ -1597,7 +1597,7 @@ def build_office():
 <tr><td>محاسب</td><td>الأتعاب والمقبوضات والمصروفات، وقراءة العملاء والقضايا غير المقيّدة</td></tr></tbody></table></div>
 <h2>صفحة العميل</h2>
 <p>تنشئ للعميل رابطًا خاصًا من ملف القضية. لا تُفتح الصفحة إلا بالرابط وبالدخول ببريده معًا، ولا يرى فيها إلا ما نشرته له من مواعيد ومستجدات ومستندات مطلوبة منه، وتعاينه قبل نشره. <a href="/client?demo=1" rel="nofollow">شاهد مثالًا</a>.</p>
-{shot("client", "صفحة العميل ببيانات افتراضية: رسائل المكتب ومواعيد الجلسات")}
+{shot("client", "صفحة العميل ببيانات افتراضية: رسائل المكتب والمطلوب من العميل ومواعيد الجلسات")}
 <h2>الاشتراك</h2>
 <p>البرنامج مشمول في الاشتراكين القائمين دون زيادة في السعر. بعد السداد نفعّل المدة على مكتبك نفسه، فلا تعيد إدخال شيء. وإذا انتهى الاشتراك بقيت القراءة والتصدير متاحة.</p>
 <div class="svc-grid">{pl}</div>

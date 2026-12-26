@@ -72,3 +72,6 @@ dialog table select{max-width:230px;border:1px solid #cdd6e5;border-radius:9px;p
 
 h1,h2,h3{font-family:"Noto Kufi Arabic","IBM Plex Sans Arabic",sans-serif;font-weight:700}h3{font-weight:600}
 .c>h2 .b~.b{margin-inline-start:0}
+.dl dd small{white-space:nowrap}
+@media(min-width:861px) and (max-height:880px){.sd{padding-block:12px;gap:1px}.sd button{padding-block:5px;line-height:1.6}.sd .rl{padding-bottom:6px}}
+@media(max-width:860px){.dl{grid-template-columns:repeat(2,minmax(0,1fr))}}
