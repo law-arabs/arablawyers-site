@@ -32,10 +32,14 @@ export function render(tpl, k, r, laws) {
   const sec = (s, id) => (s.length === 1 && s[0][0] === "h" ? html(s[0][1]) : s.map(([x, t], i) => (x === "h" && i === 0 ? html(t) : `<h3 id="${id}${x}">${HEAD[x]}</h3>${html(t)}`)).join(""));
   const cites = r.c.map(([l, n, how, part, ex]) => `<li class="pc"><div class="prh"><a href="${laws[l][1]}#a${n}"><b>المادة (${n}) من ${esc(laws[l][0])}</b></a>${part === "a" ? ' <span class="prt">في حكم الاستئناف</span>' : ""}${how === "r" ? ' <span class="pv">بإحالة «النظام ذاته»</span>' : ""} · <a href="/hukm/?law=${l}&amp;art=${n}">أحكام أخرى طبقتها</a></div><blockquote>«${esc(ex)}»</blockquote></li>`).join("");
   const sim = r.z.map(([k2, t, n, d, p]) => `<li><a href="/hukm/${k2}">${esc(t + (p ? ` في ${p}` : ""))}</a><span class="om">${esc([n && `رقم ${n}`, hd(d)].filter(Boolean).join(" · "))}</span></li>`).join("");
+  const pub = "المنشور في البوابة القانونية لوزارة العدل", dt = (x) => (x ? ` وتاريخ ${hd(x)}` : "");
+  const cite = `${nm}${num ? ` ${num}` : ""}${dt(r.d)}، ${pub}`, apc = ap ? `حكم الاستئناف${ap.n ? ` رقم ${ap.n}` : ""}${dt(ap.d)} في ${cite}` : "";
+  const has = new Set(r.s.map((x) => x[0])), jump = [["f", "الوقائع"], ["s", "الأسباب"], ["j", "المنطوق"]].filter(([x]) => has.has(x)).map(([x, t]) => `<a class="chip" href="#${x}">${t}</a>`).join("") + (ap ? '<a class="chip" href="#istinaf">حكم الاستئناف</a>' : "") + (cites ? '<a class="chip" href="#mawad">المواد المطبقة</a>' : "");
   const body = `<table class="otab">${row("المحكمة", esc(r.o + (r.y && r.o && !r.o.includes(r.y) ? ` ب${r.y}` : "")))}${row("رقم الحكم", esc(r.n))}${row("تاريخه", hd(r.d))}${row("موضوع النزاع", esc(r.p))}${row("نتيجة الدعوى", esc(r.r))}${row("حكم الاستئناف", apn)}${row("نتيجة الاستئناف", ap ? esc(ap.r || "لم تُقرأ آليًا، فراجع منطوقه أدناه") : "")}</table>
 ${ap ? `<p class="note"><b>صدر في القضية حكم استئناف</b>، ونصه بعد نص الحكم الابتدائي. اقرأهما معًا قبل الاحتجاج بأي منهما.</p>` : ""}
+<div class="chips hk-act" data-cite="${esc(cite)}" data-apcite="${esc(apc)}">${jump}<button type="button" class="chip" data-a="cite">نسخ المرجع للمذكرة</button><button type="button" class="chip" data-a="print">طباعة</button></div>
 <h2 id="nass">نص الحكم</h2><div class="obody hkm">${sec(r.s, "")}</div>
-${ap ? `<h2 id="istinaf">نص حكم الاستئناف</h2><div class="obody hkm">${sec(ap.s, "a")}</div>` : ""}
+${ap ? `<h2 id="istinaf">نص حكم الاستئناف</h2><div class="obody hkm" data-ap="1">${sec(ap.s, "a")}</div>` : ""}
 ${cites ? `<h2 id="mawad">المواد النظامية التي استند إليها الحكم</h2><ul class="plist">${cites}</ul>` : ""}
 ${sim ? `<h2>أحكام تشترك معه في المواد المطبقة</h2><ol class="olist">${sim}</ol>` : ""}`;
   const mt = [r.p && `<span class="dm-k">${esc(r.p)}</span>`, r.n && `<span>رقم ${esc(r.n)}</span>`, r.d && `<span>${hd(r.d)}</span>`, r.r && !r.r.startsWith("منطوق") && `<span>${esc(r.r)}</span>`, ap && ap.r && `<span class="dm-ok">الاستئناف: ${esc(ap.r)}</span>`].filter(Boolean).join("");
