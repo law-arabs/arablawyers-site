@@ -37,7 +37,7 @@ const srv = http.createServer((q, r) => {
     const E = (k) => k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2, tween = async (sec, fn) => { const N = Math.round(sec * 20); for (let i = 1; i <= N; i++) { await fn(E(i / N)); await shot(1 / 20); } };
     const app = () => p.frame({ name: 'app' }), L = (s) => app().locator(s).first();
     const box = async (s) => { const b = await L(s).boundingBox(); if (!b) throw Error('لا يظهر: ' + s); return b; }, area = m ? { x: 0, y: 142, width: 360, height: 498 } : { x: 40, y: 28, width: 1200, height: 566 };
-    const card = async (b, s, d) => { await p.evaluate(([x, y]) => { const k = document.getElementById('k'); k.querySelector('b').textContent = x; k.querySelector('span').textContent = y; }, [b, s]); await tween(.4, (k) => st('k', { opacity: k })); await shot(d); };
+    const card = async (b, s, d) => { await p.evaluate(([x, y]) => { const k = document.getElementById('k'); k.querySelector('b').textContent = x; k.querySelector('span').textContent = y; }, [b, s]); await st('k', { visibility: 'visible' }); await tween(.4, (k) => st('k', { opacity: k })); await shot(d); };
     const reveal = () => tween(.4, (k) => st('k', { opacity: 1 - k, visibility: k === 1 ? 'hidden' : 'visible' }));
     const open = async (u, w) => { await p.evaluate((x) => { document.querySelector('iframe').src = x; }, u); await p.waitForTimeout(500); await L(w).waitFor(); await app().evaluate(() => document.fonts.ready); await p.waitForTimeout(900); };
     const say = async (k, d) => { const x = T.c[k]; if (!x) throw Error('نص ناقص: ' + k); await p.evaluate((t) => { document.getElementById('c').textContent = t; }, x); await tween(.25, (q) => st('c', { opacity: q })); await shot(d); };
