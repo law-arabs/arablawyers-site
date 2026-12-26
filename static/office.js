@@ -262,10 +262,13 @@
   // ---- الشاشات ----
   var NAV = [['dash', 'اليوم', 'M3 11l9-8 9 8v10h-6v-6H9v6H3z'], ['cases', 'القضايا', 'M12 3v18M5 7h14M5 7l-3 7h6zM19 7l-3 7h6zM8 21h8'], ['clients', 'العملاء', 'M18 21v-2a5 5 0 0 0-5-5h-2a5 5 0 0 0-5 5v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8'], ['cal', 'المواعيد', 'M4 5h16v16H4zM4 10h16M8 3v4M16 3v4'], ['tasks', 'المهام', 'M4 6l2 2 3-4M4 14l2 2 3-4M13 7h7M13 15h7'], ['drafts', 'المسودات', 'M5 3h9l5 5v13H5zM14 3v5h5M8 13h8M8 17h5'], ['docs', 'المستندات', 'M3 6h6l2 3h10v11H3z'], ['time', 'ساعات العمل', 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M12 7v5l3 3'], ['fin', 'الأتعاب', 'M3 7h18v12H3zM3 11h18M7 15h4'], ['tpl', 'القوالب', 'M8 4h12v14H8zM4 8v13h12M11 9h6M11 13h6'], ['conf', 'فحص التعارض', 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14M20 20l-4-4'], ['rep', 'التقارير', 'M5 21V11M12 21V4M19 21v-7'], ['set', 'الإعدادات', 'M4 7h10M18 7h2M4 17h2M10 17h10M16 9V5M8 19v-4']];
   function draw() { clearTimeout(timer); timer = setTimeout(paint, 30); }
+  // وقت انتهاء المدة بساعة الجهاز
+  function endAt() { var e = new Date(ms(S.off.until)), t = new Date(); return (e.toDateString() === t.toDateString() ? 'اليوم' : fmt(iso(e))) + ' الساعة ' + e.toLocaleTimeString('ar-SA-u-nu-latn', { hour: 'numeric', minute: '2-digit' }); }
   function notes() {
     var left = Math.ceil((ms(S.off.until) - Date.now()) / 864e5), tr = S.off.plan === 'trial', n = '';
     if (DEMO) return '<p class="nt">هذه تجربة ببيانات افتراضية، وما تكتبه فيها يختفي بإغلاق الصفحة. <a href="/office">أنشئ مكتبك</a></p>';
-    if (left <= 0) n = '<p class="nt e">انتهت ' + (tr ? 'التجربة' : 'مدة الاشتراك') + '. القراءة والتصدير متاحان، وتعود الإضافة والتعديل بعد <a href="/subscription">الاشتراك</a>.</p>';
+    if (ms(S.off.until) <= Date.now()) n = '<p class="nt e">انتهت ' + (tr ? 'التجربة' : 'مدة الاشتراك') + '. بياناتك محفوظة للقراءة والتصدير، وتعود الإضافة والتعديل عليها بعد <a href="/subscription">الاشتراك</a>.</p>';
+    else if (tr && left <= 1) n = '<p class="nt">تنتهي تجربتك ' + endAt() + '. ولا يُخصم منك شيء تلقائيًا. <a href="/subscription">الاشتراك</a></p>';
     else if (left <= 7) n = '<p class="nt">يبقى ' + (left === 1 ? 'يوم واحد' : left === 2 ? 'يومان' : left + ' أيام') + ' على انتهاء ' + (tr ? 'التجربة' : 'الاشتراك') + '. <a href="/subscription">الاشتراك</a></p>';
     if (isA() && S.off.terms !== CFG.terms) n += '<p class="nt">حُدّثت شروط البرنامج. <a href="/office-terms" target="_blank">اقرأها</a> ' + B('terms', 'أقبلها', 's') + '</p>';
     return n;
@@ -402,7 +405,7 @@
     }) + (S.inv.length ? '<h3>دعوات لم تُقبل</h3>' + UL(S.inv, function (i) { return '<li><b dir="ltr">' + esc(i.email) + '</b> ' + tag(ROLE[i.role]) + '<span class="m">' + B('uninv', 'إلغاء', 'r s', idA(i.id)) + '</span></li>'; }) : '') +
       '<details><summary>ما الذي يستطيعه كل دور؟</summary><ul><li><b>مدير المكتب:</b> كل شيء، ومنه الأعضاء وسجل العمليات والحذف النهائي.</li><li><b>محامٍ:</b> كل القضايا ومنها المقيّدة، واعتماد المسودات، والنشر للعميل. لا يرى الحسابات.</li><li><b>محامٍ متدرب وإداري:</b> إضافة وتعديل في غير المقيّد، دون حذف أو اعتماد أو نشر.</li><li><b>محاسب:</b> الأتعاب والحسابات، وقراءة العملاء والقضايا غير المقيّدة.</li></ul></details>';
     return hd('الإعدادات') + '<div class="g2">' + (ad ? sec('المكتب', '<form class="f" data-form="office"><label class="w">اسم المكتب<input name="name" maxlength="120" required value="' + esc(S.name) + '"></label><label class="w">بيانات الترويسة<textarea name="head" maxlength="600" rows="3">' + esc(S.head) + '</textarea><small>العنوان والهاتف ورقم الترخيص كما تظهر في المطبوعات.</small></label><label class="w">اسم المكتب في رسائل البريد إلى عملائه<input name="pub" maxlength="80" value="' + esc(S.off.pub) + '"><small>اختياري، ويُحفظ دون تعمية ليظهر في الرسالة. وإن تُرك فارغًا كُتب «مكتب المحاماة الذي يتولى قضيتك».</small></label><label class="ck w"><input type="checkbox" name="rem"' + (S.off.rem ? ' checked' : '') + '><span>ذكّر الأعضاء بالبريد بمواعيدهم ومهامهم قبل سبعة أيام وثلاثة ويوم وفي اليوم نفسه<br><small>يُحفظ لذلك تاريخ الموعد والمكلَّف به دون تعمية، ولا يُذكر في الرسالة عنوان ولا اسم.</small></span></label><div class="ac w"><button class="b">حفظ</button></div></form>') : '') +
-      sec('الاشتراك', '<p>' + (S.off.plan === 'trial' ? tag('تجربة', 'y') : tag('اشتراك', 'k')) + ' حتى ' + esc(fmt(iso(new Date(ms(S.off.until))))) + '</p><p>المستخدمون: ' + us.length + ' من ' + S.off.seats + '</p>' + PRO.sub() + '<a class="b g s" href="/subscription">الاشتراك والتجديد</a>') +
+      sec('الاشتراك', '<p>' + (S.off.plan === 'trial' ? tag('تجربة', 'y') : tag('اشتراك', 'k')) + ' حتى ' + esc(S.off.plan === 'trial' ? endAt() : fmt(iso(new Date(ms(S.off.until))))) + '</p><p>المستخدمون: ' + us.length + ' من ' + S.off.seats + '</p>' + PRO.sub() + '<a class="b g s" href="/subscription">الاشتراك والتجديد</a>') +
       sec('الأعضاء', members, ad && live() ? B('invite', 'ادعُ عضوًا', 's') : '') +
       sec('الأمان', '<p>تُقفل الصفحة بعد <select data-lock aria-label="مدة القفل بالدقائق">' + [5, 15, 30, 60].map(function (n) { return '<option' + (n === lockMin ? ' selected' : '') + '>' + n + '</option>'; }).join('') + '</select> دقيقة دون استعمال.</p><div class="ac">' + B('pass', 'غيّر عبارة السر', 'g s') + (S.uid === S.oid ? B('recov', 'رمز استرداد جديد', 'g s') : B('leave', 'غادر المكتب', 'r s')) + '</div>') +
       (ad ? sec('النسخ والاستيراد', '<p>النسخة الاحتياطية معمّاة، وتُفتح بعبارة سرك وقت تنزيلها أو برمز الاسترداد.</p><div class="ac">' + B('backup', 'نسخة احتياطية معمّاة', 's') + B('restore', 'استعادة نسخة', 'g s') + B('json', 'تصدير كامل مقروء', 'g s') + B('csv', 'جداول CSV', 'g s') + '</div><h3 style="margin-top:14px">الاستيراد</h3><p>من ملف Excel أو CSV، أو جدول تلصقه كما هو. تطابق الأعمدة قبل الاستيراد، وتُقبل التواريخ الهجرية.</p><div class="ac">' + B('imp', 'استورد العملاء', 's', ' data-t="client"') + B('imp', 'استورد القضايا', 's', ' data-t="case"') + B('imp', 'استورد المواعيد', 's', ' data-t="event"') + '</div>') +
@@ -595,7 +598,7 @@
   }
 
   async function start(u) {
-    if (!u) { card('<h1>إدارة مكتبك</h1><p>' + (sessionStorage.getItem('of_join') ? 'سجّل دخولك بالبريد الذي أُرسلت إليه الدعوة.' : 'سجّل دخولك لفتح مكتبك أو إنشائه.') + '</p><div class="ac"><a class="b" href="/account?next=/office">تسجيل الدخول</a><a class="b g" href="/office?demo=1">جرّبه ببيانات افتراضية</a></div>'); return; }
+    if (!u) { card('<h1>إدارة مكتبك</h1><p>' + (sessionStorage.getItem('of_join') ? 'سجّل دخولك بالبريد الذي أُرسلت إليه الدعوة.' : 'سجّل دخولك لفتح مكتبك، أو لبدء تجربة ' + CFG.hours + ' ساعة دون بيانات دفع.') + '</p><div class="ac"><a class="b" href="/account?next=/office">تسجيل الدخول</a><a class="b g" href="/office?demo=1">جرّبه ببيانات افتراضية</a></div>'); return; }
     if (!u.emailVerified) {
       var v = card('<h1>أكّد بريدك أولًا</h1><p>أرسلنا رسالة التأكيد إلى <b dir="ltr">' + esc(u.email) + '</b>. افتح رابطها ثم عد إلى هنا.</p><div class="ac"><button type="button" class="b" data-l>أكّدتُه</button><button type="button" class="b g" data-r>أعد الإرسال</button></div>');
       v.querySelector('[data-r]').onclick = function () { u.sendEmailVerification().then(function () { toast('أُرسلت الرسالة'); }, function () { toast('تعذر الإرسال الآن. حاول بعد قليل.'); }); };
@@ -608,13 +611,21 @@
     c.onclick = function (e) { var b = e.target.closest('[data-i]'); if (b) unlock(u, q.docs[b.dataset.i]); };
   }
   function create(u) {
-    var c = card('<h1>أنشئ مكتبك</h1><p>تجربة ' + CFG.days + ' يومًا حتى ' + CFG.seats + ' مستخدمين. وإن دعاك مكتب إلى عضويته فافتح رابط الدعوة الذي أرسله إليك.</p><form><label>اسم المكتب<input name="n" required maxlength="120"></label><label>اسمك كما يظهر للزملاء<input name="m" required maxlength="80" value="' + esc(u.displayName) + '"></label>' + PH + '<label class="ck"><input type="checkbox" name="t" required><span>قرأت <a href="/office-terms" target="_blank">شروط البرنامج ومعالجة البيانات</a> وأقبلها عن المكتب</span></label>' + END + '<button class="b">أنشئ المكتب</button><a class="b g" href="/office?demo=1">جرّبه أولًا</a></div></form>');
+    var c = card('<h1>أنشئ مكتبك</h1><p>تجربة ' + CFG.hours + ' ساعة تبدأ من إنشاء المكتب، حتى ' + CFG.seats + ' مستخدمين، دون بيانات دفع. ويمكنك قبلها <a href="/office?demo=1">معاينة البرنامج ببيانات افتراضية</a>، ولا تُحسب من المدة.</p><p>وإن دعاك مكتب إلى عضويته فافتح رابط الدعوة الذي أرسله إليك.</p><form><label>اسم المكتب أو المنشأة<input name="n" required maxlength="120"></label><label>اسمك كما يظهر للزملاء<input name="m" required maxlength="80" value="' + esc(u.displayName) + '"></label>' + PH + '<label class="ck"><input type="checkbox" name="t" required><span>قرأت <a href="/office-terms" target="_blank">شروط البرنامج ومعالجة البيانات</a> وأقبلها عن المكتب</span></label>' + END + '<button class="b">أنشئ المكتب</button><a class="b g" href="/office?demo=1">جرّبه أولًا</a></div></form>');
     onForm(c, async function (f) {
-      var m = okPass(f), raw = DW.rnd(32), key, oid = u.uid, code = DW.code(), bt = fb.db.batch(), o = fb.db.collection('offices').doc(oid), r = {}; if (m) return m; key = await DW.aes(raw); r[oid] = 'admin';
-      // عشر دقائق أقل من الحد في القواعد احتياطًا لفرق ساعة الجهاز
-      bt.set(o, { uid: oid, n: await DW.enc(key, { name: f.n.value.trim(), head: '' }, oid + '/n'), roles: r, uids: [oid], plan: 'trial', until: new Date(Date.now() + CFG.days * 864e5 - 600000), seats: CFG.seats, at: fb.now(), terms: CFG.terms });
-      bt.set(o.collection('members').doc(oid), { k: await DW.wrap(raw, f.p.value, oid + '/k/' + oid), n: await DW.enc(key, f.m.value.trim(), oid + '/m/' + oid), rk: await DW.wrap(raw, DW.normCode(code), oid + '/rk'), at: fb.now() });
-      await bt.commit(); await showCode(code); await enter(u, oid, raw);
+      var m = okPass(f), raw = DW.rnd(32), key, oid = u.uid, code = DW.code(), o = fb.db.collection('offices').doc(oid), r = {}; if (m) return m; key = await DW.aes(raw); r[oid] = 'admin';
+      var od = { uid: oid, n: await DW.enc(key, { name: f.n.value.trim(), head: '' }, oid + '/n'), roles: r, uids: [oid], plan: 'trial', until: new Date(Date.now() + CFG.hours * 36e5), seats: CFG.seats, at: fb.now(), terms: CFG.terms };
+      var md = { k: await DW.wrap(raw, f.p.value, oid + '/k/' + oid), n: await DW.enc(key, f.m.value.trim(), oid + '/m/' + oid), rk: await DW.wrap(raw, DW.normCode(code), oid + '/rk'), at: fb.now() };
+      // تجربة واحدة لكل حساب: trials/{uid} يُكتب مرة ولا يُحذف. فإن سبق استعمالها أُنشئ المكتب منتهي المدة إلى أن يُفعَّل الاشتراك.
+      // والمحاولة الثانية لقواعد Firestore المنشورة قبل إضافة trials، وترفضها القواعد الجديدة.
+      var tries = [[1, od.until], [0, od.until], [0, fb.now()]], done = -1;
+      for (var q = 0; q < 3 && done < 0; q++) {
+        var bt = fb.db.batch(); if (tries[q][0]) bt.set(fb.db.collection('trials').doc(oid), { at: fb.now() });
+        bt.set(o, Object.assign({}, od, { until: tries[q][1] })); bt.set(o.collection('members').doc(oid), md);
+        try { await bt.commit(); done = q; } catch (x) { if (q === 2 || x.code !== 'permission-denied') throw x; }
+      }
+      if (done === 2) toast('لم تُفتح تجربة جديدة: سبق استعمالها بهذا الحساب، أو أن ساعة جهازك غير مضبوطة. أُنشئ المكتب، وتُفتح الإضافة بعد الاشتراك.');
+      await showCode(code); await enter(u, oid, raw);
     });
   }
   function join(u, j) {

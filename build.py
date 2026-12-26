@@ -121,7 +121,7 @@ CF_BEACON = ("<script>(function(){try{if(localStorage.getItem('al_owner')&&!loca
 SEC_HEAD = ('<meta http-equiv="Content-Security-Policy" content="object-src \'none\'; base-uri \'self\'; upgrade-insecure-requests">\n'
             '<meta name="referrer" content="strict-origin-when-cross-origin">\n'
             "<script>if(self!==top){document.documentElement.style.display='none';try{top.location=self.location.href}catch(e){}}</script>")
-VER = __import__("hashlib").md5(b"".join((ROOT / "static" / f).read_bytes() for f in sorted(["style.css", "report.css", "eos.js", "mawarith.js", "mawarith-engine.js", "calc-tools.js", "bk.js", "law.js", "tpl.js", "lib.js", "orders.js", "projects.js", "lsearch.js", "dsearch.js", "auth.js", "desk.js", "docx.js", "deadlines.js", "pwa.js", "owner.js", "request.js", "redact.js", "redact-vocab.txt", "assistant.js", "assistant.css", "fx.js", "about-motion.js", "office.js", "office-pro.js", "office-lib.js", "deadline-core.js", "office-core.js", "office-ui.js", "client.js", "office.css", "img/logo-104.png"]) if (ROOT / "static" / f).exists())).hexdigest()[:8]
+VER = __import__("hashlib").md5(b"".join((ROOT / "static" / f).read_bytes() for f in sorted(["style.css", "report.css", "eos.js", "mawarith.js", "mawarith-engine.js", "calc-tools.js", "bk.js", "law.js", "tpl.js", "lib.js", "orders.js", "projects.js", "lsearch.js", "dsearch.js", "auth.js", "desk.js", "docx.js", "deadlines.js", "pwa.js", "owner.js", "request.js", "redact.js", "redact-vocab.txt", "assistant.js", "assistant.css", "fx.js", "about-motion.js", "office.js", "office-pro.js", "office-lib.js", "deadline-core.js", "office-core.js", "office-ui.js", "client.js", "office.css", "home.css", "home.js", "img/logo-104.png"]) if (ROOT / "static" / f).exists())).hexdigest()[:8]
 AR_MONTHS = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"]
 urls = []
 images = {}
@@ -1510,7 +1510,7 @@ def office_app(path, title, scripts, body=""):
     """صفحة مستقلة لبرنامج المكتب أو صفحة العميل: بلا رأس الموقع ولا سكربت خارجي ولا إحصاءات، وبسياسة محتوى صارمة."""
     csp = ("default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; manifest-src 'self'; worker-src 'self'; "
            "connect-src 'self' https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com; base-uri 'none'; form-action 'none'")
-    cfg = {"name": OF["name"], "short": OF["short"], "days": OF["trial_days"], "seats": OF["trial_seats"], "terms": OF["ver"], "v": VER, "ai": bool(json.loads((ROOT / "content/assistant.json").read_text(encoding="utf-8")).get("offices"))}
+    cfg = {"name": OF["name"], "short": OF["short"], "hours": OF["trial_hours"], "seats": OF["trial_seats"], "terms": OF["ver"], "v": VER, "ai": bool(json.loads((ROOT / "content/assistant.json").read_text(encoding="utf-8")).get("offices"))}
     js = "".join(f'<script src="/static/{f}?v={VER}" defer></script>\n' for f in ["vendor/firebase/firebase-app-compat.js", "vendor/firebase/firebase-auth-compat.js", "vendor/firebase/firebase-firestore-compat.js", "office-core.js", "office-ui.js"] + scripts)
     f = OUT / f"{path.strip('/')}.html"
     f.write_text(f"""<!DOCTYPE html>
@@ -1545,7 +1545,7 @@ def office_data(name, data):
 
 def office_help(n):
     """دليل استعمال البرنامج: content/office-help.md، كل عنوان ## قسم في الفهرس."""
-    md = (ROOT / "content/office-help.md").read_text(encoding="utf-8").replace("{name}", OF["name"]).replace("{days}", str(OF["trial_days"]))
+    md = (ROOT / "content/office-help.md").read_text(encoding="utf-8").replace("{name}", OF["name"])
     heads = re.findall(r"^## (.+)$", md, flags=re.M)
     body = markdown.markdown(md, extensions=["tables"])
     for i, h in enumerate(heads, 1):
@@ -1582,8 +1582,8 @@ def build_office():
     pl = "".join(f'<div class="svc-card"><h3>{E(price[x["id"]]["title"])}</h3><p>{E(x["line"].replace("{name}", OF["name"]))}</p><p class="svc-price">{E(price[x["id"]]["price"])}</p><p><a class="btn ghost" href="/request?s={E(x["id"])}" rel="nofollow">اشترك</a></p></div>' for x in OF["plans"])
     body = f"""<h1>{n}</h1>
 <p class="lead">قضايا مكتبك وعملاؤه وجلساته وأتعابه في مكان واحد، وصفحة يتابع منها كل عميل قضيته. يناسب المحامي المنفرد وشركة المحاماة، ويعمل من المتصفح والجوال.</p>
-<p><a class="btn" href="/office" rel="nofollow">أنشئ مكتبك</a> <a class="btn ghost" href="/office?demo=1" rel="nofollow">جرّبه ببيانات افتراضية</a></p>
-<p class="meta">تجربة {OF["trial_days"]} يومًا حتى {OF["trial_seats"]} مستخدمين، دون بيانات دفع.</p>
+<p><a class="btn" href="/office" rel="nofollow">ابدأ تجربة 24 ساعة</a> <a class="btn ghost" href="/office?demo=1" rel="nofollow">شاهده ببيانات افتراضية</a></p>
+<p class="meta">تجربة {OF["trial_hours"]} ساعة حتى {OF["trial_seats"]} مستخدمين، دون بيانات دفع ولا خصم تلقائي. والمعاينة بالبيانات الافتراضية لا تحتاج إلى حساب ولا تُحسب من المدة.</p>
 {shot("dash", "الشاشة الرئيسية ببيانات افتراضية: جلسات الأسبوعين القادمين والمهام والدفعات المتأخرة")}
 <h2>ما الذي يديره؟</h2>
 <div class="svc-grid">{"".join(f'<div class="svc-card"><h3>{E(h)}</h3><ul>{"".join(f"<li>{E(x)}</li>" for x in xs)}</ul></div>' for h, xs in feats)}</div>
@@ -2102,13 +2102,6 @@ def main():
     news_h = (f'<aside class="nws" aria-label="آخر المستجدات"><h2><span class="lv"></span>آخر المستجدات</h2><div class="nws-v"><div class="nws-t"><div class="nws-g">{_one}</div>'
               f'<div class="nws-g" aria-hidden="true">{_one.replace("<a ", "<a tabindex=\"-1\" ")}</div></div></div>'
               f'<a class="nws-all" href="/orders/">كل الأوامر والتعاميم ←</a></aside>') if _nw else ""
-    _tl = ([("/services", "⚖", "الخدمات القانونية", "استشارة وصياغة ومراجعة بأتعاب محددة")] if SV_LIVE else []) + \
-          ([("/assistant", "✦", "المساعد النظامي", "اسأل واحصل على جواب بمواده ومصادره")] if ASK_LIVE else []) + [
-          ("/saudi-laws/", "§", "مكتبة الأنظمة", f"{len(laws)} نظامًا ولائحة بالمواد والأحكام"),
-          ("/orders/", "📜", "الأوامر والتعاميم", f"{n_orders:,} أمرًا وقرارًا وتعميمًا"),
-          ("/tools/", "🧮", "الحاسبات", "المواريث، العمالية، المهل، الإفلاس"),
-          ("/templates/", "📝", "النماذج", "صحف دعاوى وخطابات تُملأ وتُنزّل")]
-    SVC_TILES = "".join(f'<a class="svt-i" href="{h}"><span class="svt-ic" aria-hidden="true">{ic}</span><b>{E(t)}</b><small>{E(d)}</small><span class="svt-go" aria-hidden="true">←</span></a>' for h, ic, t, d in _tl[:6])
     _sv = ([("/assistant", "✦", "المساعد النظامي", "اسأل سؤالك النظامي، واحصل على جواب مسند بالمادة ومصدرها الرسمي.", "", "جواب بالمادة والمصدر", "اسأل المساعد")] if ASK_LIVE else []) + \
           ([("/services", "⚖", "الخدمات القانونية", f"استشارات وصياغة مذكرات ومراجعة عقود بأتعاب محددة، يقدمها {LAWYER}.", "", "أتعاب محددة مسبقًا", "تصفح الخدمات")] if SV_LIVE else []) + [
           ("/saudi-laws/", "§", "مكتبة الأنظمة السعودية", "كل نظام ولائحة مرتبة بالأبواب والمواد، بآخر صيغة بعد التعديلات، مع النص الأصلي ورابط المصدر الرسمي.", f"{len(laws):,}", "نظامًا ولائحة", "افتح المكتبة"),
@@ -2124,29 +2117,27 @@ def main():
     slides_h = ("".join(_sl) + '<div class="sl-nav"><button type="button" class="sl-p" aria-label="السابق">›</button><div class="sl-dots">'
                 + "".join(f'<button type="button" aria-label="الشريحة {i + 1}"{" class=on" if i == 0 else ""}></button>' for i in range(len(_sl)))
                 + '</div><button type="button" class="sl-n" aria-label="التالي">‹</button></div><span class="sl-bar"><i></i></span>')
-    home = f"""<section class="hx"><div class="hx-bg" aria-hidden="true"><i class="o1"></i><i class="o2"></i><i class="o3"></i><span class="grid"></span></div>
-<div class="hx-in">
-<div class="hx-txt"><p class="pill"><span class="dot"></span>الأنظمة · الأحكام · {'الخدمات القانونية' if SV_LIVE else 'أدوات المحامي'}</p>
-<h1><span class="brand-t">{BRAND}</span><span class="sub-t">مرجع المتخصص في الأنظمة السعودية <em>وأحكام القضاء</em>{'، وخدمات قانونية بأتعاب محددة' if SV_LIVE else ''}.</span></h1>
-<p class="hero-p">نصوص الأنظمة بآخر تعديلاتها، والأحكام المنشورة تحت كل مادة، والأوامر والتعاميم بحالة سريانها، وبحث يصل إلى الرقم أو الجملة من النص.</p>
-<form class="hsearch" action="/search" role="search"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input type="search" name="q" data-ls placeholder="ابحث في الأنظمة والأحكام والأوامر: نظام العمل 77، فسخ العقد، رقم حكم..." aria-label="بحث"><button>بحث</button></form>
-<script src="/static/dsearch.js?v={VER}" defer></script><script src="/static/lsearch.js?v={VER}" defer></script>
-<p class="hero-tools"><span>وصول سريع:</span>{'<a href="/assistant">المساعد النظامي</a>' if ASK_LIVE else ''}{'<a href="/request">اطلب خدمة</a>' if SV_LIVE else ''}<a href="/saudi-laws/">مكتبة الأنظمة</a><a href="/tools/deadlines">حاسبة المهل</a><a href="/tools/end-of-service">الحاسبة العمالية</a></p>
-</div>
-<div class="hx-sld"><div class="sld" data-sld aria-roledescription="carousel" aria-label="خدمات الموقع وأدواته">{slides_h}</div></div>
-</div></section>
-<ul class="stats sx"><li><b data-n="{len(laws)}">{len(laws)}</b><span>نظامًا ولائحة</span></li><li><b data-n="{n_arts}">{n_arts}</b><span>مادة نظامية</span></li><li><b data-n="{n_judg}">{n_judg}</b><span>حكمًا قضائيًا مرتبطًا بالمواد</span></li><li><b data-n="{n_orders}">{n_orders}</b><span>أمرًا وقرارًا وتعميمًا</span></li></ul>
-<div class="sec-h"><div><p class="eyebrow">ماذا نقدّم</p><h2>خدماتنا وأدواتنا</h2></div>{'<a href="/services">كل الخدمات ←</a>' if SV_LIVE else '<a href="/tools/">كل الأدوات ←</a>'}</div>
-<div class="svt">{SVC_TILES}</div>
-<section class="why-w"><div class="why"><p class="eyebrow">مرجع تثق به</p><h2>لماذا {BRAND}؟</h2>
-<ul class="why-l"><li><span aria-hidden="true">①</span><b>النص من مصدره الرسمي</b><small>كل نظام برابط نصه في هيئة الخبراء أو جريدة أم القرى، وتاريخ آخر تحديث للنسخة.</small></li>
-<li><span aria-hidden="true">②</span><b>الأحكام تحت المواد</b><small>{n_judg:,} حكمًا قضائيًا منشورًا مربوطًا بالمادة التي استند إليها.</small></li>
-<li><span aria-hidden="true">③</span><b>المادة بآخر صيغة</b><small>تُدمج التعديلات في النص، ويبقى النص الأصلي وتعديلاته بتواريخها في زر تحت المادة.</small></li>
-<li><span aria-hidden="true">④</span><b>بحث في كل شيء</b><small>الأنظمة والأحكام والأوامر والتعاميم والمبادئ، برقمها أو بجملة من نصها.</small></li></ul></div>{news_h}</section>
-<section class="me me2"><div class="emb"><span class="ring" aria-hidden="true"></span><img class="emb-img" src="{EMBLEM}" alt="{BRAND}" width="150" height="150" loading="lazy"></div>
-<div><p class="kicker">الشركة والإفصاح</p><h2>{BRAND}</h2><p class="role">{E(COMPANY_LINE)}</p>
+    import templates as _TM0  # tools/templates.py: العدد وحده هنا، وتُبنى صفحاتها أدناه
+    n_tpl = len(_TM0.load(ROOT)) + 14  # 14 نموذجًا مكتوبًا في هذا الملف (TPLS ومطالبة الدائن)، ويُراجع العدد بعد بنائها
+    home_head, home_top = "", ""
+    if SV_LIVE and OF:
+        _sph2 = _iu.spec_from_file_location("home", ROOT / "tools/home.py"); _hm = _iu.module_from_spec(_sph2); _sph2.loader.exec_module(_hm)
+        home_head, home_top = _hm.build({"sv": SV, "of": OF, "ask": ASK_LIVE, "ver": VER, "brand": BRAND, "company": COMPANY, "lawyer": LAWYER, "lic": LAWYER_LIC,
+                                         "n": {"laws": len(laws), "judg": n_judg, "orders": n_orders, "tpl": n_tpl}})
+    home = f"""{home_top}
+<ul class="stats sx"><li><b data-n="{len(laws)}">{len(laws):,}</b><span>نظامًا ولائحة</span></li><li><b data-n="{n_arts}">{n_arts:,}</b><span>مادة نظامية</span></li><li><b data-n="{n_judg}">{n_judg:,}</b><span>حكمًا قضائيًا مرتبطًا بالمواد</span></li><li><b data-n="{n_orders}">{n_orders:,}</b><span>أمرًا وقرارًا وتعميمًا</span></li></ul>
+<section class="pk-tour" aria-labelledby="pk-tour-t"><div><h2 id="pk-tour-t">مرجع يُراجَع فيه المصدر</h2><p class="pk-tp">النص كما نُشر رسميًا، وما طرأ عليه، وما طبّقته المحاكم منه.</p>
+<dl><div><dt>النص من مصدره</dt><dd>كل نظام برابطه لدى الجهة التي نشرته، وتاريخ تحديث نسخته.</dd></div>
+<div><dt>المادة بآخر صيغة</dt><dd>تُدمج التعديلات في النص، ويبقى الأصل وتعديلاته بتواريخها تحت المادة.</dd></div>
+<div><dt>الأحكام تحت المواد</dt><dd>{n_judg:,} حكمًا منشورًا مربوطًا بالمادة التي استند إليها.</dd></div>
+<div><dt>بحث واحد</dt><dd>بالرقم، أو بجملة من النص، أو بمعنى سؤالك.</dd></div></dl></div>
+<div class="hx-sld"><div class="sld" data-sld aria-roledescription="carousel" aria-label="خدمات الموقع وأدواته">{slides_h}</div></div></section>
+<div class="pk-duo"><section class="me me2"><div class="emb"><span class="ring" aria-hidden="true"></span><img class="emb-img" src="{EMBLEM}" alt="{BRAND}" width="150" height="150" loading="lazy"></div>
+<div><h2>{BRAND}</h2><p class="role">{E(COMPANY_LINE)}</p>
 <p>المحامي المسؤول: {LAWYER}، {LAWYER_LINE}. يُبنى المحتوى على النصوص النظامية المنشورة رسميًا، ويُذكر فيه النظام ورقم المادة والمصدر.</p>
 <p class="me-btns">{'<a class="btn" href="/services">الخدمات القانونية</a>' if SV_LIVE else '<a class="btn" href="/about">عن الشركة</a>'}<a class="btn ghost" href="/contact">تواصل معنا</a></p></div></section>
+<div class="pk-news">{news_h}</div></div>
+<script src="/static/dsearch.js?v={VER}" defer></script><script src="/static/lsearch.js?v={VER}" defer></script><script src="/static/home.js?v={VER}" defer></script>
 """
     org = {"@context": "https://schema.org", "@type": ["Organization", "LegalService"], "name": NAME, "legalName": COMPANY, "alternateName": OLD_NAME, "url": SITE + "/",
            "logo": SITE + LOGO, "image": SITE + LOGO, "telephone": PHONE_INTL, "areaServed": "SA",
@@ -2157,7 +2148,7 @@ def main():
     web = {"@context": "https://schema.org", "@type": "WebSite", "name": NAME, "alternateName": OLD_NAME, "url": SITE + "/", "inLanguage": "ar",
            "potentialAction": {"@type": "SearchAction", "target": SITE + "/search?q={search_term_string}",
                                "query-input": "required name=search_term_string"}}
-    write("/", re.sub(r'<a (?:tabindex="-1" )?class="tk-cap"[^>]*>.*?</a>', '', page("/", f"{BRAND}: الأنظمة السعودية والأحكام والخدمات القانونية", home, jsonld=[org, web], full_title=True)))
+    write("/", re.sub(r'<a (?:tabindex="-1" )?class="tk-cap"[^>]*>.*?</a>', '', page("/", f"{BRAND}: الأنظمة السعودية والأحكام والخدمات القانونية", home, jsonld=[org, web], full_title=True, extra_head=home_head)))
 
     person = {"@context": "https://schema.org", "@type": "ProfilePage", "url": SITE + "/about", "inLanguage": "ar",
               "mainEntity": {"@type": "Person", "@id": SITE + "/about#person", "name": LAWYER_FULL, "alternateName": LAWYER,
@@ -2485,7 +2476,11 @@ def main():
                            + (f'<p>{E(OF["line"][x["id"]])} <a href="/law-office">تفاصيل البرنامج</a></p>' if OF and x["id"] in OF["line"] else "")
                            + f'<p class="svc-price">{E(x["price"])}</p>'
                            f'<p><a class="btn ghost" href="/request?s={E(x["id"])}" rel="nofollow">اشترك</a></p></div>' for x in SV["plans"])
-        write("/subscription", page("/subscription", "الاشتراك", f"<h1>الاشتراك</h1>{hid}{pre}<div class=\"svc-grid\">{cards_pl}</div>"
+        trial_pl = ""
+        if OF and SV_LIVE:  # التجربة قبل الاشتراك: النص نفسه في الرئيسية (tools/home.py)
+            trial_pl = (f'<section class="svc-card tr-box"><h2>جرّب 24 ساعة قبل أن تشترك</h2>{_hm.trial_box(OF)[0]}'
+                        '<p><a class="btn" href="/office" rel="nofollow">ابدأ تجربة 24 ساعة</a> <a class="btn ghost" href="/office?demo=1" rel="nofollow">شاهد البرنامج ببيانات افتراضية</a></p></section>')
+        write("/subscription", page("/subscription", "الاشتراك", f"<h1>الاشتراك</h1>{hid}{trial_pl}<div class=\"svc-grid\">{cards_pl}</div>{pre}"
                                     '<p class="note">يُجدَّد الاشتراك بعد إشعارك قبل التجديد، ويمكنك إلغاؤه فيسري الإلغاء في نهاية المدة الجارية.</p>',
                                     "الاشتراك الشهري والسنوي.", index=SV_LIVE))
         if OF:
@@ -3348,6 +3343,8 @@ def main():
     tcard = {k: f'<a class="tool" href="/templates/{k}"><span class="ti">{ic}</span><span><b>{E(h)}</b><small>{E(d)}</small></span><i>املأ النموذج ←</i></a>' for k, ic, h, _, d, _, _ in TPLS}
     tcard["bk"] = '<a class="tool" href="/tools/bankruptcy-claim"><span class="ti">📝</span><span><b>مطالبة الدائن في الإفلاس</b><small>آخر موعد لتقديم المطالبة إلى الأمين، وفحص اكتمال بياناتها ومستنداتها، وملخص قابل للطباعة.</small></span><i>جهّز مطالبتك ←</i></a>'
     tcat["bk"] = "execution"
+    if len(tcard) != n_tpl:
+        raise SystemExit(f"عدد النماذج في الرئيسية {n_tpl} والصحيح {len(tcard)}")
     TPL_NOTE = '<p class="note">نماذج إرشادية عامة للتوعية، تُراجع وتُعدّل بحسب الحالة، ولا تُعد استشارة قانونية. ما تكتبه يبقى في متصفحك ولا يُرسل إلى الموقع، إلا إذا اخترت حفظه في ملف قضية بحسابك.</p>'
     CATN = {c: n for c, _, n in TM.CATS}
     for k, ic, h, ttl, d, intro, notes in TPLS:
