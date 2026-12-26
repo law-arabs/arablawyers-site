@@ -598,7 +598,7 @@
   }
 
   async function start(u) {
-    if (!u) { card('<h1>إدارة مكتبك</h1><p>' + (sessionStorage.getItem('of_join') ? 'سجّل دخولك بالبريد الذي أُرسلت إليه الدعوة.' : 'سجّل دخولك لفتح مكتبك أو إنشائه.') + '</p><div class="ac"><a class="b" href="/account?next=/office">تسجيل الدخول</a><a class="b g" href="/office?demo=1">جرّبه ببيانات افتراضية</a></div>'); return; }
+    if (!u) { card('<h1>إدارة مكتبك</h1><p>' + (sessionStorage.getItem('of_join') ? 'سجّل دخولك بالبريد الذي أُرسلت إليه الدعوة.' : 'سجّل دخولك لفتح مكتبك، أو لبدء تجربة ' + CFG.hours + ' ساعة دون بيانات دفع.') + '</p><div class="ac"><a class="b" href="/account?next=/office">تسجيل الدخول</a><a class="b g" href="/office?demo=1">جرّبه ببيانات افتراضية</a></div>'); return; }
     if (!u.emailVerified) {
       var v = card('<h1>أكّد بريدك أولًا</h1><p>أرسلنا رسالة التأكيد إلى <b dir="ltr">' + esc(u.email) + '</b>. افتح رابطها ثم عد إلى هنا.</p><div class="ac"><button type="button" class="b" data-l>أكّدتُه</button><button type="button" class="b g" data-r>أعد الإرسال</button></div>');
       v.querySelector('[data-r]').onclick = function () { u.sendEmailVerification().then(function () { toast('أُرسلت الرسالة'); }, function () { toast('تعذر الإرسال الآن. حاول بعد قليل.'); }); };

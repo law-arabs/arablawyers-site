@@ -92,7 +92,9 @@ html.pk-mv .pk-of{animation:pkof .55s .12s var(--ease) both}
 html.pk-mv .pk-m{animation:pkof .4s var(--ease) both}
 @keyframes pkof{from{opacity:0;transform:translateY(22px)}}
 /* الجولة: الشرائح المتحركة بخدمات الموقع */
-.pk-tour{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(22px,4vw,64px);align-items:center;margin:14px 0 46px}
+.pk-tour .hx-sld .sl-tx p{display:block;margin:0;color:#4E5B73}
+.pk-news .nws-g time{color:#5B6478}
+.pk-tour{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(22px,4vw,64px);align-items:center;margin:44px 0 46px}
 .pk-tour h2{margin:0 0 8px;font-size:clamp(25px,2.4vw,34px);line-height:1.5}
 .pk-tour .pk-tp{margin:0 0 14px;font-size:17px;color:#4E5B73}
 .pk-tour dl{margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 26px}
@@ -106,7 +108,6 @@ main .stats.sx{margin-top:30px}
 .pk-duo .me{margin:0}
 @media(max-width:1079px){
  .pk-jump{display:inline-flex;align-items:center;gap:7px;margin:-8px 0 20px;font-weight:700;color:#174290;text-underline-offset:5px}
- .pk-of{max-width:640px}
  .pk-duo{grid-template-columns:1fr}
 }
 @media(max-width:860px){.pk-tour{grid-template-columns:1fr}.pk-f{grid-template-columns:1fr;gap:0;padding:0 22px}.pk-f>div{padding:22px 0 18px}.pk-shot{min-height:190px;margin-inline-end:-22px}.pk-shot img{top:0;height:auto;width:135%}.pk-st{grid-template-columns:1fr 1fr;row-gap:34px}}
@@ -126,7 +127,7 @@ main .stats.sx{margin-top:30px}
  .pk-w{padding-top:18px}
  .pk-cs{gap:9px}.pk-c{padding:14px 14px 12px;grid-template-columns:38px minmax(0,1fr);column-gap:12px}.pk-i{width:38px;height:38px}
  .pk-of{padding:18px 17px 14px}
- .pk-tour dl{grid-template-columns:1fr}
+ .pk-tour dl{grid-template-columns:1fr}.pk-tour .hx-sld .sl-tx p{font-size:14.5px;line-height:1.75}
 }
 @media(prefers-reduced-motion:reduce){.pk-d,.pk-ar,.pk-c{transition:none}html.pk-mv .pk-of,html.pk-mv .pk-m{animation:none}.pk-d:hover{transform:none}}
 html.a11y-hc .pk-c,html.a11y-hc .pk-of,html.a11y-hc .pk-p{border-color:#333}html.a11y-hc .pk-c>span,html.a11y-hc .pk-c small,html.a11y-hc .pk-m header p{color:#111!important}
