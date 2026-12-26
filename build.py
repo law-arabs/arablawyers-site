@@ -650,6 +650,9 @@ def amend_source(cs):
         t.append(f'أُخذ نص التعديل من {links(cs["src"])} كما نُشر رسميًا، لأن حاشية هيئة الخبراء على هذه المادة لا تورده كاملًا.')
     if links(cs.get("via")):
         t.append(f'واستند الدمج أيضًا إلى {links(cs["via"])}.')
+    if cs.get("by") and LL:
+        u, nm = map(E, ll_ref("law", cs["by"][0]))
+        t.append(f'ألغى الباب الذي منه هذه المادة <a href="{u}#a{cs["by"][1]}">{nm}، المادة ({cs["by"][1]})</a>، ولم ترد بذلك حاشية تحت المادة في النص المنقول من هيئة الخبراء.')
     if cs.get("heir"):
         t.append("ورد اسم الجهة المستبدل في نص المادة المنشور بلفظ مختلف عن لفظ التعديل، ويدل على الجهة نفسها.")
     return f'<p class="note">{" ".join(t)}</p>' if t else ""

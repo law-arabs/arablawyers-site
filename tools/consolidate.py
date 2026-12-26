@@ -9,6 +9,7 @@
 وما تعذر بعد ذلك لا يُدمج منه شيء، ويُعرض الأصل مع التعديلات كما هي وسبب عدم الدمج (why).
 """
 import hashlib
+import json
 import re
 
 import sys
@@ -191,7 +192,35 @@ def _partial(x, res, lid):
     return {**res, "state": "merged", "cur": cur, "info": info, "src": out.get("src"), "via": out.get("via"), "heir": out.get("heir")}
 
 
+def _parts():
+    """الأبواب الملغاة بنظام لاحق (content/repealed-parts.json): {(معرف النظام، رقم المادة): (نص الإلغاء كما في مادته، النظام الملغي، مادته)}."""
+    root = Path(__file__).resolve().parent.parent / "content"
+    names = {x["id"]: (x.get("titleAr") or "").replace("_", " ") for x in json.loads((root / "laws-index.json").read_text(encoding="utf-8"))}
+    out = {}
+    for p in json.loads((root / "repealed-parts.json").read_text(encoding="utf-8"))["parts"]:
+        arts = json.loads((root / f"laws/{p['by']}.json").read_text(encoding="utf-8"))["getArticles"]
+        txt = next(a["contentAr"] for a in arts if str(a["articleNumber"]) == str(p["art"]))
+        for n in range(p["from"], p["to"] + 1):
+            out[p["law"], n] = (f'- أُلغي الباب الذي منه هذه المادة، بالمادة ({p["art"]}) من {names[p["by"]]}: "{txt.strip()}"', p["by"], p["art"])
+    return out
+
+
+PARTS = _parts()
+
+
+def part_repeal(lid, x):
+    """نص إلغاء الباب الذي منه المادة ومصدره، أو None."""
+    n = str(x.get("articleNumber"))
+    return PARTS.get((int(lid), int(n))) if n.isdigit() and str(lid or "").isdigit() else None
+
+
 def consolidate(x, lid=None):
+    r = _consolidate(x, lid)
+    note = part_repeal(lid, x)
+    return {"state": "repealed", "cur": "", "events": r["events"] + [(note[0], note[0], "repeal")], "by": note[1:]} if note else r
+
+
+def _consolidate(x, lid=None):
     """يرجع dict: state (orig|merged|repealed|unmerged|info)، وcur (النص الساري)، وevents [(سطر الأداة، النص كاملًا، النوع)]."""
     amend = x.get("amendAr") or ""
     n = x.get("articleNumber")
