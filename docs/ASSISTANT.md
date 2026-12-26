@@ -45,7 +45,7 @@ PDF وDOCX وTXT تُقرأ في المتصفح (`readFile` في `static/assista
 
 `assistant/eval/questions.json`: لكل سؤال مشروع جواب ومواده. `eval/run.js` يعيد فحص كل استشهاد من المكتبة مباشرة، ويفشل عند وجود استشهاد مختلق واحد.
 
-`assistant/eval/drafts.json` عشرة طلبات صياغة، لكل منها مواد لا يستوفى بدونها (`need`) ومكملة (`extra`) وما يجب ذكره (`must`). `eval/drafts.js` يشغّلها بكلفة مدفوعة (وسم `assistant-eval-drafts`، وحدها الأعلى `BUDGET` خمسة دولارات)، و`eval/score.js` يقدّر: المواد النافذة، والسوابق، والاستشهاد المختلق، والاكتمال، والشكل.
+`assistant/eval/drafts.json` عشرة طلبات صياغة، لكل منها مواد لا يستوفى بدونها (`need`) ومكملة (`extra`) وما يجب ذكره (`must`). `eval/drafts.js` يشغّلها بكلفة مدفوعة (وسم `assistant-eval-drafts`، وحدّها الأعلى `BUDGET` أربعة دولارات، وللأسئلة 4.9)، و`eval/score.js` يقدّر: المواد النافذة، والسوابق، والاستشهاد المختلق، والاكتمال، والشكل.
 
 `assistant/eval/docs.json` وثائق مختلقة لقياس تحليل الملفات (`eval/docs.js`، وسم `assistant-eval-docs`): كل اقتباس من الوثيقة، وكل مبلغ ومدة مؤثرة فيها واردة في الملخص.
 

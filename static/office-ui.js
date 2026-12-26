@@ -41,6 +41,7 @@
   function clientHtml(j) {
     return '<section class="c"><h2>' + esc(j.title) + '</h2><p>' + esc([j.no && 'رقم القضية ' + j.no, j.court, j.stage].filter(Boolean).join(' · ')) + '</p>' +
       (j.msgs.length ? '<h3>رسائل المكتب</h3>' + UL(j.msgs, function (m) { return '<li><span style="white-space:pre-wrap">' + esc(m.t) + '</span><small>' + esc(fmt(m.d)) + '</small></li>'; }) : '') +
+      ((j.need || []).length ? '<h3>المطلوب منك</h3>' + UL(j.need, function (n) { return '<li>' + esc(n) + '</li>'; }) : '') +
       '<h3>المواعيد</h3>' + UL(j.events, function (e) {
         return '<li><b>' + esc(e.t + (e.n ? ': ' + e.n : '')) + '</b><span class="m">' + (e.x || days(e.d) < 0 ? tag('انتهى', 'x') : tag(when(days(e.d)))) + '</span><small>' + esc(fmt(e.d) + ' الموافق ' + hij(e.d) + (e.h ? '، الساعة ' + e.h : '')) +
           (e.p ? ' · ' + (url(e.p) ? '<a href="' + esc(e.p) + '" target="_blank" rel="noopener noreferrer">رابط الحضور</a>' : esc(e.p)) : '') + '</small>' + (e.s ? '<small style="color:inherit">' + esc(e.s) + '</small>' : '') + '</li>';

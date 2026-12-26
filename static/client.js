@@ -33,7 +33,7 @@
     view(j, d.data().ok, function (v) { return ref.update({ ok: v, seen: fb.now() }); });
   }
   if ('serviceWorker' in navigator && isSecureContext) navigator.serviceWorker.register('/sw.js').catch(function () {});
-  if (/[?&]demo=1/.test(location.search)) return view({ office: 'مكتب افتراضي للمحاماة', title: 'مطالبة بثمن بضاعة (بيانات افتراضية)', no: '0000001', court: 'المحكمة التجارية', stage: 'الدرجة الأولى', msgs: [{ d: U.addD(U.today(), -3), t: 'قُدمت مذكرتنا في الموعد. نحتاج أصل محضر الاستلام قبل الجلسة.' }], events: [{ id: '1', t: 'جلسة', n: '', d: U.addD(U.today(), -20), h: '09:00', p: '', s: 'أُجلت لرد المدعى عليه', x: true }, { id: '2', t: 'جلسة', n: '', d: U.addD(U.today(), 2), h: '10:30', p: 'عن بُعد', s: 'جلسة لنظر المذكرات', x: false }] });
+  if (/[?&]demo=1/.test(location.search)) return view({ office: 'مكتب افتراضي للمحاماة', title: 'مطالبة بثمن بضاعة (بيانات افتراضية)', no: '0000001', court: 'المحكمة التجارية', stage: 'الدرجة الأولى', msgs: [{ d: U.addD(U.today(), -3), t: 'قُدمت مذكرتنا في الموعد. نحتاج أصل محضر الاستلام قبل الجلسة.' }], events: [{ id: '1', t: 'جلسة', n: '', d: U.addD(U.today(), -20), h: '09:00', p: '', s: 'أُجلت لرد المدعى عليه', x: true }, { id: '2', t: 'جلسة', n: '', d: U.addD(U.today(), 2), h: '10:30', p: 'عن بُعد', s: 'جلسة لنظر المذكرات', x: false }], need: ['أصل محضر استلام البضاعة'] });
   var H = location.hash.match(/^#([\w-]+)\.([\w-]+)$/); if (H) { sessionStorage.setItem(KEY, H[1] + '.' + H[2]); history.replaceState(null, '', '/client'); }
   fb = DW.connect(); fb.auth.onAuthStateChanged(start);
   addEventListener('hashchange', function () { location.reload(); });

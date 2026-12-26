@@ -121,7 +121,7 @@ CF_BEACON = ("<script>(function(){try{if(localStorage.getItem('al_owner')&&!loca
 SEC_HEAD = ('<meta http-equiv="Content-Security-Policy" content="object-src \'none\'; base-uri \'self\'; upgrade-insecure-requests">\n'
             '<meta name="referrer" content="strict-origin-when-cross-origin">\n'
             "<script>if(self!==top){document.documentElement.style.display='none';try{top.location=self.location.href}catch(e){}}</script>")
-VER = __import__("hashlib").md5(b"".join((ROOT / "static" / f).read_bytes() for f in sorted(["style.css", "report.css", "eos.js", "mawarith.js", "mawarith-engine.js", "calc-tools.js", "bk.js", "law.js", "tpl.js", "lib.js", "orders.js", "projects.js", "lsearch.js", "dsearch.js", "auth.js", "desk.js", "docx.js", "deadlines.js", "pwa.js", "owner.js", "request.js", "redact.js", "redact-vocab.txt", "assistant.js", "assistant-doc.js", "assistant.css", "fx.js", "about-motion.js", "office.js", "office-core.js", "office-ui.js", "client.js", "office.css", "img/logo-104.png"]) if (ROOT / "static" / f).exists())).hexdigest()[:8]
+VER = __import__("hashlib").md5(b"".join((ROOT / "static" / f).read_bytes() for f in sorted(["style.css", "report.css", "eos.js", "mawarith.js", "mawarith-engine.js", "calc-tools.js", "bk.js", "law.js", "tpl.js", "lib.js", "orders.js", "projects.js", "lsearch.js", "dsearch.js", "auth.js", "desk.js", "docx.js", "deadlines.js", "pwa.js", "owner.js", "request.js", "redact.js", "redact-vocab.txt", "assistant.js", "assistant-doc.js", "assistant.css", "fx.js", "about-motion.js", "office.js", "office-pro.js", "office-lib.js", "deadline-core.js", "office-core.js", "office-ui.js", "client.js", "office.css", "img/logo-104.png"]) if (ROOT / "static" / f).exists())).hexdigest()[:8]
 AR_MONTHS = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"]
 urls = []
 images = {}
@@ -650,6 +650,9 @@ def amend_source(cs):
         t.append(f'أُخذ نص التعديل من {links(cs["src"])} كما نُشر رسميًا، لأن حاشية هيئة الخبراء على هذه المادة لا تورده كاملًا.')
     if links(cs.get("via")):
         t.append(f'واستند الدمج أيضًا إلى {links(cs["via"])}.')
+    if cs.get("by") and LL:
+        u, nm = map(E, ll_ref("law", cs["by"][0]))
+        t.append(f'ألغى الباب الذي منه هذه المادة <a href="{u}#a{cs["by"][1]}">{nm}، المادة ({cs["by"][1]})</a>، ولم ترد بذلك حاشية تحت المادة في النص المنقول من هيئة الخبراء.')
     if cs.get("heir"):
         t.append("ورد اسم الجهة المستبدل في نص المادة المنشور بلفظ مختلف عن لفظ التعديل، ويدل على الجهة نفسها.")
     return f'<p class="note">{" ".join(t)}</p>' if t else ""
@@ -1507,7 +1510,7 @@ def office_app(path, title, scripts, body=""):
     """صفحة مستقلة لبرنامج المكتب أو صفحة العميل: بلا رأس الموقع ولا سكربت خارجي ولا إحصاءات، وبسياسة محتوى صارمة."""
     csp = ("default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; manifest-src 'self'; worker-src 'self'; "
            "connect-src 'self' https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com; base-uri 'none'; form-action 'none'")
-    cfg = {"name": OF["name"], "short": OF["short"], "days": OF["trial_days"], "seats": OF["trial_seats"], "terms": OF["ver"], "ai": bool(json.loads((ROOT / "content/assistant.json").read_text(encoding="utf-8")).get("offices"))}
+    cfg = {"name": OF["name"], "short": OF["short"], "days": OF["trial_days"], "seats": OF["trial_seats"], "terms": OF["ver"], "v": VER, "ai": bool(json.loads((ROOT / "content/assistant.json").read_text(encoding="utf-8")).get("offices"))}
     js = "".join(f'<script src="/static/{f}?v={VER}" defer></script>\n' for f in ["vendor/firebase/firebase-app-compat.js", "vendor/firebase/firebase-auth-compat.js", "vendor/firebase/firebase-firestore-compat.js", "office-core.js", "office-ui.js"] + scripts)
     f = OUT / f"{path.strip('/')}.html"
     f.write_text(f"""<!DOCTYPE html>
@@ -1535,25 +1538,43 @@ def office_app(path, title, scripts, body=""):
 """, encoding="utf-8")
 
 
+def office_data(name, data):
+    (OUT / "data").mkdir(exist_ok=True)
+    (OUT / f"data/{name}.json").write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+
+
+def office_help(n):
+    """دليل استعمال البرنامج: content/office-help.md، كل عنوان ## قسم في الفهرس."""
+    md = (ROOT / "content/office-help.md").read_text(encoding="utf-8").replace("{name}", OF["name"]).replace("{days}", str(OF["trial_days"]))
+    heads = re.findall(r"^## (.+)$", md, flags=re.M)
+    body = markdown.markdown(md, extensions=["tables"])
+    for i, h in enumerate(heads, 1):
+        body = body.replace(f"<h2>{h}</h2>", f'<h2 id="h{i}">{h}</h2>', 1)
+    toc = "".join(f'<li><a href="#h{i}">{E(h)}</a></li>' for i, h in enumerate(heads, 1))
+    write("/office-help", page("/office-help", f"دليل {OF['name']}", f'<h1>دليل {n}</h1><p class="lead">خطوات العمل من إنشاء المكتب إلى تصدير بياناته.</p><p><a class="btn" href="/office" rel="nofollow">افتح البرنامج</a> <a class="btn ghost" href="/office?demo=1" rel="nofollow">جرّبه ببيانات افتراضية</a></p><nav aria-label="أقسام الدليل"><ol>{toc}</ol></nav><section class="content">{body}</section>',
+                               "دليل استعمال برنامج إدارة مكاتب المحاماة: إنشاء المكتب واستيراد القضايا وحساب المهل ونتائج الجلسات والقوالب والأتعاب والنسخ الاحتياطي."))
+
+
 def build_office():
     """برنامج إدارة مكاتب المحاماة: صفحة التعريف والشروط والبرنامج وصفحة العميل والتثبيت على الجوال."""
     n = E(OF["name"])
     price = {x["id"]: x for x in SV["plans"]}
     feats = [
-        ("العملاء والقضايا", ["بطاقة لكل عميل بوكالته وتاريخ انتهائها، ولكل قضية بخصومها ومحكمتها ومرحلتها والمحامي المسؤول", "فحص تعارض المصالح آليًا عند إضافة عميل أو خصم", "قضايا مقيّدة لا يراها إلا المحامون"]),
-        ("الجلسات والمهل", ["تقويم بالتاريخين، وتصدير إلى تقويم جوالك", "تذكير بالبريد قبل الموعد بسبعة أيام وثلاثة ويوم وفي اليوم نفسه", "تسجيل ما تم في كل جلسة، وتقرير للقضية يُطبع أو يُنزَّل Word"]),
-        ("المتدربون والمسودات", ["مهام موزعة على الأعضاء بمواعيدها", "يكتب المتدرب المسودة ويطلب اعتمادها، ولا يعتمدها إلا محامٍ باسمه", "تحديد المحامي المشرف على كل متدرب"]),
-        ("الأتعاب والحسابات", ["اتفاقات الأتعاب ودفعاتها والمتأخر منها", "سندات قبض وكشف حساب لكل عميل، ومصروفات وأمانات", "ساعات العمل بعداد أو يدويًا، وتقارير للمقبوض والأرصدة"]),
-        ("صفحة لكل عميل", ["يرى العميل مواعيد جلساته ومرحلة قضيته وما تختاره من مستجدات", "تعاين ما سيراه قبل النشر", "يصله بالبريد تنبيه بالجلسة أو المستجد إن وافق"]),
-        ("بياناتك لك", ["تصدير كامل متى شئت، ولو انتهى الاشتراك", "استيراد العملاء والقضايا من جداول Excel بصيغة CSV", "سجل بمن أضاف وعدّل وحذف وصدّر"]),
+        ("العملاء والقضايا", ["بطاقة لكل عميل بوكالاته وتواريخ انتهائها، ولكل قضية بخصومها ومحكمتها ومرحلتها والمحامي المسؤول", "فحص تعارض المصالح آليًا عند إضافة عميل أو خصم", "قضايا مقيّدة لا يراها إلا المحامون", "بحث واحد في كل ما تطّلع عليه من سجلات المكتب"]),
+        ("الجلسات", ["تقويم بالتاريخين الهجري والميلادي، وتصدير إلى تقويم جوالك", "تسجيل نتيجة الجلسة في نموذج واحد ينشئ الجلسة التالية ومهامها", "رول جلسات للطباعة لأي مدة ولأي محامٍ", "تذكير بالبريد قبل الموعد بسبعة أيام وثلاثة ويوم وفي اليوم نفسه"]),
+        ("المهل النظامية", ["حساب مهلة الاعتراض والتظلم والتنفيذ من داخل القضية، ومع كل مهلة مادتها", "اقتراح حساب المهلة عند تسجيل الحكم وتاريخ تسلّمه", "إضافة الموعد إلى التقويم مع مهمة تحضير قبله"]),
+        ("القوالب والمسودات", ["قوالب إجراءات تتحول إلى مهام بمواعيدها، ولمكتبك أن يضيف قوالبه", "نماذج الموقع تُعبأ من ملف القضية، وقوالب نصوص خاصة بمكتبك", "يكتب المتدرب المسودة ويطلب اعتمادها، ولا يعتمدها إلا محامٍ باسمه"]),
+        ("الأتعاب والتقارير", ["اتفاقات الأتعاب ودفعاتها وأعمار المتأخر منها، ومطالبة جاهزة للطباعة", "ساعات العمل بعداد أو يدويًا، وتحويلها إلى أتعاب", "سندات قبض وكشوف حساب ومصروفات وأمانات", "متابعة ما حُصّل من التنفيذ، وتقرير بحالة قضايا كل عميل"]),
+        ("بياناتك لك", ["استيراد العملاء والقضايا والجلسات من ملفات Excel أو CSV مهما كانت أسماء الأعمدة", "نسخة احتياطية معمّاة واستعادتها", "تصدير كامل متى شئت، ولو انتهى الاشتراك", "سجل بمن أضاف وعدّل وحذف وصدّر"]),
     ]
     faq = [
         ("من يستطيع الاطلاع على بيانات عملائي؟", "أعضاء مكتبك بحسب أدوارهم. تُعمّى السجلات في متصفحك بمفتاح لا يصل إلينا، فلا نستطيع قراءة أسماء عملائك ولا قضاياك ولا مبالغك. ونرى للتشغيل بريد الأعضاء وأدوارهم، وبريد العملاء المضافين إلى صفحة العميل، وأعداد السجلات وأوقاتها، وتواريخ التذكير والجلسات المنشورة للعملاء."),
         ("تدير الموقع شركة محاماة، فماذا عن تعارض المصالح؟", "لهذا صُمم البرنامج بحيث لا نطّلع على المحتوى أصلًا، والتزمنا في الشروط بألا نستعمل بيانات التشغيل في أي نزاع أو لاستقطاب عملائك."),
         ("ماذا لو نسيت عبارة السر؟", "تستعيد الدخول برمز الاسترداد الذي يظهر عند إنشاء المكتب. احفظه خارج الجهاز، فإذا فُقدت العبارة والرمز معًا لم يستطع أحد استعادة البيانات، ولا نحن."),
         ("أين تُحفظ البيانات؟", "تُحفظ السجلات المعمّاة في قاعدة بيانات بمنطقة الدمام. أما خدمة الدخول التي تحفظ اسمك وبريدك فقد تعالجهما خارج المملكة."),
-        ("هل يرتبط البرنامج بناجز؟", "لا في هذا الإصدار. تُدخل القضايا يدويًا أو تستوردها من جدول."),
-        ("هل يصدر فواتير ضريبية؟", "لا. السندات وكشوف الحساب فيه مستندات داخلية."),
+        ("هل يرتبط البرنامج بناجز؟", "لا في هذا الإصدار. تُدخل القضايا والجلسات يدويًا أو تستوردها من ملف Excel أو CSV."),
+        ("هل أعتمد على حساب المهل وحده؟", "لا. الحساب إرشادي من نصوص المواد المبينة مع كل مهلة. تحقق من تاريخ البدء في صك الحكم أو محضر التبليغ ومن سريان المادة، وراجع الموعد قبل فواته بوقت كافٍ."),
+        ("هل يصدر فواتير ضريبية؟", "لا. السندات والمطالبات وكشوف الحساب فيه مستندات داخلية."),
         ("هل أرفع مستندات القضايا إليه؟", "لا تُرفع الملفات. تسجّل بيانات المستند ومكان حفظه أو رابطه في تخزين مكتبك، وهل أصله لديكم أم رُدّ."),
         ("كيف يعمل على الجوال؟", "افتح /office من متصفح جوالك ثم اختر «إضافة إلى الشاشة الرئيسية»، فيُفتح كتطبيق مستقل. وهو يحتاج إلى اتصال بالإنترنت."),
     ]
@@ -1566,7 +1587,7 @@ def build_office():
 {shot("dash", "الشاشة الرئيسية ببيانات افتراضية: جلسات الأسبوعين القادمين والمهام والدفعات المتأخرة")}
 <h2>ما الذي يديره؟</h2>
 <div class="svc-grid">{"".join(f'<div class="svc-card"><h3>{E(h)}</h3><ul>{"".join(f"<li>{E(x)}</li>" for x in xs)}</ul></div>' for h, xs in feats)}</div>
-{shot("case", "ملف قضية ببيانات افتراضية: الجلسات والمهام وصفحة العميل والمسودات والأتعاب")}
+{shot("case", "ملف قضية ببيانات افتراضية: بياناتها وجلساتها ومهامها وحساب المهلة وقوالب الإجراءات")}
 <h2>كل عضو يرى ما يخص عمله</h2>
 <div class="tw"><table class="bk-tbl"><thead><tr><th>الدور</th><th>ما يستطيعه</th></tr></thead><tbody>
 <tr><td>مدير المكتب</td><td>كل شيء، ومنه الأعضاء وسجل العمليات والحسابات والحذف النهائي</td></tr>
@@ -1575,20 +1596,22 @@ def build_office():
 <tr><td>إداري</td><td>العملاء والمواعيد والمهام والمستندات في غير المقيّد</td></tr>
 <tr><td>محاسب</td><td>الأتعاب والمقبوضات والمصروفات، وقراءة العملاء والقضايا غير المقيّدة</td></tr></tbody></table></div>
 <h2>صفحة العميل</h2>
-<p>تنشئ للعميل رابطًا خاصًا من ملف القضية. لا تُفتح الصفحة إلا بالرابط وبالدخول ببريده معًا، ولا يرى فيها إلا ما نشرته له. <a href="/client?demo=1" rel="nofollow">شاهد مثالًا</a>.</p>
-{shot("client", "صفحة العميل ببيانات افتراضية: رسائل المكتب ومواعيد الجلسات")}
+<p>تنشئ للعميل رابطًا خاصًا من ملف القضية. لا تُفتح الصفحة إلا بالرابط وبالدخول ببريده معًا، ولا يرى فيها إلا ما نشرته له من مواعيد ومستجدات ومستندات مطلوبة منه، وتعاينه قبل نشره. <a href="/client?demo=1" rel="nofollow">شاهد مثالًا</a>.</p>
+{shot("client", "صفحة العميل ببيانات افتراضية: رسائل المكتب والمطلوب من العميل ومواعيد الجلسات")}
 <h2>الاشتراك</h2>
 <p>البرنامج مشمول في الاشتراكين القائمين دون زيادة في السعر. بعد السداد نفعّل المدة على مكتبك نفسه، فلا تعيد إدخال شيء. وإذا انتهى الاشتراك بقيت القراءة والتصدير متاحة.</p>
 <div class="svc-grid">{pl}</div>
+<p>خطوات العمل كلها في <a href="/office-help">دليل الاستعمال</a>.</p>
 <h2>أسئلة شائعة</h2>
 {"".join(f"<h3>{E(q)}</h3><p>{E(a)}</p>" for q, a in faq)}
-<p class="note">التذكيرات والتقارير وسيلة مساعدة، ولا تغني عن التحقق من المواعيد في أوراق القضية ومنصات الجهات القضائية. وتسري <a href="/office-terms">شروط البرنامج ومعالجة البيانات</a> و<a href="/privacy">سياسة الخصوصية</a>.</p>"""
+<p class="note">التذكيرات والمهل والتقارير وسيلة مساعدة، ولا تغني عن التحقق من المواعيد في أوراق القضية ومنصات الجهات القضائية. وتسري <a href="/office-terms">شروط البرنامج ومعالجة البيانات</a> و<a href="/privacy">سياسة الخصوصية</a>.</p>"""
     write("/law-office", page("/law-office", OF["name"], body, "إدارة قضايا مكتب المحاماة وعملائه وجلساته وأتعابه، مع صفحة لكل عميل وتذكير بالمواعيد وبيانات معمّاة لا يقرؤها غير المكتب.",
                               jsonld=[{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in faq]}],
                               extra_head="<style>.of-sh{margin:22px 0}.of-sh img{width:100%;height:auto;border:1px solid #dfe5ef;border-radius:16px}.of-sh figcaption{font-size:14px;color:#5a6477;margin-top:6px}</style>"))
     terms = "".join(f"<h2>{i}. {E(h)}</h2><p>{E(t)}</p>" for i, (h, t) in enumerate(OF["terms"], 1))
     write("/office-terms", page("/office-terms", f"شروط {OF['name']} ومعالجة البيانات", f'<h1>شروط {n} ومعالجة البيانات</h1>{terms}<p class="meta">إصدار النص: {OF["ver"]}</p>', "شروط استعمال برنامج إدارة مكاتب المحاماة واتفاق معالجة البيانات بين المكتب والمشغّل."))
-    office_app("/office", OF["name"], ["docx.js", "office.js"])
+    office_app("/office", OF["name"], ["deadline-core.js", "office-lib.js", "docx.js", "office-pro.js", "office.js"])
+    office_help(n)
     office_app("/client", "متابعة قضيتي", ["client.js"])
     (OUT / "office.webmanifest").write_text(json.dumps({
         "id": "/office", "name": OF["name"], "short_name": OF["short"], "lang": "ar", "dir": "rtl", "start_url": "/office", "scope": "/", "display": "standalone",
@@ -3133,10 +3156,11 @@ def main():
         nm = re.sub(r"\s*[١1]448هـ$", "", law_title(d["meta"]["titleAr"]))
         return f"/saudi-laws/{enc(slug)}#{aid or 'a' + str(n)}", f"المادة ({n}{mk}) من {nm}"
 
-    dl_rules, dl_opts, dl_rows = [], "", ""
+    dl_rules, dl_opts, dl_rows, dl_grp = [], "", "", []
     for g in DLC["groups"]:
         dl_opts += f'<optgroup label="{E(g["t"])}">' + "".join(f'<option value="{r["id"]}">{E(r["t"])}</option>' for r in g["rules"]) + "</optgroup>"
         dl_rows += f'<tr><th colspan="4">{E(g["t"])}</th></tr>'
+        dl_grp.append({"t": g["t"], "rules": []})
         for r in g["rules"]:
             r = json.loads(json.dumps(r))
             for s in r["steps"]:
@@ -3156,7 +3180,7 @@ def main():
                     seen_u.add(u)
                     refs.append(f'<a class="lawref" href="{u}">{E(a)}</a>')
             dl_rows += (f'<tr><td>{E(r["t"])}</td><td>' + "<br>".join(f'{E(s["t"])}: <b>{unit(s)}</b>' for s in r["steps"]) + f'</td><td>{E(r["from"])}</td><td>{"<br>".join(refs)}</td></tr>')
-            dl_rules.append(r)
+            dl_rules.append(r); dl_grp[-1]["rules"].append(r)
     m22 = '<a class="lawref" href="{}">{}</a>'.format(*dl_ref("نظام_المرافعات_الشرعية", 22))
     dl_faq = [
         ("كم مدة الاستئناف في السعودية؟", "ثلاثون يومًا في الأحكام عمومًا، وعشرة أيام في المسائل المستعجلة (المادة 187 من نظام المرافعات الشرعية). وفي المحاكم التجارية ثلاثون يومًا، وعشرة أيام في أحكام الاختصاص والدعاوى المستعجلة (المادة 79 من نظام المحاكم التجارية)."),
@@ -3166,6 +3190,8 @@ def main():
         ("كم مدة رفع الدعوى العمالية؟", "لا تُقبل الدعوى العمالية بعد مضي اثني عشر شهرًا من تاريخ انتهاء علاقة العمل، ما لم يقدم المدعي عذرًا تقبله المحكمة أو يصدر إقرار بالحق من المدعى عليه (المادة 234 المضافة إلى نظام العمل)."),
         ("كم مدة رفع دعوى بطلان حكم التحكيم؟", "ستون يومًا تالية لتاريخ إبلاغ الطرف بحكم التحكيم (المادة 51 من نظام التحكيم)."),
     ]
+    if OF:  # القواعد نفسها لبرنامج المكتب (static/office-pro.js)
+        office_data("office-rules", {"checked": DLC["checked"], "groups": dl_grp})
     dl_data = json.dumps(dl_rules, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
     dl_body = f"""{crumbs([("الرئيسية", "/"), ("الحاسبات", "/tools/"), ("حاسبة المهل النظامية", None)])[0]}
 <article class="post calc">
@@ -3193,7 +3219,7 @@ def main():
 {share(SITE + "/tools/deadlines", "حاسبة المهل النظامية: مواعيد الاعتراض والتظلم", "شارك الحاسبة:")}
 </article>
 <script type="application/json" id="dl-data">{dl_data}</script>
-<script src="/static/calc-tools.js?v={{VER}}" defer></script><script src="/static/deadlines.js?v={{VER}}" defer></script>""".replace("{VER}", VER)
+<script src="/static/calc-tools.js?v={{VER}}" defer></script><script src="/static/deadline-core.js?v={{VER}}" defer></script><script src="/static/deadlines.js?v={{VER}}" defer></script>""".replace("{VER}", VER)
     dl_ld = [crumbs([("الرئيسية", "/"), ("الحاسبات", "/tools/"), ("حاسبة المهل النظامية", None)])[1],
              {"@context": "https://schema.org", "@type": "WebApplication", "name": "حاسبة المهل النظامية", "url": SITE + "/tools/deadlines", "publisher": {"@type": "Organization", "name": NAME, "url": SITE + "/"}, "dateModified": DLC["checked"],
               "description": "حساب مواعيد الاعتراض على الأحكام والتظلم ودعوى بطلان التحكيم والدعوى العمالية وفق الأنظمة السعودية.", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "inLanguage": "ar", "isAccessibleForFree": True, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "SAR"}},
@@ -3319,6 +3345,8 @@ def main():
         if t["k"] in tcat: raise SystemExit(f"content/templates: slug مكرر {t['k']}")
         tcat[t["k"]], tdef[t["k"]] = t["cat"], t
         TPLS.append((t["k"], t["ic"], t["h"], f"{t['h']} {YEAR} | صيغة جاهزة Word وPDF", t["d"], t["q"] or "اكتب البيانات فتظهر الوثيقة جاهزة للطباعة أو النسخ أو التنزيل بصيغة Word.", TM.notes_html(t, dl_ref)))
+    if OF:  # النماذج النصية نفسها لبرنامج المكتب، تُعبأ من ملف القضية (static/office-lib.js: fill)
+        office_data("office-tpl", {"c": [[c, nm] for c, _, nm in TM.CATS], "t": [{"k": k, "c": t["cat"], "h": t["h"], **TM.spec(t)} for k, t in tdef.items()]})
     tcard = {k: f'<a class="tool" href="/templates/{k}"><span class="ti">{ic}</span><span><b>{E(h)}</b><small>{E(d)}</small></span><i>املأ النموذج ←</i></a>' for k, ic, h, _, d, _, _ in TPLS}
     tcard["bk"] = '<a class="tool" href="/tools/bankruptcy-claim"><span class="ti">📝</span><span><b>مطالبة الدائن في الإفلاس</b><small>آخر موعد لتقديم المطالبة إلى الأمين، وفحص اكتمال بياناتها ومستنداتها، وملخص قابل للطباعة.</small></span><i>جهّز مطالبتك ←</i></a>'
     tcat["bk"] = "execution"
