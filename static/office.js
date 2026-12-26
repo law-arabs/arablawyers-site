@@ -290,7 +290,6 @@
     if (DEMO || S.off.plan !== 'trial' || localStorage.getItem('of_tour_' + S.oid)) return '';
     return sec('تعرّف على البرنامج', '<p class="em">شرح مصوّر قصير من شاشات البرنامج نفسها، ومعه نصه مكتوبًا.</p><div class="ac"><a class="b" href="/static/video/offices-w.mp4" data-tour="offices">شرح البرنامج</a><a class="b g" href="/static/video/clients-w.mp4" data-tour="clients">كيف تطلب خدمة قانونية</a></div>', B('hidetour', 'أخفه', 'g s'));
   }
-  A.hidetour = function () { localStorage.setItem('of_tour_' + S.oid, 1); paint(); };
   var V = {};
   V.dash = function () {
     var ev = all('event').filter(function (e) { return !e.done; }).sort(evd), up = ev.filter(function (e) { var n = days(e.date); return n >= 0 && n <= 14; }), past = ev.filter(function (e) { return days(e.date) < 0; });
@@ -477,6 +476,7 @@
   var NOREC = ['kick', 'uninv'];
   function run(a, b) { if (!A[a] || (b.dataset.id && NOREC.indexOf(a) < 0 && !get(b.dataset.id))) return; Promise.resolve(A[a](b)).catch(function (x) { toast(errT(x)); draw(); }); }
   var A = {
+    hidetour: function () { localStorage.setItem('of_tour_' + S.oid, 1); paint(); },
     go: function (b) { go(b.dataset.v); }, 'new': function (b) { edit(b.dataset.t, null, b.dataset.i ? JSON.parse(b.dataset.i) : null); },
     open: function (b) { var r = get(b.dataset.id); if (r.t === 'case' || r.t === 'client') go(r.t, r.id); else if (r.t === 'draft') draftView(r); else edit(r.t, r.id); }, edit: function (b) { var r = get(b.dataset.id); edit(r.t, r.id); },
     trash: async function (b) {
