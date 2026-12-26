@@ -11,6 +11,11 @@
   var C = null, user = null;
   function opts(a) { return (a || []).map(function (x) { return '<option value="' + esc(x.id) + '"' + (x.id === pick ? ' selected' : '') + '>' + esc(x.t) + '</option>'; }).join(''); }
   var pick = '';
+  // الجوال: الأرقام العربية (٠-٩) والفارسية (۰-۹) تُحوَّل إلى الأرقام التي تقبلها القواعد، وعلامة + في أوله
+  function phone(v) {
+    v = String(v).replace(/[٠-٩]/g, function (c) { return c.charCodeAt(0) - 0x660; }).replace(/[۰-۹]/g, function (c) { return c.charCodeAt(0) - 0x6F0; });
+    return (/[+＋]/.test(v) ? '+' : '') + v.replace(/\D/g, '');
+  }
   function form() {
     pick = (location.search.match(/[?&]s=([a-z0-9-]+)/) || [])[1] || '';
     box.innerHTML = '<form class="req-f" novalidate>' +
@@ -33,10 +38,11 @@
     f.svc.onchange = function () { if (/^plan-/.test(f.svc.value)) { if (!f.subject.value) f.subject.value = SVC[f.svc.value] || ''; if (!f.details.value) f.details.value = PLAN; } else if (f.details.value === PLAN) { f.details.value = ''; f.subject.value = ''; } }; f.svc.onchange();
     f.onsubmit = function (e) {
       e.preventDefault();
-      var d = { svc: f.svc.value, subject: f.subject.value.trim(), details: f.details.value.trim(), phone: f.phone.value.replace(/[^\d+]/g, ''), parties: f.parties.value.trim() };
-      if (!d.svc || !d.subject || d.details.length < 20 || !/^\+?\d{9,15}$/.test(d.phone) || !f.ok.checked) {
-        msg.textContent = 'أكمل الحقول: الخدمة، والموضوع، وتفاصيل لا تقل عن 20 حرفًا، ورقم جوال صحيح، والإقرار بالاطلاع على الشروط.'; return;
-      }
+      var d = { svc: f.svc.value, subject: f.subject.value.trim(), details: f.details.value.trim(), phone: phone(f.phone.value), parties: f.parties.value.trim() };
+      // يُسمّى أول حقل ناقص، ويُنقل إليه المؤشر
+      var bad = [[!d.svc, 'svc', 'اختر الخدمة أو الاشتراك.'], [!d.subject, 'subject', 'اكتب موضوع الطلب.'], [d.details.length < 20, 'details', 'اكتب تفاصيل لا تقل عن 20 حرفًا.'],
+        [!/^\+?\d{9,15}$/.test(d.phone), 'phone', 'رقم الجوال غير صحيح. اكتبه مثل 05xxxxxxxx.'], [!f.ok.checked, 'ok', 'ضع علامة على الإقرار بالاطلاع على الشروط قبل الإرسال.']].filter(function (x) { return x[0]; })[0];
+      if (bad) { msg.textContent = bad[2]; f.elements[bad[1]].focus(); return; }
       var b = f.querySelector('button'); b.disabled = true; msg.textContent = 'جارٍ الإرسال…';
       C.db.collection('requests').add({ uid: user.uid, name: (user.displayName || '').slice(0, 120), email: (user.email || '').slice(0, 254),
         svc: d.svc, subject: d.subject.slice(0, 150), details: d.details.slice(0, 4000), parties: d.parties.slice(0, 500), phone: d.phone, startNow: !!f.startNow.checked, status: 'new',

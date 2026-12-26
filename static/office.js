@@ -18,7 +18,11 @@
   function isA() { return role() === 'admin'; }
   function isL() { return isA() || role() === 'lawyer'; }
   function canFin() { return isA() || role() === 'finance'; }
-  function live() { return !!S.off && !S.off.closing && ms(S.off.until) > Date.now(); }
+  // ساعة الجهاز قد تكون مقدمة أو مؤخرة، فتُحسب المدة بوقت الخادم المأخوذ من رمز الدخول
+  var OFF = 0;
+  function now() { return Date.now() + OFF; }
+  async function setClock(u) { try { var o = Date.parse((await u.getIdTokenResult(true)).issuedAtTime) - Date.now(); OFF = Math.abs(o) > 12e4 ? o : 0; } catch (e) {} }
+  function live() { return !!S.off && !S.off.closing && ms(S.off.until) > now(); }
   function canW(t) { return live() && (t && DT[t].c === 'fin' ? canFin() : role() !== 'finance'); }
   function who(u) { return S.mem[u] || (u ? 'عضو سابق' : ''); }
 
@@ -265,9 +269,9 @@
   // وقت انتهاء المدة بساعة الجهاز
   function endAt() { var e = new Date(ms(S.off.until)), t = new Date(); return (e.toDateString() === t.toDateString() ? 'اليوم' : fmt(iso(e))) + ' الساعة ' + e.toLocaleTimeString('ar-SA-u-nu-latn', { hour: 'numeric', minute: '2-digit' }); }
   function notes() {
-    var left = Math.ceil((ms(S.off.until) - Date.now()) / 864e5), tr = S.off.plan === 'trial', n = '';
+    var left = Math.ceil((ms(S.off.until) - now()) / 864e5), tr = S.off.plan === 'trial', n = '';
     if (DEMO) return '<p class="nt">هذه تجربة ببيانات افتراضية، وما تكتبه فيها يختفي بإغلاق الصفحة. <a href="/office">أنشئ مكتبك</a></p>';
-    if (ms(S.off.until) <= Date.now()) n = '<p class="nt e">انتهت ' + (tr ? 'التجربة' : 'مدة الاشتراك') + '. بياناتك محفوظة للقراءة والتصدير، وتعود الإضافة والتعديل عليها بعد <a href="/subscription">الاشتراك</a>.</p>';
+    if (ms(S.off.until) <= now()) n = '<p class="nt e">انتهت ' + (tr ? 'التجربة' : 'مدة الاشتراك') + '. بياناتك محفوظة للقراءة والتصدير، وتعود الإضافة والتعديل عليها بعد <a href="/subscription">الاشتراك</a>.</p>';
     else if (tr && left <= 1) n = '<p class="nt">تنتهي تجربتك ' + endAt() + '. ولا يُخصم منك شيء تلقائيًا. <a href="/subscription">الاشتراك</a></p>';
     else if (left <= 7) n = '<p class="nt">يبقى ' + (left === 1 ? 'يوم واحد' : left === 2 ? 'يومان' : left + ' أيام') + ' على انتهاء ' + (tr ? 'التجربة' : 'الاشتراك') + '. <a href="/subscription">الاشتراك</a></p>';
     if (isA() && S.off.terms !== CFG.terms) n += '<p class="nt">حُدّثت شروط البرنامج. <a href="/office-terms" target="_blank">اقرأها</a> ' + B('terms', 'أقبلها', 's') + '</p>';
@@ -534,7 +538,7 @@
       var d = dlg('دعوة عضو', '<form class="f"><label class="w">بريد العضو<input type="email" name="e" required dir="ltr"></label><label class="w">الدور<select name="r">' + opts(ROLE, 'lawyer') + '</select></label><div class="ac w"><p class="er" role="alert"></p><button class="b">أنشئ الدعوة</button></div></form>', 'sm');
       onForm(d, async function (e) {
         var em = e.e.value.trim().toLowerCase(), id = DW.id(), code = DW.normCode(DW.code()), u = location.origin + '/office#join=' + S.oid + '.' + id + '.' + code;
-        await P('invites').doc(id).set({ email: em, role: e.r.value, k: await DW.wrap(S.raw, code, S.oid + '/i/' + id), exp: new Date(Date.now() + 7 * 864e5), at: fb.now() }); log('invite'); d.close();
+        await P('invites').doc(id).set({ email: em, role: e.r.value, k: await DW.wrap(S.raw, code, S.oid + '/i/' + id), exp: new Date(now() + 7 * 864e5), at: fb.now() }); log('invite'); d.close();
         copyLink(dlg('رابط الدعوة', '<p>أرسل هذا الرابط إلى العضو بنفسك، ففيه مفتاح الدخول ولن يظهر مرة أخرى. يعمل سبعة أيام ولمرة واحدة، ولا يُفتح إلا بالدخول بالبريد <b dir="ltr">' + esc(em) + '</b>.</p><div class="cd" style="font-size:13px">' + esc(u) + '</div><div class="ac"><button type="button" class="b" data-cp>انسخ الرابط</button></div>', 'sm'), u);
       });
     },
@@ -561,7 +565,7 @@
       await o.delete(); card('<h1>أُغلق المكتب</h1><p>حُذفت بياناته وبوابات عملائه.</p><div class="ac"><a class="b" href="/">العودة إلى الموقع</a></div>');
     } catch (e) { c.querySelector('.er').textContent = 'توقف الحذف قبل أن يكتمل. أعد تحميل الصفحة لإكماله.'; }
   }
-  function watchInv() { if (isA()) S.subs.push(P('invites').onSnapshot(function (q) { S.inv = q.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); }).filter(function (i) { return ms(i.exp) > Date.now(); }); draw(); }, function () {})); }
+  function watchInv() { if (isA()) S.subs.push(P('invites').onSnapshot(function (q) { S.inv = q.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); }).filter(function (i) { return ms(i.exp) > now(); }); draw(); }, function () {})); }
 
   document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-a]'); if (b && !b.disabled) run(b.dataset.a, b); });
   root.addEventListener('input', function (e) { if (e.target.hasAttribute('data-q')) { S.q = e.target.value; draw(); } });
@@ -611,7 +615,7 @@
       v.querySelector('[data-l]').onclick = function () { u.reload().then(function () { return u.getIdToken(true); }).then(function () { if (u.emailVerified) location.reload(); else toast('لم يصل التأكيد بعد.'); }); }; return;
     }
     var j = sessionStorage.getItem('of_join'), q; if (j) return join(u, j.split('.'));
-    card('<p>جارٍ التحميل…</p>'); try { q = await fb.db.collection('offices').where('uids', 'array-contains', u.uid).get(); } catch (e) { card('<h1>تعذر الاتصال</h1><p>تحقق من الإنترنت ثم أعد تحميل الصفحة.</p>'); return; }
+    card('<p>جارٍ التحميل…</p>'); try { q = (await Promise.all([fb.db.collection('offices').where('uids', 'array-contains', u.uid).get(), setClock(u)]))[0]; } catch (e) { card('<h1>تعذر الاتصال</h1><p>تحقق من الإنترنت ثم أعد تحميل الصفحة.</p>'); return; }
     if (q.empty) return create(u); if (q.size === 1) return unlock(u, q.docs[0]);
     var c = card('<h1>اختر المكتب</h1><p>أنت عضو في أكثر من مكتب.</p><div class="ac">' + q.docs.map(function (d, i) { return '<button type="button" class="b g" data-i="' + i + '">' + (d.id === u.uid ? 'مكتبي' : 'مكتب أنت فيه ' + esc(ROLE[d.data().roles[u.uid]])) + '، منذ ' + esc(fmt(iso(new Date(ms(d.data().at))))) + '</button>'; }).join('') + '</div>');
     c.onclick = function (e) { var b = e.target.closest('[data-i]'); if (b) unlock(u, q.docs[b.dataset.i]); };
@@ -620,7 +624,7 @@
     var c = card('<h1>أنشئ مكتبك</h1><p>تجربة ' + CFG.hours + ' ساعة تبدأ من إنشاء المكتب، حتى ' + CFG.seats + ' مستخدمين، دون بيانات دفع. ويمكنك قبلها <a href="/office?demo=1">معاينة البرنامج ببيانات افتراضية</a>، ولا تُحسب من المدة.</p><p>وإن دعاك مكتب إلى عضويته فافتح رابط الدعوة الذي أرسله إليك.</p><form><label>اسم المكتب أو المنشأة<input name="n" required maxlength="120"></label><label>اسمك كما يظهر للزملاء<input name="m" required maxlength="80" value="' + esc(u.displayName) + '"></label>' + PH + '<label class="ck"><input type="checkbox" name="t" required><span>قرأت <a href="/office-terms" target="_blank">شروط البرنامج ومعالجة البيانات</a> وأقبلها عن المكتب</span></label>' + END + '<button class="b">أنشئ المكتب</button><a class="b g" href="/office?demo=1">جرّبه أولًا</a></div></form>');
     onForm(c, async function (f) {
       var m = okPass(f), raw = DW.rnd(32), key, oid = u.uid, code = DW.code(), o = fb.db.collection('offices').doc(oid), r = {}; if (m) return m; key = await DW.aes(raw); r[oid] = 'admin';
-      var od = { uid: oid, n: await DW.enc(key, { name: f.n.value.trim(), head: '' }, oid + '/n'), roles: r, uids: [oid], plan: 'trial', until: new Date(Date.now() + CFG.hours * 36e5), seats: CFG.seats, at: fb.now(), terms: CFG.terms };
+      var od = { uid: oid, n: await DW.enc(key, { name: f.n.value.trim(), head: '' }, oid + '/n'), roles: r, uids: [oid], plan: 'trial', until: new Date(now() + CFG.hours * 36e5), seats: CFG.seats, at: fb.now(), terms: CFG.terms };
       var md = { k: await DW.wrap(raw, f.p.value, oid + '/k/' + oid), n: await DW.enc(key, f.m.value.trim(), oid + '/m/' + oid), rk: await DW.wrap(raw, DW.normCode(code), oid + '/rk'), at: fb.now() };
       // تجربة واحدة لكل حساب: trials/{uid} يُكتب مرة ولا يُحذف. فإن سبق استعمالها أُنشئ المكتب منتهي المدة إلى أن يُفعَّل الاشتراك.
       // والمحاولة الثانية لقواعد Firestore المنشورة قبل إضافة trials، وترفضها القواعد الجديدة.
@@ -630,7 +634,7 @@
         bt.set(o, Object.assign({}, od, { until: tries[q][1] })); bt.set(o.collection('members').doc(oid), md);
         try { await bt.commit(); done = q; } catch (x) { if (q === 2 || x.code !== 'permission-denied') throw x; }
       }
-      if (done === 2) toast('لم تُفتح تجربة جديدة: سبق استعمالها بهذا الحساب، أو أن ساعة جهازك غير مضبوطة. أُنشئ المكتب، وتُفتح الإضافة بعد الاشتراك.');
+      if (done === 2) toast('لم تُفتح تجربة جديدة: سبق استعمالها بهذا الحساب. أُنشئ المكتب، وتُفتح الإضافة بعد الاشتراك.');
       await showCode(code); await enter(u, oid, raw); if (window.alTour) alTour('offices');
     });
   }
