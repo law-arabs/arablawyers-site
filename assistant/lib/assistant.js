@@ -207,6 +207,7 @@ function check(out, all, given, task) {
       if (!isPro(task) && ADVICE.test(p.text)) why.push("مخاطبة للسائل بحكم في حالته، والمطلوب بيان الحكم العام");
       // المادة الملغاة لا تُسند إليها فقرة إلا إن بيّنت إلغاءها
       if (p.cites?.some((c) => byId.get(c.src)?.validity?.state === "repealed") && !/ملغ|أُ?لغي|إلغاء/.test(p.text)) why.push("استناد إلى مادة ملغاة دون بيان إلغائها");
+      if (/[:：]\s*$/.test(p.text)) why.push("فقرة تنتهي بنقطتين دون ما بعدها، فأكملها أو أنهها بجملة تامة");
       if (why.length) { rejected.push({ text: p.text, why }); return false; }
       kept++;
       return true;
@@ -222,6 +223,8 @@ function empty(req, gaps = []) {
 
 function present(req, out, checked, all, given) {
   const gaps = (out.gaps || []).filter((g) => plainOk(g, given)).slice(0, 12);
+  // المحامي يعرف أي دفع سقط من مسودته، فقد يكون ركنًا فيها
+  if (isPro(req.task)) for (const r of checked.rejected) { const head = r.text.split(/[.:،]/)[0].slice(0, 90); gaps.push(`حُذفت فقرة لم تجتز مطابقة السند${plainOk(head, given) ? `، مطلعها: "${head}"` : ""}. راجع ترتيب ما بعدها، واستوفها بسندها إن لزمت.`); }
   if (out.status === "out_of_scope" && !checked.kept) return { ...empty(req, gaps), status: "out_of_scope", message: "هذا الطلب خارج ما يجيب عنه المساعد، وهو الأنظمة السعودية المنشورة في الموقع.", personal: !!out.personal };
   if (!checked.kept) return { ...empty(req, gaps), personal: !!out.personal, dropped: checked.rejected.length };
   const byId = new Map(all.map((s) => [s.id, s])), order = [];

@@ -100,3 +100,10 @@ test("تعديل المسودة يستعيد مصادرها بروابطها م�
   assert.ok(llm.calls[0].user.includes(A77));
   assert.ok(!llm.calls[0].user.includes("نص دخيل") && !llm.calls[0].user.includes("evil"));
 });
+
+test("المسودة: الفقرة المعلقة بنقطتين تُحذف، ويُسمى للمحامي ما حُذف", async () => {
+  const llm = mock({ answer: (u) => { const a = memo(u), p = a.sections[1].paragraphs; p.push({ tag: "none", text: "الدفع الثاني: عدم الاستحقاق. وقررت المحكمة ما يأتي:", cites: p[0].cites }); return a; } });
+  const r = await run(validate({ task: "defence", question: ORDER }), { library, llm });
+  assert.equal(r.dropped, 1); assert.equal(r.status, "partial");
+  assert.ok(r.gaps.some((g) => g.includes("الدفع الثاني")));
+});
