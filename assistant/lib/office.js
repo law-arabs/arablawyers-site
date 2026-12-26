@@ -1,6 +1,6 @@
 // صلاحية المكتب المشترك: تُقرأ وثيقته من Firestore برمز المستخدم نفسه، فتسري عليها قواعد Firestore.
 // plan وuntil وver وai لا يكتبها إلا مالك الموقع (firestore.rules)، فلا يمنح المكتب نفسه صلاحية ولا رصيدًا.
-const value = (v) => {
+export const value = (v) => {
   if (!v) return undefined;
   if ("mapValue" in v) return Object.fromEntries(Object.entries(v.mapValue.fields || {}).map(([k, x]) => [k, value(x)]));
   if ("arrayValue" in v) return (v.arrayValue.values || []).map(value);

@@ -125,6 +125,27 @@ service cloud.firestore {
         && (!('payUrl' in request.resource.data) || (request.resource.data.payUrl is string && request.resource.data.payUrl.size() <= 500
             && (request.resource.data.payUrl == '' || request.resource.data.payUrl.matches('^https://[^ ]+$'))));
     }
+    // اشتراك الأفراد في صياغة المساعد (assistant/lib/subs.js): لا يكتبه إلا المالك، ويقرؤه صاحبه
+    match /subs/{uid} {
+      allow read: if isSelf(uid) || isOwner();
+      allow delete: if isOwner();
+      allow create, update: if isOwner() && request.resource.data.keys().hasOnly(['until', 'lawyer', 'ai', 'at'])
+        && request.resource.data.until is timestamp && request.resource.data.lawyer is bool
+        && request.resource.data.ai is number && request.resource.data.ai >= 0 && request.resource.data.ai <= 200;
+    }
+    // مسودات غير المحامين: يودعها العامل برمز صاحبها، ولا يقرؤها صاحبها قبل أن يعتمدها محامي المكتب من /owner
+    match /reviews/{id} {
+      allow create: if verified() && request.resource.data.uid == request.auth.uid && request.resource.data.status == 'new'
+        && request.resource.data.keys().hasOnly(['uid', 'status', 'kind', 'ask', 'draft', 'at'])
+        && str(request.resource.data, 'kind', 200) && str(request.resource.data, 'ask', 30000) && str(request.resource.data, 'draft', 400000)
+        && request.resource.data.at is timestamp
+        && get(/databases/$(database)/documents/subs/$(request.auth.uid)).data.until > request.time;
+      allow read: if isOwner() || (request.auth != null && resource.data.uid == request.auth.uid && resource.data.status == 'approved');
+      allow delete: if isOwner() || (request.auth != null && resource.data.uid == request.auth.uid && resource.data.status == 'approved');
+      allow update: if isOwner() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'final', 'note', 'by', 'done'])
+        && request.resource.data.status in ['new', 'approved', 'declined']
+        && str(request.resource.data, 'final', 400000) && str(request.resource.data, 'note', 4000) && str(request.resource.data, 'by', 120) && str(request.resource.data, 'done', 40);
+    }
     match /shared/{sid} {
       allow create: if verified() && validShared(request.resource.data);
       allow read: if inShared(resource.data);

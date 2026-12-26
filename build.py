@@ -121,7 +121,7 @@ CF_BEACON = ("<script>(function(){try{if(localStorage.getItem('al_owner')&&!loca
 SEC_HEAD = ('<meta http-equiv="Content-Security-Policy" content="object-src \'none\'; base-uri \'self\'; upgrade-insecure-requests">\n'
             '<meta name="referrer" content="strict-origin-when-cross-origin">\n'
             "<script>if(self!==top){document.documentElement.style.display='none';try{top.location=self.location.href}catch(e){}}</script>")
-VER = __import__("hashlib").md5(b"".join((ROOT / "static" / f).read_bytes() for f in sorted(["style.css", "report.css", "eos.js", "mawarith.js", "mawarith-engine.js", "calc-tools.js", "bk.js", "law.js", "tpl.js", "lib.js", "orders.js", "projects.js", "lsearch.js", "dsearch.js", "auth.js", "desk.js", "docx.js", "deadlines.js", "pwa.js", "owner.js", "request.js", "redact.js", "redact-vocab.txt", "assistant.js", "assistant.css", "fx.js", "about-motion.js", "office.js", "office-pro.js", "office-lib.js", "deadline-core.js", "office-core.js", "office-ui.js", "client.js", "office.css", "img/logo-104.png"]) if (ROOT / "static" / f).exists())).hexdigest()[:8]
+VER = __import__("hashlib").md5(b"".join((ROOT / "static" / f).read_bytes() for f in sorted(["style.css", "report.css", "eos.js", "mawarith.js", "mawarith-engine.js", "calc-tools.js", "bk.js", "law.js", "tpl.js", "lib.js", "orders.js", "projects.js", "lsearch.js", "dsearch.js", "auth.js", "desk.js", "docx.js", "deadlines.js", "pwa.js", "owner.js", "request.js", "redact.js", "redact-vocab.txt", "assistant.js", "assistant-doc.js", "assistant.css", "fx.js", "about-motion.js", "office.js", "office-pro.js", "office-lib.js", "deadline-core.js", "office-core.js", "office-ui.js", "client.js", "office.css", "img/logo-104.png"]) if (ROOT / "static" / f).exists())).hexdigest()[:8]
 AR_MONTHS = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"]
 urls = []
 images = {}
@@ -400,7 +400,7 @@ def page(path, title, body, description=DESC, image=None, jsonld=None, og_type="
 <link rel="alternate" type="application/rss+xml" title="{NAME}" href="/feed.xml">
 <meta name="google-site-verification" content="lOFS8F8Ys7OqE767OKuILuRWJnfN8XkNqvr3vDgUnZY">
 {ld}</head>
-<body>
+<body{' data-ask' if ASK_LIVE else ''}>
 <a class="skip" href="#main">تخطَّ إلى المحتوى</a>
 <div class="prog" aria-hidden="true"><i></i></div>
 {TICKER}
@@ -2353,7 +2353,7 @@ def main():
         legal["privacy"] = [[h, t.replace(o, n) if o else t] for h, t in legal["privacy"]]
         k = len(legal.get("privacy_auth") or []) + 1 if AUTH_ON else 1
         legal["privacy"][k:k] = legal["privacy_services"]
-    ask_privacy = ["privacy_assistant"] + ["privacy_assistant_upload"] * bool(ASK.get("upload"))
+    ask_privacy = ["privacy_assistant"] + ["privacy_assistant_upload"] * bool(ASK.get("upload")) + ["privacy_assistant_subs"] * bool(ASK.get("subs"))
     if ASK_LIVE:  # بيان المساعد النظامي: يظهر مع فتحه للعموم فقط
         i = next(n for n, (h, _) in enumerate(legal["privacy"]) if h == "حذف الحساب")
         legal["privacy"][i:i] = [x for k in ask_privacy for x in legal[k]]
@@ -2373,14 +2373,16 @@ def main():
         ev = json.loads((ROOT / "assistant/eval/questions.json").read_text(encoding="utf-8"))["items"]
         if any(not x["approved"] for x in ev):
             raise SystemExit("content/assistant.json: لا يُطلق المساعد قبل اعتماد كل أجوبة assistant/eval/questions.json (approved)")
+        if ASK.get("subs") and ASK["limits"]["usd"] <= 80:
+            raise SystemExit("content/assistant.json: لا يُفتح للمشتركين (subs) قبل رفع limits.usd بما يكفي عددهم (docs/ASSISTANT.md)")
         if not json.loads((ROOT / "content/legal.json").read_text(encoding="utf-8")).get("privacy_assistant"):
             raise SystemExit("content/assistant.json: لا يُطلق المساعد قبل إضافة بيانه إلى سياسة الخصوصية (docs/ASSISTANT.md)")
     if AUTH_ON:
-        ask_cfg = json.dumps({"live": ASK["live"], "offices": bool(ASK.get("offices")), "upload": bool(ASK.get("upload")), "text": ASK["limits"]["text"], "endpoint": ASK["endpoint"], "v": VER, "pro": sorted(set(ASK["pro"]) | set(_A.get("owners") or []))})
-        write("/assistant", page("/assistant", "المساعد النظامي", '<h1>المساعد النظامي</h1><p class="lead">يجيب من نصوص الأنظمة والأحكام والقرارات المنشورة في الموقع، ومع كل فقرة نصها الأصلي ورابطه. وما لا يجد له سندًا يقول ذلك.</p>'
+        ask_cfg = json.dumps({"live": ASK["live"], "offices": bool(ASK.get("offices")), "subs": bool(ASK.get("subs")), "upload": bool(ASK.get("upload")), "text": ASK["limits"]["text"], "endpoint": ASK["endpoint"], "v": VER, "pro": sorted(set(ASK["pro"]) | set(_A.get("owners") or []))})
+        write("/assistant", page("/assistant", "المساعد النظامي", '<h1 class="al-h1">المساعد النظامي</h1>'
                                  '<div id="al-ask"><p>جارٍ التحميل…</p><noscript>يتطلب المساعد تفعيل JavaScript.</noscript></div>'
-                                 f'<script>window.ALASK={ask_cfg}</script><script src="/static/redact.js?v={VER}" defer></script><script src="/static/assistant.js?v={VER}" defer></script>',
-                                 "اسأل عن الأنظمة السعودية وتصلك النصوص بروابطها وحالة سريانها.", index=bool(ASK["live"]), extra_head=f'<link rel="stylesheet" href="/static/assistant.css?v={VER}">'))
+                                 f'<script>window.ALASK={ask_cfg}</script>' + "".join(f'<script src="/static/{f}?v={VER}" defer></script>' for f in ("redact.js", "docx.js", "assistant-doc.js", "assistant.js")),
+                                 "اسأل عن الأنظمة السعودية بكلامك، وتصلك الأحكام بموادها ومصادرها وحالة سريانها.", index=bool(ASK["live"]), wide=True, extra_head=f'<link rel="stylesheet" href="/static/assistant.css?v={VER}">'))
         if not ASK["live"]:
             urls[:] = [u for u in urls if u[0] != "/assistant"]
     for key, title in (("privacy", "سياسة الخصوصية"), ("disclaimer", "إخلاء المسؤولية"), ("terms", "الشروط والأحكام")):
@@ -3410,6 +3412,7 @@ q.addEventListener('input',function(){{var w=n(q.value).split(/\\s+/).filter(Boo
 <p class="lead">ابحث باسم النظام أو اللائحة، أو بكلمات من نص المادة، أو اكتب اسم النظام ورقم المادة (مثل: نظام العمل 77). وابحث في الأحكام القضائية والأوامر والمراسيم والقرارات والتعاميم والمبادئ وصفحات مدونات اللجان برقمها أو بجزء منه أو بأي جملة من نصها، وضع الجملة بين علامتي تنصيص "…" لتطابقها بلفظها. البحث لا يتأثر بالهمزات والتاء المربوطة والتشكيل.</p>
 <form class="hsearch big" role="search" onsubmit="return false"><input id="q" type="search" name="q" data-ls placeholder="مثال: فسخ العقد، نظام العمل 77، رقم حكم أو قرار" aria-label="بحث" autofocus></form>
 <div id="sdir"></div>
+<a id="askai" class="toolcta" href="/assistant" hidden><b>اسأل المساعد</b> <span></span><small>جواب من نصوص الأنظمة والأحكام بروابطها، يعدّه الذكاء الاصطناعي</small></a>
 <section id="sem" class="semb" hidden aria-live="polite"></section>
 <div class="stabs" role="tablist"><button type="button" class="chip on" data-t="law">في نصوص الأنظمة <small id="c1"></small></button><button type="button" class="chip" data-t="lawn">أسماء الأنظمة <small id="c3"></small></button><button type="button" class="chip" data-t="doc">الأحكام والأوامر والتعاميم <small id="c4"></small></button><button type="button" class="chip" data-t="site">الكبسولات والصفحات <small id="c2"></small></button></div>
 <div id="dflt" class="ofilt dflt" hidden role="group" aria-label="تصفية الأحكام والأوامر"><div class="orow"><label>النوع<select id="fs"></select></label><label>الجهة أو المحكمة<select id="fo"></select></label><label>المدينة<select id="fc"></select></label><label>النظام المستند إليه<select id="fl"></select></label></div><div class="orow"><label>السريان<select id="fv"></select></label><label>من سنة (هـ)<input id="fy1" type="number" inputmode="numeric" min="1300" max="1500" placeholder="1440"></label><label>إلى سنة (هـ)<input id="fy2" type="number" inputmode="numeric" min="1300" max="1500" placeholder="1448"></label><label>الترتيب<select id="fsort"><option value="">الأقرب للبحث</option><option value="new">الأحدث</option><option value="old">الأقدم</option></select></label><button type="button" class="chip" id="freset">إلغاء التصفية</button></div><p class="note">تلميح: ضع الجملة بين علامتي تنصيص "…" لمطابقتها بلفظها، واكتب -كلمة لاستبعاد ما فيه هذه الكلمة.</p></div>
@@ -3445,7 +3448,8 @@ document.getElementById('lflt').hidden=tab!=='law'||R.ids.length<2;document.getE
 [].forEach.call(rl.querySelectorAll('.sr'),function(e){e.remove();});shown=0;if(RV.length)more();else mw.hidden=true;});}
 ['lk','ll','lst'].forEach(function(id){document.getElementById(id).addEventListener('change',applyL);});document.getElementById('lreset').addEventListener('click',function(){['lk','ll','lst'].forEach(function(id){document.getElementById(id).value='';});applyL();});
 var SEM='SEMURL',sb=document.getElementById('sem'),st0;
-function sem(v,isnum,my){clearTimeout(st0);sb.hidden=true;sb.innerHTML='';var w=v.replace(/["«»“”]/g,'').replace(/(^|\s)-\S+/g,' ').trim();if(isnum||n(w).replace(/\s/g,'').length<4||!/[ء-ي]{3}/.test(w))return;
+function sem(v,isnum,my){clearTimeout(st0);document.getElementById('askai').hidden=true;sb.hidden=true;sb.innerHTML='';var w=v.replace(/["«»“”]/g,'').replace(/(^|\s)-\S+/g,' ').trim();if(isnum||n(w).replace(/\s/g,'').length<4||!/[ء-ي]{3}/.test(w))return;
+var ab=document.getElementById('askai');if(S.asks(w)){ab.href=S.askUrl(v);ab.querySelector('span').textContent='"'+(v.length>90?v.slice(0,90)+'…':v)+'"';ab.hidden=false;}
 st0=setTimeout(function(){fetch(SEM+'/q?l=12&d=8&q='+encodeURIComponent(w)).then(function(r){return r.ok?r.json():null;}).then(function(d){if(my!==seq||!d||(!d.l.length&&!d.d.length))return;var T=S.toks(w);
 function li(x,i){return '<a class="sr sem'+(i>=5?' semx':'')+'" href="'+x.u+'"'+(i>=5?' hidden':'')+'><span class="sr-h"><b>المادة ('+S.esc(x.a)+')</b> · '+S.esc(x.t)+(x.st==='ملغى'?' · <em>ملغى</em>':'')+'</span><span class="sr-t">'+S.mark(x.s,T)+'</span></a>';}
 function di(x,i){return '<a class="sr sem'+(i>=3?' semx':'')+'" href="'+x.u+'"'+(i>=3?' hidden':'')+'><span class="sr-h"><b>'+S.esc(x.x||'وثيقة')+'</b> · '+S.esc(x.t)+'</span><span class="sr-t">'+S.mark(x.s,T)+'</span></a>';}

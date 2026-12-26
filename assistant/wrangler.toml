@@ -10,6 +10,11 @@ workers_dev = true
 [observability]
 enabled = false
 
+# عامل البحث بالمعنى (search/)
+[[services]]
+binding = "SEARCH"
+service = "altalhi-search"
+
 [[durable_objects.bindings]]
 name = "QUOTA"
 class_name = "Quota"

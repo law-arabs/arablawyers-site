@@ -15,6 +15,12 @@ on:
       only:
         description: "أرقام أسئلة بعينها، بينها فاصلة (فارغ: الكل)"
         default: ""
+      what:
+        description: "run للأسئلة، وdrafts للمستندات، وdocs لتحليل الوثائق"
+        default: "run"
+      budget:
+        description: "سقف الإنفاق بالدولار (فارغ: سقف الملف)"
+        default: ""
 permissions:
   contents: read
 jobs:
@@ -35,6 +41,8 @@ jobs:
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
       # وسم مثل assistant-eval-9-17 يقصر القياس على السؤالين 9 و17
       ONLY: ${{ inputs.only || github.event.label.name }}
+      BUDGET: ${{ inputs.budget }}
+      SEMANTIC: https://altalhi-search.arablawyers-com.workers.dev
     steps:
       - name: Check the key
         run: test -n "$ANTHROPIC_API_KEY" || { echo "::error::السر ANTHROPIC_API_KEY غير موجود في أسرار المستودع"; exit 1; }
@@ -44,8 +52,9 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: "22" }
       - run: pip install markdown==3.7 pyyaml pillow && python build.py
+      # وسم assistant-eval-drafts يقيس المستندات (eval/drafts.js)، ومعه أرقام بعضها إن لزم
       # وسم assistant-eval-docs يقيس تحليل الوثائق وحده (eval/docs.js)
-      - run: npm ci && node eval/${{ github.event.label.name == 'assistant-eval-docs' && 'docs' || 'run' }}.js
+      - run: npm ci && node eval/${{ (inputs.what == 'docs' || github.event.label.name == 'assistant-eval-docs') && 'docs' || (inputs.what == 'drafts' || startsWith(github.event.label.name, 'assistant-eval-drafts')) && 'drafts' || 'run' }}.js
         working-directory: assistant
       - if: always()
         run: cat assistant/eval/out/summary.md >> "$GITHUB_STEP_SUMMARY"

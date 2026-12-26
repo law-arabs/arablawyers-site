@@ -99,7 +99,7 @@
   }
 
   // ---------- لوحة التحكم ----------
-  var TABS = [['ov', 'نظرة عامة'], ['ct', 'المحتوى'], ['us', 'المستخدمون'], ['rq', 'طلبات الخدمة'], ['of', 'المكاتب'], ['dp', 'النشر'], ['st', 'الإعدادات'], ['ln', 'روابط الإدارة']];
+  var TABS = [['ov', 'نظرة عامة'], ['ct', 'المحتوى'], ['us', 'المستخدمون'], ['rq', 'طلبات الخدمة'], ['of', 'المكاتب'], ['ai', 'المساعد'], ['dp', 'النشر'], ['st', 'الإعدادات'], ['ln', 'روابط الإدارة']];
   var tab = (location.hash || '').replace('#', '') || 'ov';
   function dash() {
     var box = document.getElementById('al-owner'); if (!box) return;
@@ -299,6 +299,37 @@
           };
         });
       }).catch(function () { box.innerHTML = card('المكاتب', '<p>تعذر تحميل المكاتب. إن تكرر ذلك فتأكد من نشر firestore.rules من وحدة تحكم Firebase.</p>'); });
+    } else if (tab === 'ai') {
+      // المساعد: اشتراكات الأفراد (subs)، ومسودات غير المحامين قبل تسليمها (reviews). docs/ASSISTANT.md
+      box.innerHTML = '<p>جارٍ التحميل…</p>';
+      var js = function (u) { return new Promise(function (ok, no) { var e = document.createElement('script'); e.src = u; e.onload = ok; e.onerror = no; document.head.appendChild(e); }); };
+      var who = {}; U.forEach(function (u) { who[u.uid] = u; });
+      var ow = function (id) { var u = who[id] || {}; return esc(u.name || '') + ' <span dir="ltr">' + esc(u.email || id) + '</span>'; };
+      Promise.all([ctx.db.collection('subs').get(), ctx.db.collection('reviews').where('status', '==', 'new').get(), window.ALDRAFT || js('/static/assistant-doc.js'), fetch('/static/assistant.css').then(function (r) { return r.text(); })]).then(function (z) {
+        var S = [], R = [], now = Date.now(); z[0].forEach(function (d) { var x = d.data(); x.id = d.id; x.u = toDate(x.until) || new Date(0); S.push(x); }); z[1].forEach(function (d) { var x = d.data(); x.id = d.id; R.push(x); });
+        S.sort(function (a, b) { return a.u - b.u; }); R.sort(function (a, b) { return (toDate(a.at) || 0) - (toDate(b.at) || 0); });
+        if (!document.getElementById('ow-ask')) document.head.insertAdjacentHTML('beforeend', '<style id="ow-ask">' + z[3] + '</style>');
+        var row = function (x) { return '<section class="acc-card ow-c" data-sub="' + esc(x.id) + '"><h2>' + ow(x.id) + '</h2><label>سارٍ حتى <input type="date" class="as-u" value="' + esc(x.u > 0 ? iso(x.u).slice(0, 10) : '') + '"></label><label class="ow-sw"><input type="checkbox" class="as-l"' + (x.lawyer ? ' checked' : '') + '> محامٍ تحققت من ترخيصه (يتسلم مسوداته فورًا)</label><label>حده في الشهر بالدولار <input type="number" min="0" max="200" class="as-a" value="' + esc(x.ai || 0) + '"></label><button type="button" class="btn ghost as-w">حفظ</button> <small class="rq-m" aria-live="polite"></small></section>'; };
+        box.innerHTML = '<div class="ow-kpis">' + kpi(num(R.length), 'مسودة تنتظر المراجعة', '') + kpi(num(S.filter(function (x) { return x.u > now; }).length), 'اشتراكًا ساريًا', '') + '</div>' +
+          card('إضافة مشترك', '<form class="as-new"><label>بريد الحساب <input type="email" dir="ltr" required></label> <button class="btn sm">إضافة</button> <small class="rq-m" aria-live="polite"></small></form><p class="ow-mu">الحد 0 يعني الحد العام في content/assistant.json (subUsd). ولا يعمل شيء من هذا ما دام subs=false فيه.</p>') +
+          R.map(function (x, i) { return '<section class="acc-card ow-c" data-rev="' + i + '"><h2>' + esc(x.kind || 'مسودة') + '</h2><p class="ow-mu">' + ow(x.uid) + ' · ' + esc(fmt(x.at, 1)) + '</p><details><summary>طلبه</summary><p style="white-space:pre-wrap">' + esc(x.ask) + '</p></details><div class="ar-g"></div><div class="al-doc" contenteditable="true"></div><details><summary>المصادر</summary><ol class="ar-s"></ol></details><label>ملاحظة تظهر له <textarea class="ar-n" rows="2" maxlength="4000"></textarea></label><label>اسم المحامي المراجع <input class="ar-b" maxlength="120" value="' + esc(ctx.user.displayName || '') + '"></label><button type="button" class="btn ar-y">اعتماد وتسليم</button> <button type="button" class="btn ghost ar-x">رفض</button> <small class="rq-m" aria-live="polite"></small></section>'; }).join('') + S.map(row).join('');
+        R.forEach(function (x, i) {
+          var c = box.querySelector('[data-rev="' + i + '"]'), g = function (k) { return c.querySelector(k); }, o = {}; try { o = JSON.parse(x.draft); } catch (e) {}
+          // المسودة مكتوبة برمز صاحبها، فلا يوثق بشكلها
+          ['sections', 'gaps', 'sources'].forEach(function (k) { if (!o || !Array.isArray(o[k])) { o = o || {}; o[k] = []; } }); o.sections = o.sections.filter(function (s) { return s && Array.isArray(s.paragraphs); });
+          var con = (o.sections || []).filter(function (s) { return s.kind === 'contrary'; });
+          try { g('.al-doc').innerHTML = ALDRAFT.html(ALDRAFT.build(o)); } catch (e) { o = {}; con = []; g('.al-doc').innerHTML = '<p>تعذر عرض المسودة.</p>'; }
+          g('.ar-g').innerHTML = ((o.gaps || []).length || con.length ? '<ul>' + (o.gaps || []).map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + con.map(function (s) { return s.paragraphs.map(function (p) { return '<li><b>اتجاه مخالف:</b> ' + esc(p.text) + '</li>'; }).join(''); }).join('') + '</ul>' : '');
+          g('.ar-s').innerHTML = (o.sources || []).map(function (s) { return '<li value="' + (+s.n || 0) + '">' + (/^https:\/\//.test(s.url || '') ? '<a href="' + esc(s.url) + '" target="_blank" rel="noopener">' + esc(s.title) + '</a>' : esc(s.title)) + (s.status ? ' · ' + esc(s.status) : '') + '</li>'; }).join('');
+          var put = function (d) { d.done = new Date().toISOString(); d.note = g('.ar-n').value.trim(); d.by = g('.ar-b').value.trim(); if (d.status === 'approved' && !d.by) { g('.rq-m').textContent = 'اكتب اسم المحامي المراجع.'; return; } ctx.db.collection('reviews').doc(x.id).update(d).then(function () { c.innerHTML = '<p>' + (d.status === 'approved' ? 'اعتُمدت وظهرت لصاحبها في «مستنداتي المعتمدة».' : 'رُفضت.') + '</p>'; }, function () { g('.rq-m').textContent = 'تعذر الحفظ.'; }); };
+          // المراجع مسؤول عما يعتمده، فلا يُسلَّم مستند فيه موضع لم يُستكمل دون علمه
+          g('.ar-y').onclick = function () { var b = ALDRAFT.read(g('.al-doc')).filter(function (p, k) { return !(k === 0 && p.k === 'small'); }), n = (ALDRAFT.plain(b).match(/\[[^\[\]]{2,160}\]/g) || []).length; if (n && !this.dataset.ok) { this.dataset.ok = 1; g('.rq-m').textContent = 'بقي ' + n + ' موضعًا بين معقوفين لصاحب الطلب أن يكمله. اضغط ثانية للتأكيد.'; return; } put({ status: 'approved', final: JSON.stringify(b) }); };
+          g('.ar-x').onclick = function () { put({ status: 'declined' }); };
+        });
+        var bind = function (c) { c.querySelector('.as-w').onclick = function () { var g = function (k) { return c.querySelector(k); }, m = g('.rq-m'); if (!g('.as-u').value) { m.textContent = 'حدد نهاية الاشتراك.'; return; } ctx.db.collection('subs').doc(c.getAttribute('data-sub')).set({ until: new Date(g('.as-u').value + 'T23:59:59'), lawyer: g('.as-l').checked, ai: +g('.as-a').value || 0, at: new Date() }).then(function () { m.textContent = 'حُفظ.'; }, function () { m.textContent = 'تعذر الحفظ.'; }); }; };
+        Array.prototype.forEach.call(box.querySelectorAll('[data-sub]'), bind);
+        box.querySelector('.as-new').onsubmit = function (e) { e.preventDefault(); var v = this.querySelector('input').value.trim().toLowerCase(), u = U.filter(function (x) { return (x.email || '').toLowerCase() === v; })[0], m = this.querySelector('.rq-m'); if (!u) { m.textContent = 'لا حساب بهذا البريد. يسجل المشترك في الموقع أولًا.'; return; } if (box.querySelector('[data-sub="' + u.uid + '"]')) { m.textContent = 'هو مضاف أدناه.'; return; } m.textContent = 'أُضيف في آخر الصفحة. حدد مدته ثم احفظ.'; box.insertAdjacentHTML('beforeend', row({ id: u.uid, u: new Date(0) })); bind(box.lastElementChild); };
+      }).catch(function () { box.innerHTML = card('المساعد', '<p>تعذر التحميل. إن تكرر ذلك فتأكد من نشر firestore.rules من وحدة تحكم Firebase.</p>'); });
     } else if (tab === 'ln') {
       box.innerHTML = LINKS.map(function (g) {
         return card(g[0], '<div class="ow-links">' + g[1].map(function (l) { var ext = /^https?:/.test(l[0]); return '<a href="' + esc(l[0]) + '"' + (ext ? ' target="_blank" rel="noopener"' : '') + '><b>' + esc(l[1]) + '</b>' + (l[2] ? '<small>' + esc(l[2]) + '</small>' : '') + '</a>'; }).join('') + '</div>');

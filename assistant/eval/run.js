@@ -2,7 +2,7 @@
 // يفشل إذا ظهر استشهاد مختلق واحد. ONLY="1,4" لأسئلة بعينها.
 import { gzipSync } from "node:zlib";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { localLibrary } from "./local.js";
+import { asked, ready, watched } from "./local.js";
 import { SET, fabricated, sameArticle } from "./shared.js";
 import { run, validate } from "../lib/assistant.js";
 import { claude, cost, outOfCredit } from "../lib/llm.js";
@@ -10,8 +10,8 @@ import { claude, cost, outOfCredit } from "../lib/llm.js";
 const CFG = JSON.parse(readFileSync(new URL("../../content/assistant.json", import.meta.url), "utf8"));
 const only = (process.env.ONLY || "").split(/[^0-9]+/).map(Number).filter(Boolean);
 const items = SET.items.filter((x) => !only.length || only.includes(x.id));
-const BUDGET = Number(process.env.BUDGET || 8);
-let spent = 0, stopped = "";
+const BUDGET = Number(process.env.BUDGET || 4.9), EACH = 0.13; // يُحسب لكل طلب جارٍ أعلى كلفة متوقعة، فلا يتجاوز المجموع السقف
+let spent = 0, busy = 0, stopped = "";
 const rows = [];
 
 async function one(it) {
@@ -20,7 +20,7 @@ async function one(it) {
   try {
     // يُسجل ما استُرجع وخطة البحث لتشخيص الإخفاق، ونصوص الأحكام والقرارات لإعادة فحص اقتباسها
     const seen = new Map(); // والسؤال يمر بالحجب أولًا كما في المتصفح
-    const library = Object.assign(Object.create(localLibrary), { retrieve: async (q, o) => { const l = await localLibrary.retrieve(q, o); for (const s of l) seen.set(s.url, s); (row.search ||= []).push({ terms: q.terms, laws: q.laws, got: l.map((s) => s.title) }); return l; } });
+    const library = watched(seen, (q, l) => (row.search ||= []).push({ terms: q.terms, laws: q.laws, got: l.map((s) => s.title) }));
     const r = await run(validate({ task: "ask", question: globalThis.Redact.run(it.q, {}).text }), { library, llm });
     const said = [r.message, r.title, ...r.sections.flatMap((s) => [s.heading, ...s.paragraphs.map((p) => p.text)]), ...r.gaps].filter(Boolean).join("\n");
     row.fabricated = await fabricated(r, seen);
@@ -37,11 +37,12 @@ async function one(it) {
   rows.push(row);
 }
 
+await ready();
 const queue = [...items];
-await Promise.all(Array.from({ length: 6 }, async () => { while (queue.length && !stopped) { if (spent > BUDGET) { stopped = `بلغ الاختبار سقف ${BUDGET} دولار`; break; } await one(queue.shift()); } }));
+await Promise.all(Array.from({ length: 6 }, async () => { while (queue.length && !stopped) { if (spent + (busy + 1) * EACH > BUDGET) { stopped = `بلغ الاختبار سقف ${BUDGET} دولار`; break; } busy++; await one(queue.shift()); busy--; } }));
 rows.sort((a, b) => a.id - b.id);
 const fake = rows.filter((r) => r.fabricated?.length), good = rows.filter((r) => r.ok), times = rows.map((r) => r.seconds).sort((a, b) => a - b);
-const md = [`# قياس المساعد`, ``, `- الأسئلة: ${rows.length} من ${items.length}`, `- المطابق لمشروع الجواب: ${good.length}`, `- الاستشهادات المختلقة: ${fake.length}`, `- الكلفة: ${spent.toFixed(2)} دولار (${(spent / Math.max(1, rows.length)).toFixed(3)} للسؤال)`, `- الزمن الأوسط: ${times[times.length >> 1] ?? 0} ث`, stopped && `- توقف: ${stopped}`, ``,
+const md = [`# قياس المساعد`, ``, `- الأسئلة: ${rows.length} من ${items.length}`, `- المطابق لمشروع الجواب: ${good.length}`, `- الاستشهادات المختلقة: ${fake.length}`, `- الكلفة: ${spent.toFixed(2)} دولار (${(spent / Math.max(1, rows.length)).toFixed(3)} للسؤال)`, `- الزمن الأوسط: ${times[times.length >> 1] ?? 0} ث`, `- البحث بالمعنى: ${asked.near} طلبًا، تعذر منها ${asked.failed}`, stopped && `- توقف: ${stopped}`, ``,
   ...rows.filter((r) => !r.ok).map((r) => `- ${r.id}. ${r.q} — ${r.error || [r.fabricated.join("؛ "), r.missing.length && "ناقص: " + r.missing.join("، "), !r.article && "لم يستشهد بالمادة المرجعية", `الحالة ${r.result.status}`].filter(Boolean).join(" | ")}`)].filter((x) => x !== false && x !== "").join("\n") + "\n";
 mkdirSync(new URL("./out", import.meta.url), { recursive: true });
 writeFileSync(new URL("./out/results.json", import.meta.url), JSON.stringify({ spent, stopped, rows }, null, 1));

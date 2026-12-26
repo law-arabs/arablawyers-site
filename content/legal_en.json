@@ -13,6 +13,10 @@
    "The website is hosted by Cloudflare, with a backup copy on GitHub Pages. Both providers may log technical operating data such as IP address and browser type for security and operation under their own policies. Processing may take place outside the Kingdom."
   ],
   [
+   "Searching the site",
+   "Word search runs inside your browser. For search by meaning, what you type on the search page is sent to our server at Cloudflare, where a model turns it into numbers that are compared with the library texts, and processing may take place outside the Kingdom. We do not record the search text or link it to your account or address. Do not type a name or an ID number in the search box."
+  ],
+  [
    "Visitor statistics",
    "We use Cloudflare Web Analytics to see the number of visits and the most-read pages in aggregate. It does not use cookies or track visitors across websites, and we do not link its data to any individual. Cloudflare processes this technical data in accordance with its own policy, and processing may take place outside the Kingdom."
   ],
@@ -139,7 +143,7 @@
    "For enquiries about these terms or to request permission to republish, use the contact details on the \"Contact Us\" page."
   ]
  ],
- "updated": "2026-12-23",
+ "updated": "2026-12-26",
  "about": {
   "title": "About the Supervising Lawyer",
   "lead": "Lawyer Sami Shaker Al-Talhi supervises the content of Altalhi Law (الطلحي للمحاماة), a platform that publishes concise, simplified legal information on Saudi laws every day, citing the law, the article number and the official source.",
@@ -219,11 +223,17 @@
   ],
   [
    "How is your question processed?",
-   "Before sending, your browser hides what appears to be a name, ID number, mobile number or account number, then shows you the text to review, hide anything left and confirm. The hiding is automatic and may miss a name, so do not write anything that identifies a person, or any health, criminal or other sensitive data. Only the text you confirmed is sent, without your name or email, through our server at Cloudflare to the Claude model of the American company Anthropic, so processing takes place outside the Kingdom. No automated decision about you is made on the basis of the answer."
+   "Before sending, your browser hides what appears to be a name, ID number, mobile number or account number, then shows you the text to review, hide anything left and confirm. The hiding is automatic and may miss a name, so do not write anything that identifies a person, or any health, criminal or other sensitive data. Only the text you confirmed is sent, without your name or email, through our server at Cloudflare, where a model running there searches the website library with it, and then to the Claude model of the American company Anthropic, so processing takes place outside the Kingdom. If you use voice dictation, your browser turns speech into text and may send the audio to its provider outside the Kingdom under its own policy. The audio does not reach us. No automated decision about you is made on the basis of the answer."
   ],
   [
    "How long are the question and answer kept?",
-   "We do not store your question or the answer, and both disappear when you close the page. According to its published policy, Anthropic deletes inputs and outputs within 30 days, except content flagged as violating its usage policy, which may be kept for up to two years, or content it must keep by law. Its commercial terms do not allow it to train its models on this content. Because we do not store your question, we cannot retrieve it for you. You can exercise your rights over your account data from the \"My account\" page or by contacting us."
+   "We do not store your question or the answer on our side. Your conversations are kept only in your own browser on your device, with names hidden, so that you can return to them, and we cannot see them. You can delete one conversation or all of them from the assistant page, or choose a private conversation, which is not kept even in your browser. When you continue a conversation, what came before it is sent with your question so that it can be understood. Do not keep conversations on a device you share with others. According to its published policy, Anthropic deletes inputs and outputs within 30 days, except content flagged as violating its usage policy, which may be kept for up to two years, or content it must keep by law. Its commercial terms do not allow it to train its models on this content. Because we do not store your question, we cannot retrieve it for you. You can exercise your rights over your account data from the \"My account\" page or by contacting us."
+  ]
+ ],
+ "privacy_assistant_subs": [
+  [
+   "Documents the assistant prepares for subscribers",
+   "When a subscriber asks for a document such as a memorandum or a statement of claim, a lawyer whose licence we have verified receives the draft at once and we do not store it. For anyone else, the draft and the facts of the request, with names hidden, are stored with the account number in Google's Firebase service, possibly outside the Kingdom, so that a lawyer in our office can review the draft before it is delivered, because it concerns a specific case. No one else sees it. The subscriber can delete the document from the assistant page after it is approved."
   ]
  ]
 }
