@@ -1,0 +1,78 @@
+# البحث بالمعنى (search/ وtools/semantic.py). الشرح: docs/SEARCH.md
+# بعد كل تغيير في المحتوى: يُبنى الموقع، وتُحسب متجهات ما تغير نصه فقط (الباقي من الذاكرة)، ثم يُنشر العامل بها.
+name: Semantic search
+on:
+  push:
+    branches: [main]
+    paths: ["content/**", "tools/semantic.py", "tools/lawsearch.py", "tools/docsearch.py", "search/**", ".github/workflows/semantic.yml"]
+  pull_request:
+    paths: ["search/**", "tools/semantic.py", ".github/workflows/semantic.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: semantic-${{ github.event_name == 'pull_request' && github.ref || 'main' }}
+  cancel-in-progress: true
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - run: npm ci && npm test
+        working-directory: search
+  deploy:
+    if: github.event_name != 'pull_request'
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      PYTHONHASHSEED: "0"
+      URL: https://altalhi-search.arablawyers-com.workers.dev
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - run: pip install markdown==3.7 pyyaml pillow numpy
+      - run: python build.py > /dev/null
+      - run: python tools/semantic.py export
+      - name: Restore vectors
+        uses: actions/cache/restore@v4
+        with:
+          path: .sem/cache
+          key: semantic-bge-m3-${{ github.run_id }}
+          restore-keys: semantic-bge-m3-
+      - run: npm ci
+        working-directory: search
+      # العامل جديد؟ يُنشر أولًا بلا متجهات ليحسبها
+      - name: Bootstrap the worker
+        working-directory: search
+        run: |
+          code=$(curl -s -o /dev/null -w '%{http_code}' -X POST "$URL/embed")
+          echo "embed endpoint: $code"
+          if [ "$code" != 403 ]; then mkdir -p assets && echo '{}' > assets/meta.json && npx wrangler deploy; fi
+      - name: Embedding key
+        working-directory: search
+        run: |
+          KEY=$(openssl rand -hex 24); echo "::add-mask::$KEY"; echo "EMBED_KEY=$KEY" >> "$GITHUB_ENV"
+          printf '%s' "$KEY" | npx wrangler secret put EMBED_KEY
+          sleep 20
+      - run: python tools/semantic.py embed "$URL" "$EMBED_KEY"
+      - name: Save vectors
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: .sem/cache
+          key: semantic-bge-m3-${{ github.run_id }}
+      - run: python tools/semantic.py pack
+      - name: Deploy with vectors
+        working-directory: search
+        run: npx wrangler deploy --var VERSION:$(python -c "import json;print(json.load(open('assets/meta.json'))['ver'])")
+      - name: Check
+        run: |
+          sleep 15
+          curl -s -G "$URL/q" --data-urlencode "q=الفصل التعسفي" -H 'Origin: https://arablawyers.xyz' | python -c "import json,sys;d=json.load(sys.stdin);[print(x['sc'],x['t'],x['a']) for x in d['l']];[print(x['sc'],x['t'][:80]) for x in d['d']]" | tee -a "$GITHUB_STEP_SUMMARY"

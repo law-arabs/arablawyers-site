@@ -1991,3 +1991,9 @@ b,strong{font-weight:700}
 .ph-emb .emb-img{width:100%;height:100%}
 .me2 .emb img.emb-img,.ph-emb img.emb-img,.author img.emb-img{padding:0!important;background:none!important;box-shadow:0 12px 30px rgba(0,0,0,.28)!important;border:0!important}
 .author img.emb-img{box-shadow:none!important}
+/* البحث بالمعنى */
+.semb{max-width:980px;margin:14px auto;padding:14px 16px;border:1px solid var(--line,#e3dccb);border-inline-start:4px solid var(--gold,#b8963e);border-radius:12px;background:var(--card,#fff);display:grid;gap:8px}
+.semb[hidden]{display:none}
+.semb h2{margin:0;font-size:1.05rem}.semb h2 small{font-weight:400;color:var(--muted,#6b6b6b);font-size:.82rem;margin-inline-start:6px}
+.semb h3{margin:6px 0 0;font-size:.92rem;color:var(--muted,#6b6b6b)}
+.semb .sr[hidden]{display:none}.semb .note{margin:4px 0 0;font-size:.8rem}
