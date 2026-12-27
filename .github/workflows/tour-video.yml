@@ -1,38 +1,53 @@
-# يعيد تسجيل فيديو الشرح من شاشات الموقع نفسها حين يتغير سعر أو نص فيه. الناتج ملف مرفق بالتشغيل يُراجع ثم يُضاف إلى static/video، ولا يُنشر شيء تلقائيًا.
+# يعيد تسجيل فيديو الخدمات من شاشات الموقع نفسها حين يتغير سعر أو نص فيه، ويضيفه إلى فرع الطلب نفسه ليُراجع قبل الدمج. لا يكتب في main ولا ينشر شيئًا.
 name: Tour video
 on:
   pull_request:
     paths: ["content/services.json", "content/tours.json", "tools/video/**", ".github/workflows/tour-video.yml"]
-  workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 concurrency:
   group: tour-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   record:
+    # من فروع المستودع وحده
+    if: github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - uses: actions/setup-python@v5
+          ref: ${{ github.head_ref }}
+      # لا يُعاد التسجيل إن كان الفيديو أحدث من الأسعار والنصوص
+      - id: old
+        run: |
+          s=$(git log -1 --format=%ct -- content/services.json content/tours.json); v=$(git log -1 --format=%ct -- static/video/clients-w.mp4)
+          [ "$s" -gt "$v" ] && echo "go=1" >> "$GITHUB_OUTPUT" || echo "الفيديو محدّث"
+      - if: steps.old.outputs.go
+        uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - uses: actions/setup-node@v4
+      - if: steps.old.outputs.go
+        uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
-      - run: pip install markdown==3.7 pyyaml pillow
-      - run: python build.py
-      - run: |
+      - if: steps.old.outputs.go
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - if: steps.old.outputs.go
+        run: pip install markdown==3.7 pyyaml pillow
+      - if: steps.old.outputs.go
+        run: python build.py
+      - if: steps.old.outputs.go
+        run: |
           npm init -y >/dev/null && npm i --no-save playwright@1
-      - run: node tools/video/tour.js clients
+      - if: steps.old.outputs.go
+        run: node tools/video/tour.js clients
         env:
           CHANNEL: chrome
-      - uses: actions/upload-artifact@v4
-        with:
-          name: tour
-          path: static/video/clients-*
-          retention-days: 7
+      - if: steps.old.outputs.go
+        env:
+          REF: ${{ github.head_ref }}
+        run: |
+          git config user.name "github-actions[bot]" && git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add static/video/clients-* && git commit -m "Re-record the services tour" && git push origin "HEAD:$REF"
