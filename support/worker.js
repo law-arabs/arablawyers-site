@@ -7,8 +7,8 @@ import { MAX, SCHEMA, check, personal, system, take } from "./answer.js";
 
 const SITE = "https://arablawyers.xyz", ORIGINS = new Set([SITE, "https://www.arablawyers.xyz"]);
 const HOLD = 0.004; // يُحجز قبل السؤال ثم يُسوّى بالكلفة الفعلية
-const SORRY = "لم أجد في معلومات الموقع جوابًا عن هذا. تواصل مع المحامي، أو أرسل بلاغًا يصل إلى إدارة الموقع.";
-const FULL = { month: "الإجابة الموسعة متوقفة مؤقتًا. اختر من المواضيع الجاهزة أو تواصل معنا.", site: "الإجابة الموسعة متوقفة اليوم. اختر من المواضيع الجاهزة أو تواصل معنا.", visitor: "بلغت حد اليوم من الأسئلة الموسعة. المواضيع الجاهزة متاحة لك دون حد." };
+const SORRY = "ما لقيت جواب لهذا في معلومات الموقع. كلّم المحامي، أو أرسل بلاغ يوصل لإدارة الموقع.";
+const FULL = { month: "الإجابة الموسعة موقوفة مؤقتًا. اختر من المواضيع الجاهزة أو تواصل معنا.", site: "الإجابة الموسعة موقوفة اليوم. اختر من المواضيع الجاهزة أو تواصل معنا.", visitor: "وصلت حد اليوم من الأسئلة الموسعة. والمواضيع الجاهزة مفتوحة لك بدون حد." };
 
 export class Meter extends DurableObject {
   async take(o) {
@@ -41,7 +41,7 @@ export default {
     let q = "";
     try { const raw = await request.text(); if (raw.length > 6000) throw 0; q = String(JSON.parse(raw).q || "").trim().slice(0, MAX); } catch { return say(400, { error: "طلب غير صالح" }); }
     if (q.length < 2) return say(400, { error: "اكتب سؤالك أولًا" });
-    if (personal(q)) return say(422, { error: "في السؤال رقم أو بريد. احذفه ثم أعد السؤال." });
+    if (personal(q)) return say(422, { error: "في سؤالك رقم أو بريد. احذفه وأرسله مرة ثانية." });
     const now = new Date(Date.now() + 10800000).toISOString(), day = now.slice(0, 10), month = now.slice(0, 7), meter = env.METER.get(env.METER.idFromName("site"));
     const t = await meter.take({ day, month, ip: request.headers.get("CF-Connecting-IP") || "", hold: HOLD, visitor: CFG.ai.visitor, site: CFG.ai.site, usd: CFG.ai.usd });
     if (!t.ok) return say(429, { error: FULL[t.why] });

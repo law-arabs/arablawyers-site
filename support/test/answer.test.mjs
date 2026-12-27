@@ -13,11 +13,12 @@ print(json.dumps(S.build(S.load(), L("services"), L("office"), L("assistant"), L
 const ok = (answer, more = {}) => check({ found: true, answer, ids: ["opinion"], lawyer: false, ...more }, d);
 
 test("جواب من معلومات الموقع يمر بمصدره", () => {
-  assert.deepEqual(ok("أتعاب الاستشارة المكتوبة ٦٩٠ ريالًا.", { ids: ["opinion", "opinion", "لا وجود له"] }), { a: "أتعاب الاستشارة المكتوبة ٦٩٠ ريالًا.", ids: ["opinion"], lawyer: false });
-  assert.ok(ok("صياغة العقد 1490 ريالًا.")); // والرقم في الموقع 1,490
+  const [n] = d.cards.prices[2][1].match(/[\d,]+/), a = `كتابة العقد ${n.replace(/\d/g, (c) => "٠١٢٣٤٥٦٧٨٩"[c])} ريال.`; // الأسعار من services.json
+  assert.deepEqual(ok(a, { ids: ["opinion", "opinion", "لا وجود له"] }), { a, ids: ["opinion"], lawyer: false });
+  assert.ok(ok(`كتابة العقد ${n.replace(",", "")} ريال.`));
 });
 test("لا يمر رقم ليس في الموقع ولا رابط ولا جواب بلا مصدر ولا وعد بنتيجة", () => {
-  for (const a of ["أتعابها 650 ريالًا.", "راجع https://x.sa", "راجع arablawyers.com", "نضمن لك كسب القضية", "", "ن".repeat(701)]) assert.equal(ok(a), null, a);
+  for (const a of ["أتعابها 98765 ريالًا.", "راجع https://x.sa", "راجع arablawyers.com", "نضمن لك كسب القضية", "", "ن".repeat(701)]) assert.equal(ok(a), null, a);
   assert.equal(ok("نعم.", { ids: ["لا وجود له"] }), null);
   assert.equal(ok("نعم.", { found: false }), null);
   assert.equal(check(null, d), null);
@@ -28,7 +29,7 @@ test("رقم أو بريد في السؤال يمنع إرساله", () => {
 });
 test("التعليمات تحمل كل المداخل والأسعار", () => {
   const s = system(d); for (const id of Object.keys(d.e)) assert.ok(s.includes(`id="${id}"`), id);
-  assert.match(source(d), /1,990/);
+  for (const r of d.cards.prices) assert.ok(s.includes(r[1]), r[1]);
 });
 test("الحصص: للزائر وللموقع وللشهر، ويزول أثر الزائر من يوم إلى يوم", () => {
   const o = { day: "2026-12-27", month: "2026-12", visitor: 2, site: 3, usd: 1, hold: .1 };

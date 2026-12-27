@@ -32,16 +32,19 @@ window.ALCTX={auth:{currentUser:u,onAuthStateChanged:function(f){f(u)}},db:{coll
     ok(await p.evaluate(() => { const r = document.querySelector('.sc').getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight + 1 && document.documentElement.scrollWidth <= innerWidth; }), 'النافذة خارج الشاشة');
     ok(await p.evaluate(() => document.querySelector('.sc-list').scrollTop) === 0, 'لا تبدأ من الترحيب');
     ok(/اختر مشكلتك/.test(await ask('عندي مشكلة')), 'مشكلة بلا تحديد');
-    ok(/690/.test(await ask('بكم الاستشارة المكتوبة')) , 'سعر الاستشارة المكتوبة'); await shot('2');
+    // السعر من services.json كما هو، لا مكتوبًا في الاختبار
+    const price = await p.evaluate(() => fetch('/data/support.json').then((r) => r.json()).then((d) => d.cards.prices));
+    ok((await ask('بكم الاستشارة المكتوبة')).includes(price[0][1]), 'سعر الاستشارة المكتوبة');
+    ok((await ask('كم اسعاركم')).includes(price[2][1]), 'جدول الأسعار'); await shot('2');
     ok(/7055757129/.test(await ask('مين صاحب الموقع وهل هو مرخص')), 'من يدير الموقع');
     ok(/حكم نظامي/.test(await ask('فصلوني من الشغل بعد سنتين بدون سبب وش حقوقي يا زقزوق')), 'السؤال النظامي'); await shot('3');
     ok(/^\/assistant#q=/.test(await last().locator('a').first().getAttribute('href')), 'رابط المساعد');
     ok(/911/.test(await ask('زوجي يضربني وانا خايفة')), 'أرقام الطوارئ');
-    ok(/لم أجد|أقرب/.test(await ask('ضصثقفغ')), 'ما لا جواب له');
+    ok(/ما لقيت|أقرب|تقصد/.test(await ask('ضصثقفغ')), 'ما لا جواب له');
     ok(/0533349886/.test(await ask('ابي اكلم المحامي')), 'التواصل مع المحامي'); await shot('4');
     await tap('[data-a="@check"], .sc-ways [data-a="@brief"]');
     const t = await ask('عندي عقد توريد تأخر شهرين وأريد إنذارًا، رقمي 0555123456');
-    ok(/لم يُرسل بعد/.test(t) && !/0555/.test(t), 'تجهيز الطلب وحجب الرقم');
+    ok(/ما انرسل للحين/.test(t) && !/0555/.test(t), 'تجهيز الطلب وحجب الرقم');
     if (axe) { await p.evaluate(axe); (await p.evaluate(() => axe.run('.sc', { runOnly: ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa', 'best-practice'] }).then((r) => r.violations.map((x) => x.id + ' ' + x.nodes.slice(0, 3).map((n) => n.target).join('|'))))).forEach((x) => bad.push(`${nm} axe: ${x}`)); }
     ok(!sent.some((x) => /زقزوق|توريد|0555/.test(x)), 'خرج السؤال من المتصفح: ' + sent.join().slice(0, 300));
     // الانتقال بين الصفحات يحفظ المحادثة
@@ -52,7 +55,7 @@ window.ALCTX={auth:{currentUser:u,onAuthStateChanged:function(f){f(u)}},db:{coll
       ok(await p.locator('.sc:not([hidden])').count() === 0, 'النافذة مفتوحة بعد الإغلاق');
       await p.locator('.sc-btn').click(); await p.locator('.sc').waitFor(); ok(await p.locator('.sc-list>.sc-m').count() > 8, 'المحادثة بعد الانتقال');
       await p.locator('.sc-h [data-a="@clear"]').click(); ok(await p.locator('.sc-list>.sc-m').count() === 0 && await p.evaluate(() => sessionStorage.getItem('al_sc')) === null, 'المسح');
-      await tap('.sc-tiles [data-a="@tech"]'); const c = await tap('.sc-acts [data-a="@check"]'); ok(/لم أجد خللًا/.test(c), 'الفحص: ' + c); await shot('5');
+      await tap('.sc-tiles [data-a="@tech"]'); const c = await tap('.sc-acts [data-a="@check"]'); ok(/سليمين/.test(c), 'الفحص: ' + c); await shot('5');
       await tap('.sc-acts [data-a="@report"]'); await ask('الحاسبة لا تعرض نتيجة عند الضغط على احسب'); await last().locator('a').first().click(); await p.waitForURL(/s=support/);
       await p.locator('.req-f').waitFor(); ok(await p.inputValue('[name=svc]') === 'support' && !(await p.locator('[name=parties]').isVisible()) && /الفحص:/.test(await p.inputValue('[name=details]')), 'نموذج البلاغ');
       if (!mob) await p.locator('.sc-x').click();
