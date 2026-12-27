@@ -51,7 +51,7 @@
 .al-top{display:flex;gap:12px;align-items:center;margin-bottom:12px;font-size:14px}
 .al-tag{background:var(--navy);color:#fff;border-radius:6px;padding:1px 10px;font-size:13px}
 .al-name{flex:1}.al-name select{font:inherit;font-size:14px;border:1px solid var(--line);border-radius:8px;padding:3px 8px;background:var(--card);color:var(--ink)}
-.al-priv{display:flex;gap:8px;align-items:center;cursor:pointer}
+.al-priv{display:flex;gap:8px;align-items:center;cursor:pointer}.al-priv[hidden]{display:none}
 .al-msgs{flex:1;display:flex;flex-direction:column;gap:16px;padding-bottom:18px}
 .al-msgs>*{scroll-margin-top:90px}
 .al-hi{margin:auto 0;text-align:center;padding:26px 0}.al-hi h2{font-size:28px;margin:0}.al-hi p{color:var(--muted);max-width:600px;margin:6px auto 22px}
