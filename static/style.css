@@ -1287,9 +1287,9 @@ body{background:var(--bg) radial-gradient(circle at 100% 0,rgba(201,162,77,.10),
 .sl-nav{position:absolute;z-index:3;bottom:16px;right:26px;display:flex;align-items:center;gap:10px}
 .sl-nav>button{width:34px;height:34px;border-radius:50%;border:1px solid #E6DECC;background:#fff;color:#8A6414;font-size:22px;line-height:1;cursor:pointer;display:grid;place-items:center;transition:.2s}
 .sl-nav>button:hover{background:#8A6414;color:#fff;border-color:#8A6414}
-.sl-dots{display:flex;gap:6px}
-.sl-dots button{width:9px;height:9px;padding:0;border-radius:999px;border:0;background:#E2D8C2;cursor:pointer;transition:width .35s var(--ease),background .35s}
-.sl-dots button.on{width:26px;background:#C9A24D}
+.sl-dots{display:flex;gap:0}
+.sl-dots button{width:24px;height:24px;padding:7.5px;background-clip:content-box!important;border-radius:999px;border:0;background:#E2D8C2;cursor:pointer;transition:width .35s var(--ease),background .35s}
+.sl-dots button.on{width:41px;background:#C9A24D}
 .sl-bar{position:absolute;z-index:3;top:0;left:0;right:0;height:3px;background:rgba(255,255,255,.5)}
 .sl-bar i{display:block;height:100%;width:100%;background:var(--goldg);transform-origin:right;transform:scaleX(0)}
 .sld.run .sl-bar i{animation:slbar var(--sl-d,6s) linear both}
@@ -1410,7 +1410,7 @@ body{background:var(--bg) radial-gradient(circle at 100% 0,rgba(201,162,77,.08),
 .stoc li span,.stoc .n{background:#F4ECD9!important;color:#8A6414!important}
 
 /* ===================== v8: ألوان زاهية من الأغلفة (كحلي ملكي، أزرق عميق، ذهبي لامع) على أبيض صافٍ ===================== */
-:root{--navy:#0A2350;--navy2:#123A7A;--navy3:#1E4FA8;--gold:#E0A526;--gold2:#FFD66B;--gold3:#9A6A00;--ink:#0F1E3A;--muted:#4E5B73;
+:root{--navy:#0A2350;--navy2:#123A7A;--navy3:#1E4FA8;--gold:#E0A526;--gold2:#FFD66B;--gold3:#8A5E00;--ink:#0F1E3A;--muted:#4E5B73;
  --bg:#F4F6FB;--card:#fff;--line:#E1E6F0;--line2:#EDF1F7;
  --goldg:linear-gradient(135deg,#FFE48F 0%,#F4B631 48%,#C98A10 100%);
  --navyg:linear-gradient(135deg,#061737 0%,#0D2B66 48%,#1D4E9E 100%)}
@@ -1877,7 +1877,7 @@ main:has(>.law-art.madda)>h2 small{display:inline-grid;place-items:center;min-wi
 /* ===================== v12: الفهارس (مكتبة الأنظمة والأوامر والمبادئ) ===================== */
 .card.law-c{position:relative;overflow:hidden;transition:transform .2s,box-shadow .2s,border-color .2s}
 .card.law-c::before{content:"";position:absolute;inset-inline:0;top:0;height:4px;background:var(--kc,#1E4FA8)}
-.card.law-c[data-k="b"]{--kc:linear-gradient(90deg,#9A6A00,#F4B631)}.card.law-c[data-k="n"]{--kc:#0A2350}.card.law-c[data-k="l"]{--kc:#1E4FA8}.card.law-c[data-k="t"]{--kc:#2E8B6E}
+.card.law-c[data-k="b"]{--kc:linear-gradient(90deg,#8A5E00,#F4B631)}.card.law-c[data-k="n"]{--kc:#0A2350}.card.law-c[data-k="l"]{--kc:#1E4FA8}.card.law-c[data-k="t"]{--kc:#2E8B6E}
 .card.law-c:hover{transform:translateY(-4px);box-shadow:0 18px 36px rgba(10,35,80,.12);border-color:#C9D5EA}
 .card.law-c .ph-i{display:inline-grid;place-items:center;width:38px;height:38px;border-radius:12px;background:#EEF3FC;color:#1E4FA8;font-size:20px;font-weight:800}
 .card.law-c[data-k="t"] .ph-i{background:#E6F5EF;color:#1F6E55}.card.law-c[data-k="b"] .ph-i{background:#FFF4D6;color:#7A5200}

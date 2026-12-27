@@ -396,6 +396,7 @@ def page(path, title, body, description=DESC, image=None, jsonld=None, og_type="
 <link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#0A2350"><meta name="apple-mobile-web-app-title" content="{BRAND}">
 <link rel="preload" href="/static/fonts/ibm-plex-sans-arabic-arabic-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/static/fonts/noto-kufi-arabic-arabic-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/static/fonts/ibm-plex-sans-arabic-arabic-700-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/static/style.css?v={VER}">
 <link rel="alternate" type="application/rss+xml" title="{NAME}" href="/feed.xml">
 <meta name="google-site-verification" content="lOFS8F8Ys7OqE767OKuILuRWJnfN8XkNqvr3vDgUnZY">
@@ -994,6 +995,9 @@ def build_orders():
     D.sort(key=lambda d: (_hkey(d.get("hijri")), d["uid"]), reverse=True)
     idx = []
     vs = {d["uid"]: LL.order(d["uid"]) for d in D}
+    same = {}  # العناوين المتطابقة (نزع الملكية مثلًا) يميزها في عنوان الصفحة رقم القرار، فلا تتشابه في نتائج البحث
+    for d in D:
+        same[d["title"][:90]] = same.get(d["title"][:90], 0) + 1
     for d in D:
         path = f"/orders/{d['uid']}"
         if d["uid"] in LL.cited or (d["uid"] not in LL.okey and d["number"] and LLK.SELF.match(d["title"]) and d["number"] in d["title"]):
@@ -1053,7 +1057,10 @@ def build_orders():
 <div class="obody">{LX.link(d["body"], None) if LX else d["body"]}</div>
 <p class="note"><b>المصدر:</b> <a href="{E(d["url"])}" rel="noopener" target="_blank">{"المركز الوطني للوثائق والمحفوظات (قاعدة الأنظمة واللوائح)" if nc else "جريدة أم القرى (الجريدة الرسمية)"}</a>. النص منقول كما {"ينشره المركز" if nc else "نُشر فيها"}، وقد يكون عُدّل أو أُلغي لاحقًا؛ فارجع إلى <a href="https://laws.boe.gov.sa" rel="nofollow noopener" target="_blank">هيئة الخبراء بمجلس الوزراء</a> للنص النافذ.</p>
 <p><a class="toolcta" href="/orders/">تصفح كل الأوامر والتعاميم حسب النوع والجهة والموضوع ←</a></p></article>"""
-        write(path, page(path, d["title"][:90], body, f"{d['type']}{(' رقم ' + d['number']) if d['number'] else ''}: {d['title']}، {"من المركز الوطني للوثائق والمحفوظات" if nc else "كما نُشر في جريدة أم القرى"}.",
+        tl = d["title"][:90]
+        if same[tl] > 1 and (d["number"] or d.get("hijri")):
+            tl = (f"{d['type']} رقم {d['number']}: " if d["number"] else f"{d['type']} في {hdate(d['hijri'])}: ") + tl
+        write(path, page(path, tl, body, f"{d['type']}{(' رقم ' + d['number']) if d['number'] else ''}: {d['title']}، {"من المركز الوطني للوثائق والمحفوظات" if nc else "كما نُشر في جريدة أم القرى"}.",
                          jsonld=[ld, crld], og_type="article"), d.get("greg") or None)
     (OUT / "orders").mkdir(parents=True, exist_ok=True)
     (OUT / "orders" / "index.json").write_text(json.dumps(idx, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
@@ -3443,7 +3450,7 @@ q.addEventListener('input',function(){{var w=n(q.value).split(/\\s+/).filter(Boo
 <div id="sdir"></div>
 <a id="askai" class="toolcta" href="/assistant" hidden><b>اسأل المساعد</b> <span></span><small>جواب من نصوص الأنظمة والأحكام بروابطها، يعدّه الذكاء الاصطناعي</small></a>
 <section id="sem" class="semb" hidden aria-live="polite"></section>
-<div class="stabs" role="tablist"><button type="button" class="chip on" data-t="law">في نصوص الأنظمة <small id="c1"></small></button><button type="button" class="chip" data-t="lawn">أسماء الأنظمة <small id="c3"></small></button><button type="button" class="chip" data-t="doc">الأحكام والأوامر والتعاميم <small id="c4"></small></button><button type="button" class="chip" data-t="site">الكبسولات والصفحات <small id="c2"></small></button></div>
+<div class="stabs" role="group" aria-label="نطاق النتائج"><button type="button" class="chip on" data-t="law">في نصوص الأنظمة <small id="c1"></small></button><button type="button" class="chip" data-t="lawn">أسماء الأنظمة <small id="c3"></small></button><button type="button" class="chip" data-t="doc">الأحكام والأوامر والتعاميم <small id="c4"></small></button><button type="button" class="chip" data-t="site">الكبسولات والصفحات <small id="c2"></small></button></div>
 <div id="dflt" class="ofilt dflt" hidden role="group" aria-label="تصفية الأحكام والأوامر"><div class="orow"><label>النوع<select id="fs"></select></label><label>الجهة أو المحكمة<select id="fo"></select></label><label>المدينة<select id="fc"></select></label><label>النظام المستند إليه<select id="fl"></select></label></div><div class="orow"><label>السريان<select id="fv"></select></label><label>من سنة (هـ)<input id="fy1" type="number" inputmode="numeric" min="1300" max="1500" placeholder="1440"></label><label>إلى سنة (هـ)<input id="fy2" type="number" inputmode="numeric" min="1300" max="1500" placeholder="1448"></label><label>الترتيب<select id="fsort"><option value="">الأقرب للبحث</option><option value="new">الأحدث</option><option value="old">الأقدم</option></select></label><button type="button" class="chip" id="freset">إلغاء التصفية</button></div><p class="note">تلميح: ضع الجملة بين علامتي تنصيص "…" لمطابقتها بلفظها، واكتب -كلمة لاستبعاد ما فيه هذه الكلمة.</p></div>
 <div id="lflt" class="ofilt dflt" hidden role="group" aria-label="تصفية نتائج الأنظمة"><div class="orow"><label>نوع الوثيقة<select id="lk"></select></label><label>النظام أو اللائحة<select id="ll"></select></label><label>الحالة<select id="lst"></select></label><button type="button" class="chip" id="lreset">إلغاء التصفية</button></div></div>
 <div id="r-law" class="sres"></div><div id="r-lawn" class="sres" hidden></div><div id="r-doc" class="sres" hidden></div><div id="r-site" class="grid" hidden></div>
@@ -3453,7 +3460,7 @@ q.addEventListener('input',function(){{var w=n(q.value).split(/\\s+/).filter(Boo
 <script>
 document.addEventListener('DOMContentLoaded',function(){var S=window.LawSearch,DS=window.DocSearch,q=document.getElementById('q'),D=[],R=null,DR=null,DV=[],RV=[],LC=null,dnote='',dshown=0,shown=0,seq=0,tab='law',ltab=0;
 var rl=document.getElementById('r-law'),rn=document.getElementById('r-lawn'),rs=document.getElementById('r-site'),mw=document.getElementById('more-w'),dir=document.getElementById('sdir'),rd=document.getElementById('r-doc'),dw=document.getElementById('dmore-w');
-function setTab(t){tab=t;[].forEach.call(document.querySelectorAll('.stabs .chip'),function(x){x.classList.toggle('on',x.dataset.t===t);});rl.hidden=t!=='law';rn.hidden=t!=='lawn';rs.hidden=t!=='site';rd.hidden=t!=='doc';document.getElementById('lflt').hidden=t!=='law'||!R||R.ids.length<2;document.getElementById('dflt').hidden=t!=='doc'||!DR||!DR.ids.length;mw.hidden=t!=='law'||!R||shown>=R.ids.length;dw.hidden=t!=='doc'||!DR||dshown>=DR.ids.length;}
+function setTab(t){tab=t;[].forEach.call(document.querySelectorAll('.stabs .chip'),function(x){x.classList.toggle('on',x.dataset.t===t);x.setAttribute('aria-pressed',x.dataset.t===t);});rl.hidden=t!=='law';rn.hidden=t!=='lawn';rs.hidden=t!=='site';rd.hidden=t!=='doc';document.getElementById('lflt').hidden=t!=='law'||!R||R.ids.length<2;document.getElementById('dflt').hidden=t!=='doc'||!DR||!DR.ids.length;mw.hidden=t!=='law'||!R||shown>=R.ids.length;dw.hidden=t!=='doc'||!DR||dshown>=DR.ids.length;}
 function dmore(){var ids=DV.slice(dshown,dshown+20);dshown+=ids.length;DS.rows(ids).then(function(rows){rd.insertAdjacentHTML('beforeend',rows.map(function(x){return DS.row(x,DR.ts);}).join(''));dw.hidden=dshown>=DV.length||tab!=='doc';});}
 var FS=['fs','fo','fc','fl','fv'],FK={fs:'s',fo:'o',fc:'c',fl:'l',fv:'v'},FL={fs:'كل الأنواع',fo:'كل الجهات',fc:'كل المدن',fl:'كل الأنظمة',fv:'الكل'};
 function flt(){var o={};FS.forEach(function(id){o[FK[id]]=document.getElementById(id).value;});o.y1=document.getElementById('fy1').value;o.y2=document.getElementById('fy2').value;return o;}
@@ -3639,7 +3646,7 @@ fetch('/search-index.json').then(function(r){return r.json();}).then(function(d)
     lib = [(h, f"{n} ({cnt(h):,})" if cnt(h) > 9 else n) for h, n in FOOT_LIB]
     grp = [("الصفحات الرئيسية", li(FOOT_EXPLORE)), ("المكتبة النظامية", li(lib)),
            ("الأدوات والحاسبات", li(FOOT_TOOLS + [("/tools/bankruptcy-claim", "مطالبة الدائن في الإفلاس")])),
-           ("التصنيفات", li([(f"/categories/{k}", c["nameAr"]) for k, c in cats.items()])),
+           ("التصنيفات", li([(f"/categories/{k}", c["nameAr"]) for k, c in cats.items() if (OUT / "categories" / f"{k}.html").exists() or (OUT / "categories" / k / "index.html").exists()])),
            ("أحدث الكبسولات", li([(f"/articles/{a['slug']}", a["title"]) for a in arts[:30]]) + f'<li><a href="/articles/"><b>كل الكبسولات ({len(arts):,})</b></a></li>'),
            ("الصفحات القانونية", li([("/terms", "الشروط والأحكام"), ("/privacy", "سياسة الخصوصية"), ("/disclaimer", "إخلاء المسؤولية"), ("/feed.xml", "خلاصة RSS"), ("/sitemap.xml", "خريطة الموقع لمحركات البحث (XML)")]))]
     smh = "<h1>خريطة الموقع</h1><p class=\"lead\">كل أقسام «" + E(NAME) + "» في صفحة واحدة.</p><div class=\"smap\">" + "".join(f"<section><h2>{E(t)}</h2><ul>{x}</ul></section>" for t, x in grp) + "</div>"
