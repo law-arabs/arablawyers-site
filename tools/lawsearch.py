@@ -11,7 +11,7 @@
 import json, re
 from collections import defaultdict
 
-from consolidate import consolidate
+from consolidate import consolidate, notes_of
 
 TASHKEEL = re.compile(r"[ً-ْٰـ]")
 NONWORD = re.compile(r"[^0-9a-zء-ي]+")
@@ -93,11 +93,11 @@ def build(laws, out, law_title, law_kind, status=None, concepts=()):
             n = x.get("articleNumber")
             a = f"a{n}" + ("m" if x.get("bis") else "x" if x.get("dup") else "")  # كما في build.py: المادة المضافة برقم مكرر معرّفها a234x
             lab = f"{n} {x['bis']}" if x.get("bis") else str(n)
-            text, amend = x.get("contentAr") or "", x.get("amendAr") or ""
+            text, amend = x.get("contentAr") or "", notes_of(x)
             if L.get("importedFrom") == "boe" or amend:  # النص الساري كما في صفحة النظام، لا النص الأصلي
                 c = consolidate(x, L["id"])
                 if c["state"] == "merged":
-                    text, amend = c["cur"], ""
+                    text, amend = c["cur"], c.get("pend", "")
                 elif c["state"] == "repealed":
                     text = (c.get("gone") or "أُلغيت هذه المادة") + "."
             body = " ".join(filter(None, [x.get("titleAr") or "", text, amend]))

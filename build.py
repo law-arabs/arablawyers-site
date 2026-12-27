@@ -11,7 +11,7 @@ import markdown
 import yaml
 import sys as _sys
 _sys.path.insert(0, str(Path(__file__).resolve().parent / "tools"))
-from consolidate import consolidate  # noqa: E402
+from consolidate import consolidate, notes_of  # noqa: E402
 import legal_links as LLK  # noqa: E402
 import project_links as PLK  # noqa: E402
 
@@ -634,7 +634,7 @@ def ll_ref(kind, i):
     return f"/orders/{i}", (d["type"] + (f" رقم {d['number']}" if i in LL.okey else "") + ": " + d["title"])
 
 
-def amend_source(cs):
+def amend_source(cs, later=None):
     """سطر مصدر النص المدمج إذا أُخذ من غير حاشية المادة نفسها: أداة التعديل المنشورة في الأوامر، أو حاشية مادة أخرى من النظام (مNNN)."""
     def links(ids):
         out = []
@@ -646,6 +646,8 @@ def amend_source(cs):
                 out.append(f'<a href="/orders/{i}">{E(d["type"])}{" رقم " + E(d["number"]) if d.get("number") else ""}</a>')
         return "، و".join(out)
     t = []
+    if later:
+        t.append(f'صدر على هذه المادة {links(later)}، ولم تورده حواشي هيئة الخبراء في النسخة المنقولة منها، فأُخذ نصه من {"المصدر الرسمي الذي نشره" if len(later) == 1 else "المصادر الرسمية التي نشرته"}.')
     if links(cs.get("src")):
         t.append(f'أُخذ نص التعديل من {links(cs["src"])} كما نُشر رسميًا، لأن حاشية هيئة الخبراء على هذه المادة لا تورده كاملًا.')
     if links(cs.get("via")):
@@ -754,7 +756,7 @@ def law_status(L):
     if L.get("updatedAt"):
         rows.append(f"<li><b>آخر تحديث للنسخة في المكتبة:</b> {ardate(L['updatedAt'])}م.</li>")
     ts = L.get("textStatus")
-    later = " و".join('<a href="{}">{}</a>'.format(*map(E, ll_ref("ord", u))) for u in (LL.later.get(L["id"], ()) if LL else ()))
+    later = " و".join('<a href="{}">{}</a>'.format(*map(E, (ll_ref("ord", u)[0], re.sub(r"[،,\s]*(?:وذلك )?على النحو (?:الآتي|التالي)[:.\s]*$", "", ll_ref("ord", u)[1])))) for u in (LL.later.get(L["id"], ()) if LL else ()))
     if ts:
         rows.append(f"<li><b>التعديلات:</b> {E(ts['text'])}" + (f' <a href="{E(ts["url"])}" rel="nofollow noopener" target="_blank">{E(ts.get("urlTitle") or "المصدر")}</a>' if ts.get("url") else "") + (f" ولا يتضمن النص ما صدر من تعديل بـ{later}." if later else "") + "</li>")
     elif L.get("amendments"):
@@ -807,7 +809,7 @@ def law_fp(d):
     """بصمة نص الوثيقة (المواد وتعديلاتها دون التشكيل والمسافات): تتغير بتغير النص وحده، ويُقارن بها تنبيه المتابعين."""
     arts = d["getArticles"] if isinstance(d.get("getArticles"), list) else []
     norm = lambda x: re.sub(r"[\s\u064b-\u0652\u0640\u200e\u200f]+", "", x or "")
-    return __import__("hashlib").sha1("|".join(f'{x.get("articleNumber")}{x.get("bis") or ""}:{norm(x.get("contentAr"))}:{norm(x.get("amendAr"))}' for x in arts).encode()).hexdigest()[:12]
+    return __import__("hashlib").sha1("|".join(f'{x.get("articleNumber")}{x.get("bis") or ""}:{norm(x.get("contentAr"))}:{norm(x.get("amendAr"))}{norm(x.get("amendLater"))}' for x in arts).encode()).hexdigest()[:12]
 
 
 def law_title(t):
@@ -1870,7 +1872,8 @@ def main():
         cons = {id(x): consolidate(x, L["id"]) for x in arts_l} if L.get("importedFrom") == "boe" or any(x.get("amendAr") for x in arts_l) else {}
         boe = L.get("importedFrom") == "boe"  # وإلا فالتعديلات من قرارات منشورة في المصدر الرسمي (tools/uqn_amend.py)
         nmerged = sum(1 for c in cons.values() if c["state"] in ("merged", "repealed"))
-        nunmerged = sum(1 for c in cons.values() if c["state"] == "unmerged")
+        nunmerged = sum(1 for c in cons.values() if c["state"] == "unmerged" or c.get("pend"))
+        nlater = sum(1 for x in arts_l if x.get("amendLater") and not (cons[id(x)].get("pend") or cons[id(x)]["state"] == "info"))
         valid = {} if L.get("seqNumbers") else {x["articleNumber"]: f'a{x["articleNumber"]}' for x in arts_l
                  if isinstance(x.get("articleNumber"), int) and not x.get("bis") and not x.get("dup")}  # seqNumbers: أرقام تسلسلية لا أرقام مواد، فلا إحالات آلية
         xr_out, xr_in = {}, {}
@@ -1914,19 +1917,22 @@ def main():
                 body_html = f'<p class="v-cur">{cur_html}</p><p class="v-org">{orig_html}</p>'
                 panels.append(("hist", "نص الإضافة" if added else "التعديلات السابقة", len(cs["events"]),
                                ("" if added else f'<p class="h-orig"><b>النص الأصلي قبل التعديل:</b><br>{orig_html}</p>') + hist))
-                notes += amend_source(cs)
+                notes += amend_source(cs, x.get("amendLaterSrc"))
                 if cs.get("info"):
                     notes += '<p class="note">في حواشي هذه المادة حكم لا يغيّر نصها (كتفسير أو مادة مستقلة مضافة)، تجده في «التعديلات السابقة» أدناه.</p>'
+                if cs.get("pend"):
+                    notes += ('<div class="notes amend"><b>تعديل لم يُدمج في النص أعلاه</b><small> (لم يتيسر دمجه بيقين؛ فاقرأ المادة مع تعديلها كما نُشر رسميًا):</small><br>'
+                              + para(cs["pend"]) + "</div>")
             elif cs["state"] == "info":
                 body_html = f"<p>{orig_html}</p>"
-                notes += '<div class="notes amend"><b>' + ("حاشية هيئة الخبراء على المادة" if boe else "حكم متصل بالمادة من قرار لاحق") + '</b><small> (لا تغيّر نص المادة أعلاه):</small><br>' + para(x["amendAr"]) + "</div>"
+                notes += '<div class="notes amend"><b>' + ("حاشية هيئة الخبراء على المادة" if boe and x.get("amendAr") else "حكم متصل بالمادة من قرار لاحق") + '</b><small> (لا تغيّر نص المادة أعلاه):</small><br>' + para(notes_of(x)) + "</div>" + (amend_source({}, x.get("amendLaterSrc")) if x.get("amendLater") else "")
             else:
                 body_html = f"<p>{orig_html}</p>"
-                if x.get("amendAr"):
+                if notes_of(x):
                     badge = ' <span class="abadge">معدّلة</span>'
                     why = ("لم تنشر الهيئة نص التعديل في هذا الموضع" if (cs.get("why") or "").startswith("الحاشية تذكر") else "لم يتيسر دمجه بيقين")
-                    notes += (f'<div class="notes amend"><b>تعديل لم يُدمج في النص أعلاه</b><small> ({why}؛ فاقرأ المادة مع تعديلها كما ' + ("أوردته هيئة الخبراء" if boe else "نُشر رسميًا") + '):</small><br>'
-                              + para(x["amendAr"]) + "</div>")
+                    notes += (f'<div class="notes amend"><b>تعديل لم يُدمج في النص أعلاه</b><small> ({why}؛ فاقرأ المادة مع تعديلها كما ' + ("أوردته هيئة الخبراء" if boe and not x.get("amendLater") else "نُشر رسميًا") + '):</small><br>'
+                              + para(notes_of(x)) + "</div>" + (amend_source({}, x["amendLaterSrc"]) if x.get("amendLater") else ""))
             pitems = precs.get(L["slug"], {}).get(n) if isinstance(n, int) else None
             mk = MADDA_KEYS.get(L["slug"])
             if pitems:
@@ -1980,7 +1986,7 @@ def main():
         L2, consol_banner = L, ""
         if nmerged or nunmerged:
             L2 = dict(L, textStatus=dict(L.get("textStatus") or {}, text=(
-                f"النص المعروض صيغة موحدة غير رسمية: دُمجت فيه التعديلات والإلغاءات {'التي أوردتها الهيئة في حواشيها' if boe else 'المنشورة رسميًا بعد صدوره، التي وقفنا عليها'} ({nmerged} مادة)"
+                f"النص المعروض صيغة موحدة غير رسمية: دُمجت فيه التعديلات والإلغاءات {('التي أوردتها الهيئة في حواشيها' + ('، وما وقفنا عليه منشورًا رسميًا ولم تورده' if nlater else '')) if boe else 'المنشورة رسميًا بعد صدوره، التي وقفنا عليها'} ({nmerged} مادة)"
                 + (f"، وبقي ما لم يمكن دمجه بيقين ظاهرًا تحت مادته ({nunmerged} مادة)" if nunmerged else "") + ". والعبرة بالنص المنشور في الجريدة الرسمية."), **(dict(url=L.get("sourceUrl"), urlTitle="النص في هيئة الخبراء") if boe else dict(url=None))))
             if nmerged:
                 consol_banner = ('<div class="consol"><p><b>النص المحدَّث (صيغة موحدة غير رسمية).</b> تُعرض كل مادة بآخر صيغة لها بعد تعديلاتها، '
@@ -3542,9 +3548,11 @@ fetch('/search-index.json').then(function(r){return r.json();}).then(function(d)
             cur = cs["cur"] if cs["state"] == "merged" else (cs.get("gone") or "أُلغيت هذه المادة") + "." if cs["state"] == "repealed" else x["contentAr"]
             amd = ""
             if cs["state"] in ("merged", "repealed"):
-                amd = f'<p class="note">النص بعد دمج {'التعديلات التي أوردتها هيئة الخبراء' if L.get("importedFrom") == "boe" else 'التعديلات المنشورة رسميًا'} (صيغة موحدة غير رسمية)، ونصوص التعديلات في <a href="{enc(lawp)}#a{n}">صفحة النظام</a>.</p>' + amend_source(cs)
+                amd = f'<p class="note">النص بعد دمج {'التعديلات التي أوردتها هيئة الخبراء' if L.get("importedFrom") == "boe" else 'التعديلات المنشورة رسميًا'} (صيغة موحدة غير رسمية)، ونصوص التعديلات في <a href="{enc(lawp)}#a{n}">صفحة النظام</a>.</p>' + amend_source(cs, x.get("amendLaterSrc"))
             elif cs["state"] == "unmerged":
-                amd = f'<div class="notes amend"><b>تعديل لم يُدمج في النص أعلاه (كما نُشر رسميًا):</b><br>{para(x["amendAr"])}</div>'
+                amd = f'<div class="notes amend"><b>تعديل لم يُدمج في النص أعلاه (كما نُشر رسميًا):</b><br>{para(notes_of(x))}</div>'
+            if cs["state"] != "unmerged" and cs.get("pend"):
+                amd += f'<div class="notes amend"><b>تعديل لم يُدمج في النص أعلاه (كما نُشر رسميًا):</b><br>{para(cs["pend"])}</div>'
             notes = f'<h2>ما يتصل بها من اللائحة التنفيذية</h2><div class="notes">{para(x["notesAr"])}</div>' if x.get("notesAr") else ""
             refs = cites.get((L["slug"], n), {})
             _rl = lambda f: "".join(f'<li><a href="{enc(u)}">{E(nm)}</a></li>' for u, nm in sorted(refs.items(), key=lambda kv: kv[1]) if f(u))

@@ -215,7 +215,7 @@ class Links:
         # قرار عنوانه «تعديل ... <اسم الوثيقة>» نُشر بعدها: علاقة تعديل، ويُعدّ في later ما لم تُثبت تعديلاته تحت موادها (uqn-amendments.json)
         f = c / "uqn-amendments.json"
         am = json.loads(f.read_text(encoding="utf-8")) if f.exists() else []
-        merged = {(a["law"], u) for a in am for u in (a["src"], *a.get("with", ()))}
+        merged = {(a["law"], u) for a in am if not a.get("notice") for u in (a["src"], *a.get("with", ()))}
         self.later = defaultdict(list)
         nm = [(i, f" {norm(x['titleAr'])} ".replace(" لنظام البيئه ", " ")) for i, x in self.laws.items()
               if x.get("importedFrom") != "boe" and pub_date(x) and self.st.get(i, {}).get("k") not in ("repealed", "ncar", "same", "mix")]
@@ -229,6 +229,15 @@ class Links:
                         self.later[i].append(u)
                     if not any(r[1] == ("ord", u) for r in self.inb["law", i]):
                         self.inb["law", i].append(("amend", ("ord", u), None, d["title"]))
+
+        # ما أثبتته القائمة نفسها على أنظمة الهيئة بعد حواشيها أو لم تورده: ما وُسم notice لم يُدمج فيُعدّ في later
+        for a in am:
+            i, u = a["law"], a["src"]
+            if i in self.laws and u in self.orders and (a.get("notice") or self.laws[i].get("importedFrom") == "boe"):
+                if a.get("notice") and u not in self.later[i]:
+                    self.later[i].append(u)
+                if not any(r[1] == ("ord", u) for r in self.inb["law", i]):
+                    self.inb["law", i].append(("amend", ("ord", u), None, self.orders[u]["title"]))
 
         # أداة تعديل أثبتتها هيئة الخبراء في حاشية نظام ساري لديها
         self.noted = {}
@@ -397,9 +406,9 @@ class Links:
         if v:
             return {"st": "نسخة", **by, "chk": chk}
         if x.get("boeStatus") == "ساري":
-            return {"st": "معدل" if any(a.get("amendAr") for a in self.arts[i]) else "ساري", "chk": (x.get("updatedAt") or "")[:10]}
+            return {"st": "معدل" if any(a.get("amendAr") or a.get("amendLater") for a in self.arts[i]) else "ساري", "chk": (x.get("updatedAt") or "")[:10]}
         if i in self.ncar_laws:
-            return {"st": "معدل" if any(a.get("amendAr") for a in self.arts[i]) else "ساري", "chk": self.ncar_date}
+            return {"st": "معدل" if any(a.get("amendAr") or a.get("amendLater") for a in self.arts[i]) else "ساري", "chk": self.ncar_date}
         return None
 
     def unreviewed(self):
