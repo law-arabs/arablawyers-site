@@ -10,10 +10,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 ACTIONS = {"@tech", "@lawyer", "@check", "@report", "@clear", "@brief"}
 KEYS = {"id", "g", "t", "a", "k", "b", "s", "svc", "card"}
-PRIVACY = ("أفهم سؤالك داخل متصفحك، ولا يُرسل إلى خادم ولا إلى جهة أخرى. وتبقى المحادثة في هذا التبويب وحده حتى تغلقه أو تمسحها.\n\n"
-           "وإن نقلتَ نصًا منها إلى نموذج الطلب فلا يُرسل إلا بضغطك هناك.")
-PRIVACY_AI = ("أفهم سؤالك داخل متصفحك أولًا. فإن لم أجد له جوابًا جاهزًا سألتك قبل إرساله إلى نموذج Claude من شركة Anthropic خارج المملكة، "
-              "بعد حجب الأرقام والبريد. ولا تُحجب الأسماء، فلا تكتب اسمًا. ولا نحفظ السؤال ولا الجواب، وتبقى المحادثة في هذا التبويب حتى تغلقه أو تمسحها.")
+PRIVACY = ("أفهم سؤالك داخل متصفحك، وما ينرسل لنا ولا لأي جهة. وتبقى المحادثة في هذا التبويب بس، لين تقفله أو تمسحها.\n\n"
+           "ولو نقلت نص منها لنموذج الطلب، ما ينرسل إلا إذا ضغطت الإرسال هناك.")
+PRIVACY_AI = ("أفهم سؤالك داخل متصفحك أول. وإذا ما لقيت له جواب جاهز أسألك قبل ما أرسله لنموذج Claude من شركة Anthropic خارج المملكة، "
+              "بعد حجب الأرقام والبريد. والأسماء ما تنحجب، فلا تكتب اسم. وما نحفظ السؤال ولا الجواب، وتبقى المحادثة في هذا التبويب لين تقفله أو تمسحها.")
 
 
 def fail(m):
@@ -58,7 +58,7 @@ def build(cfg, sv, of, ask, auth, office):
             if e["svc"] not in svc:
                 fail(f"خدمة غير موجودة {e['svc']}")
             s = svc[e["svc"]]
-            a = f"{s['desc']}\n\n- **الأتعاب:** {s['price']}.\n- **المدة:** {s['time']}.\n- **المطلوب منك:** {s['docs']}.\n- **لا تشمل:** {s['out']}."
+            a = f"{s['desc']}\n\n- **السعر:** {s['price']}.\n- **المدة:** {s['time']}.\n- **المطلوب منك:** {s['docs']}.\n- **ما تشمل:** {s['out']}."
         for x in e.get("s", []):
             if not ref(x):
                 fail(f"اقتراح غير موجود {x} في {e['id']}")
@@ -73,8 +73,8 @@ def build(cfg, sv, of, ask, auth, office):
     line = {p["id"]: p["line"].replace("{name}", of["name"]) for p in of["plans"]}
     cards = {"prices": [[s["title"], s["price"], s["time"], f"/request?s={s['id']}"] for s in sv["services"]],
              "plans": [[p["title"], p["price"], [p["desc"], line.get(p["id"], "")], f"/request?s={p['id']}"] for p in sv["plans"]],
-             "start": [["أدير مكتب محاماة", "برنامج المكتب وتجربته", "/law-office"], ["عندي قضية أو عقد", "الخدمات بأتعابها", "/services"], ["أبحث عن نص أو حكم", "البحث في المكتبة", "/search"],
-                       ["أحسب مستحقاتي أو مهلة", "الحاسبات", "/tools/"], ["أحتاج نموذجًا جاهزًا", "عقود ودعاوى وخطابات", "/templates/"], ["أسأل عن حكم نظامي", "المساعد النظامي", "/assistant"]]}
+             "start": [["عندي مكتب محاماة", "برنامج المكتب وتجربته", "/law-office"], ["عندي قضية أو عقد", "الخدمات وأسعارها", "/services"], ["أدوّر على نظام أو حكم", "البحث في المكتبة", "/search"],
+                       ["أبغى أحسب مستحقاتي أو مهلة", "الحاسبات", "/tools/"], ["أبغى نموذج جاهز", "عقود ودعاوى وخطابات", "/templates/"], ["عندي سؤال في النظام", "المساعد النظامي", "/assistant"]]}
     return {"name": cfg["name"], "sub": cfg["sub"], "phone": office["phone"], "tel": office["tel"], "reply": sv["reply_days"], "topics": cfg["topics"], "pages": cfg["pages"], "e": out, "cards": cards,
             "call": [svc["consult-call"]["price"], svc["opinion"]["price"]], "ai": {"live": True, "url": ai["endpoint"]} if ai["live"] else {"live": False}}
 

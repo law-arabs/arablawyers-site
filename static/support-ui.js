@@ -12,8 +12,8 @@
       fees: I('<path d="M4 7h16v10H4z"/><circle cx="12" cy="12" r="2.5"/><path d="M7 10v4M17 10v4"/>'), '@tech': I('<path d="M14.5 5.5a4 4 0 0 0-5 5L4 16l4 4 5.5-5.5a4 4 0 0 0 5-5L16 12l-4-4z"/>'),
       '@lawyer': I('<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/>'), start: I('<circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/>')
     };
-    var TILE = { fees: ['الأتعاب والاشتراك', 'الأسعار والمدد وطريقة الدفع'], '@tech': ['مشكلة تقنية', 'دخول أو تحميل أو نتيجة لا تظهر'], '@lawyer': ['التواصل مع المحامي', 'اتصال أو استشارة أو طلب'], start: ['دليل الموقع', 'أين أجد ما أحتاج إليه؟'] };
-    var ACT = { '@lawyer': 'أريد التواصل مع المحامي', '@tech': 'عندي مشكلة تقنية', '@check': 'افحص متصفحي', '@report': 'أريد إرسال بلاغ', '@brief': 'أكتب موضوعي للمحامي' };
+    var TILE = { fees: ['الأسعار والاشتراك', 'بكم، ومتى، وكيف تدفع'], '@tech': ['عندي مشكلة تقنية', 'دخول أو تحميل أو نتيجة ما تطلع'], '@lawyer': ['أبغى أكلم المحامي', 'اتصال أو استشارة أو طلب'], start: ['دلّني في الموقع', 'وين ألقى اللي أحتاجه؟'] };
+    var ACT = { '@lawyer': 'أبغى أكلم المحامي', '@tech': 'عندي مشكلة تقنية', '@check': 'افحص متصفحي', '@report': 'أبغى أرسل بلاغ', '@brief': 'أكتب موضوعي للمحامي' };
 
     // ---------- الرسم ----------
     function rich(t) { // سطور تبدأ بشرطة أو رقم تصير قائمة، و**نص** غامق
@@ -47,12 +47,12 @@
       var e = m.e && D.e[m.e]; if (m.e && !e) return '';
       if (e) m = { t: e.a, card: e.card, b: e.b, s: e.s, alt: m.alt, h: e.t };
       return '<div class="sc-m"><div class="sc-b">' + (m.h ? '<h3>' + esc(m.h) + '</h3>' : '') + rich(m.t || '') + (m.card ? card(m.card) : '') + (m.rows ? rows(m.rows) : '') + (m.q ? '<blockquote>' + esc(m.q).replace(/\n/g, '<br>') + '</blockquote>' : '') + (m.o ? tiles(m.o) : '') + btns(m.b) + '</div>' +
-        (m.alt ? '<div class="sc-next sc-alt"><button type="button" data-a="@alt:' + esc(m.alt.join(',')) + '">ليس هذا ما أسأل عنه</button></div>' : '') + chips(m.s, m.sh) + '</div>';
+        (m.alt ? '<div class="sc-next sc-alt"><button type="button" data-a="@alt:' + esc(m.alt.join(',')) + '">مو هذا سؤالي</button></div>' : '') + chips(m.s, m.sh) + '</div>';
     }
     function tiles(o) { return '<div class="sc-ways">' + o.map(function (x) { var a = x[2][0] === '@', t = (a ? 'button type="button" data-a="' : 'a href="') + esc(x[2]) + '"'; return '<' + t + '><b>' + esc(x[0]) + '</b><small>' + esc(x[1]).replace(/(0\d{9})/, '<bdi>$1</bdi>') + '</small></' + (a ? 'button' : 'a') + '>'; }).join('') + '</div>'; }
     function home() {
       var p = (D.pages.filter(function (r) { return new RegExp(r[0]).test(location.pathname); })[0] || [0, []])[1];
-      return '<div class="sc-hi"><p><b>أهلًا بك.</b> أجيبك فورًا عن الأتعاب والاشتراك والحساب والمشكلات التقنية، وأوصلك إلى المحامي.</p><div class="sc-tiles">' + D.topics.map(function (x) {
+      return '<div class="sc-hi"><p><b>حيّاك الله!</b> اسألني عن الأسعار والاشتراك وحسابك وأي مشكلة في الموقع، وأجاوبك على طول. وإذا تبغى المحامي أوصلك له.</p><div class="sc-tiles">' + D.topics.map(function (x) {
         return '<button type="button" data-a="' + esc(x[0] === '@' ? x : '@e:' + x) + '">' + ICON[x] + '<b>' + esc(TILE[x][0]) + '</b><small>' + esc(TILE[x][1]) + '</small></button>'; }).join('') + '</div>' + chips(p, 'عن هذه الصفحة') + '</div>';
     }
     function draw() { list.innerHTML = home() + log.map(html).join(''); if (log.length) end(); else list.scrollTop = 0; }
@@ -69,27 +69,27 @@
     /** جواب بعد مهلة قصيرة تظهر فيها الأعمدة الثلاثة. work: وعد بالجواب أو الجواب نفسه. */
     function say(work) {
       busy = true; list.insertAdjacentHTML('beforeend', '<div class="sc-m sc-typing" aria-hidden="true"><div class="sc-b">' + O.mark + '</div></div>'); end(list.lastElementChild);
-      return Promise.all([work, new Promise(function (ok) { setTimeout(ok, calm ? 0 : 420); })]).then(function (r) { return r[0]; }, function () { return { t: 'تعذر إكمال ذلك الآن. أعد المحاولة، أو اتصل على ' + D.phone + '.', b: [['اتصل ' + D.phone, 'tel:' + D.tel]] }; })
+      return Promise.all([work, new Promise(function (ok) { setTimeout(ok, calm ? 0 : 420); })]).then(function (r) { return r[0]; }, function () { return { t: 'ما ضبطت معي الحين. جرّب مرة ثانية، أو اتصل على ' + D.phone + '.', b: [['اتصل ' + D.phone, 'tel:' + D.tel]] }; })
         .then(function (m) { var t = list.querySelector('.sc-typing'); if (t) t.remove(); busy = false; if (m) push(m); });
     }
 
     // ---------- الأجوبة ----------
     var CALL = function () { return ['اتصل ' + D.phone, 'tel:' + D.tel]; };
     function lawyer() {
-      return { h: 'التواصل مع المحامي', t: 'هذه الدردشة آلية ولا يتصل بها المحامي مباشرة. اختر ما يناسبك:', o: [
-        ['اتصال الآن', D.phone, 'tel:' + D.tel], ['استشارة هاتفية أو مرئية', D.call[0], '/request?s=consult-call'],
-        ['رأي مكتوب', D.call[1], '/request?s=opinion'], ['اكتب موضوعك هنا', 'وأنقله لك إلى نموذج الطلب', '@brief']],
-        s: ['deadline', 'representation', 'secrecy'], sh: 'الرد على الطلبات خلال ' + D.reply + '. وإن كان عندك مهلة أو جلسة قريبة فاتصل ولا تنتظر.' };
+      return { h: 'نوصلك بالمحامي', t: 'أنا رد آلي، والمحامي ما هو معنا في الدردشة. اختر اللي يناسبك:', o: [
+        ['اتصل الحين', D.phone, 'tel:' + D.tel], ['استشارة بالجوال أو الفيديو', D.call[0], '/request?s=consult-call'],
+        ['رأي مكتوب', D.call[1], '/request?s=opinion'], ['اكتب موضوعك هنا', 'وأنقله لك لنموذج الطلب', '@brief']],
+        s: ['deadline', 'representation', 'secrecy'], sh: 'نرد على الطلبات خلال ' + D.reply + '. وإذا عندك مهلة أو جلسة قريبة اتصل ولا تنتظر.' };
     }
-    function tech() { return { h: 'مشكلة تقنية', t: 'أفحص متصفحك الآن وأخبرك بما وجدت، أو اختر مشكلتك:', b: [['افحص متصفحي', '@check']], s: ['login', 'password', 'verify', 'calc-result', 'templates-word', 'form-send', 'slow'] }; }
+    function tech() { return { h: 'مشكلة تقنية', t: 'خلني أفحص متصفحك الحين وأقول لك وش لقيت، أو اختر مشكلتك:', b: [['افحص متصفحي', '@check']], s: ['login', 'password', 'verify', 'calc-result', 'templates-word', 'form-send', 'slow'] }; }
     function legal(q) {
-      return { t: 'هذا سؤال عن حكم نظامي أو واقعة تخصك، ولا أجيب عنه هنا. أمامك طريقان:', o: [
-        ['المساعد النظامي', 'جواب عام من نصوص الأنظمة، بحساب مجاني', '/assistant#q=' + encodeURIComponent(C.hide(q).slice(0, 1500))], ['محامٍ يدرس حالتك', 'أنقل سؤالك إلى نموذج الطلب', '@send']], s: ['consult-call', 'fees', 'deadline'] };
+      return { t: 'سؤالك عن حكم نظامي أو موضوع يخصك، وما أبغى أفتيك فيه وأنا رد آلي. عندك طريقين:', o: [
+        ['المساعد النظامي', 'جواب عام من نصوص الأنظمة، بحساب مجاني', '/assistant#q=' + encodeURIComponent(C.hide(q).slice(0, 1500))], ['محامي يدرس حالتك', 'أنقل سؤالك لنموذج الطلب', '@send']], s: ['consult-call', 'fees', 'deadline'] };
     }
     function brief(q, kind) { // نص ينقله الزائر إلى نموذج الطلب ويرسله هو من هناك
       var sup = kind === 'support', t = C.hide(q), one = t.replace(/\s+/g, ' ');
       ss.set('al_req', JSON.stringify({ subject: (sup ? 'بلاغ: ' : '') + (one.length > 90 ? one.slice(0, 88) + '…' : one), details: sup ? t + '\n\n— بيانات فنية —\n' + env() : t }));
-      return { t: 'جهّزت النص، **ولم يُرسل بعد**. افتح النموذج وراجعه ثم أرسله من هناك بعد الدخول بحسابك.' + (t !== q.trim() ? '\n\nحجبت منه ما يبدو رقمًا أو بريدًا.' : ''), q: t, b: [['افتح نموذج الطلب', '/request?from=chat' + (sup ? '&s=support' : '')], CALL()] };
+      return { t: 'جهّزت لك النص، **وما انرسل للحين**. افتح النموذج وراجعه، وأرسله من هناك بعد ما تدخل بحسابك.' + (t !== q.trim() ? '\n\nوأخفيت منه اللي يبين إنه رقم أو بريد.' : ''), q: t, b: [['افتح نموذج الطلب', '/request?from=chat' + (sup ? '&s=support' : '')], CALL()] };
     }
     function env() {
       var n = navigator, r = ['الصفحة: ' + location.pathname, 'المتصفح: ' + n.userAgent.slice(0, 220), 'الشاشة: ' + innerWidth + '×' + innerHeight, 'إصدار الموقع: ' + O.v];
@@ -101,17 +101,17 @@
       return fetch('/data/support.json?t=' + t0, { cache: 'no-store' }).then(function (res) {
         if (!res.ok) throw 0;
         var ms = Date.now() - t0, date = Date.parse(res.headers.get('date') || '');
-        r.push(ms > 2500 ? ['warn', 'الاتصال بالموقع بطيء', 'استغرق الرد ' + (ms / 1000).toFixed(1) + ' ثانية. جرّب شبكة أخرى.'] : ['ok', 'الاتصال بالموقع']);
-        if (date && Math.abs(date - Date.now()) > 300000) r.push(['bad', 'ساعة جهازك غير مضبوطة', 'اضبطها على التوقيت التلقائي، فالخطأ فيها يمنع تسجيل الدخول.']);
-        return res.json().then(function (x) { if (x.v !== O.v) { fix = true; r.push(['bad', 'الصفحة نسخة قديمة محفوظة في متصفحك', 'اضغط "تحديث ملفات الموقع" أدناه.']); } else r.push(['ok', 'إصدار الصفحة']); });
-      }).catch(function () { r.push(['bad', 'لا يصل متصفحك إلى الموقع', 'تحقق من الاتصال، أو أوقف مانع الإعلانات أو VPN.']); }).then(function () {
-        try { localStorage.setItem('al_t', '1'); localStorage.removeItem('al_t'); r.push([navigator.cookieEnabled ? 'ok' : 'bad', 'الحفظ في المتصفح', navigator.cookieEnabled ? '' : 'اسمح بملفات الارتباط لهذا الموقع.']); } catch (e) { r.push(['bad', 'متصفحك يمنع الحفظ', 'أغلق التصفح الخاص، أو اسمح بملفات الارتباط لهذا الموقع.']); }
-        if (/FBAN|FBAV|Instagram|Twitter|TikTok|musical_ly|Snapchat|Telegram|Line\/|; wv\)/i.test(ua)) r.push(['bad', 'فتحت الموقع من داخل تطبيق', 'افتحه في Safari أو Chrome. متصفحات التطبيقات تمنع الدخول بحساب Google والتنزيل.']);
+        r.push(ms > 2500 ? ['warn', 'الاتصال بالموقع بطيء', 'أخذ الرد ' + (ms / 1000).toFixed(1) + ' ثانية. جرّب شبكة ثانية.'] : ['ok', 'الاتصال بالموقع']);
+        if (date && Math.abs(date - Date.now()) > 300000) r.push(['bad', 'ساعة جهازك مو مضبوطة', 'خلها على التوقيت التلقائي، لأن الخطأ فيها يمنع الدخول.']);
+        return res.json().then(function (x) { if (x.v !== O.v) { fix = true; r.push(['bad', 'متصفحك فاتح نسخة قديمة من الصفحة', 'اضغط "تحديث ملفات الموقع" تحت.']); } else r.push(['ok', 'إصدار الصفحة']); });
+      }).catch(function () { r.push(['bad', 'متصفحك ما يوصل للموقع', 'شيّك على الاتصال، أو وقّف مانع الإعلانات أو VPN.']); }).then(function () {
+        try { localStorage.setItem('al_t', '1'); localStorage.removeItem('al_t'); r.push([navigator.cookieEnabled ? 'ok' : 'bad', 'الحفظ في المتصفح', navigator.cookieEnabled ? '' : 'اسمح بملفات الارتباط لهذا الموقع.']); } catch (e) { r.push(['bad', 'متصفحك يمنع الحفظ', 'اطلع من التصفح الخاص، أو اسمح بملفات الارتباط لهذا الموقع.']); }
+        if (/FBAN|FBAV|Instagram|Twitter|TikTok|musical_ly|Snapchat|Telegram|Line\/|; wv\)/i.test(ua)) r.push(['bad', 'فاتح الموقع من داخل تطبيق', 'افتحه في Safari أو Chrome. متصفحات التطبيقات تمنع دخول Google والتنزيل.']);
         return window.ALCTX ? true : new Promise(function (ok) { var t = setTimeout(function () { ok(false); }, 5000); document.addEventListener('al-ready', function () { clearTimeout(t); ok(true); }, { once: true }); });
       }).then(function (ok) {
-        r.push(ok ? ['ok', 'خدمة تسجيل الدخول'] : ['bad', 'خدمة تسجيل الدخول لم تُحمَّل', 'أوقف مانع الإعلانات في هذه الصفحة ثم حدّثها.']);
+        r.push(ok ? ['ok', 'خدمة تسجيل الدخول'] : ['bad', 'خدمة تسجيل الدخول ما اشتغلت', 'وقّف مانع الإعلانات في هذي الصفحة وحدّثها.']);
         tested = r; var bad = r.filter(function (x) { return x[0] !== 'ok'; }).length;
-        return { h: 'نتيجة الفحص', t: bad ? 'وجدت ما قد يسبب المشكلة:' : 'لم أجد خللًا في متصفحك ولا في اتصالك. إن بقيت المشكلة فحدّث ملفات الموقع، أو أرسل بلاغًا وأضيف إليه نتيجة هذا الفحص.', rows: r, b: (fix || !bad ? [['تحديث ملفات الموقع', '@fix']] : []).concat([['أرسل بلاغًا', '@report']]), s: ['login', 'calc-result', 'form-send'] };
+        return { h: 'نتيجة الفحص', t: bad ? 'لقيت شي ممكن يكون هو السبب:' : 'متصفحك واتصالك سليمين، ما لقيت فيهم خلل. إذا استمرت المشكلة حدّث ملفات الموقع، أو أرسل بلاغ وأضيف لك فيه نتيجة هذا الفحص.', rows: r, b: (fix || !bad ? [['تحديث ملفات الموقع', '@fix']] : []).concat([['أرسل بلاغ', '@report']]), s: ['login', 'calc-result', 'form-send'] };
       });
     }
     function fix() { // يحذف نسخ الملفات المحفوظة وعامل الخدمة، ولا يمس الحساب ولا ما حفظه الزائر
@@ -122,24 +122,24 @@
     function ai(q) {
       return fetch(D.ai.url + '/v1/ask', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ q: C.hide(q).slice(0, 600) }) }).then(function (r) { return r.json(); }).then(function (r) {
         if (!r.a) return Object.assign(none(), { t: r.error || none().t });
-        return { t: r.a, s: r.ids, sh: 'من المصدر نفسه', b: r.lawyer ? [['تواصل مع المحامي', '@lawyer']] : [] };
+        return { t: r.a, s: r.ids, sh: 'من معلومات الموقع', b: r.lawyer ? [['كلّم المحامي', '@lawyer']] : [] };
       });
     }
-    function none() { return { t: 'لم أجد في معلومات الموقع جوابًا عن هذا، ولن أخمّن. اختر أقرب موضوع، أو تواصل مع المحامي، أو اكتب بلاغًا يصل إلى إدارة الموقع.', b: [['تواصل مع المحامي', '@lawyer'], ['أرسل بلاغًا', '@report']], s: ['fees', '@tech', 'start'] }; }
+    function none() { return { t: 'ما لقيت جواب لهذا في معلومات الموقع، وما أبغى أخمّن عليك. جرّب تكتبه بطريقة ثانية، أو اختر أقرب موضوع، أو كلّم المحامي.', b: [['كلّم المحامي', '@lawyer'], ['أرسل بلاغ', '@report']], s: ['fees', '@tech', 'start'] }; }
     function answer(q) {
       var r = C.understand(M, q);
-      if (r.type === 'danger') return { h: 'سلامتك أولًا', t: 'إن كنت أنت أو غيرك في خطر الآن فاتصل بالطوارئ **911**، وابتعد إلى مكان آمن. وبلاغات العنف الأسري على **1919**. وإن كانت تراودك فكرة إيذاء نفسك فاتصل الآن، وتحدث إلى شخص تثق به ولا تبق وحدك.', b: [['الطوارئ 911', 'tel:911'], ['العنف الأسري 1919', 'tel:1919']], s: ['@lawyer'] };
-      if (r.type === 'hello') return { t: 'أهلًا بك. بمَ أساعدك؟', s: ['fees', '@tech', '@lawyer', 'start'] };
+      if (r.type === 'danger') return { h: 'سلامتك أولًا', t: 'إذا كنت أنت أو أحد غيرك في خطر الحين، اتصل بالطوارئ **911** وروح لمكان آمن. وبلاغات العنف الأسري على **1919**. وإذا تفكر تأذي نفسك، اتصل الحين وكلّم شخص تثق فيه، ولا تجلس لحالك.', b: [['الطوارئ 911', 'tel:911'], ['العنف الأسري 1919', 'tel:1919']], s: ['@lawyer'] };
+      if (r.type === 'hello') return { t: 'هلا والله! وش أقدر أساعدك فيه؟', s: ['fees', '@tech', '@lawyer', 'start'] };
       if (r.type === 'tech') return tech();
-      if (r.type === 'thanks') return { t: 'على الرحب والسعة. إن احتجت شيئًا آخر فاكتبه هنا.' };
+      if (r.type === 'thanks') return { t: 'العفو، حياك في أي وقت. وإذا بغيت شي ثاني اكتبه لي هنا.' };
       if (r.type === 'lawyer') return lawyer();
       if (r.type === 'legal') return legal(q);
       if (r.type === 'answer') return { e: r.id, alt: r.ids };
-      if (r.type === 'pick') return { t: r.ids.length + !!r.law > 1 ? 'أيّ هذه أقرب إلى سؤالك؟' : 'هل تقصد هذا؟', s: r.ids.concat(r.law ? ['@lawyer'] : []), b: [[r.ids.length + !!r.law > 1 ? 'لا شيء منها' : 'لا', '@none']] };
-      if (D.ai.live) return ss.get('al_sc_ai') ? ai(q) : { t: 'لا أملك جوابًا جاهزًا عن هذا. هل أسأل نموذج الذكاء الاصطناعي؟\n\nيُرسل سؤالك وحده بعد حجب الأرقام، ويُعالج خارج المملكة، ولا نحفظه. فلا تكتب ما يدل على شخص.', b: [['نعم، اسأله', '@ai'], ['لا، أوصلني بالمحامي', '@lawyer']] };
+      if (r.type === 'pick') return { t: r.ids.length + !!r.law > 1 ? 'أي وحدة أقرب لسؤالك؟' : 'تقصد هذا؟', s: r.ids.concat(r.law ? ['@lawyer'] : []), b: [[r.ids.length + !!r.law > 1 ? 'ولا وحدة' : 'لا', '@none']] };
+      if (D.ai.live) return ss.get('al_sc_ai') ? ai(q) : { t: 'ما عندي جواب جاهز لهذا. تبغاني أسأل نموذج الذكاء الاصطناعي؟\n\nينرسل سؤالك لحاله بعد حجب الأرقام، ويتعالج خارج المملكة، وما نحفظه. فلا تكتب شي يدل على شخص.', b: [['إي، اسأله', '@ai'], ['لا، وصّلني بالمحامي', '@lawyer']] };
       return none();
     }
-    function set(m) { mode = m; input.placeholder = m === 'report' ? 'اكتب ما حدث، ومتى' : m === 'brief' ? 'اكتب موضوعك وما تطلبه' : 'اكتب سؤالك بكلامك'; if (m) input.focus(); }
+    function set(m) { mode = m; input.placeholder = m === 'report' ? 'اكتب وش صار، ومتى' : m === 'brief' ? 'اكتب موضوعك ووش تطلب' : 'اكتب سؤالك بكلامك'; if (m) input.focus(); }
     function ask(q) {
       q = q.trim().slice(0, 1500); if (!q || busy) return;
       push({ u: q });
@@ -151,16 +151,16 @@
       if (a === '@clear') { log = []; mode = ''; last = ''; ss.del(KEY); ss.del('al_sc_ai'); set(''); draw(); return input.focus(); }
       if (a === '@fix') return fix();
       if (a === '@ai') { ss.set('al_sc_ai', '1'); return say(ai(last)); }
-      if (a.indexOf('@alt:') === 0) { var l = a.slice(5).split(',').filter(Boolean); push({ u: 'ليس هذا ما أسأل عنه' }); return say(l.length ? { t: 'لعلك تقصد أحد هذه:', s: l, b: [['لا شيء منها', '@none']] } : none()); }
-      if (a === '@none') { push({ u: name || 'لا شيء منها' }); return say(none()); }
-      if (a === '@send') { push({ u: 'محامٍ يدرس حالتي' }); return say(last ? brief(last) : lawyer()); }
+      if (a.indexOf('@alt:') === 0) { var l = a.slice(5).split(',').filter(Boolean); push({ u: 'مو هذا سؤالي' }); return say(l.length ? { t: 'العذر منك. يمكن تقصد وحدة من هذي:', s: l, b: [['ولا وحدة', '@none']] } : none()); }
+      if (a === '@none') { push({ u: name || 'ولا وحدة' }); return say(none()); }
+      if (a === '@send') { push({ u: 'أبغى محامي يدرس حالتي' }); return say(last ? brief(last) : lawyer()); }
       if (a.indexOf('@e:') === 0) { var id = a.slice(3); if (!D.e[id]) return; push({ u: name || title(id) }); return say({ e: id }); }
       push({ u: ACT[a] || name });
       if (a === '@lawyer') return say(lawyer());
       if (a === '@tech') return say(tech());
       if (a === '@check') return say(check());
-      if (a === '@report') { set('report'); return say({ t: 'اكتب في رسالة واحدة ما حدث وما كنت تفعله. أضيف إليها رابط هذه الصفحة ونوع متصفحك، وأجهّزها لترسلها أنت.\n\nلا تكتب كلمة مرور ولا رقم هوية.' }); }
-      if (a === '@brief') { set('brief'); return say({ t: 'اكتب موضوعك في رسالة واحدة: ما حدث، وما تطلبه، وأي موعد قريب. لا تكتب رقم هوية ولا حسابًا بنكيًا.\n\nأنقله إلى نموذج الطلب، ولا يُرسل حتى ترسله أنت.' }); }
+      if (a === '@report') { set('report'); return say({ t: 'اكتب لي في رسالة وحدة وش صار ووش كنت تسوي. وأضيف لها رابط هذي الصفحة ونوع متصفحك، وأجهّزها عشان ترسلها أنت.\n\nلا تكتب كلمة مرور ولا رقم هوية.' }); }
+      if (a === '@brief') { set('brief'); return say({ t: 'اكتب موضوعك في رسالة وحدة: وش صار، ووش تطلب، وأي موعد قريب. لا تكتب رقم هوية ولا حساب بنكي.\n\nأنقله لنموذج الطلب، وما ينرسل إلا إذا أرسلته أنت.' }); }
     }
 
     // ---------- النافذة ----------
@@ -169,7 +169,7 @@
       box.innerHTML = '<div class="sc-h">' + O.mark + '<div><b>' + esc(D.name) + '</b><small>' + esc(D.sub) + '</small></div><a class="sc-tel" href="tel:' + esc(D.tel) + '" aria-label="اتصل بالمكتب ' + esc(D.phone) + '">' + ICON['@lawyer'] + '</a><button type="button" data-a="@clear" aria-label="امسح المحادثة" title="امسح المحادثة">' + I('<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>') + '</button><button type="button" class="sc-x" aria-label="إغلاق الدردشة">' + I('<path d="m6 6 12 12M18 6 6 18"/>') + '</button></div>' +
         '<div class="sc-list" tabindex="0" role="region" aria-label="المحادثة"></div><p class="sc-live" role="status"></p>' +
         '<form><textarea rows="1" maxlength="1500" aria-label="سؤالك" placeholder="اكتب سؤالك بكلامك" enterkeyhint="send"></textarea><button aria-label="إرسال">' + I('<path d="M20 12H5M11 5l-7 7 7 7"/>') + '</button></form>' +
-        '<p class="sc-foot">' + (D.ai.live ? 'رد آلي، وليس استشارة قانونية. ' : 'رد آلي، وليس استشارة قانونية. لا يغادر سؤالك متصفحك. ') + '<button type="button" data-a="@e:privacy">الخصوصية</button></p>';
+        '<p class="sc-foot">' + (D.ai.live ? 'رد آلي، وما هو استشارة قانونية. ' : 'رد آلي، وما هو استشارة قانونية. وسؤالك ما يطلع من متصفحك. ') + '<button type="button" data-a="@e:privacy">الخصوصية</button></p>';
       document.body.appendChild(box);
       list = box.querySelector('.sc-list'); form = box.querySelector('form'); input = box.querySelector('textarea'); live = box.querySelector('.sc-live');
       box.addEventListener('click', function (e) { var b = e.target.closest('[data-a]'); if (b) act(b.getAttribute('data-a'), b.getAttribute('data-n') || (b.closest('.sc-next') ? b.textContent : '')); });
