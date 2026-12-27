@@ -1587,8 +1587,9 @@ main.wrap{--gut:clamp(24px,2.4vw,48px)}
 .req-f{display:grid;gap:.8rem}
 .req-f label{display:grid;gap:.3rem;font-weight:600}
 .req-f input,.req-f select,.req-f textarea{font:inherit;padding:.6rem .7rem;border:1px solid #c9d2df;border-radius:10px;background:#fff;color:inherit;width:100%;box-sizing:border-box}
-.req-f .chk{display:flex;gap:.5rem;align-items:flex-start;font-weight:400}
-.req-f .chk input{width:auto;margin-top:.3rem}
+.req-f .chk{display:block;position:relative;padding-inline-start:30px;font-weight:400}
+.req-f .chk input{position:absolute;inset-inline-start:0;top:.45rem;width:18px;height:18px;margin:0}
+.req-f button.btn{justify-content:center}
 .req-msg{min-height:1.2em;margin:0;color:#0B1B33}
 .req-mine{margin-top:1.2rem}
 .bio-facts{line-height:1.9}
@@ -1998,3 +1999,6 @@ b,strong{font-weight:700}
 .semb h3{margin:6px 0 0;font-size:.92rem;color:var(--muted,#6b6b6b)}
 .semb .sr[hidden]{display:none}.semb .note{margin:4px 0 0;font-size:.8rem}
 #askai[hidden]{display:none}#askai small{display:block;font-weight:400;opacity:.85}#askai span{font-weight:500}
+.rq-sum{margin:0;padding:4px 16px;background:#fff;border:1px solid #D8E0EC;border-inline-start:4px solid #E3B94F;border-radius:10px;font-size:15.5px;line-height:1.8}
+.rq-sum div{display:grid;grid-template-columns:96px minmax(0,1fr);gap:10px;padding:8px 0}.rq-sum div+div{border-top:1px solid #E6EBF3}.rq-sum dt{font-weight:700;color:#0A2350}.rq-sum dd{margin:0}.rq-sum[hidden]{display:none}
+@media(max-width:520px){.rq-sum div{grid-template-columns:1fr;gap:0}}
