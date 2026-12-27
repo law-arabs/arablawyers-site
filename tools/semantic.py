@@ -68,7 +68,7 @@ def export():
     dm = json.loads((SITE / "ds/meta.json").read_text(encoding="utf-8"))
     types = dm["types"]
     for c in range((dm["n"] + dm["chunk"] - 1) // dm["chunk"]):
-        for r in json.loads((SITE / f"ds/r/{c}.json").read_text(encoding="utf-8")):
+        for j, r in enumerate(json.loads((SITE / f"ds/r/{c}.json").read_text(encoding="utf-8"))):
             typ, title, sub, sn, url = r[0], r[1], r[2], r[3], r[4]
             text = ""
             if len(r) > 7 and r[7]:
@@ -80,6 +80,7 @@ def export():
             body = " ".join(filter(None, [clean(sn), text]))
             items.append({
                 "k": "d", "t": clean(title), "a": "", "u": url, "s": snip(sn or text), "x": types[typ] if isinstance(typ, int) and typ < len(types) else "",
+                "n": c * dm["chunk"] + j,  # رقمها في فهرس /ds/، يقرأ به المساعد نصها
                 "st": clean(sub), "e": f"{clean(title)}. {clean(sub)}. {body}"[:MAXC],
             })
     with (WORK / "items.jsonl").open("w", encoding="utf-8") as f:
@@ -166,7 +167,7 @@ def pack():
         (OUT / parts[-1]).write_bytes(Q[c:c + 60000].tobytes())
     (OUT / "p.bin").write_bytes(np.concatenate([mu.astype(np.float32), P.ravel()]).tobytes())
     (OUT / "k.bin").write_bytes(bytes(0 if i["k"] == "l" else 1 for i in items))
-    rows = [[i["k"], i["t"], i["a"], i["u"], snip(i["s"], 200), i["x"], snip(i["st"], 160)] for i in items]
+    rows = [[i["k"], i["t"], i["a"], i["u"], snip(i["s"], 200), i["x"], snip(i["st"], 160), *([i["n"]] if "n" in i else [])] for i in items]
     for c in range(0, len(rows), CHUNK):
         (OUT / "r" / f"{c // CHUNK}.json").write_text(json.dumps(rows[c:c + CHUNK], ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     ver = hashlib.sha1(Q.tobytes()[:1 << 20] + str(len(rows)).encode()).hexdigest()[:10]

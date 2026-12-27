@@ -4,7 +4,7 @@ import { localLibrary, SITE } from "./local.js";
 import { articleRefs } from "../lib/refs.js";
 import { norm } from "../lib/retrieve.js";
 
-export const SET = JSON.parse(readFileSync(new URL("./questions.json", import.meta.url), "utf8"));
+export const SET = JSON.parse(readFileSync(new URL(process.env.SET === "compound" ? "./compound.json" : "./questions.json", import.meta.url), "utf8"));
 export const urlOf = ([law, n]) => `${SITE}/saudi-laws/${encodeURIComponent(law)}#a${n}`;
 export const sameArticle = (url, ref) => decodeURIComponent(url || "") === decodeURIComponent(urlOf(ref));
 const flat = (s) => norm(s).replace(/[^0-9a-zء-ي]+/g, " ").trim();

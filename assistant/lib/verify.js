@@ -5,7 +5,7 @@
 //   4) ورد كل رقم آخر فيها (مدة، مبلغ، نسبة، رقم حكم) في المصدر أو في كلام السائل.
 import { articleRefs } from "./refs.js";
 import { norm, tokens } from "./retrieve.js";
-import { status } from "./prompts.js";
+import { since, status } from "./prompts.js";
 
 const flat = (s) => norm(s).replace(/[^0-9a-zء-ي]+/g, " ").trim();
 
@@ -72,7 +72,7 @@ export function problems(par, byId, given = "") {
   }
   const refNums = new Set(articleRefs(par.text).map((r) => r.n));
   // وتواريخ بدء العمل والإلغاء ترد في بيان السريان الذي يحسبه الخادم، لا في نص المادة
-  const allowed = new Set([...numbers(body), ...numbers(given), ...used.flatMap((x) => [...numbers(status(x.validity))])]);
+  const allowed = new Set([...numbers(body), ...numbers(given), ...used.flatMap((x) => [...numbers(status(x.validity)), ...numbers(since(x.validity))])]);
   for (const n of numbers(par.text)) {
     if (n <= 2 || refNums.has(n) || allowed.has(n)) continue;
     bad.push(`الرقم ${n} لم يرد في المصدر`);

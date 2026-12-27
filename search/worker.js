@@ -1,5 +1,5 @@
 // البحث بالمعنى لموقع الطلحي للمحاماة — عامل Cloudflare. الشرح: docs/SEARCH.md («البحث بالمعنى»)
-// GET  /q?q=نص&l=8&d=6  ← أقرب المواد والوثائق في المعنى (لا يحفظ نص البحث ولا يسجله)
+// GET  /q?q=نص&l=8&d=6  (وn=1 بلا ذاكرة مؤقتة) ← أقرب المواد والوثائق في المعنى (لا يحفظ نص البحث ولا يسجله)
 // POST /embed            ← متجهات النصوص لـtools/semantic.py (برمز EMBED_KEY وحده)
 import CONCEPTS from "../content/search-concepts.json";
 import { concepts, core, norm, topk } from "./lib.js";
@@ -54,9 +54,11 @@ export default {
     const nl = Math.min(30, +url.searchParams.get("l") || 8), nd = Math.min(30, +url.searchParams.get("d") || 6);
     if (q.length < 3) return Response.json({ l: [], d: [] }, { headers: { ...h, "Cache-Control": "public, max-age=86400" } });
 
-    // النتيجة نفسها للبحث نفسه: تُحفظ في ذاكرة الشبكة يومًا، بلا معرّف للسائل
-    const key = new Request(`https://cache.local/q/${encodeURIComponent(q)}/${nl}/${nd}/${env.VERSION || ""}`);
-    const hit = await caches.default.match(key);
+    // النتيجة نفسها للبحث نفسه: تُحفظ في ذاكرة الشبكة يومًا ببصمة النص لا بنصه، وبلا معرّف للسائل
+    const mark = [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(q)))].map((b) => b.toString(16).padStart(2, "0")).join("");
+    const key = new Request(`https://cache.local/q/${mark}/${nl}/${nd}/${env.VERSION || ""}`);
+    const keep = !url.searchParams.has("n"); // أسئلة المساعد لا تُحفظ ولو مؤقتًا
+    const hit = keep && (await caches.default.match(key));
     if (hit) { const r = new Response(hit.body, hit); Object.entries(h).forEach(([a, b]) => r.headers.set(a, b)); return r; }
 
     try {
@@ -65,9 +67,9 @@ export default {
       const [L, D] = topk(qv, idx.V, idx.K, idx.meta.dim, [nl * 2, nd * 2]);
       const [rl, rd] = await Promise.all([rows(env, idx, L.map((x) => x[0])), rows(env, idx, D.map((x) => x[0]))]);
       // المادة نفسها في نسختين (النظام، والنظام ولائحته) والحكم المكرر: يُعرض أولهما وحده
-      const out = (R, S, n) => { const seen = new Set(); return R.map((r, i) => r && { t: r[1], a: r[2], u: r[3], s: r[4], x: r[5], st: r[6], sc: Math.round(S[i][1] * 1000) / 1000 }).filter((x) => { const k = x && (x.a ? x.t.replace(/ و(لائحته|لوائحه)( التنفيذية)?$/, "") + "|" + x.a : x.s); return x && !seen.has(k) && seen.add(k); }).slice(0, n); };
+      const out = (R, S, n) => { const seen = new Set(); return R.map((r, i) => r && { t: r[1], a: r[2], u: r[3], s: r[4], x: r[5], st: r[6], ...(Number.isInteger(r[7]) && { i: r[7] }), sc: Math.round(S[i][1] * 1000) / 1000 }).filter((x) => { const k = x && (x.a ? x.t.replace(/ و(لائحته|لوائحه)( التنفيذية)?$/, "") + "|" + x.a : x.s); return x && !seen.has(k) && seen.add(k); }).slice(0, n); };
       const res = Response.json({ l: out(rl, L, nl), d: out(rd, D, nd) }, { headers: { ...h, "Cache-Control": "public, max-age=86400" } });
-      ctx.waitUntil(caches.default.put(key, res.clone()));
+      if (keep) ctx.waitUntil(caches.default.put(key, res.clone()));
       return res;
     } catch (err) {
       console.error("q", err?.name || "error"); // نوع الخطأ وحده، لا نص البحث

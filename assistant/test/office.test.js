@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { entitlement, officeOf } from "../lib/office.js";
+import { entitlement, officeOf, seat } from "../lib/office.js";
 
 const now = Date.parse("2026-12-23T12:00:00Z");
 const O = { id: "o1", uids: ["a", "l", "t", "s", "n"], roles: { a: "admin", l: "lawyer", t: "trainee", s: "staff", n: "lawyer" }, ver: ["a", "l"], sup: { t: "l" }, until: "2026-12-31", ai: 20 };
@@ -25,4 +25,12 @@ test("تعذر القراءة أو خلوها يعني الرفض", async () => 
   assert.equal(await officeOf("l", "Bearer T", "p", async () => new Response("{}", { status: 403 })), null);
   assert.equal(await officeOf("l", "Bearer T", "p", async () => new Response(JSON.stringify([{ readTime: "x" }]))), null);
   assert.equal(await officeOf("l", "Bearer T", "p", async () => { throw new Error("x"); }), null);
+});
+
+test("مقاعد الاشتراك الساري تسأل من حصة واحدة، والتجربة والمنتهي والغريب لا حصة لهم", () => {
+  const o = { id: "o1", uids: ["a", "b"], plan: "sub", until: Date.now() + 864e5 }, s = seat(15);
+  assert.deepEqual(s(o, "b"), { id: "o1", cap: 15 });
+  assert.equal(s({ ...o, ai: 25 }, "a").cap, 25);
+  for (const x of [{ ...o, plan: "trial" }, { ...o, until: Date.now() - 1 }, { ...o, closing: 1 }]) assert.equal(s(x, "a"), null);
+  assert.equal(s(o, "z"), null);
 });

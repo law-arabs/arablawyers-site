@@ -1997,3 +1997,4 @@ b,strong{font-weight:700}
 .semb h2{margin:0;font-size:1.05rem}.semb h2 small{font-weight:400;color:var(--muted,#6b6b6b);font-size:.82rem;margin-inline-start:6px}
 .semb h3{margin:6px 0 0;font-size:.92rem;color:var(--muted,#6b6b6b)}
 .semb .sr[hidden]{display:none}.semb .note{margin:4px 0 0;font-size:.8rem}
+#askai[hidden]{display:none}#askai small{display:block;font-weight:400;opacity:.85}#askai span{font-weight:500}

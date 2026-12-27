@@ -50,3 +50,25 @@ export function articleRefs(text) {
   }
   return out;
 }
+
+/**
+ * أرقام يتلوها اسم نظام بلا كلمة «نظام» أو بلا كلمة «المادة»: «المواد 90 و91 من المعاملات المدنية، و87 من الأوراق التجارية»، و«المواد من 80 إلى 82 من نظام الإثبات».
+ * يعيد {n, tail}، وtail ما يلي «من». لا يُعتد به إلا إذا بدأ باسم نظام في المكتبة (named في retrieve.js)، فلا يدخل في التحقق من الجواب.
+ */
+export function looseRefs(text) {
+  const t = strip(text), out = [];
+  if (!/ماد(?:ه|تين|تان)|مواد/.test(t)) return out;
+  const NUM = String.raw`\(?\d{1,3}\)?(?![\d/])`;
+  const re = new RegExp(String.raw`(?:^|[\s،(])(?:و|من\s+)?\s*(${NUM}(?:\s*(?:و|،|و\s*حتي|الي|حتي|-)\s*${NUM})*)\s*(?:من|في|ب)\s*(?=\S)`, "g");
+  for (const m of t.matchAll(re)) {
+    const nums = [];
+    for (const x of m[1].matchAll(/(الي|حتي|-)?\s*\(?(\d{1,3})/g)) {
+      const n = +x[2], from = nums.at(-1);
+      if (x[1] && from < n && n - from <= 12) for (let i = from + 1; i < n; i++) nums.push(i);
+      nums.push(n);
+    }
+    const tail = t.slice(m.index + m[0].length).split(/[.،؛:؟?!()\n"«»]/)[0].slice(0, 90);
+    for (const n of nums) out.push({ n, tail });
+  }
+  return out;
+}

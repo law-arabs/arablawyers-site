@@ -53,5 +53,20 @@ const fb = require('firebase/compat/app').default || require('firebase/compat/ap
   await t('بعد الخروج', no(B.collection('shared').doc('s').collection('items').get()));
   await t('المالك يحذف', ok(A.collection('shared').doc('s').delete()));
   await t('طلب خدمة', ok(A.collection('requests').doc('r').set({ uid: 'a', svc: 'x', subject: 's', details: 'د'.repeat(30), phone: '0500000000', status: 'new', at })));
+  // اشتراك المساعد ومراجعة مسوداته
+  const R = { uid: 'a', status: 'new', kind: 'مذكرة', ask: 's', draft: '{}', at: new Date() }, sub = { until: new Date(Date.now() + 864e5), lawyer: false, ai: 8 };
+  await t('اشتراك لنفسه', no(A.collection('subs').doc('a').set(sub)));
+  await t('مراجعة بلا اشتراك', no(A.collection('reviews').doc('r1').set(R)));
+  await env.withSecurityRulesDisabled(c => c.firestore().collection('subs').doc('a').set(sub));
+  await t('قراءة اشتراكه', ok(A.collection('subs').doc('a').get()));
+  await t('اشتراك غيره', no(B.collection('subs').doc('a').get()));
+  await t('مراجعة المشترك', ok(A.collection('reviews').doc('r1').set(R)));
+  await t('مراجعة باسم غيره', no(A.collection('reviews').doc('r2').set({ ...R, uid: 'b' })));
+  await t('مراجعة معتمدة من صاحبها', no(A.collection('reviews').doc('r3').set({ ...R, status: 'approved' })));
+  await t('قراءة قبل الاعتماد', no(A.collection('reviews').doc('r1').get()));
+  await t('اعتماد من صاحبها', no(A.collection('reviews').doc('r1').update({ status: 'approved' })));
+  await env.withSecurityRulesDisabled(c => c.firestore().collection('reviews').doc('r1').update({ status: 'approved', final: '[]' }));
+  await t('قراءة بعد الاعتماد', ok(A.collection('reviews').where('uid', '==', 'a').where('status', '==', 'approved').get()));
+  await t('قراءة غيره', no(B.collection('reviews').doc('r1').get()));
   await env.cleanup(); console.log('نجح', n);
 })();
