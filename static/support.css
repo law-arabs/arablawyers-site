@@ -1,0 +1,88 @@
+/* نافذة دردشة خدمة العملاء (static/support-ui.js). زرها في style.css. الهوية: كحلي وذهبي، وخط المثلث تحت الرأس من واجهة المحكمة في الشعار. */
+.sc{--n:#0A2350;--n3:#1E4FA8;--g:#E0A526;--g3:#7A5400;--i:#0F1E3A;--mu:#4E5B73;--l:#DFE5F0;position:fixed;left:18px;bottom:88px;z-index:70;width:400px;height:min(660px,calc(100vh - 112px));display:flex;flex-direction:column;overflow:hidden;border-radius:22px;background:#F4F6FB;color:var(--i);font:400 15.5px/1.8 "IBM Plex Sans Arabic",Tahoma,sans-serif;text-align:right;box-shadow:0 2px 8px rgba(10,35,80,.14),0 28px 70px rgba(10,35,80,.34);transform-origin:0 100%;animation:sc-in .32s cubic-bezier(.16,1,.3,1)}
+.sc[hidden]{display:none}
+@keyframes sc-in{from{opacity:0;transform:translateY(16px) scale(.96)}}
+.sc *{box-sizing:border-box}
+.sc button,.sc textarea{font:inherit;color:inherit}
+.sc button{cursor:pointer}
+.sc a{color:inherit;text-decoration:none}
+.sc :focus-visible{outline:3px solid var(--g);outline-offset:2px}
+.sc bdi{unicode-bidi:isolate}
+.sc p{margin:0 0 .6em}.sc p:last-child{margin-bottom:0}
+.sc svg{flex:none;display:block}
+/* الرأس */
+.sc .sc-h{position:relative;display:flex;align-items:center;gap:10px;padding:12px 14px 20px;background:linear-gradient(140deg,#081C42,#0A2350 55%,#123A7A);color:#fff}
+.sc .sc-h:after{content:"";position:absolute;inset:auto 0 -1px;height:13px;background:#E0A526;clip-path:polygon(0 100%,0 calc(100% - 2px),50% 0,100% calc(100% - 2px),100% 100%,50% 3px)}
+.sc .sc-h:before{content:"";position:absolute;inset:auto 0 -1px;height:13px;background:#F4F6FB;clip-path:polygon(0 100%,50% 3px,100% 100%)}
+.sc .sc-h .sc-mark{width:40px;height:40px}
+.sc .sc-h div{flex:1;min-width:0;line-height:1.45}
+.sc .sc-h b{display:block;font:800 17.5px/1.5 "Noto Kufi Arabic","IBM Plex Sans Arabic",sans-serif}
+.sc .sc-h small{font-size:12.5px;color:#D5DEEF}
+.sc .sc-h button,.sc-tel{display:grid;place-items:center;width:40px;height:40px;border:0;border-radius:12px;background:transparent;color:#fff!important;transition:background .2s}
+.sc .sc-h button:hover,.sc-tel:hover{background:rgba(255,255,255,.16)}
+.sc .sc-tel{color:#FFD66B!important}
+/* المحادثة */
+.sc-list{position:relative;flex:1;overflow-y:auto;overscroll-behavior:contain;padding:18px 14px 10px;scrollbar-width:thin;scrollbar-color:#B9C5DC transparent}
+.sc-live{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);margin:0}
+.sc-hi{margin-bottom:18px}.sc-hi>p{font-size:16px}
+.sc-tiles,.sc-ways{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:12px}
+.sc-tiles button,.sc-ways>*{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;width:100%;text-align:right!important;padding:12px;border:1px solid var(--l);border-radius:16px;background:#fff;transition:border-color .2s,transform .2s,box-shadow .2s}
+.sc-tiles button:hover,.sc-ways>*:hover{border-color:var(--n3);transform:translateY(-2px);box-shadow:0 8px 20px rgba(10,35,80,.12)}
+.sc-tiles svg{color:var(--g3);margin-bottom:6px;width:24px;height:24px}
+.sc-tiles b,.sc-ways b{display:block;font-weight:700;line-height:1.55;color:var(--n)}
+.sc-tiles small,.sc-ways small{display:block;color:var(--mu);font-size:13px;line-height:1.6}
+.sc-m{max-width:94%;margin:0 0 14px;animation:sc-msg .3s cubic-bezier(.16,1,.3,1)}
+@keyframes sc-msg{from{opacity:0;transform:translateY(8px)}}
+.sc-b{padding:12px 14px;border-radius:6px 18px 18px;background:#fff;border:1px solid var(--l);overflow-wrap:anywhere}
+.sc-u{margin-inline-start:auto;width:fit-content;max-width:82%}
+.sc-u .sc-b{border-radius:18px 18px 18px 6px;border:0;background:var(--n);color:#fff}
+.sc-b h3{margin:0 0 .35em;font:700 15.5px/1.7 "Noto Kufi Arabic","IBM Plex Sans Arabic",sans-serif;color:var(--n)}
+.sc-b ul,.sc-b ol{margin:.2em 0 .6em;padding-inline-start:20px}.sc-b li{margin:.15em 0}
+.sc-b li::marker{color:var(--g3);font-weight:700}
+.sc-b blockquote{margin:.6em 0;padding:8px 12px;border-radius:12px;background:#F4F6FB;color:var(--i);font-size:14.5px;max-height:150px;overflow:auto}
+.sc-typing .sc-b{width:fit-content;padding:7px 12px}.sc-typing .sc-mark{width:34px;height:34px}
+.sc-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.sc-acts>*{display:inline-flex;align-items:center;gap:6px;min-height:42px;padding:7px 15px;border:1px solid #B9C5DC;border-radius:12px;background:#fff;color:var(--n)!important;font-weight:700!important;font-size:14.5px!important;transition:background .2s}
+.sc-acts>*:hover{background:#EAF0FB}
+.sc-acts .sc-1{background:linear-gradient(135deg,#FFD66B,#E0A526);border-color:#D59B1D}
+.sc-acts .sc-1:hover{background:#FFD66B}
+.sc-next{display:flex;flex-wrap:wrap;gap:7px;margin-top:9px}
+.sc-next p{flex-basis:100%;margin:2px 2px 0;color:var(--mu);font-size:13.5px;line-height:1.7}
+.sc-next button{min-height:40px;padding:6px 13px;border:1px solid #C6D3EA;border-radius:999px;background:#EAF0FB;color:#123A7A;font-size:14px;line-height:1.55;text-align:right;transition:background .2s}
+.sc-next button:hover{background:#D9E5F8}
+.sc-alt button{border:0;background:none;color:var(--mu);text-decoration:underline;text-underline-offset:4px;padding-inline:4px}
+.sc-alt button:hover{background:none;color:var(--n)}
+.sc-alt+.sc-next{margin-top:0}
+/* البطاقات */
+.sc-rows{margin-top:8px;border:1px solid var(--l);border-radius:14px;overflow:hidden}
+.sc-rows a{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;background:#fff;transition:background .2s}
+.sc-rows a+a{border-top:1px solid var(--l)}.sc-rows a:hover{background:#F0F4FC}
+.sc-rows b,.sc-rows small{display:block;line-height:1.6}.sc-rows b{color:var(--n)}.sc-rows small{color:var(--mu);font-size:13px}
+.sc-rows em{flex:0 1 46%;font-style:normal;font-weight:700;font-size:13.5px;line-height:1.6;color:var(--g3);text-align:left}
+.sc-plans{display:grid;gap:9px;margin-top:8px}
+.sc-plans a{display:block;padding:12px 14px;border:1px solid var(--l);border-radius:14px;background:#fff;border-top:3px solid var(--g)}
+.sc-plans a:hover{background:#F7F9FE}
+.sc-plans b{font-weight:700;color:var(--n)}.sc-plans em{display:block;font-style:normal;font-weight:800;font-size:18px;color:var(--g3)}.sc-plans ul{margin-bottom:0;font-size:14px}
+.sc-b .sc-chk{list-style:none;padding:0;margin:.4em 0}
+.sc-chk li{display:flex;gap:10px;padding:7px 0;border-top:1px solid var(--l)}
+.sc-chk i{flex:none;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;font:800 14px/1 sans-serif;background:#DDF3E4;color:#0B5B2F}
+.sc-chk .warn i{background:#FFF0C7;color:#6B4A00}.sc-chk .bad i{background:#FCE0DD;color:#9A1B10}
+.sc-chk b{font-weight:600}.sc-chk small{display:block;color:var(--mu);font-size:13.5px;line-height:1.7}
+/* الكتابة */
+.sc form{display:flex;align-items:flex-end;gap:8px;margin:0;padding:10px 12px 6px;background:#fff;border-top:1px solid var(--l)}
+.sc textarea{flex:1;min-width:0;min-height:46px;max-height:120px;margin:0;padding:9px 14px;resize:none;border:1px solid #B9C5DC;border-radius:16px;background:#F8FAFE;font-size:16px;line-height:1.7}
+.sc textarea:focus{outline:2px solid var(--n3);outline-offset:0;border-color:var(--n3);background:#fff}
+.sc textarea::placeholder{color:#5D6A83;opacity:1}
+.sc form button{flex:none;display:grid;place-items:center;width:46px;height:46px;border:0;border-radius:16px;background:var(--n);color:#FFD66B}
+.sc form button:hover{background:#123A7A}
+.sc .sc-foot{margin:0;padding:0 14px 9px;background:#fff;color:var(--mu);font-size:12.5px;line-height:1.7}
+.sc-foot button{border:0;background:none;padding:0 2px;color:#123A7A;text-decoration:underline;text-underline-offset:3px}
+@media (max-width:640px){
+  .sc{left:0;right:0;bottom:auto;top:0;width:100%;height:var(--vh,100dvh);border-radius:0;z-index:1200}
+  .sc .sc-h{padding-top:calc(12px + env(safe-area-inset-top))}.sc .sc-foot{padding-bottom:calc(9px + env(safe-area-inset-bottom))}
+  html.sc-lock,html.sc-lock body{overflow:hidden}
+}
+@media (max-height:560px) and (min-width:641px){.sc{bottom:12px;height:calc(100vh - 24px);z-index:80}}
+@media (max-width:350px){.sc-tiles,.sc-ways{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){.sc,.sc *{animation:none!important;transition:none!important}}
+@media (forced-colors:active){.sc,.sc-b,.sc-tiles button,.sc form button{border:1px solid}}

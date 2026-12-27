@@ -121,7 +121,7 @@ CF_BEACON = ("<script>(function(){try{if(localStorage.getItem('al_owner')&&!loca
 SEC_HEAD = ('<meta http-equiv="Content-Security-Policy" content="object-src \'none\'; base-uri \'self\'; upgrade-insecure-requests">\n'
             '<meta name="referrer" content="strict-origin-when-cross-origin">\n'
             "<script>if(self!==top){document.documentElement.style.display='none';try{top.location=self.location.href}catch(e){}}</script>")
-VER = __import__("hashlib").md5(b"".join((ROOT / "static" / f).read_bytes() for f in sorted(["style.css", "report.css", "eos.js", "mawarith.js", "mawarith-engine.js", "calc-tools.js", "bk.js", "law.js", "tpl.js", "lib.js", "orders.js", "projects.js", "lsearch.js", "dsearch.js", "auth.js", "desk.js", "docx.js", "deadlines.js", "pwa.js", "owner.js", "request.js", "redact.js", "redact-vocab.txt", "assistant.js", "assistant-doc.js", "assistant.css", "fx.js", "about-motion.js", "office.js", "office-pro.js", "office-lib.js", "deadline-core.js", "office-core.js", "office-ui.js", "client.js", "office.css", "home.css", "office-page.css", "home.js", "tour.js", "img/logo-104.png"]) if (ROOT / "static" / f).exists())).hexdigest()[:8]
+VER = __import__("hashlib").md5(b"".join((ROOT / "static" / f).read_bytes() for f in sorted(["style.css", "report.css", "eos.js", "mawarith.js", "mawarith-engine.js", "calc-tools.js", "bk.js", "law.js", "tpl.js", "lib.js", "orders.js", "projects.js", "lsearch.js", "dsearch.js", "auth.js", "desk.js", "docx.js", "deadlines.js", "pwa.js", "owner.js", "request.js", "redact.js", "redact-vocab.txt", "assistant.js", "assistant-doc.js", "assistant.css", "fx.js", "about-motion.js", "office.js", "office-pro.js", "office-lib.js", "deadline-core.js", "office-core.js", "office-ui.js", "client.js", "office.css", "home.css", "office-page.css", "home.js", "tour.js", "support.js", "support-ui.js", "support-core.js", "support.css", "support-model.json", "img/logo-104.png"]) if (ROOT / "static" / f).exists())).hexdigest()[:8]
 AR_MONTHS = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"]
 urls = []
 images = {}
@@ -202,6 +202,9 @@ if ASK_LIVE:
 _SVF = Path(__file__).parent / "content/services.json"
 SV = json.loads(_SVF.read_text(encoding="utf-8")) if _SVF.exists() else None
 SV_LIVE = bool(SV and SV.get("live"))
+# دردشة خدمة العملاء (tools/support.py، docs/SUPPORT.md): زرها في كل صفحة، وأجوبتها من بيانات الموقع
+SUP = json.loads((Path(__file__).parent / "content/support.json").read_text(encoding="utf-8"))
+SUP_ON = bool(SUP["on"] and SV_LIVE)
 if SV_LIVE:
     _LG = json.loads((Path(__file__).parent / "content/legal.json").read_text(encoding="utf-8")).get("privacy_services") or []
     if not _LG:
@@ -342,6 +345,9 @@ def clip(t, n=158):
     return cut[:cut.rfind(" ")].rstrip("،؛:") + "…"
 
 
+SUP_JS = f'<script src="/static/support.js?v={VER}" defer></script>' if SUP_ON else ""
+
+
 def page(path, title, body, description=DESC, image=None, jsonld=None, og_type="website", full_title=False, index=True,
          extra_head="", wide=False):
     t = title if (full_title or len(title) + len(NAME) + 3 > 65) else f"{title} | {NAME}"
@@ -418,7 +424,7 @@ def page(path, title, body, description=DESC, image=None, jsonld=None, og_type="
 {footer()}
 {A11Y_JS}
 {UI_JS}
-<script src="/static/fx.js?v={VER}" defer></script><script src="/static/pwa.js?v={VER}" defer></script>
+<script src="/static/fx.js?v={VER}" defer></script><script src="/static/pwa.js?v={VER}" defer></script>{SUP_JS}
 {LANG_JS}
 {SHARE_JS}
 {AUTH_JS.replace("{VER}", VER)}
@@ -2308,6 +2314,7 @@ def main():
                               None, arb_ld, full_title=True))
     contact = f"""<h1>تواصل معنا</h1>
 <p class="lead">لملاحظاتك على المحتوى أو للتواصل العام، راسلنا عبر منصاتنا أدناه.</p>
+{'<p><button type="button" class="btn" data-support hidden>اسأل خدمة العملاء الآن</button></p>' if SUP_ON else ""}
 {f'<p><a class="btn" href="{WHATSAPP}" rel="noopener" target="_blank">راسلنا على واتساب</a></p>' if WHATSAPP else ""}
 <p class="note">لا تُرسل مستندات أو تفاصيل قضية عبر هذه القنوات قبل الاتفاق على الخدمة. ومراسلتنا لا توقف أي ميعاد نظامي.</p>
 <h2>المنصات</h2><ul>{soc_list}</ul>"""
@@ -2327,6 +2334,9 @@ def main():
     if ASK_LIVE:  # بيان المساعد النظامي: يظهر مع فتحه للعموم فقط
         i = next(n for n, (h, _) in enumerate(legal["privacy"]) if h == "حذف الحساب")
         legal["privacy"][i:i] = [x for k in ask_privacy for x in legal[k]]
+    if SUP_ON:  # دردشة خدمة العملاء
+        i = next(n for n, (h, _) in enumerate(legal["privacy"]) if h == "حذف الحساب")
+        legal["privacy"][i:i] = legal["privacy_support_ai" if SUP["ai"]["live"] else "privacy_support"]
     if SV_LIVE and legal.get("terms_services"):  # شروط الخدمات المدفوعة: تُدرج قبل بند النظام الحاكم مع إطلاق الخدمات فقط
         i = next((n for n, (h, _) in enumerate(legal["terms"]) if h == legal.get("terms_services_before")), len(legal["terms"]))
         legal["terms"][i:i] = legal["terms_services"]
@@ -2380,6 +2390,9 @@ def main():
         if ASK_LIVE:
             i = next((n for n, (h, _) in enumerate(EN["privacy"]) if h == EN["privacy_auth"][-2][0]), len(EN["privacy"]))
             EN["privacy"][i:i] = [x for k in ask_privacy for x in EN[k]]
+        if SUP_ON:
+            i = next((n for n, (h, _) in enumerate(EN["privacy"]) if h == EN["privacy_auth"][-2][0]), len(EN["privacy"]))
+            EN["privacy"][i:i] = EN["privacy_support_ai" if SUP["ai"]["live"] else "privacy_support"]
         if SV_LIVE and EN.get("terms_services"):
             i = next((n for n, (h, _) in enumerate(EN["terms"]) if h == "Governing law and jurisdiction"), len(EN["terms"]))
             EN["terms"][i:i] = EN["terms_services"]
@@ -2510,6 +2523,7 @@ def main():
             raise SystemExit("services.json: live=true مرفوض قبل إضافة content/fee-agreement.md المعتمد")
         req_cfg = json.dumps({"live": SV_LIVE, "fee": fee_ver, "days": SV.get("reply_days", ""), "services": [{"id": x["id"], "t": x["title"], "p": x["price"], "w": x["time"]} for x in SV["services"]],
                               "plans": [{"id": x["id"], "t": f'{x["title"]} ({x["price"]})', "p": x["price"], "d": (OF["line"].get(x["id"], "") + " " if OF else "") + x["desc"]} for x in SV.get("plans", [])],
+                              "help": [{"id": "support", "t": "بلاغ عن الموقع (دون أتعاب)"}],
                               **({"aiv": AI["ver"], "ai": [{"id": f'ai-{x["id"]}-{k}', "t": f'باقة المساعد {x["title"]}، {w} ({x[p]:,} ريالًا)'} for x in ai_on for k, w, p in (("m", "شهريًا", "month"), ("y", "سنويًا", "year"))]} if ai_on else {})}, ensure_ascii=False)
         req = (f'<h1>اطلب خدمة قانونية</h1>{hid}{pre}'
                '<div id="al-req" class="acc-card"><p>جارٍ التحميل…</p><noscript>يتطلب النموذج تفعيل JavaScript.</noscript></div>'
@@ -2521,6 +2535,11 @@ def main():
             urls[:] = [u for u in urls if u[0] not in ("/services", "/subscription", "/request")]
         else:
             urls[:] = [u for u in urls if u[0] != "/request"]
+
+    if SUP_ON:
+        from tools import support as SUPPORT
+        sup = SUPPORT.build(SUP, SV, OF, ASK, _A, {"phone": PHONE, "tel": PHONE_INTL, "company": COMPANY, "kind": COMPANY_KIND, "cr": CR_NO, "city": CITY, "lawyer": LAWYER_FULL, "license": LAWYER_LINE})
+        office_data("support", {"v": VER, **sup})
 
     # ---------- تحويل الروابط القديمة ----------
     for old, new in (("/consultation", "/contact"), ("/consultations", "/contact"),
@@ -3648,6 +3667,10 @@ fetch('/search-index.json').then(function(r){return r.json();}).then(function(d)
 <p><button type="button" class="btn" onclick="location.reload()">أعد المحاولة</button></p>""", "لا يوجد اتصال بالإنترنت.", index=False))
     urls[:] = [u for u in urls if u[0] != "/offline"]
     (OUT / "robots.txt").write_text(f"User-agent: *\nAllow: /\nDisallow: /owner\nDisallow: /admin/\n\nSitemap: {SITE}/sitemap.xml\n" + "".join(f"Sitemap: {SITE}/{m}\n" for m in hukm_maps), encoding="utf-8")
+    if SUP_ON:  # كل رابط في أجوبة الدردشة له صفحة
+        miss = [h for h in SUPPORT.links(sup) if not any((OUT / x).exists() for x in (h.strip("/") + ".html", (h.strip("/") + "/index.html").lstrip("/")))]
+        if miss:
+            raise SystemExit(f"content/support.json: روابط بلا صفحات {miss}")
     print(f"built {len(urls)} pages: {len(arts)} articles, {len(laws)} laws")
 
 

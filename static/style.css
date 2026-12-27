@@ -1591,6 +1591,7 @@ main.wrap{--gut:clamp(24px,2.4vw,48px)}
 .req-f .chk input{position:absolute;inset-inline-start:0;top:.45rem;width:18px;height:18px;margin:0}
 .req-f button.btn{justify-content:center}
 .req-msg{min-height:1.2em;margin:0;color:#0B1B33}
+.req-mine .ow-list li{flex-wrap:wrap}.req-mine .ow-list small{white-space:normal}
 .req-mine{margin-top:1.2rem}
 .bio-facts{line-height:1.9}
 
@@ -2002,3 +2003,16 @@ b,strong{font-weight:700}
 .rq-sum{margin:0;padding:4px 16px;background:#fff;border:1px solid #D8E0EC;border-inline-start:4px solid #E3B94F;border-radius:10px;font-size:15.5px;line-height:1.8}
 .rq-sum div{display:grid;grid-template-columns:96px minmax(0,1fr);gap:10px;padding:8px 0}.rq-sum div+div{border-top:1px solid #E6EBF3}.rq-sum dt{font-weight:700;color:#0A2350}.rq-sum dd{margin:0}.rq-sum[hidden]{display:none}
 @media(max-width:520px){.rq-sum div{grid-template-columns:1fr;gap:0}}
+/* زر دردشة خدمة العملاء (static/support.js). تصميم النافذة في support.css */
+.sc-btn{position:fixed;left:18px;bottom:18px;z-index:58;display:flex;align-items:center;gap:10px;min-height:56px;padding:6px 18px 6px 8px;border:1px solid rgba(255,214,107,.55);border-radius:999px;background:var(--navyg);color:#fff;font:700 15.5px/1.4 "IBM Plex Sans Arabic",Tahoma,sans-serif;cursor:pointer;box-shadow:0 2px 6px rgba(10,35,80,.25),0 14px 34px rgba(10,35,80,.32);transition:transform .25s cubic-bezier(.16,1,.3,1),box-shadow .25s}
+.sc-btn:hover{transform:translateY(-3px);box-shadow:0 4px 10px rgba(10,35,80,.28),0 20px 44px rgba(10,35,80,.38)}
+.sc-btn:focus-visible{outline:3px solid #E0A526;outline-offset:3px}
+.sc-mark{width:42px;height:42px;flex:none}.sc-bub{fill:#FFD66B}.sc-ped,.sc-col rect{fill:#0A2350}
+.sc-btn:hover .sc-col rect,.sc-load .sc-col rect,.sc-typing .sc-col rect{transform-box:fill-box;transform-origin:50% 100%;animation:sc-col 1s ease-in-out infinite}
+.sc-col rect:nth-child(2){animation-delay:.14s!important}.sc-col rect:nth-child(3){animation-delay:.28s!important}
+@keyframes sc-col{0%,60%,100%{transform:scaleY(1)}30%{transform:scaleY(.35)}}
+@media (max-width:640px){.sc-btn{left:12px;bottom:calc(12px + env(safe-area-inset-bottom));padding:7px;min-height:0}.sc-btn span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.sc-on{visibility:hidden}}
+@media (prefers-reduced-motion:reduce){.sc-btn,.sc-btn:hover{transition:none;transform:none}.sc-col rect{animation:none!important}}
+body:has(.al-dock) .sc-btn{bottom:150px}
+body:has(.sc-btn) .foot{padding-bottom:88px} /* لا يغطي الزر روابط آخر الصفحة */
+@media print{.sc-btn,.sc{display:none!important}}

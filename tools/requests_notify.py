@@ -34,7 +34,7 @@ def main():
     from firebase_admin import auth as fauth, credentials, firestore
     firebase_admin.initialize_app(credentials.Certificate(json.loads(sa)))
     db = firestore.client()
-    names = {s["id"]: s["title"] for s in sv["services"]}
+    names = {s["id"]: s["title"] for s in sv["services"]} | {"support": "بلاغ عن الموقع"}
     new = [d for d in db.collection("requests").where("status", "==", "new").stream() if not (d.to_dict() or {}).get("notified")]
     print(f"طلبات جديدة لم يُنبَّه إليها: {len(new)}")
     if not new or a.dry:
