@@ -4,6 +4,8 @@
   python3 tools/missed_amendments.py [--since 2026-10-01]   (الأصل: ما نُشر في آخر 120 يومًا، و--since 1900-01-01 للكل)
 الهيئة تتأخر في إثبات التعديل وقد تتركه في بعض المواد، فلا يُفترض اكتمال حواشيها. كل سطر هنا مرشح للمراجعة لا حكم:
 يُقرأ القرار ثم يضاف إلى content/uqn-amendments.json (tools/uqn_amend.py)، أو يُترك إن كان أقدم من نص الهيئة أو متجاوزًا.
+ثم يسرد كل قرار عنوانه تعديل أو إضافة أو حذف ولم يُقيَّد في القائمة ولم تُعرف وثيقته آليًا (اسمها في المكتبة مختلف، أو صياغة لا تُقسم بنودًا،
+أو قرار وزاري). ما رُوجع ولا يلزمه دمج يُكتب سببه في content/amend-reviewed.json {رقم القرار: السبب} فلا يظهر مرة أخرى.
 """
 import datetime
 import json
@@ -92,11 +94,19 @@ def main():
     a = sys.argv
     since = a[a.index("--since") + 1] if "--since" in a else (datetime.date.today() - datetime.timedelta(days=120)).isoformat()
     L = Links(ROOT)
-    out = sorted(set(missed(L, since)), key=lambda r: (r[0], r[1], r[2] or 0))
+    f = ROOT / "content/amend-reviewed.json"
+    seen = json.loads(f.read_text(encoding="utf-8")) if f.exists() else {}
+    out = sorted({r for r in missed(L, since) if r[1] not in seen}, key=lambda r: (r[0], r[1], r[2] or 0))
     for i, u, n, it in out:
         d = L.orders[u]
         print(f"{i} {L.laws[i]['titleAr'][:45]} | {u} {d['type']} {d.get('number') or ''} {d['greg']} | م {n or '؟'} | {re.sub(chr(92) + 's+', ' ', it)[:110]}")
     print(f"{len(out)} بندًا للمراجعة منذ {since}")
+    listed = {u for a in json.loads((ROOT / "content/uqn-amendments.json").read_text(encoding="utf-8")) for u in (a["src"], *a.get("with", ()))}
+    listed |= {v for u in listed for v in L.decreed.get(u, ())} | {u for u, vs in L.decreed.items() if listed & set(vs)} | {r[1] for r in out} | set(seen)
+    rest = sorted((d["greg"], u) for u, d in L.orders.items() if (d.get("greg") or "") >= since and u not in listed and AMEND_T.match(norm(d["title"])))
+    for g, u in rest:
+        print(f"{u} {L.orders[u]['type']} {g} | {L.orders[u]['title'][:140]}")
+    print(f"{len(rest)} قرارًا بعنوان تعديل لم يُقيَّد ولم يُراجع")
 
 
 if __name__ == "__main__":
