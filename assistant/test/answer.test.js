@@ -3,6 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { run, validate } from "../lib/assistant.js";
 import { paragraphs } from "../lib/partial.js";
+import { since, sourceBlock } from "../lib/prompts.js";
 import { looseRefs } from "../lib/refs.js";
 import { GAP, ruling } from "../lib/retrieve.js";
 import { library } from "./lib.js";
@@ -72,4 +73,9 @@ test("مقتطف الحكم يضم موضع المسألة من التسبيب �
   const t = "موضوع الدعوى مطالبة مالية. " + "كلام الخصوم في الجلسات. ".repeat(150) + "والسند لأمر حرر ضمانا فلا يستحق المستفيد قيمته. " + "كلام آخر في الأسباب. ".repeat(250) + "لذلك كله حكمت الدائرة بعدم الاستحقاق.";
   const x = ruling(t, 3500, ["سند", "ضمان", "ضمانا", "مستفيد"]);
   assert.ok(x.length <= 3600 && x.startsWith("موضوع الدعوى") && x.includes("حرر ضمانا") && x.includes("حكمت الدائرة") && x.split(GAP).length === 3);
+});
+test("سنة بدء العمل بالنظام النافذ تصل إلى النموذج، والنظام القادم يبقى بيانه في السريان", () => {
+  assert.equal(since({ effect: { on: "2023-12-17", inForce: true } }), "1445هـ");
+  assert.equal(since({ effect: { on: "2999-01-01", inForce: false } }), "");
+  assert.match(sourceBlock([{ id: "S1", kind: "article", title: "م", text: "ن", validity: { effect: { on: "2023-12-17", inForce: true } } }]), /بدأ_العمل_بالنظام="1445هـ"/);
 });
