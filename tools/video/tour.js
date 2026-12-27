@@ -26,7 +26,7 @@ const srv = http.createServer((q, r) => {
   r.writeHead(200, { 'content-type': TY[path.extname(f)] || 'application/octet-stream' }); r.end(b);
 });
 (async () => {
-  fs.mkdirSync(OUT, { recursive: true }); await new Promise((r) => srv.listen(PORT, r)); const br = await chromium.launch();
+  fs.mkdirSync(OUT, { recursive: true }); await new Promise((r) => srv.listen(PORT, r)); const br = await chromium.launch({ channel: process.env.CHANNEL || undefined });
   for (const m of [false, true]) {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tour-')), list = []; let n = 0, tot = 0;
     const cx = await br.newContext({ viewport: m ? { width: 360, height: 640 } : { width: 1280, height: 720 }, deviceScaleFactor: m ? 2 : 1.25, locale: 'ar-SA', timezoneId: 'Asia/Riyadh', reducedMotion: 'reduce', serviceWorkers: 'block' }), p = await cx.newPage(); p.setDefaultTimeout(9000);
