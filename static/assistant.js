@@ -275,6 +275,11 @@
       lv.innerHTML = WARN + sections(part.sections.filter(Boolean));
       if (open) all('.ask-c', lv).some(function (b) { if (b.dataset.n + b.dataset.q === open.k && b.closest('p').textContent === open.t) { quote(b, part); return true; } });
     };
+    var show = function (f) {
+      var n = f.filter(function (s) { return s.kind === 'article'; }).length, j = f.filter(function (s) { return s.kind === 'judgment'; }).length, d = document.createElement('details'), old = $('.ask-found', w); if (old) old.remove();
+      d.className = 'ask-found'; d.innerHTML = '<summary>وُجد في المكتبة: مواد (' + n + ')، أحكام (' + j + ')' + (f.length > n + j ? '، غيرها (' + (f.length - n - j) + ')' : '') + '</summary><ul>' + f.map(function (s) { return '<li>' + (s.url ? '<a href="' + esc(s.url) + '" target="_blank" rel="noopener">' + esc(s.title) + '</a>' : esc(s.title)) + '</li>'; }).join('') + '</ul>';
+      w.appendChild(d);
+    };
     var p = $('p', w), over = function () { if (busy === ctl) busy = null; if ($('.al-box button[type=submit]')) $('.al-box button[type=submit]').disabled = false; };
     user.getIdToken().then(function (tok) {
       return fetch(A.endpoint + '/v1/run', { method: 'POST', signal: ctl.signal, headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok }, body: JSON.stringify(body) });
@@ -285,7 +290,7 @@
         return rd.read().then(function (x) {
           buf += dec.decode(x.value || new Uint8Array(), { stream: !x.done });
           var L = buf.split('\n'); buf = L.pop();
-          L.forEach(function (l) { if (!l) return; var o = JSON.parse(l); if (o.error) throw { msg: o.error }; if (o.part) paint(o.part); if (o.stage) p.textContent = (lv && o.stage === 'search' ? 'أبحث عما بقي من السؤال…' : STAGE[o.stage]) || ''; if (o.result) out = o.result; });
+          L.forEach(function (l) { if (!l) return; var o = JSON.parse(l); if (o.error) throw { msg: o.error }; if (o.part) paint(o.part); if (o.found && !lv) show(o.found); if (o.stage) p.textContent = (lv && o.stage === 'search' ? 'أبحث عما بقي من السؤال…' : STAGE[o.stage]) || ''; if (o.result) out = o.result; });
           if (!x.done) return pump();
           if (!out) throw {};
           return out;

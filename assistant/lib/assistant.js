@@ -111,7 +111,7 @@ async function issues(llm, req) {
 }
 
 /**
- * progress(مرحلة) لإظهار ما يجري. llm.json يعيد كائنًا مطابقًا للشكل أو يرمي خطأ.
+ * progress(مرحلة، ما وُجد) لإظهار ما يجري. llm.json يعيد كائنًا مطابقًا للشكل أو يرمي خطأ.
  * part({start} أو {section, heading, kind, paragraph}) يستقبل فقرات جواب السؤال فور ثبوت كل منها، والنتيجة الكاملة بعدها هي المعتمدة.
  * gate(خدمة) يُستدعى بعد معرفة الخدمة في الطلب المفتوح: يعيد null للإذن، أو نتيجة تُعرض مكانها (بلا صلاحية أو حصة).
  */
@@ -163,8 +163,9 @@ export async function run(req, { library: base, llm, progress = () => {}, part, 
   let all = [...own, ...sources];
   if (!all.length) return empty(req);
 
-  progress("write");
   const quick = req.task === "ask"; // السؤال: تُعرض كل فقرة فور ثبوتها، ولا يُعاد الجواب كله لأجل بعضه
+  // ما وُجد يُعرض بروابطه قبل الكتابة، فيبدأ القارئ به
+  progress("write", quick ? sources.filter((s) => s.kind !== "absent").map((s) => ({ kind: s.kind, title: s.title, url: s.url })) : undefined);
   const live = quick && part ? stream(all, given, req.task, part) : undefined;
   let out = await write(llm, T, req, all, docTitle, { onText: live });
   // النموذج يرى أن السند موجود ولم يُسترجع: جولة بحث ثانية واحدة
@@ -230,7 +231,7 @@ function write(llm, T, req, all, docTitle, { rejected, fix, add, onText } = {}) 
   if (rejected?.length) parts.push(`كتبتَ جوابًا سابقًا ورفض برنامج التحقق منه هذه الفقرات. أعد الجواب كاملًا مع تصحيحها أو تركها:\n${rejected.slice(0, 12).map((r) => `- "${r.text.slice(0, 200)}": ${r.why.join("؛ ")}`).join("\n")}`);
   if (fix) parts.push(`كتبتَ جوابًا ورفض برنامج التحقق منه الفقرات الآتية. أعد كتابتها وحدها مصححة، بترتيبها وعددها، في قسم واحد. وما لا يصح له سند في المصادر أعلاه فاكتب مكانه ما يسنده منها في المسألة نفسها. واجعل gaps وsearch_again وnext فارغة:\n${fix.map((r, i) => `${i + 1}) "${r.text}": ${r.why.join("؛ ")}`).join("\n")}`);
   if (add) parts.push(`<جواب_سابق>\n${add.sections.map((s) => [s.heading, ...s.paragraphs.map((p) => p.text)].filter(Boolean).join("\n")).join("\n")}\n</جواب_سابق>\nهذا الجواب ثابت وسيُعرض كما هو. والمصادر أعلاه نتيجة بحث ثان عما نقصه:\n${(add.gaps || []).map((g) => "- " + g).join("\n")}\nاكتب الأقسام التي تسد هذا النقص وحده بعناوينها، بلا تكرار لما سبق. وإن لم يكن في المصادر ما يسده فاترك sections فارغة. واجعل gaps ما بقي ناقصًا بعد ذلك، وstatus = answered إن اكتمل الجواب.`);
-  return llm.json({ role: "answer", ...(onText && { onText }), system: T.system, user: parts.join("\n\n"), schema: ANSWER, maxTokens: T.tokens, effort: "medium" });
+  return llm.json({ role: "answer", ...(onText && { onText }), system: T.system, user: parts.join("\n\n"), schema: ANSWER, maxTokens: T.tokens, effort: req.task === "ask" && !req.detail ? "low" : "medium" });
 }
 
 /** أسباب رد الفقرة، فارغة إذا سلمت */

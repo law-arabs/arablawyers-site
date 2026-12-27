@@ -101,7 +101,7 @@ export default {
     };
     ctx.waitUntil((async () => {
       try {
-        let result = await run(req, { library, llm, progress: (stage) => send({ stage }), part: (p) => send({ part: p }), gate });
+        let result = await run(req, { library, llm, progress: (stage, found) => send({ stage, ...(found && { found }) }), part: (p) => send({ part: p }), gate });
         // ما أُعد لحالة بعينها لا يصل إلى غير المحامي قبل أن يراجعه محامٍ (docs/ASSISTANT.md)
         if (result.draft && !pro) {
           const id = await toReview({ uid: user.uid, header: request.headers.get("Authorization"), project: AUTH.firebase.projectId, ask: [req.question, req.facts].filter(Boolean).join("\n"), result });
