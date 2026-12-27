@@ -55,3 +55,7 @@ test("عينات الحجب: لا يفوت رقم ولا اسم كامل", () =>
   const r = spawnSync(process.execPath, [new URL("../eval/redact.js", import.meta.url).pathname], { encoding: "utf8" });
   assert.equal(r.status, 0, r.stdout + r.stderr);
 });
+test("الحركة بعد الهمزة لا تقطع الكلمة، ولا تُخرج الاسم من الحجب", () => {
+  assert.equal(run("إذا أُنهي العقد بلا سبب").text, "إذا أنهي العقد بلا سبب");
+  assert.doesNotMatch(run("طالب أُسامة بن خالد الحربي بأجرته").text, /سامة|خالد|الحربي/);
+});
