@@ -144,8 +144,8 @@ export class Library {
   async issues(list, base, { laws = 5, others = 1, max = 34, cases = 8 } = {}) {
     const direct = base ? await this.named(base.question) : []; // المسمى برقمه لا يخضع لحصة ولا لترتيب
     const all = await Promise.all([base && { x: { t: base.question, terms: base.terms }, got: await this.retrieve(base, { laws: 8, judgments: 4, others: 2 }) }, ...list.slice(0, 6).map(async (x) => {
-      const got = await this.retrieve({ question: x.t, terms: x.terms, laws: x.laws }, { laws, judgments: 4, others });
-      return { x, got, applied: await this.applied(got.filter((s) => s.kind === "article").slice(0, 3), x, 2) };
+      const got = await this.retrieve({ question: x.t, terms: x.terms, laws: x.laws }, { laws, judgments: 10, others });
+      return { x, got, applied: await this.applied(got.filter((s) => s.kind === "article").slice(0, 8), x, 4) };
     })].filter(Boolean));
     const seen = new Set(direct.map(twin)), turn = (lists, k) => {
       // بالتناوب بين المسائل حتى لا تستأثر الأولى بالحد
@@ -156,16 +156,17 @@ export class Library {
     // الأحكام لها حصتها، فلا تزاحمها المواد: تُرتب في كل مسألة بشمولها ألفاظ المسألة وموضوع المستند معًا
     const bag = (x) => new Set([x?.t || x?.question, ...(x?.terms || [])].flatMap((t) => tokens(t || "")).filter((w) => !ASK.has(w)).map(root)), topic = bag(base);
     const share = (W, T) => (W.size ? [...W].filter((w) => T.has(w)).length / W.size : 0);
+    // العبارة الاصطلاحية بلفظها («الشرط الجزائي»، «سند لأمر») أدل على المسألة من كلماتها متفرقة (F)
     const market = [...list, base || {}].some((x) => (x.laws || []).some((l) => /السوق المالي/.test(l)));
     const rank = ({ x, got, applied = [] }, kind, min) => {
-      const W = bag(x), done = new Set(applied.map((s) => s.url));
+      const W = bag(x), F = phrases([...(x?.terms || []), ...(base?.terms || [])]), done = new Set(applied.map((s) => s.url));
       return [...(kind === "judgment" ? applied : []), ...got.filter((s) => (kind === "judgment") === (s.kind === "judgment") && !["article", "absent"].includes(s.kind) && !done.has(s.url))].filter((s) => market || !/\/crsd\//.test(s.url)).map((s) => {
-        const T = new Set(tokens(s.title + " " + s.text).map(root));
-        return { s, v: share(W, T) + 0.7 * share(topic, T) + (done.has(s.url) ? 0.25 : 0) - (s.past ? 0.2 : 0) };
+        const words = tokens(s.title + " " + s.text).map(root), T = new Set(words);
+        return { s, v: 0.3 * said(F, words) + share(W, T) + 0.7 * share(topic, T) + (done.has(s.url) ? 0.25 : 0) - (s.past ? 0.2 : 0) };
       }).filter((r) => r.v >= min).sort((a, b) => b.v - a.v).map((r) => r.s);
     };
     const arts = turn(all.map((l) => l.got.filter((s) => s.kind === "article" || s.kind === "absent")), max);
-    return [...direct, ...arts, ...turn(all.map((l) => rank(l, "judgment", 0.55)), cases), ...turn(all.map((l) => rank(l, "other", 0.8)), 4)].map((s, i) => ({ ...s, id: `S${i + 1}` }));
+    return [...direct, ...arts, ...turn(all.map((l) => rank(l, "judgment", 0.75)), cases), ...turn(all.map((l) => rank(l, "other", 1)), 4)].map((s, i) => ({ ...s, id: `S${i + 1}` }));
   }
 
   async meaning(plan, nj, no) {
@@ -235,20 +236,23 @@ export class Library {
   async applied(articles, issue, k = 1) {
     const laws = await this.get("/hk/l.json"), idx = laws && (await this.get("/hukm/index.json"));
     if (!idx) return [];
-    const words = new Set([issue.t, ...(issue.terms || [])].flatMap((t) => tokens(t)).filter((w) => !ASK.has(w)).map(root)), keys = new Map();
-    await Promise.all(articles.map(async (a) => {
+    const words = new Set([issue.t, ...(issue.terms || [])].flatMap((t) => tokens(t)).filter((w) => !ASK.has(w)).map(root)), keys = new Map(), F = phrases(issue.terms || []), lists = [];
+    await Promise.all(articles.map(async (a, n) => {
       const li = laws.findIndex(([t]) => t === a.law.replace(FAMILY, ""));
       const list = li >= 0 && (await this.get(`/hukm/c/${li}.json`))?.[a.article];
       let p = 0;
-      for (const d of (list || []).slice(0, 12)) { p += d; keys.set(idx.d[0][p], `طبّق المادة (${a.article}) من ${a.law.replace(FAMILY, "")}`); }
+      lists[n] = [];
+      for (const d of (list || []).slice(0, 12)) { p += d; lists[n].push([idx.d[0][p], `طبّق المادة (${a.article}) من ${a.law.replace(FAMILY, "")}`]); }
     }));
+    // بالتناوب بين المواد: المادة الكثيرة الأحكام لا تحجب غيرها
+    for (let i = 0; i < 12; i++) for (const l of lists) if (l?.[i] && !keys.has(l[i][0])) keys.set(...l[i]);
     const got = await Promise.all([...keys].slice(0, 24).map(async ([key, note]) => {
       const x = await this.ruling(key, note);
       if (!x) return null;
-      const t = new Set(tokens(x.text).map(root)), hit = [...words].filter((w) => t.has(w)).length / (words.size || 1);
-      return { hit, x: clip(x, 3500, [...words]) };
+      const all = tokens(x.text).map(root), t = new Set(all), hit = [...words].filter((w) => t.has(w)).length / (words.size || 1);
+      return { hit, v: hit + 0.3 * said(F, all), x: clip(x, 3500, [...words]) };
     }));
-    return got.filter((g) => g && g.hit >= 0.4).sort((a, b) => b.hit - a.hit).slice(0, k).map((g) => g.x);
+    return got.filter((g) => g && g.hit >= 0.4).sort((a, b) => b.v - a.v).slice(0, k).map((g) => g.x);
   }
 
   /** المواد المسماة برقمها ونظامها في السؤال. فإن لم توجد مادة بالرقم عاد بيان بذلك حتى لا يُخترع نصها. */
@@ -430,6 +434,9 @@ export function ruling(text, max, words = []) {
   const from = Math.max(head, Math.min(last - Math.floor(room * 0.65), text.length - room));
   return text.slice(0, head) + GAP + text.slice(from, from + room);
 }
+/** عبارات الخطة ذات الكلمتين فأكثر بأصول كلماتها، وكم منها ورد متصلًا في النص (بحد اثنتين) */
+const phrases = (terms) => [...new Set(terms.map((t) => tokens(t).map(root).join(" ")).filter((t) => t.includes(" ")))];
+function said(list, words) { const line = ` ${words.join(" ")} `; return Math.min(2, list.filter((f) => line.includes(` ${f} `)).length); }
 /** أكثر مواضع النص اشتمالًا على ألفاظ المسألة، بحدود الكلمات. words أصول الكلمات. */
 function passage(text, words, size) {
   const W = new Set(words), hits = [];

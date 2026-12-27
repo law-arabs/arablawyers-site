@@ -43,7 +43,8 @@ jobs:
       ONLY: ${{ inputs.only || github.event.label.name }}
       BUDGET: ${{ inputs.budget }}
       # وسم assistant-eval-compound يقيس الأسئلة المركبة (eval/compound.json)
-      SET: ${{ (inputs.what == 'compound' || github.event.label.name == 'assistant-eval-compound') && 'compound' || '' }}
+      ANSWER: ${{ endsWith(github.event.label.name, '-fast') && 'claude-sonnet-5-5' || '' }}
+      SET: ${{ (inputs.what == 'compound' || startsWith(github.event.label.name, 'assistant-eval-compound')) && 'compound' || '' }}
       SEMANTIC: https://altalhi-search.arablawyers-com.workers.dev
     steps:
       - name: Check the key

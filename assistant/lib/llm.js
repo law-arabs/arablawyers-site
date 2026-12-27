@@ -20,6 +20,8 @@ export function claude({ apiKey, models, onUsage = () => {} }) {
       messages: [{ role: "user", content: user }],
       output_config: { effort, format: { type: "json_schema", schema } },
     };
+    // Sonnet 5.5 وحده يقبل الجواب بلا تفكير سابق، فيظهر أول الجواب أسرع. يُستعمل للسؤال الموجز إن اختير هذا النموذج
+    if (/sonnet-5-5/.test(model) && effort === "low") req.thinking = { type: "between_tools" };
     // عند امتناع مصنفات السلامة يعيد الخادم الطلب على نموذج بديل. وهذا غير متاح لنموذج Haiku
     const stream = /haiku/.test(model) ? client.messages.stream(req)
       : client.beta.messages.stream({ ...req, betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" });

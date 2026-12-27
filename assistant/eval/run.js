@@ -9,6 +9,7 @@ import { run, validate } from "../lib/assistant.js";
 import { claude, cost, outOfCredit } from "../lib/llm.js";
 
 const CFG = JSON.parse(readFileSync(new URL("../../content/assistant.json", import.meta.url), "utf8"));
+if (process.env.ANSWER) CFG.models.answer = process.env.ANSWER; // مقارنة نموذج آخر بلا تغيير الإعداد
 const only = (process.env.ONLY || "").split(/[^0-9]+/).map(Number).filter(Boolean);
 const items = SET.items.filter((x) => !only.length || only.includes(x.id));
 const BUDGET = Number(process.env.BUDGET || 4.9), EACH = 0.13; // يُحسب لكل طلب جارٍ أعلى كلفة متوقعة، فلا يتجاوز المجموع السقف
@@ -17,7 +18,8 @@ const rows = [];
 
 async function one(it) {
   let usd = 0;
-  const llm = claude({ apiKey: process.env.ANTHROPIC_API_KEY, models: CFG.models, onUsage: (u) => { usd += cost(u); } }), t = Date.now(), at = () => +((Date.now() - t) / 1000).toFixed(1), row = { id: it.id, q: it.q, expect: it.expect };
+  const t = Date.now(), at = () => +((Date.now() - t) / 1000).toFixed(1), row = { id: it.id, q: it.q, expect: it.expect };
+  const llm = claude({ apiKey: process.env.ANTHROPIC_API_KEY, models: CFG.models, onUsage: (u) => { usd += cost(u); (row.tokens ||= []).push([u.role, u.input, u.output]); } });
   try {
     // يُسجل ما استُرجع وخطة البحث لتشخيص الإخفاق، ونصوص الأحكام والقرارات لإعادة فحص اقتباسها
     const seen = new Map(); // والسؤال يمر بالحجب أولًا كما في المتصفح

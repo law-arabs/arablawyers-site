@@ -136,12 +136,14 @@ export async function run(req, { library: base, llm, progress = () => {}, part, 
   }
   let search = null;
   if (!["summary", "compare"].includes(req.task)) {
+    if (!req.plan) progress("understand");
     search = req.plan || { question: [req.question, req.kind].filter(Boolean).join(" ") || (req.facts || req.text || "").slice(0, 400), ...(await plan(llm, req)) };
+    progress("search");
     // السؤال بلفظ صاحبه يُبحث مع صياغته الفصيحة، فقد يسمي مادة أو نظامًا
     if (req.task === "ask") {
       const q = { ...search, question: [...new Set([search.question, req.question])].join(" ").slice(0, 2400), near: [search.question, req.question] }, parts = (search.issues || []).filter((x) => x?.t).slice(0, 5);
       // السؤال الذي يجمع مسائل يُبحث مسألةً مسألة، وإلا غلبت ألفاظ إحداها على سائرها
-      sources = parts.length > 1 ? await library.issues(parts, q, { laws: 5, others: 1, max: req.detail ? 28 : 22, cases: req.detail ? 8 : 6 })
+      sources = parts.length > 1 ? await library.issues(parts, q, { laws: 5, others: 1, max: req.detail ? 28 : 22, cases: req.detail ? 10 : 8 })
         : await library.retrieve(q, req.detail ? { laws: 12, judgments: 6, others: 5 } : {});
       if (parts.length < 2 && library.applied) {
         // أحكام طبّقت أقرب المواد إلى السؤال: صلتها أوثق مما وافق ألفاظه وحدها
