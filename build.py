@@ -2361,7 +2361,8 @@ def main():
                                "المواد التي حفظتها وملاحظاتك في مكتبة الأنظمة.", index=False))
         urls[:] = [u for u in urls if u[0] != "/account"]
     if AUTH_ON:
-        write("/owner", page("/owner", "لوحة تحكم المالك", '<div id="al-owner" class="ow"><p>جارٍ التحقق من الحساب…</p></div>',
+        write("/owner", page("/owner", "لوحة تحكم المالك", '<div id="al-owner" class="ow"><p>جارٍ التحقق من الحساب…</p></div>'
+                             + '<script>window.ALPLANS=' + json.dumps([{"id": x["id"], "t": x["title"], "usd": x["usd"]} for x in ((SV or {}).get("ai") or {}).get("plans", []) if x.get("on")], ensure_ascii=False) + '</script>',
                              "لوحة تحكم مالك الموقع.", index=False, wide=True))
         urls[:] = [u for u in urls if u[0] != "/owner"]
     # المساعد الذكي: مخفي (noindex وخارج القوائم وخريطة الموقع) حتى live=true في content/assistant.json
@@ -2376,7 +2377,7 @@ def main():
         if not json.loads((ROOT / "content/legal.json").read_text(encoding="utf-8")).get("privacy_assistant"):
             raise SystemExit("content/assistant.json: لا يُطلق المساعد قبل إضافة بيانه إلى سياسة الخصوصية (docs/ASSISTANT.md)")
     if AUTH_ON:
-        ask_cfg = json.dumps({"live": ASK["live"], "offices": bool(ASK.get("offices")), "subs": ASK.get("subs") is True, "mic": bool(ASK.get("mic")), "keep": bool(ASK.get("keep")), "members": bool(ASK.get("members")), "upload": bool(ASK.get("upload")), "text": ASK["limits"]["text"], "endpoint": ASK["endpoint"], "v": VER, "pro": sorted(set(ASK["pro"]) | set(_A.get("owners") or []))})
+        ask_cfg = json.dumps({"live": ASK["live"], "offices": bool(ASK.get("offices")), "subs": ASK.get("subs") is True, "mic": bool(ASK.get("mic")), "keep": bool(ASK.get("keep")), "members": bool(ASK.get("members")), "upload": bool(ASK.get("upload")), "text": ASK["limits"]["text"], "endpoint": ASK["endpoint"], **({"plans": "/assistant-plans"} if SV and (SV.get("ai") or {}).get("live") else {}), "v": VER, "pro": sorted(set(ASK["pro"]) | set(_A.get("owners") or []))})
         write("/assistant", page("/assistant", "المساعد النظامي", '<h1 class="al-h1">المساعد النظامي</h1>'
                                  '<div id="al-ask"><p>جارٍ التحميل…</p><noscript>يتطلب المساعد تفعيل JavaScript.</noscript></div>'
                                  f'<script>window.ALASK={ask_cfg}</script>' + "".join(f'<script src="/static/{f}?v={VER}" defer></script>' for f in ("redact.js", "docx.js", "assistant-doc.js", "assistant.js")),
@@ -2494,6 +2495,23 @@ def main():
                                     "الاشتراك الشهري والسنوي.", index=SV_LIVE))
         if OF:
             build_office()
+        # باقات المساعد المستقلة (services.json: ai). لا صفحة لها ولا أسعار قبل فتحها
+        AI = SV.get("ai") or {}
+        ai_on = [x for x in AI.get("plans", []) if x.get("on")] if AI.get("live") else []
+        if AI.get("live") and not (SV_LIVE and ASK["live"] and ASK.get("subs") and ai_on):
+            raise SystemExit("services.json: لا تُفتح باقات المساعد (ai.live) قبل فتح الخدمات والمساعد وsubs في content/assistant.json، وظهور باقة واحدة على الأقل")
+        if ai_on:
+            cards_ai = "".join(f'<div class="svc-card"><h2>{E(x["title"])}</h2><p>{E(x["for"])}</p>'
+                               f'<p>نحو {x["from"]:,} إلى {x["to"]:,} سؤالًا في الشهر، بحسب طول السؤال وتركيبه.</p>'
+                               f'<p class="svc-price">{x["month"]:,} ريالًا شهريًا</p><p class="meta">أو {x["year"]:,} ريالًا سنويًا، وهو سعر عشرة أشهر</p>'
+                               f'<p><a class="btn" href="/request?s=ai-{x["id"]}-m" rel="nofollow">اشترك شهريًا</a> <a class="btn ghost" href="/request?s=ai-{x["id"]}-y" rel="nofollow">اشترك سنويًا</a></p></div>' for x in ai_on)
+            terms_ai = "".join(f"<h3>{E(h)}</h3><p>{E(t)}</p>" for h, t in AI["terms"])
+            write("/assistant-plans", page("/assistant-plans", "باقات المساعد النظامي",
+                  '<h1>باقات المساعد النظامي</h1><p class="lead">اسأل بكلامك، وتصلك الأحكام بموادها وأحكام المحاكم فيها، ورابط كل نص في الموقع لتراجعه.</p>'
+                  f'<div class="svc-grid">{cards_ai}</div>'
+                  '<p class="note">الجواب في كل الباقات واحد في مصادره وتحققه، والفرق في الحصة. والاشتراك في الموقع يشمل حصة من المساعد يتقاسمها أعضاء المكتب: <a href="/subscription">تفاصيل الاشتراك</a>. والبحث في الأنظمة والأحكام متاح للجميع بلا اشتراك.</p>'
+                  f'<h2 id="terms">شروط الباقات</h2>{terms_ai}<p>وتسري <a href="/terms">الشروط والأحكام</a> و<a href="/privacy">سياسة الخصوصية</a>. طريقة الدفع: {E(SV.get("payment", "").replace("عقد الأتعاب", "شروط الباقة"))}.</p><p class="meta">إصدار الشروط: {E(AI["ver"])}</p>',
+                  "باقات شهرية وسنوية لسؤال المساعد النظامي عن الأنظمة السعودية وأحكام المحاكم بمصادرها."))
         # نموذج الطلب: يكتب في Firestore requests/{id} (قواعده في firestore.rules)، ويتابعه المالك من تبويب «الطلبات» في /owner.
         # لا دفع إلكتروني فيه: يُتفق على الأتعاب ويُوقَّع العقد بعد قبول الطلب.
         # عقد الأتعاب الإلكتروني للخدمات الثابتة: content/fee-agreement.md (يُضاف عند الإطلاق بعد اعتماده، ولا يُرفع مسودةً إلى المستودع العام).
@@ -2510,7 +2528,8 @@ def main():
         elif SV_LIVE:
             raise SystemExit("services.json: live=true مرفوض قبل إضافة content/fee-agreement.md المعتمد")
         req_cfg = json.dumps({"live": SV_LIVE, "fee": fee_ver, "services": [{"id": x["id"], "t": x["title"]} for x in SV["services"]],
-                              "plans": [{"id": x["id"], "t": f'{x["title"]} ({x["price"]})'} for x in SV.get("plans", [])]}, ensure_ascii=False)
+                              "plans": [{"id": x["id"], "t": f'{x["title"]} ({x["price"]})'} for x in SV.get("plans", [])],
+                              **({"aiv": AI["ver"], "ai": [{"id": f'ai-{x["id"]}-{k}', "t": f'باقة المساعد {x["title"]}، {w} ({x[p]:,} ريالًا)'} for x in ai_on for k, w, p in (("m", "شهريًا", "month"), ("y", "سنويًا", "year"))]} if ai_on else {})}, ensure_ascii=False)
         req = (f'<h1>اطلب خدمة قانونية</h1>{hid}{pre}'
                '<div id="al-req" class="acc-card"><p>جارٍ التحميل…</p><noscript>يتطلب النموذج تفعيل JavaScript.</noscript></div>'
                '<p class="note">لا تُرسل في الطلب أرقام هوية أو حسابات بنكية أو كلمات مرور. يُعامل الطلب بسرية، '

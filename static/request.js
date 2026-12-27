@@ -5,7 +5,8 @@
   var R = window.ALREQ || {}, box = document.getElementById('al-req'); if (!box) return;
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
   var ST = { 'new': 'جديد، لم يُراجع بعد', review: 'قيد المراجعة', accepted: 'مقبول، بانتظار موافقتك على عقد الأتعاب', paid: 'مدفوع، قيد التنفيذ', done: 'مكتمل', declined: 'معتذر عنه', refunded: 'رُدّ المبلغ' };
-  var SVC = {}; (R.services || []).concat(R.plans || []).forEach(function (x) { SVC[x.id] = x.t; });
+  var AST = { accepted: 'مقبول، بانتظار موافقتك على شروط الباقة', paid: 'وصل السداد', done: 'مفعّلة' }; // حالات باقة المساعد
+  var SVC = {}; (R.services || []).concat(R.plans || [], R.ai || []).forEach(function (x) { SVC[x.id] = x.t; });
   var fmt = function (v) { var d = v && v.toDate ? v.toDate() : null; return d ? d.toLocaleDateString('ar-SA-u-ca-gregory-nu-latn', { year: 'numeric', month: 'short', day: 'numeric' }) : ''; };
   if (!R.live) { box.innerHTML = '<p>استقبال الطلبات غير مفعّل بعد، ويبدأ بعد تفعيل بوابة الدفع باسم الشركة واعتماد عقد الأتعاب.</p>'; return; }
   var C = null, user = null;
@@ -21,7 +22,7 @@
     box.innerHTML = '<form class="req-f" novalidate>' +
       '<p class="ow-mu">مرسل الطلب: ' + esc(user.displayName || user.email || '') + '</p>' +
       '<label>الخدمة المطلوبة<select name="svc" required><option value="">اختر الخدمة</option>' +
-      opts(R.services) + ((R.plans || []).length ? '<optgroup label="الاشتراك">' + opts(R.plans) + '</optgroup>' : '') + '</select></label>' +
+      opts(R.services) + ((R.plans || []).length ? '<optgroup label="الاشتراك">' + opts(R.plans) + '</optgroup>' : '') + ((R.ai || []).length ? '<optgroup label="باقات المساعد النظامي">' + opts(R.ai) + '</optgroup>' : '') + '</select></label>' +
       '<label>موضوع الطلب باختصار<input name="subject" maxlength="150" required></label>' +
       '<label>تفاصيل الطلب<textarea name="details" rows="7" maxlength="4000" required placeholder="اذكر الوقائع والمطلوب والمدة إن وُجدت، دون أرقام هوية أو حسابات."></textarea></label>' +
       '<label>أسماء الأطراف الآخرين في المسألة إن وُجدوا (لفحص تعارض المصالح قبل القبول)<input name="parties" maxlength="500" placeholder="مثال: شركة كذا، فلان بن فلان"></label>' +
@@ -34,8 +35,14 @@
     // نص جاهز من ملف قضية (static/desk.js): يراجعه المستخدم ولا يُرسل إلا بضغطه
     try { var pre = /[?&]from=case/.test(location.search) && JSON.parse(sessionStorage.getItem('al_req') || 'null'); if (pre) { f.subject.value = String(pre.subject || '').slice(0, 150); f.details.value = String(pre.details || '').slice(0, 4000); msg.textContent = 'جهّزنا النص من ملف القضية. راجعه، واكتب سؤالك، واحذف ما لا تريد إرساله.'; } } catch (x) {}
     // طلب الاشتراك: نص مبدئي يعدّله المشترك، ليُفعَّل على المكتب المسجل بالحساب نفسه (static/office-pro.js: sub)
-    var PLAN = 'أرغب في هذا الاشتراك، وتفعيله على مكتبي المسجل بهذا الحساب في برنامج إدارة المكتب.\nعدد المستخدمين المتوقع: ';
-    f.svc.onchange = function () { if (/^plan-/.test(f.svc.value)) { if (!f.subject.value) f.subject.value = SVC[f.svc.value] || ''; if (!f.details.value) f.details.value = PLAN; } else if (f.details.value === PLAN) { f.details.value = ''; f.subject.value = ''; } }; f.svc.onchange();
+    var PLAN = 'أرغب في هذا الاشتراك، وتفعيله على مكتبي المسجل بهذا الحساب في برنامج إدارة المكتب.\nعدد المستخدمين المتوقع: ', AI = 'أرغب في تفعيل هذه الباقة على حسابي هذا.';
+    var auto = '';
+    f.svc.onchange = function () {
+      var v = f.svc.value, t = /^plan-/.test(v) ? PLAN : /^ai-/.test(v) ? AI : '';
+      if (f.details.value === auto) f.details.value = t; // ما كتبه المستخدم بيده لا يُمس
+      if (!f.subject.value || Object.keys(SVC).some(function (k) { return SVC[k] === f.subject.value; })) f.subject.value = t ? SVC[v] || '' : '';
+      auto = t; [f.parties, f.startNow].forEach(function (x) { x.parentNode.style.display = /^ai-/.test(v) ? 'none' : ''; }); // الباقة لا أطراف فيها ولا عمل يُسلَّم
+    }; f.svc.onchange();
     f.onsubmit = function (e) {
       e.preventDefault();
       var d = { svc: f.svc.value, subject: f.subject.value.trim(), details: f.details.value.trim(), phone: phone(f.phone.value), parties: f.parties.value.trim() };
@@ -59,9 +66,9 @@
       if (s.empty) { el.innerHTML = ''; return; }
       var all = []; s.forEach(function (d) { var x = d.data(); x.id = d.id; all.push(x); });
       all.sort(function (a, b) { return ((b.at && b.at.toMillis && b.at.toMillis()) || 0) - ((a.at && a.at.toMillis && a.at.toMillis()) || 0); });
-      var li = []; all.forEach(function (x) { li.push('<li><span>' + esc(x.subject) + '</span><small>' + esc(SVC[x.svc] || x.svc) + ' · ' + esc(fmt(x.at)) + ' · ' + esc(x.agreed ? 'وافقتَ على عقد الأتعاب' : (ST[x.status] || x.status)) + '</small>' +
-        (x.status === 'accepted' && !x.agreed && R.fee && !x.withdrawn ? '<p><a href="/fee-agreement" target="_blank">اقرأ عقد الأتعاب</a> <button type="button" class="btn ghost rq-ok" data-id="' + esc(x.id) + '">قرأت العقد وأوافق عليه</button></p>' : '') +
-        (x.agreed && x.status === 'accepted' && !x.withdrawn && /^https:\/\//.test(x.payUrl || '') ? '<p><a class="btn" href="' + esc(x.payUrl) + '" target="_blank" rel="noopener">ادفع الأتعاب</a></p>' : '') +
+      var li = []; all.forEach(function (x) { var ai = /^ai-/.test(x.svc), ver = ai ? R.aiv : R.fee; li.push('<li><span>' + esc(x.subject) + '</span><small>' + esc(SVC[x.svc] || x.svc) + ' · ' + esc(fmt(x.at)) + ' · ' + esc(x.agreed && x.status === 'accepted' ? (ai ? 'وافقتَ على شروط الباقة' : 'وافقتَ على عقد الأتعاب') : (ai && AST[x.status]) || ST[x.status] || x.status) + '</small>' +
+        (x.status === 'accepted' && !x.agreed && ver && !x.withdrawn ? '<p><a href="' + (ai ? '/assistant-plans#terms' : '/fee-agreement') + '" target="_blank">' + (ai ? 'اقرأ شروط الباقة' : 'اقرأ عقد الأتعاب') + '</a> <button type="button" class="btn ghost rq-ok" data-ver="' + esc((ai ? 'ai-' : '') + ver) + '" data-id="' + esc(x.id) + '">' + (ai ? 'قرأت الشروط وأوافق عليها' : 'قرأت العقد وأوافق عليه') + '</button></p>' : '') +
+        (x.agreed && x.status === 'accepted' && !x.withdrawn && /^https:\/\//.test(x.payUrl || '') ? '<p><a class="btn" href="' + esc(x.payUrl) + '" target="_blank" rel="noopener">' + (ai ? 'ادفع قيمة الباقة' : 'ادفع الأتعاب') + '</a></p>' : '') +
         (x.withdrawn ? '<p class="ow-mu">أبلغتَ بالعدول عن الطلب ' + esc(fmt(x.withdrawnAt)) + '، ويُرد ما دفعته خلال أربعة عشر يومًا وفق سياسة الإلغاء.</p>'
           : (x.status !== 'done' && x.status !== 'declined' && x.status !== 'refunded' ? '<p><button type="button" class="btn ghost rq-wd" data-id="' + esc(x.id) + '">العدول عن الطلب</button></p>' : '')) + '</li>'); });
       el.innerHTML = '<h2>طلباتك</h2><ul class="ow-list">' + li.join('') + '</ul>';
@@ -76,7 +83,7 @@
       Array.prototype.forEach.call(el.querySelectorAll('.rq-ok'), function (b) {
         b.onclick = function () {
           b.disabled = true;
-          C.db.collection('requests').doc(b.getAttribute('data-id')).update({ agreed: true, agreedAt: C.firebase.firestore.FieldValue.serverTimestamp(), agreedVer: String(R.fee).slice(0, 20) })
+          C.db.collection('requests').doc(b.getAttribute('data-id')).update({ agreed: true, agreedAt: C.firebase.firestore.FieldValue.serverTimestamp(), agreedVer: b.getAttribute('data-ver').slice(0, 20) })
             .then(mine).catch(function () { b.disabled = false; b.textContent = 'تعذر الحفظ، حاول مجددًا'; });
         };
       });

@@ -6,7 +6,20 @@ const FS = (project) => `https://firestore.googleapis.com/v1/projects/${project}
 
 export function active(d, now = Date.now()) {
   const end = typeof d?.until === "string" ? Date.parse(d.until.length === 10 ? d.until + "T23:59:59+03:00" : d.until) : Number(d?.until);
-  return end >= now ? { lawyer: d.lawyer === true, cap: d.ai > 0 ? Number(d.ai) : 0 } : null;
+  return end >= now ? { lawyer: d.lawyer === true, cap: d.ai > 0 ? Number(d.ai) : 0, end } : null;
+}
+
+/** نهاية الشهر الجاري من شهور الاشتراك، محسوبة من يوم انتهائه لا من أول الشهر الميلادي.
+    فمن اشترك في منتصف الشهر لا يأخذ حصتين. تعيد {key, renews}: اسم المدة، ويوم تجدد الحصة. */
+export function cycle(until, now = Date.now()) {
+  const DAY = 864e5, day = (ms) => new Date(ms + 3 * 36e5).toISOString().slice(0, 10); // بتوقيت الرياض
+  const last = day(until), today = day(now), [y, m, d] = last.split("-").map(Number);
+  for (let i = 0, key = last; ; i++) {
+    const t = new Date(Date.UTC(y, m - 1 - i - 1, 1)), len = new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth() + 1, 0)).getUTCDate();
+    const prev = new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth(), Math.min(d, len))).toISOString().slice(0, 10);
+    if (prev < today || i > 600) return { key, renews: new Date(Date.parse(key) + DAY).toISOString().slice(0, 10) };
+    key = prev;
+  }
 }
 
 /** اشتراك المستخدم الساري أو null. وتعذّر القراءة يعني عدم الاشتراك. */

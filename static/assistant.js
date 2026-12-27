@@ -80,7 +80,7 @@
         return '<li' + (c === conv ? ' class="on"' : '') + '><button type="button" data-c="' + c.id + '">' + esc(c.title) + '</button><button type="button" class="al-x" data-x="' + c.id + '" aria-label="حذف المحادثة: ' + esc(c.title) + '">×</button></li>'; }).join('') || '<li class="note">' + (n ? 'لا نتيجة.' : A.keep ? 'لا محادثات محفوظة.' : 'لا محادثات بعد.') + '</li>') + '</ul>' +
       (proj ? '<button type="button" class="al-l" data-a="rmproj">حذف هذا المشروع (تبقى محادثاته)</button>' : '') +
       (me.sub ? '<button type="button" class="al-l" data-a="mine">مستنداتي المعتمدة</button>' : '') +
-      (me.used !== undefined ? '<p class="note">استُعمل ' + me.used + '% من رصيد هذا الشهر.</p>' : '') +
+      (me.used !== undefined ? '<p class="note">استُعمل ' + me.used + '% من حصتك' + (me.renews ? '، وتتجدد في ' + me.renews.split('-').reverse().map(Number).join('/') : ' هذا الشهر') + '.</p>' : '') +
       '<p class="note">' + (A.keep ? 'تُحفظ المحادثات في هذا المتصفح وحده، والأسماء فيها محجوبة.' : 'لا تُحفظ المحادثة، وتزول بإغلاق الصفحة. انسخ ما تحتاجه.') + '</p>' + (list.length ? '<button type="button" class="al-l" data-a="wipe">مسح كل المحادثات</button>' : '');
     var find = $('.al-find'); find.oninput = function () { side(this.value); var f = $('.al-find'); f.focus(); f.setSelectionRange(f.value.length, f.value.length); };
     $('[data-a=new]', el).onclick = function () { fresh(false); };
@@ -108,7 +108,7 @@
   function view() {
     var m = $('.al-msgs'); top();
     if (!conv || !conv.msgs.length) {
-      m.innerHTML = '<div class="al-hi"><h2>اكتب سؤالك' + (writes() ? '، أو اطلب مستندك' : '') + '</h2>' + (A.members && user && me.member === false ? '<p class="note">المساعد للمشتركين. <a href="/subscription">تعرّف إلى الاشتراك</a>، والبحث في الأنظمة والأحكام متاح للجميع.</p>' : '') + '<p>يفهم كلامك كما تكتبه، ويبحث في أنظمة الموقع وأحكامه وقراراته، ويجيب بالمواد وروابطها.' + (priv ? ' <b>هذه المحادثة سرية: لا تُحفظ حتى في متصفحك.</b>' : '') + '</p><div class="al-start">' +
+      m.innerHTML = '<div class="al-hi"><h2>اكتب سؤالك' + (writes() ? '، أو اطلب مستندك' : '') + '</h2>' + (A.members && user && me.member === false ? '<p class="note">المساعد للمشتركين. <a href="' + (A.plans || '/subscription') + '">تعرّف إلى الاشتراك</a>، والبحث في الأنظمة والأحكام متاح للجميع.</p>' : '') + '<p>يفهم كلامك كما تكتبه، ويبحث في أنظمة الموقع وأحكامه وقراراته، ويجيب بالمواد وروابطها.' + (priv ? ' <b>هذه المحادثة سرية: لا تُحفظ حتى في متصفحك.</b>' : '') + '</p><div class="al-start">' +
         START.filter(function (s) { return !s.d || writes(); }).map(function (s) { return '<button type="button" data-v="' + esc(s.v) + '"><b>' + s.t + '</b><small>' + s.s + '</small></button>'; }).join('') + '</div></div>';
       all('.al-start button').forEach(function (b) { b.onclick = function () { input.text = b.dataset.v; dock(); var t = $('.al-in'), i = t.value.indexOf('…'); t.focus(); if (i >= 0) t.setSelectionRange(i, i + 1); }; });
     } else {

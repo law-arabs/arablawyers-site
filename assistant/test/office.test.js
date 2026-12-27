@@ -29,8 +29,20 @@ test("تعذر القراءة أو خلوها يعني الرفض", async () => 
 
 test("مقاعد الاشتراك الساري تسأل من حصة واحدة، والتجربة والمنتهي والغريب لا حصة لهم", () => {
   const o = { id: "o1", uids: ["a", "b"], plan: "sub", until: Date.now() + 864e5 }, s = seat(15);
-  assert.deepEqual(s(o, "b"), { id: "o1", cap: 15 });
+  assert.deepEqual(s(o, "b"), { id: "o1", cap: 15, end: o.until });
   assert.equal(s({ ...o, ai: 25 }, "a").cap, 25);
   for (const x of [{ ...o, plan: "trial" }, { ...o, until: Date.now() - 1 }, { ...o, closing: 1 }]) assert.equal(s(x, "a"), null);
   assert.equal(s(o, "z"), null);
+});
+
+test("شهر الحصة يُحسب من يوم انتهاء الاشتراك، فلا يأخذ المشترك حصتين في شهر", async () => {
+  const { cycle } = await import("../lib/subs.js");
+  const at = (s) => Date.parse(s + "T12:00:00+03:00"), end = (s) => Date.parse(s + "T23:59:59+03:00");
+  assert.deepEqual(cycle(end("2027-01-14"), at("2026-12-15")), { key: "2027-01-14", renews: "2027-01-15" });
+  assert.equal(cycle(end("2027-01-14"), at("2027-01-01")).key, "2027-01-14"); // عبور أول الشهر لا يجدد
+  assert.equal(cycle(end("2027-02-14"), at("2027-01-01")).key, "2027-01-14"); // والتمديد لا يجدد الحصة الجارية
+  assert.equal(cycle(end("2027-12-14"), at("2026-12-15")).key, "2027-01-14");
+  assert.equal(cycle(end("2027-12-14"), at("2027-01-15")).key, "2027-02-14");
+  assert.equal(cycle(end("2027-03-31"), at("2027-02-10")).key, "2027-02-28");
+  assert.equal(cycle(end("2027-01-14"), end("2027-01-14")).key, "2027-01-14");
 });

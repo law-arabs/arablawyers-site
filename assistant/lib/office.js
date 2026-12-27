@@ -14,7 +14,7 @@ const ends = (until) => typeof until === "string" ? Date.parse(until.length === 
 /** مقعد في اشتراك سارٍ (لا تجربة): يسأل المساعد من حصة الاشتراك المشتركة بين أعضائه. ai من المالك، وإلا فالحصة العامة. */
 export const seat = (usd) => (office, uid, now = Date.now()) => {
   const { uids = [], plan, until, ai, closing } = office;
-  return !closing && plan === "sub" && uids.includes(uid) && ends(until) >= now ? { id: office.id, cap: ai > 0 ? ai : usd } : null;
+  return !closing && plan === "sub" && uids.includes(uid) && ends(until) >= now ? { id: office.id, cap: ai > 0 ? ai : usd, end: ends(until) } : null;
 };
 
 /** حق العضو في الصياغة: محامٍ تحقق المالك من ترخيصه، أو متدرب يشرف عليه محامٍ في المكتب تحقق المالك من ترخيصه. */

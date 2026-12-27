@@ -7,7 +7,7 @@ import { sha256, verifyUser } from "./lib/auth.js";
 import { claude, cost, outOfCredit } from "./lib/llm.js";
 import { officeOf, seat } from "./lib/office.js";
 import { Library } from "./lib/retrieve.js";
-import { subOf, toReview } from "./lib/subs.js";
+import { cycle, subOf, toReview } from "./lib/subs.js";
 export { Quota } from "./lib/quota.js";
 
 const SITE = "https://arablawyers.xyz";
@@ -53,13 +53,16 @@ export default {
     const staff = AUTH.owners.includes(user.hash) || CFG.pro.includes(user.hash);
     const office = !staff && CFG.offices ? await officeOf(user.uid, request.headers.get("Authorization"), AUTH.firebase.projectId) : null;
     // الاشتراك الشهري والسنوي: كل من في مقاعده يسأل من حصة واحدة
-    const seated = !staff && !office && CFG.subs ? await officeOf(user.uid, request.headers.get("Authorization"), AUTH.firebase.projectId, fetch, seat(CFG.limits.planUsd)) : null;
-    const sub = !staff && !office && !seated && CFG.subs ? await subOf(user.uid, request.headers.get("Authorization"), AUTH.firebase.projectId) : null;
+    // ومن له مقعد وباقة مستقلة يسأل من الأكبر حصة
+    const [place, own] = !staff && !office && CFG.subs ? await Promise.all([officeOf(user.uid, request.headers.get("Authorization"), AUTH.firebase.projectId, fetch, seat(CFG.limits.planUsd)), subOf(user.uid, request.headers.get("Authorization"), AUTH.firebase.projectId)]) : [null, null];
+    const sub = own && !(place && place.cap >= (own.cap || CFG.limits.subUsd)) ? own : null, seated = sub ? null : place;
     // subs = "ask": الأسئلة وحدها للمشترك، وتبقى المستندات مغلقة
     const docs = CFG.subs === true, pro = staff || !!office || (docs && !!sub?.lawyer), month = library.today().slice(0, 7), who = await sha256(user.uid);
     // رصيد المكتب أو المشترك وحده، وما ينفقه محسوب أيضًا في سقف الموقع
     const cap = office?.cap || seated?.cap || sub?.cap || CFG.limits.subUsd, team = office || seated, purse = team ? env.QUOTA.get(env.QUOTA.idFromName("o:" + team.id)) : sub ? env.QUOTA.get(env.QUOTA.idFromName("s:" + who)) : null;
-    if (path === "/v1/me") return Response.json({ pro, sub: !!sub && docs, member: !!sub || !!seated || pro, review: !!sub && docs && !pro, ...((sub || seated) && { used: Math.min(100, Math.round((100 * (await purse.spend(month))) / cap)) }), trainee: !!office?.trainee, office: !!office, ...(office && { used: Math.min(100, Math.round((100 * (await purse.spend(month))) / office.cap)) }) }, { headers: h });
+    // حصة الاشتراك تتجدد بشهوره هو، وحصة صياغة المكتب وسقف الموقع بالشهر الميلادي
+    const plan = seated || sub, turn = plan ? cycle(plan.end) : null, term = turn?.key || month;
+    if (path === "/v1/me") return Response.json({ pro, sub: !!sub && docs, member: !!sub || !!seated || pro, review: !!sub && docs && !pro, ...(plan && { used: Math.min(100, Math.round((100 * (await purse.spend(term))) / cap)), renews: turn.renews }), trainee: !!office?.trainee, office: !!office, ...(office && { used: Math.min(100, Math.round((100 * (await purse.spend(month))) / office.cap)) }) }, { headers: h });
     if (CFG.members && !pro && !sub && !seated) return fail(h, 403, "المساعد النظامي للمشتركين. البحث في الأنظمة والأحكام متاح للجميع");
     if (!CFG.live && !pro) return fail(h, 403, "المساعد غير متاح للعموم بعد");
 
@@ -80,7 +83,7 @@ export default {
     let units = UNITS[req.task], shared = office ? 0 : units; // shared: ما حُجز من حصة الموقع
     const mine = env.QUOTA.get(env.QUOTA.idFromName("u:" + who)), site = env.QUOTA.get(env.QUOTA.idFromName("site"));
     if ((await site.spend(month)) >= CFG.limits.usd) return fail(h, 503, PAUSED);
-    if (purse && (await purse.spend(month)) >= cap) return fail(h, 429, team ? "بلغ اشتراك مكتبك حد هذا الشهر. يتجدد أول الشهر القادم، ولمدير المكتب طلب زيادته" : "بلغت حد اشتراكك هذا الشهر. يتجدد أول الشهر القادم");
+    if (purse && (await purse.spend(term)) >= cap) return fail(h, 429, `${team ? "بلغ اشتراك مكتبك حصته" : "بلغت حصة باقتك"} من المساعد. تتجدد ${turn ? "في " + turn.renews.split("-").reverse().map(Number).join("/") : "أول الشهر القادم"}، ${team ? "ولمدير المكتب طلب زيادتها" : "ولك طلب باقة أكبر"}`);
     let q = await mine.take(day, units, limit);
     if (!q.ok) return fail(h, 429, "بلغت حد اليوم. يتجدد بعد منتصف الليل بتوقيت الرياض", { left: q.left });
     if (!office && !(await site.take(day, units, CFG.limits.site)).ok) { await mine.give(day, units); return fail(h, 429, "بلغ الموقع سقف اليوم. حاول غدًا"); }
@@ -115,7 +118,7 @@ export default {
         await Promise.all([mine.give(day, units), shared && site.give(day, shared)]);
         console.error("run", req.task, e?.kind || e?.status || e?.name); // نوع الخطأ وحده
         send({ error: e instanceof BadRequest ? e.message : outOfCredit(e) ? PAUSED : e?.kind === "refusal" ? "تعذر الجواب عن هذا الطلب" : "تعذر إتمام الطلب الآن. حاول بعد قليل" });
-      } finally { if (spent) await Promise.all([site.spend(month, spent), purse?.spend(month, spent)]); await w.close().catch(() => {}); }
+      } finally { if (spent) await Promise.all([site.spend(month, spent), purse?.spend(term, spent)]); await w.close().catch(() => {}); }
     })());
     return new Response(readable, { headers: { ...h, "Content-Type": "application/x-ndjson; charset=utf-8" } });
   },
