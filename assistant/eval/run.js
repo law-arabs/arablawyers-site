@@ -25,7 +25,7 @@ async function one(it) {
     const seen = new Map(); // والسؤال يمر بالحجب أولًا كما في المتصفح
     const library = watched(seen, (q, l) => (row.search ||= []).push({ terms: q.terms, laws: q.laws, got: l.map((s) => s.title) }));
     const r = await run(validate({ task: "ask", question: globalThis.Redact.run(it.q, {}).text }), { library, llm, progress: (s) => (row.stages ||= []).push([s, at()]), part: (p) => { if (!p.start) row.first ??= at(); } });
-    const said = [r.message, r.title, ...r.sections.flatMap((s) => [s.heading, ...s.paragraphs.map((p) => p.text)]), ...r.gaps].filter(Boolean).join("\n");
+    const said = [r.message, r.title, ...r.sections.flatMap((s) => [s.heading, ...s.paragraphs.map((p) => p.text)]), ...r.gaps].filter(Boolean).join("\n").replace(/[\u064B-\u0652]/g, "");
     row.fabricated = await fabricated(r, seen);
     row.missing = it.must.filter((m) => !new RegExp(m).test(said));
     if (it.need) {
