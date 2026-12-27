@@ -312,8 +312,8 @@ def footer():
             + btn("ul", "إبراز الروابط", sv('<path d="M6 4v7a6 6 0 0 0 12 0V4M4 21h16"/>'), ' aria-pressed="false"')
             + btn("rs", "إعادة الضبط", sv('<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>')))
     return f"""<footer class="foot">
-<div class="wrap fcta"><div><b>عندك سؤال عن حقك في النظام السعودي؟</b><span>اطلب استشارة مكتوبة أو مرئية من <a href="/services">صفحة الخدمات</a>، أو اتصل بنا مباشرة.</span></div>
-<div class="fsoc">{f'<a class="wa" href="{WHATSAPP}" rel="noopener" target="_blank">{ico("wa", 16)} راسلنا عبر واتساب</a>' if WHATSAPP else f'<a class="wa" href="tel:{PHONE_INTL}">اتصل بنا {PHONE}</a>'}</div></div>
+<div class="wrap fcta"><div><b>عندك سؤال عن حقك في النظام السعودي؟</b><span>اطلب استشارتك من <a href="/services">صفحة الخدمات</a>، أو اتصل بنا على طول.</span></div>
+<div class="fsoc">{f'<a class="wa" href="{WHATSAPP}" rel="noopener" target="_blank">{ico("wa", 16)} كلّمنا على واتساب</a>' if WHATSAPP else f'<a class="wa" href="tel:{PHONE_INTL}">اتصل بنا {PHONE}</a>'}</div></div>
 <div class="wrap fgrid">
 <div class="fcol fabout"><a class="brand" href="/"><img src="{LOGO_SM}" alt="" width="52" height="52" loading="lazy"><span>{BRAND}<small>{BRAND_SUB}</small></span></a>
 <p>{E(DESC)}</p><p class="fby"><a href="/about"><span><strong>{LAWYER}</strong><small>{LAWYER_LINE}، يشرف على المحتوى</small></span></a></p>
@@ -1566,7 +1566,7 @@ def office_help(n):
     for i, h in enumerate(heads, 1):
         body = body.replace(f"<h2>{h}</h2>", f'<h2 id="h{i}">{h}</h2>', 1)
     toc = "".join(f'<li><a href="#h{i}">{E(h)}</a></li>' for i, h in enumerate(heads, 1))
-    write("/office-help", page("/office-help", f"دليل {OF['name']}", f'<h1>دليل {n}</h1><p class="lead">خطوات العمل من إنشاء المكتب إلى تصدير بياناته.</p><p><a class="btn" href="/office" rel="nofollow">افتح البرنامج</a> <a class="btn ghost" href="/office?demo=1" rel="nofollow">جرّبه ببيانات افتراضية</a> <a class="btn ghost" href="/static/video/offices-w.mp4" data-tour="offices">شرح مصوّر</a></p><script src="/static/tour.js?v={VER}" defer></script><nav aria-label="أقسام الدليل"><ol>{toc}</ol></nav><section class="content">{body}</section>',
+    write("/office-help", page("/office-help", f"دليل {OF['name']}", f'<h1>دليل {n}</h1><p class="lead">خطوة خطوة، من إنشاء مكتبك إلى تصدير بياناته.</p><p><a class="btn" href="/office" rel="nofollow">افتح البرنامج</a> <a class="btn ghost" href="/office?demo=1" rel="nofollow">جرّبه ببيانات افتراضية</a> <a class="btn ghost" href="/static/video/offices-w.mp4" data-tour="offices">شرح مصوّر</a></p><script src="/static/tour.js?v={VER}" defer></script><nav aria-label="أقسام الدليل"><ol>{toc}</ol></nav><section class="content">{body}</section>',
                                "دليل استعمال برنامج إدارة مكاتب المحاماة: إنشاء المكتب واستيراد القضايا وحساب المهل ونتائج الجلسات والقوالب والأتعاب والنسخ الاحتياطي."))
 
 
@@ -1782,7 +1782,7 @@ def main():
 
     cr, crld = crumbs([("الرئيسية", "/"), ("كبسولات قانونية", None)])
     write("/articles/", page("/articles/", "كبسولات قانونية: مقالات مختصرة في الأنظمة السعودية",
-                             f'{cr}<h1>كبسولات قانونية</h1><p class="lead">شرح مختصر ومبسط لأحكام الأنظمة السعودية، مع ذكر المادة والمصدر الرسمي.</p><div class="grid">'
+                             f'{cr}<h1>كبسولات قانونية</h1><p class="lead">حقك في النظام السعودي بكلام مختصر وواضح، ومعه المادة والمصدر الرسمي.</p><div class="grid">'
                              + "".join(card(a, cats) for a in arts) + "</div>",
                              "مقالات قانونية مختصرة ومبسطة في الأنظمة السعودية: العقود، نظام العمل، الإيجار، التعويض، مع ذكر المادة والمصدر الرسمي.",
                              jsonld=[crld]), arts[0]["date"] if arts else None)
@@ -2086,13 +2086,13 @@ def main():
     news_h = (f'<aside class="nws" aria-label="آخر المستجدات"><h2><span class="lv"></span>آخر المستجدات</h2><div class="nws-v"><div class="nws-t"><div class="nws-g">{_one}</div>'
               f'<div class="nws-g" aria-hidden="true">{_one.replace("<a ", "<a tabindex=\"-1\" ")}</div></div></div>'
               f'<a class="nws-all" href="/orders/">كل الأوامر والتعاميم ←</a></aside>') if _nw else ""
-    _sv = ([("/assistant", "✦", "المساعد النظامي", "اسأل سؤالك النظامي، واحصل على جواب مسند بالمادة ومصدرها الرسمي.", "", "جواب بالمادة والمصدر", "اسأل المساعد")] if ASK_LIVE else []) + \
-          ([("/services", "⚖", "الخدمات القانونية", f"استشارات وصياغة مذكرات ومراجعة عقود بأتعاب محددة، يقدمها {LAWYER}.", "", "أتعاب محددة مسبقًا", "تصفح الخدمات")] if SV_LIVE else []) + [
-          ("/saudi-laws/", "§", "مكتبة الأنظمة السعودية", "كل نظام ولائحة مرتبة بالأبواب والمواد، بآخر صيغة بعد التعديلات، مع النص الأصلي ورابط المصدر الرسمي.", f"{len(laws):,}", "نظامًا ولائحة", "افتح المكتبة"),
-          ("/search", "⚖", "الأحكام القضائية تحت المواد", "الأحكام المنشورة مربوطة بالمادة التي استندت إليها، وتُبحث برقمها أو بجملة من منطوقها.", f"{n_judg:,}", "حكمًا مرتبطًا بالمواد", "ابحث في الأحكام"),
-          ("/orders/", "📜", "الأوامر والقرارات والتعاميم", "المراسيم والأوامر والقرارات والتعاميم بنصها وحالة سريانها وما عدّلته أو ألغته.", f"{n_orders:,}", "أمرًا وقرارًا وتعميمًا", "تصفح الأوامر"),
-          ("/tools/deadlines", "⏱", "أدوات المحامي", "حاسبة المهل النظامية، وملفات القضايا بمراجعها ومواعيدها، ومتابعة المواد والتنبيه بتعديلها.", "", "مهلك ومراجعك في مكان واحد", "جرّب حاسبة المهل"),
-          ("/tools/", "🧮", "الحاسبات والنماذج", "الحاسبة العمالية والمواريث والإفلاس، ونماذج صحف الدعاوى والخطابات تُملأ وتُنزّل Word.", "", "تُحسب في متصفحك", "كل الأدوات")]
+    _sv = ([("/assistant", "✦", "المساعد النظامي", "اسأل بكلامك، ويجيك جواب بالمادة ومصدرها الرسمي.", "", "جواب بالمادة والمصدر", "اسأل المساعد")] if ASK_LIVE else []) + \
+          ([("/services", "⚖", "الخدمات القانونية", f"استشارات وصياغة مذكرات ومراجعة عقود بأتعاب مكتوبة قدامك، يقدمها {LAWYER}.", "", "أتعاب محددة مسبقًا", "تصفح الخدمات")] if SV_LIVE else []) + [
+          ("/saudi-laws/", "§", "مكتبة الأنظمة السعودية", "كل نظام ولائحة مرتبة لك بالأبواب والمواد، بآخر صيغة بعد التعديلات، ومعها النص الأصلي ورابط المصدر الرسمي.", f"{len(laws):,}", "نظامًا ولائحة", "افتح المكتبة"),
+          ("/search", "⚖", "الأحكام القضائية تحت المواد", "الأحكام المنشورة مربوطة بالمادة اللي استندت لها، وتلقاها برقمها أو بجملة من منطوقها.", f"{n_judg:,}", "حكمًا مرتبطًا بالمواد", "ابحث في الأحكام"),
+          ("/orders/", "📜", "الأوامر والقرارات والتعاميم", "المراسيم والأوامر والقرارات والتعاميم بنصها، وهل هي سارية، ووش عدّلت أو ألغت.", f"{n_orders:,}", "أمرًا وقرارًا وتعميمًا", "تصفح الأوامر"),
+          ("/tools/deadlines", "⏱", "أدوات المحامي", "احسب مهلك النظامية، واجمع مراجع قضيتك ومواعيدها، وننبّهك إذا تعدّلت مادة تتابعها.", "", "مهلك ومراجعك في مكان واحد", "جرّب حاسبة المهل"),
+          ("/tools/", "🧮", "الحاسبات والنماذج", "الحاسبة العمالية والمواريث والإفلاس، ونماذج صحف الدعاوى والخطابات تعبّيها وتنزّلها Word.", "", "تُحسب في متصفحك", "كل الأدوات")]
     _sl = []
     for i, (h, ic, t, d, n, nl, cta) in enumerate(_sv):
         _sl.append(f'<a class="sl sv-sl{" on" if i == 0 else ""}" href="{h}" role="group" aria-roledescription="slide" aria-label="{i + 1} من {len(_sv)}">'
@@ -2110,15 +2110,15 @@ def main():
                                          "n": {"laws": len(laws), "hukm": n_hukm, "orders": n_orders, "tpl": n_tpl}})
     home = f"""{home_top}
 <ul class="stats sx"><li><b data-n="{len(laws)}">{len(laws):,}</b><span>نظامًا ولائحة</span></li><li><b data-n="{n_arts}">{n_arts:,}</b><span>مادة نظامية</span></li><li><b data-n="{n_hukm}">{n_hukm:,}</b><span>حكمًا قضائيًا بنصه الكامل</span></li><li><b data-n="{n_orders}">{n_orders:,}</b><span>أمرًا وقرارًا وتعميمًا</span></li></ul>
-<section class="pk-tour" aria-labelledby="pk-tour-t"><div><h2 id="pk-tour-t">مرجع يُراجَع فيه المصدر</h2><p class="pk-tp">النص كما نُشر رسميًا، وما طرأ عليه، وما طبّقته المحاكم منه.</p>
-<dl><div><dt>النص من مصدره</dt><dd>كل نظام برابطه لدى الجهة التي نشرته، وتاريخ تحديث نسخته.</dd></div>
-<div><dt>المادة بآخر صيغة</dt><dd>تُدمج التعديلات في النص، ويبقى الأصل وتعديلاته بتواريخها تحت المادة.</dd></div>
-<div><dt>الأحكام تحت المواد</dt><dd>{n_judg:,} حكمًا منشورًا مربوطًا بالمادة التي استند إليها.</dd></div>
-<div><dt>بحث واحد</dt><dd>بالرقم، أو بجملة من النص، أو بمعنى سؤالك.</dd></div></dl></div>
+<section class="pk-tour" aria-labelledby="pk-tour-t"><div><h2 id="pk-tour-t">مرجع تقدر ترجع لمصدره</h2><p class="pk-tp">النص مثل ما انتشر رسميًا، ووش تغيّر فيه، وكيف طبّقته المحاكم.</p>
+<dl><div><dt>النص من مصدره</dt><dd>كل نظام معه رابطه عند الجهة اللي نشرته، وتاريخ تحديث نسخته.</dd></div>
+<div><dt>المادة بآخر صيغة</dt><dd>ندمج لك التعديلات في النص، ويبقى الأصل وتعديلاته بتواريخها تحت المادة.</dd></div>
+<div><dt>الأحكام تحت المواد</dt><dd>{n_judg:,} حكمًا منشورًا، كل واحد مربوط بالمادة اللي استند لها.</dd></div>
+<div><dt>بحث واحد</dt><dd>دوّر بالرقم، أو بجملة من النص، أو بمعنى سؤالك.</dd></div></dl></div>
 <div class="hx-sld"><div class="sld" data-sld aria-roledescription="carousel" aria-label="خدمات الموقع وأدواته">{slides_h}</div></div></section>
 <div class="pk-duo"><section class="me me2"><div class="emb"><span class="ring" aria-hidden="true"></span><img class="emb-img" src="{EMBLEM}" alt="{BRAND}" width="150" height="150" loading="lazy"></div>
 <div><h2>{BRAND}</h2><p class="role">{E(COMPANY_LINE)}</p>
-<p>المحامي المسؤول: {LAWYER}، {LAWYER_LINE}. يُبنى المحتوى على النصوص النظامية المنشورة رسميًا، ويُذكر فيه النظام ورقم المادة والمصدر.</p>
+<p>المحامي المسؤول: {LAWYER}، {LAWYER_LINE}. نبني المحتوى على النصوص النظامية المنشورة رسميًا، ونكتب لك النظام ورقم المادة والمصدر.</p>
 <p class="me-btns">{'<a class="btn" href="/services">الخدمات القانونية</a>' if SV_LIVE else '<a class="btn" href="/about">عن الشركة</a>'}<a class="btn ghost" href="/contact">تواصل معنا</a></p></div></section>
 <div class="pk-news">{news_h}</div></div>
 <script src="/static/dsearch.js?v={VER}" defer></script><script src="/static/lsearch.js?v={VER}" defer></script><script src="/static/home.js?v={VER}" defer></script><script src="/static/tour.js?v={VER}" defer></script>
@@ -2313,10 +2313,10 @@ def main():
                               "تعريف مبسط بالتحكيم في السعودية: اتفاقه وهيئته ومدة حكمه والطعن فيه وتنفيذه، بالإحالة إلى نظام التحكيم.",
                               None, arb_ld, full_title=True))
     contact = f"""<h1>تواصل معنا</h1>
-<p class="lead">لملاحظاتك على المحتوى أو للتواصل العام، راسلنا عبر منصاتنا أدناه.</p>
-{'<p><button type="button" class="btn" data-support hidden>اسأل خدمة العملاء الآن</button></p>' if SUP_ON else ""}
+<p class="lead">حيّاك الله. عندك ملاحظة على المحتوى أو تبغى تتواصل معنا؟ تلقانا على منصاتنا تحت.</p>
+{'<p><button type="button" class="btn" data-support hidden>اسأل خدمة العملاء الحين</button></p>' if SUP_ON else ""}
 {f'<p><a class="btn" href="{WHATSAPP}" rel="noopener" target="_blank">راسلنا على واتساب</a></p>' if WHATSAPP else ""}
-<p class="note">لا تُرسل مستندات أو تفاصيل قضية عبر هذه القنوات قبل الاتفاق على الخدمة. ومراسلتنا لا توقف أي ميعاد نظامي.</p>
+<p class="note">لا ترسل مستندات أو تفاصيل قضيتك من هذه القنوات قبل ما نتفق على الخدمة. ومراسلتنا ما توقف أي ميعاد نظامي.</p>
 <h2>المنصات</h2><ul>{soc_list}</ul>"""
     write("/contact", page("/contact", "تواصل معنا", contact, f"تواصل مع {NAME} عبر منصات التواصل."))
 
@@ -2466,26 +2466,36 @@ def main():
                            + (f'<p><b>لا تشمل:</b> {E(x["out"])}</p>' if x.get("out") else "")
                            + (f'<p><b>المستندات المطلوبة:</b> {E(x["docs"])}</p>' if x.get("docs") else "")
                            + f'<p class="svc-price">الأتعاب: {E(x["price"])}</p><p class="meta">التسليم: {E(x["time"])}</p>'
-                           f'<p><a class="btn ghost" href="/request?s={E(x["id"])}" rel="nofollow">اطلب هذه الخدمة</a></p></div>' for x in SV["services"])
-        write("/services", page("/services", "الخدمات القانونية", f"<h1>الخدمات القانونية</h1>{hid}{pre}<div class=\"svc-grid\">{cards_sv}</div>"
-                                f'<p><a class="btn" href="/request" rel="nofollow">اطلب الخدمة</a></p>', "الخدمات القانونية المدفوعة.", index=SV_LIVE))
-        cards_pl = "".join(f'<div class="svc-card"><h2>{E(x["title"])}</h2><p>{E(x["desc"])}</p>'
-                           + (f'<p>{E(OF["line"][x["id"]])} <a href="/law-office">تفاصيل البرنامج</a></p>' if OF and x["id"] in OF["line"] else "")
-                           + f'<p class="svc-price">{E(x["price"])}</p>'
-                           f'<p><a class="btn ghost" href="/request?s={E(x["id"])}" rel="nofollow">اشترك</a></p></div>' for x in SV["plans"])
+                           f'<p><a class="btn ghost" href="/request?s={E(x["id"])}" rel="nofollow">اطلب هذي الخدمة</a></p></div>' for x in SV["services"])
+        write("/services", page("/services", "الخدمات القانونية", f"<h1>الخدمات القانونية</h1><p class=\"lead\">حيّاك الله. اختر الخدمة اللي تحتاجها، وأتعابها ومدتها مكتوبة قدامك قبل ما تطلب. وما يلزمك شي إلا بعد ما نقبل طلبك وتوافق أنت على العقد.</p>{hid}<div class=\"svc-grid\">{cards_sv}</div>"
+                                f'<h2>مو متأكد أي خدمة تناسبك؟</h2><p>اكتب لنا وش صار معك ووش تبغى توصل له، ونرد عليك خلال {E(SV.get("reply_days", ""))}.</p><p><a class="btn" href="/request" rel="nofollow">اطلب الخدمة</a></p>{pre}', "استشارة قانونية مكتوبة أو هاتفية، وصياغة العقود والمذكرات ومراجعتها، والإنذارات، والترافع أمام المحاكم السعودية، بأتعاب معلنة قبل الطلب.", index=SV_LIVE))
+        # بطاقتان: البرنامج وحده، والبرنامج مع الاستشارات، وفي كل بطاقة الشهري والسنوي. الأسعار والمقاعد من services.json وoffice.json
+        _pl = {x["id"]: x for x in SV["plans"]}
+        _seat = {x["id"]: x["seats"] for x in OF["plans"]} if OF else {}
+
+        def plan_card(m, y, t, lead, gives):
+            opt = "".join(f'<a class="op-pr" href="/request?s={i}" rel="nofollow"><span>{nm}</span><b>{E(_pl[i]["price"].rsplit(" ", 1)[0])}</b>'
+                          + (f'<small>حتى {_op.WORD[_seat[i]]} مستخدمين</small>' if i in _seat else "") + '<em>اشترك</em></a>' for i, nm in ((m, "شهري"), (y, "سنوي")))
+            return (f'<div class="svc-card"><h2>{t}</h2><p>{lead}</p><ul>{"".join(f"<li>{g}</li>" for g in gives)}</ul>'
+                    f'<div class="op-prs">{opt}</div></div>')
+        _prog = f'{E(OF["name"]) if OF else "البرنامج"} كامل، ومعه صفحة لكل عميل. <a href="/law-office">تفاصيل البرنامج</a>'
+        cards_pl = (plan_card("plan-office-m", "plan-office-y", "البرنامج وحده", "للمكتب اللي يبغى يرتّب شغله وقضاياه.", [_prog, "بدون استشارات", "والسنوي بسعر عشرة أشهر"])
+                    + plan_card("plan-monthly", "plan-yearly", "البرنامج مع الاستشارات", "للمكتب أو المنشأة أو الفرد اللي يحتاج رأي قانوني كل شهر.",
+                                [_prog, "استشارتان مكتوبتان قصيرتان كل شهر، حتى صفحة لكل وحدة", "استشارة هاتفية 30 دقيقة كل شهر", "خصم 15% على بقية الخدمات", "وفي السنوي: سعر عشرة أشهر، ومراجعة عقد حتى 15 صفحة دون مقابل"]))
         trial_pl = ""
         if OF and SV_LIVE:  # التجربة قبل الاشتراك: النص نفسه في الرئيسية (tools/home.py)
-            trial_pl = (f'<section class="svc-card tr-box"><h2>جرّب 24 ساعة قبل أن تشترك</h2>{_hm.trial_box(OF)[0]}'
-                        '<p><a class="btn" href="/office" rel="nofollow">ابدأ تجربة 24 ساعة</a> <a class="btn ghost" href="/office?demo=1" rel="nofollow">شاهد البرنامج ببيانات افتراضية</a></p></section>')
-        sub_faq = [("كيف يتم الاشتراك؟", f"تختار المدة وترسل الطلب من حسابك، ويصلك الرد خلال {SV['reply_days']}. ثم تقرأ العقد وتوافق عليه من صفحة طلبك، وتصلك بعدها طريقة السداد، ويُفعَّل الاشتراك على حسابك نفسه. والسداد المباشر داخل الموقع لم يُفعَّل بعد."),
-                   ("هل تنتقل بيانات التجربة إلى الاشتراك؟", "نعم. يُفعَّل الاشتراك على مكتبك نفسه بما أدخلته فيه."),
-                   ("ماذا يبقى لي إذا انتهى الاشتراك؟", "تتوقف الإضافة والتعديل، وتبقى القراءة والتصدير والحذف متاحة. ولا تُحذف بيانات مكتبك قبل إشعارك بالبريد ومضي تسعين يومًا على الإشعار."),
-                   ("هل تُرحَّل الاستشارات التي لم أستعملها؟", "لا. حصة كل شهر تنتهي بانتهائه.")]
+            trial_pl = (f'<section class="svc-card tr-box"><h2>جرّب 24 ساعة قبل ما تشترك</h2>{_hm.trial_box(OF)[0]}'
+                        '<p><a class="btn" href="/office" rel="nofollow">ابدأ تجربة 24 ساعة</a> <a class="btn ghost" href="/office?demo=1" rel="nofollow">شوف البرنامج ببيانات افتراضية</a></p></section>')
+        sub_faq = [("كيف أشترك؟", f"تختار المدة وترسل الطلب من حسابك، ونرد عليك خلال {SV['reply_days']}. بعدها تقرا العقد وتوافق عليه من صفحة طلبك، وتوصلك طريقة السداد، ونفعّل الاشتراك على حسابك نفسه. والدفع داخل الموقع ما تفعّل إلى الآن."),
+                   ("أي اشتراك يناسبني؟", "إذا تبغى ترتّب شغل مكتبك وبس، خذ البرنامج وحده. وإذا تحتاج رأي قانوني كل شهر، لمكتبك أو لمنشأتك أو لنفسك، خذ البرنامج مع الاستشارات."),
+                   ("بيانات التجربة تنتقل معي للاشتراك؟", "نعم. نفعّل الاشتراك على مكتبك نفسه، بكل اللي دخّلته فيه."),
+                   ("وش يبقى لي إذا انتهى الاشتراك؟", "تتوقف الإضافة والتعديل، وتقدر تقرا بياناتك وتصدّرها وتحذفها. وما نحذف بيانات مكتبك إلا بعد إشعارك بالبريد ومرور تسعين يومًا على الإشعار."),
+                   ("لو ما استعملت استشارات الشهر، تترحّل؟", "لا. حصة كل شهر تنتهي بنهايته.")]
         tbl = _op.compare(OF, SV) if OF and SV_LIVE else ""
-        write("/subscription", page("/subscription", "الاشتراك الشهري والسنوي لمكاتب المحاماة والأفراد", f'<h1>الاشتراك</h1><p class="lead">{E(OF["name"]) if OF else "الخدمات القانونية"} والمساندة القانونية في اشتراك واحد، شهريًا أو سنويًا.</p>{hid}<div class="svc-grid op-g2">{cards_pl}</div>'
-                                    + (f"<h2>ما الفرق بينها؟</h2>{tbl}" if tbl else "") + trial_pl + f"<h2>أسئلة عن الاشتراك</h2>{_op.faqs(sub_faq)}{pre}"
+        write("/subscription", page("/subscription", "الاشتراك الشهري والسنوي لمكاتب المحاماة والأفراد", f'<h1>الاشتراك</h1><p class="lead">خذ {E(OF["name"]) if OF else "الخدمات القانونية"} وحده، أو خذه مع استشارات قانونية كل شهر. شهري أو سنوي، على راحتك.</p>{hid}<div class="svc-grid op-g2">{cards_pl}</div>'
+                                    + (f"<h2>وش الفرق بينها؟</h2>{tbl}" if tbl else "") + trial_pl + f"<h2>أسئلة عن الاشتراك</h2>{_op.faqs(sub_faq)}{pre}"
                                     '<p class="note">يُجدَّد الاشتراك بعد إشعارك قبل التجديد، ويمكنك إلغاؤه فيسري الإلغاء في نهاية المدة الجارية.</p>',
-                                    "اشتراك شهري أو سنوي يشمل برنامج إدارة مكاتب المحاماة واستشارتين مكتوبتين واستشارة هاتفية كل شهر، وخصمًا على بقية الخدمات. وتجربة 24 ساعة دون بيانات دفع.",
+                                    "اشتراك شهري أو سنوي في برنامج إدارة مكاتب المحاماة وحده، أو مع استشارتين مكتوبتين واستشارة هاتفية كل شهر وخصم على بقية الخدمات. وتجربة 24 ساعة دون بيانات دفع.",
                                     jsonld=[_op.ld_faq(sub_faq)], index=SV_LIVE, extra_head=OP_CSS))
         if OF:
             build_office()
@@ -2525,7 +2535,7 @@ def main():
                               "plans": [{"id": x["id"], "t": f'{x["title"]} ({x["price"]})', "p": x["price"], "d": (OF["line"].get(x["id"], "") + " " if OF else "") + x["desc"]} for x in SV.get("plans", [])],
                               "help": [{"id": "support", "t": "بلاغ عن الموقع (دون أتعاب)"}],
                               **({"aiv": AI["ver"], "ai": [{"id": f'ai-{x["id"]}-{k}', "t": f'باقة المساعد {x["title"]}، {w} ({x[p]:,} ريالًا)'} for x in ai_on for k, w, p in (("m", "شهريًا", "month"), ("y", "سنويًا", "year"))]} if ai_on else {})}, ensure_ascii=False)
-        req = (f'<h1>اطلب خدمة قانونية</h1>{hid}{pre}'
+        req = (f'<h1>اطلب خدمة قانونية</h1><p class="lead">اكتب لنا وش تحتاج، ونرد عليك بالقبول أو الاعتذار خلال {E(SV.get("reply_days", ""))}. وإرسال الطلب ما يلزمك بأي مبلغ.</p>{hid}{pre}'
                '<div id="al-req" class="acc-card"><p>جارٍ التحميل…</p><noscript>يتطلب النموذج تفعيل JavaScript.</noscript></div>'
                '<p class="note">لا تُرسل في الطلب أرقام هوية أو حسابات بنكية أو كلمات مرور. يُعامل الطلب بسرية، '
                'ولا يُعد إرساله قبولًا للتوكيل ولا التزامًا بأتعاب.</p>'
@@ -2585,7 +2595,7 @@ def main():
     calc = f"""{crumbs([("الرئيسية", "/"), ("الحاسبات", "/tools/"), ("الحاسبة العمالية", None)])[0]}
 <article class="post calc">
 <h1>حاسبة نهاية الخدمة: حساب مكافأة نهاية الخدمة وكل المستحقات وفق نظام العمل السعودي</h1>
-<p class="lead">احسب تقديريًا مكافأة نهاية الخدمة، وأجر الإجازات غير المستعملة، والأجور المتأخرة، والأجر الإضافي، وتعويض مهلة الإشعار، والتعويض عن الإنهاء لسبب غير مشروع، مع موعد التسوية، وفق {ar(84)} وما بعدها من نظام العمل.</p>
+<p class="lead">احسب حقك التقديري: مكافأة نهاية الخدمة، وأجر الإجازات غير المستعملة، والأجور المتأخرة، والأجر الإضافي، وتعويض مهلة الإشعار، والتعويض عن الإنهاء لسبب غير مشروع، مع موعد التسوية، وفق {ar(84)} وما بعدها من نظام العمل.</p>
 <form id="eosf" class="eos" data-law="{LW}" onsubmit="return false">
 <fieldset><legend>1. الأجر</legend>
 <div class="row2"><label>الأجر الأساسي الشهري<input id="wb" type="number" min="0" step="any" inputmode="decimal" placeholder="مثال: 6000"></label>
@@ -2678,7 +2688,7 @@ def main():
     mw = f"""{crumbs([("الرئيسية", "/"), ("الحاسبات", "/tools/"), ("حاسبة المواريث", None)])[0]}
 <article class="post calc">
 <h1>حاسبة المواريث: حساب الميراث وتقسيم التركة وفق نظام الأحوال الشخصية السعودي</h1>
-<p class="lead">احسب نصيب كل وارث بالكسر والنسبة والمبلغ، مع الحجب والعول والرد وذوي الأرحام والحمل، وحل مفصل بأصل المسألة وتصحيحها، وكل حكم مربوط بمادته من {pa(197)} وما بعدها.</p>
+<p class="lead">اعرف نصيب كل وارث بالكسر والنسبة والمبلغ، مع الحجب والعول والرد وذوي الأرحام والحمل، وحل مفصل بأصل المسألة وتصحيحها، وكل حكم مربوط بمادته من {pa(197)} وما بعدها.</p>
 <form id="mw" class="eos mw" data-law="{PSL}" onsubmit="return false">
 <fieldset><legend>1. التركة (اختياري لحساب المبالغ)</legend>
 <p class="hint">أضف أموال المتوفى بأنواعها: نقد، وعقار، وأسهم، وحصص، وذهب، ومركبات، وغيرها، بقيمتها التقديرية، وكميتها إن شئت، لتظهر حصة كل وارث من كل عنصر.</p>
@@ -3217,7 +3227,7 @@ def main():
     dl_body = f"""{crumbs([("الرئيسية", "/"), ("الحاسبات", "/tools/"), ("حاسبة المهل النظامية", None)])[0]}
 <article class="post calc">
 <h1>حاسبة المهل النظامية: مواعيد الاعتراض والتظلم والدعاوى</h1>
-<p class="lead">اختر الإجراء واكتب تاريخ بدء المهلة، فتظهر لك مواعيده بالميلادي والهجري مع المادة التي تقررها. ثم احفظ الموعد في ملف قضيتك أو في تقويمك، ويصلك تذكير به على بريدك.</p>
+<p class="lead">اختر الإجراء واكتب تاريخ بدء المهلة، وتطلع لك مواعيده بالميلادي والهجري ومعها المادة اللي تقررها. بعدها احفظ الموعد في ملف قضيتك أو تقويمك، ونذكّرك به على بريدك.</p>
 <p class="note dl-warn" role="note"><b>للاسترشاد فقط:</b> الحاسبة أداة مساعدة، وليست استشارة قانونية، ولا يُعتمد عليها وحدها في حفظ حق أو ميعاد. اقرأ نص المادة المبيّن مع كل مهلة، وتحقق من تعديلاته ومن تاريخ التبليغ في أوراقك، وراجع محاميًا قبل فوات الموعد بوقت كافٍ. وقد تسري على حالتك مهلة أقصر أو نص خاص.</p>
 <form id="dlf" class="eos" onsubmit="return false">
 <fieldset><legend>1. الإجراء</legend><label>ما الذي تريد حساب مهلته؟<select id="dlr"><option value="">اختر…</option>{dl_opts}</select></label></fieldset>
@@ -3397,10 +3407,10 @@ def main():
     gr = [g for g in gr if g[3]]
     tp_cr, tp_ld = crumbs([("الرئيسية", "/"), ("النماذج", None)])
     write("/templates/", page("/templates/", f"نماذج قانونية جاهزة Word مجانًا: {n_tpl} نموذجًا من العقود والدعاوى والخطابات", f"""{tp_cr}
-<h1>النماذج الإرشادية</h1><p class="lead">{n_tpl} نموذجًا في {len(gr)} قسمًا: عقود، ودعاوى ومذكرات، وإنذارات ومطالبات، وخطابات وقرارات. تُملأ في المتصفح وتُطبع أو تُنزّل Word أو تُحفظ في ملف القضية، ومعها الأحكام النظامية التي تحتاجها قبل استعمالها.</p>
+<h1>النماذج الإرشادية</h1><p class="lead">{n_tpl} نموذجًا في {len(gr)} قسمًا: عقود، ودعاوى ومذكرات، وإنذارات ومطالبات، وخطابات وقرارات. تعبّيها من متصفحك وتطبعها أو تنزّلها Word أو تحفظها في ملف القضية، ومعها الأحكام النظامية اللي تحتاجها قبل ما تستعملها.</p>
 <div class="libbar" role="search"><input id="tq" type="search" placeholder="ابحث في النماذج، مثال: عقد مقاولة" aria-label="بحث في النماذج"></div>
 <nav class="ktabs tp-tabs" aria-label="أقسام النماذج">{"".join(f'<a class="chip" href="#{c}">{ic} {E(n)} ({len(l)})</a>' for c, ic, n, l in gr)}</nav>
-<p id="tq0" class="note" hidden>لا يوجد نموذج بهذه الكلمات. جرّب كلمة أخرى.</p>
+<p id="tq0" class="note" hidden>ما لقينا نموذج بهذي الكلمات. جرّب كلمة ثانية.</p>
 {"".join(f'<section class="lfold tp-g" id="{c}"><h2>{ic} {E(n)} <small>({len(l)})</small></h2><div class="tools">{"".join(tcard[k] for k in l)}</div></section>' for c, ic, n, l in gr)}{TPL_NOTE}
 <script>(function(){{var q=document.getElementById('tq'),G=[].slice.call(document.querySelectorAll('.tp-g')),z=document.getElementById('tq0');
 function n(s){{return s.replace(/[\u064B-\u0652\u0640]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').toLowerCase();}}
@@ -3414,14 +3424,14 @@ q.addEventListener('input',function(){{var w=n(q.value).split(/\\s+/).filter(Boo
 
     # ---------- صفحة الحاسبات ----------
     tl = f"""{crumbs([("الرئيسية", "/"), ("الحاسبات", None)])[0]}
-<h1>الحاسبات القانونية</h1><p class="lead">أدوات مجانية تحسب الحقوق وفق الأنظمة السعودية، مع ذكر المادة لكل نتيجة.</p>
+<h1>الحاسبات القانونية</h1><p class="lead">أدوات مجانية تحسب لك حقك على الأنظمة السعودية، ومع كل نتيجة مادتها.</p>
 {TOOLS_HTML}
-<h2>النماذج الإرشادية</h2><p>خطابات تُملأ وتُطبع في المتصفح، ومعها الأحكام النظامية التي تحتاجها قبل الإرسال.</p>
+<h2>النماذج الإرشادية</h2><p>خطابات تعبّيها وتطبعها من متصفحك، ومعها الأحكام النظامية اللي تحتاجها قبل ما ترسلها.</p>
 <section class="tools">{"".join([v for kk, v in tcard.items() if kk != "bk"][:6])}</section><p><a href="/templates/">كل النماذج ←</a></p>
-<h2>كيف تعمل الحاسبات؟</h2>
-<ul><li>تعمل الحسابات كلها داخل متصفحك، ولا تُرسل بياناتك إلى أي خادم.</li>
-<li>تذكر كل نتيجة المادة النظامية التي بُنيت عليها، مع رابط نصها الكامل في <a href="/saudi-laws/">مكتبة الأنظمة</a>.</li>
-<li>في حاسبتي المواريث والعمالية تُحفظ المسألة في الرابط، فتطبعها أو تنزلها ملف PDF أو تشاركها كما هي.</li></ul>
+<h2>كيف تشتغل الحاسبات؟</h2>
+<ul><li>الحساب كله داخل متصفحك، وبياناتك ما تنرسل لأي خادم.</li>
+<li>مع كل نتيجة المادة النظامية اللي انبنت عليها، ومعها رابط نصها الكامل في <a href="/saudi-laws/">مكتبة الأنظمة</a>.</li>
+<li>في حاسبتي المواريث والعمالية تنحفظ المسألة في الرابط، وتقدر تطبعها أو تنزّلها PDF أو تشاركها مثل ما هي.</li></ul>
 <section class="faq"><h2>أسئلة شائعة عن الحاسبات</h2>{"".join(f"<details><summary>{E(q)}</summary><p>{E(x)}</p></details>" for q, x in tools_faq)}</section>
 <p class="note">النتائج إرشادية تعين على فهم الحق وتقديره، ولا تغني عن دراسة الحالة بمستنداتها.</p>"""
     tools_ld = [crumbs([("الرئيسية", "/"), ("الحاسبات", None)])[1],
@@ -3432,7 +3442,7 @@ q.addEventListener('input',function(){{var w=n(q.value).split(/\\s+/).filter(Boo
           "حاسبات قانونية مجانية وفق الأنظمة السعودية: حاسبة المواريث الشرعية، والحاسبة العمالية، وحاسبة المهل النظامية، وحاسبات الإفلاس للتوزيع وتصويت الدائنين وتجهيز المطالبة.",
           None, tools_ld))
     search = r"""<h1>البحث في الموقع</h1>
-<p class="lead">ابحث باسم النظام أو اللائحة، أو بكلمات من نص المادة، أو اكتب اسم النظام ورقم المادة (مثل: نظام العمل 77). وابحث في الأحكام القضائية والأوامر والمراسيم والقرارات والتعاميم والمبادئ وصفحات مدونات اللجان برقمها أو بجزء منه أو بأي جملة من نصها، وضع الجملة بين علامتي تنصيص "…" لتطابقها بلفظها. البحث لا يتأثر بالهمزات والتاء المربوطة والتشكيل.</p>
+<p class="lead">دوّر باسم النظام أو اللائحة، أو بكلمات من نص المادة، أو اكتب اسم النظام ورقم المادة (مثل: نظام العمل 77). ودوّر كذلك في الأحكام القضائية والأوامر والمراسيم والقرارات والتعاميم والمبادئ وصفحات مدونات اللجان برقمها أو بجزء منه أو بأي جملة من نصها، وحط الجملة بين علامتي تنصيص "…" عشان تطلع لك بلفظها. والبحث ما يتأثر بالهمزات والتاء المربوطة والتشكيل.</p>
 <form class="hsearch big" role="search" onsubmit="return false"><input id="q" type="search" name="q" data-ls placeholder="مثال: فسخ العقد، نظام العمل 77، رقم حكم أو قرار" aria-label="بحث" autofocus></form>
 <div id="sdir"></div>
 <a id="askai" class="toolcta" href="/assistant" hidden><b>اسأل المساعد</b> <span></span><small>جواب من نصوص الأنظمة والأحكام بروابطها، يعدّه الذكاء الاصطناعي</small></a>
@@ -3499,7 +3509,7 @@ fetch('/search-index.json').then(function(r){return r.json();}).then(function(d)
     (OUT / "search.html").write_text(page("/search", "البحث", search, "ابحث في كبسولات قانونية ومكتبة الأنظمة السعودية.", index=False), encoding="utf-8")
 
     (OUT / "404.html").write_text(page("/404", "الصفحة غير موجودة",
-                                       '<h1>الصفحة غير موجودة</h1><p>ربما نُقلت الصفحة. <a href="/">العودة للرئيسية</a> أو <a href="/articles/">تصفح الكبسولات</a>.</p>',
+                                       '<h1>الصفحة غير موجودة</h1><p>ما لقينا الصفحة اللي تبغاها، ويمكن انتقلت. <a href="/">ارجع للرئيسية</a> أو <a href="/articles/">تصفّح الكبسولات</a>.</p>',
                                        index=False), encoding="utf-8")
 
     # ---------- RSS ----------
@@ -3663,7 +3673,7 @@ fetch('/search-index.json').then(function(r){return r.json();}).then(function(d)
     }, ensure_ascii=False), encoding="utf-8")
     (OUT / "sw.js").write_text((ROOT / "static/sw.js").read_text(encoding="utf-8").replace("__VER__", VER), encoding="utf-8")
     write("/offline", page("/offline", "لا يوجد اتصال", """<h1>لا يوجد اتصال بالإنترنت</h1>
-<p class="lead">هذه الصفحة لم تُحفظ على جهازك من قبل. تبقى آخر الصفحات التي فتحتها متاحة دون اتصال.</p>
+<p class="lead">هذه الصفحة ما انحفظت على جهازك من قبل. بس آخر الصفحات اللي فتحتها تقدر تقراها بدون اتصال.</p>
 <p><button type="button" class="btn" onclick="location.reload()">أعد المحاولة</button></p>""", "لا يوجد اتصال بالإنترنت.", index=False))
     urls[:] = [u for u in urls if u[0] != "/offline"]
     (OUT / "robots.txt").write_text(f"User-agent: *\nAllow: /\nDisallow: /owner\nDisallow: /admin/\n\nSitemap: {SITE}/sitemap.xml\n" + "".join(f"Sitemap: {SITE}/{m}\n" for m in hukm_maps), encoding="utf-8")

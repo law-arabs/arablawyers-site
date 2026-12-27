@@ -32,7 +32,7 @@ window.ALCTX={auth:{currentUser:u,onAuthStateChanged:function(f){f(u)}},db:{coll
     ok(await p.evaluate(() => { const r = document.querySelector('.sc').getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight + 1 && document.documentElement.scrollWidth <= innerWidth; }), 'النافذة خارج الشاشة');
     ok(await p.evaluate(() => document.querySelector('.sc-list').scrollTop) === 0, 'لا تبدأ من الترحيب');
     ok(/اختر مشكلتك/.test(await ask('عندي مشكلة')), 'مشكلة بلا تحديد');
-    ok(/690/.test(await ask('بكم الاستشارة المكتوبة')) , 'سعر الاستشارة المكتوبة'); await shot('2');
+    ok(/390/.test(await ask('بكم الاستشارة المكتوبة')) , 'سعر الاستشارة المكتوبة'); await shot('2');
     ok(/7055757129/.test(await ask('مين صاحب الموقع وهل هو مرخص')), 'من يدير الموقع');
     ok(/حكم نظامي/.test(await ask('فصلوني من الشغل بعد سنتين بدون سبب وش حقوقي يا زقزوق')), 'السؤال النظامي'); await shot('3');
     ok(/^\/assistant#q=/.test(await last().locator('a').first().getAttribute('href')), 'رابط المساعد');

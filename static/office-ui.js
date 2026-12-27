@@ -21,7 +21,7 @@
   function url(u) { return /^(https:\/\/|\/(?![\/\\]))/.test(u || '') ? u : ''; }
   function ms(t) { return t && t.toMillis ? t.toMillis() : +new Date(t || 0); }
   function tag(t, c) { return '<span class="tg ' + (c || '') + '">' + esc(t) + '</span>'; }
-  function UL(a, f) { return a.length ? '<ul class="ls">' + a.map(f).join('') + '</ul>' : '<p class="em">لا يوجد شيء هنا.</p>'; }
+  function UL(a, f) { return a.length ? '<ul class="ls">' + a.map(f).join('') + '</ul>' : '<p class="em">ما فيه شي هنا.</p>'; }
   function toast(t) { var e = document.querySelector('.ts'); if (e) e.remove(); e = document.createElement('div'); e.className = 'ts'; e.setAttribute('role', 'status'); e.textContent = t; (document.querySelector('dialog[open]') || document.body).appendChild(e); setTimeout(function () { e.remove(); }, 3500); }
   // تقويم .ics: a = [{id, n العنوان, d التاريخ, h الوقت, p المكان}]
   function ics(a) {

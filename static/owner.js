@@ -273,7 +273,7 @@
       box.innerHTML = '<p>جارٍ تحميل المكاتب…</p>';
       // ومعها طلبات الاشتراك القائمة: كل طلب بجانب مكتب صاحبه، ومن سدد ولم ينشئ مكتبًا يظهر وحده
       Promise.all([ctx.db.collection('offices').get(), ctx.db.collection('requests').get().catch(function () { return { forEach: function () {} }; })]).then(function (two) {
-        var s = two[0], RQ = {}, PL = { 'plan-monthly': 'الشهري', 'plan-yearly': 'السنوي' }, RS = { 'new': 'جديد', review: 'قيد المراجعة', accepted: 'مقبول، بانتظار السداد', paid: 'وصل السداد: فعّل الاشتراك ثم اجعل الطلب «مكتمل»' };
+        var s = two[0], RQ = {}, PL = { 'plan-office-m': 'الشهري للبرنامج', 'plan-office-y': 'السنوي للبرنامج', 'plan-monthly': 'الشهري مع الاستشارات', 'plan-yearly': 'السنوي مع الاستشارات' }, RS = { 'new': 'جديد', review: 'قيد المراجعة', accepted: 'مقبول، بانتظار السداد', paid: 'وصل السداد: فعّل الاشتراك ثم اجعل الطلب «مكتمل»' };
         two[1].forEach(function (d) { var x = d.data(), o = RQ[x.uid]; if (/^plan-/.test(x.svc) && RS[x.status] && !x.withdrawn && (!o || (toDate(x.at) || 0) > (toDate(o.at) || 0))) RQ[x.uid] = x; });
         var R = [], by = {}, now = Date.now(); U.forEach(function (u) { by[u.uid] = u; }); s.forEach(function (d) { var x = d.data(); x.id = d.id; x.u = toDate(x.until) || new Date(0); R.push(x); });
         R.sort(function (a, b) { return (toDate(b.at) || 0) - (toDate(a.at) || 0); });

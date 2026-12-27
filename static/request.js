@@ -4,7 +4,7 @@
   'use strict';
   var R = window.ALREQ || {}, box = document.getElementById('al-req'); if (!box) return;
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
-  var ST = { 'new': 'جديد، لم يُراجع بعد', review: 'قيد المراجعة', accepted: 'مقبول، بانتظار موافقتك على عقد الأتعاب', paid: 'مدفوع، قيد التنفيذ', done: 'مكتمل', declined: 'معتذر عنه', refunded: 'رُدّ المبلغ' };
+  var ST = { 'new': 'وصلنا، ولسه ما راجعناه', review: 'نراجعه الحين', accepted: 'قبلناه، وباقي موافقتك على عقد الأتعاب', paid: 'مدفوع، ونشتغل عليه', done: 'مكتمل', declined: 'اعتذرنا عنه', refunded: 'رجّعنا المبلغ' };
   var AST = { accepted: 'مقبول، بانتظار موافقتك على شروط الباقة', paid: 'وصل السداد', done: 'مفعّلة' }; // حالات باقة المساعد
   var HST = { review: 'قيد المعالجة', accepted: 'قيد المعالجة', done: 'عولج', declined: 'أُغلق' }; // حالات بلاغ الدعم
   var INF = {}; (R.services || []).concat(R.plans || []).forEach(function (x) { if (x.p && R.days) INF[x.id] = x; });
@@ -25,41 +25,41 @@
       '<p class="ow-mu">مرسل الطلب: ' + esc(user.displayName || user.email || '') + '</p>' +
       '<label>الخدمة المطلوبة<select name="svc" required><option value="">اختر الخدمة</option>' +
       opts(R.services) + ((R.plans || []).length ? '<optgroup label="الاشتراك">' + opts(R.plans) + '</optgroup>' : '') + ((R.ai || []).length ? '<optgroup label="باقات المساعد النظامي">' + opts(R.ai) + '</optgroup>' : '') + ((R.help || []).length ? '<optgroup label="الدعم">' + opts(R.help) + '</optgroup>' : '') + '</select></label><dl class="rq-sum" aria-live="polite" hidden></dl>' +
-      '<label>موضوع الطلب باختصار<input name="subject" maxlength="150" required></label>' +
-      '<label>تفاصيل الطلب<textarea name="details" rows="7" maxlength="4000" required placeholder="اذكر الوقائع والمطلوب والمدة إن وُجدت، دون أرقام هوية أو حسابات."></textarea></label>' +
-      '<label>أسماء الأطراف الآخرين في المسألة إن وُجدوا (لفحص تعارض المصالح قبل القبول)<input name="parties" maxlength="500" placeholder="مثال: شركة كذا، فلان بن فلان"></label>' +
-      '<label>رقم الجوال للتواصل<input name="phone" type="tel" inputmode="tel" dir="ltr" maxlength="20" required placeholder="05xxxxxxxx"></label>' +
+      '<label>موضوع طلبك باختصار<input name="subject" maxlength="150" required></label>' +
+      '<label>تفاصيل الطلب<textarea name="details" rows="7" maxlength="4000" required placeholder="اكتب لنا وش صار، ووش تبغى، وإذا فيه موعد أو مدة. ولا تكتب أرقام هوية أو حسابات."></textarea></label>' +
+      '<label>أسماء الأطراف الثانية في الموضوع إذا فيه (عشان نفحص تعارض المصالح قبل ما نقبل)<input name="parties" maxlength="500" placeholder="مثال: شركة كذا، فلان بن فلان"></label>' +
+      '<label>رقم جوالك<input name="phone" type="tel" inputmode="tel" dir="ltr" maxlength="20" required placeholder="05xxxxxxxx"></label>' +
       '<p class="note">نجمع هذه البيانات لدراسة طلبك وفحص تعارض المصالح والتواصل معك وإعداد عقد الأتعاب، ولا يطّلع عليها إلا المحامي ومن يعمل معه في الطلب، وتُحفظ في خدمة Firebase من Google وقد تُعالج خارج المملكة. التفاصيل ومدة الحفظ وحقوقك في <a href="/privacy" target="_blank">سياسة الخصوصية</a>.</p>' +
       '<label class="chk"><input type="checkbox" name="startNow"> أطلب البدء في تنفيذ الخدمة فور قبولها ودفع أتعابها، وأعلم أنني لا أملك العدول عنها متى اكتمل تنفيذها وسُلّمت إليّ. (اختياري: إن تركته لم يبدأ التنفيذ قبل انقضاء مدة العدول، وهي سبعة أيام من التعاقد)</label>' +
       '<label class="chk"><input type="checkbox" name="ok" required> اطلعتُ على <a href="/terms" target="_blank">الشروط والأحكام</a> و<a href="/privacy" target="_blank">سياسة الخصوصية</a>، وأعلم أن الطلب لا يُعد توكيلًا قبل قبوله وتوقيع عقد الأتعاب.</label>' +
       '<p class="req-msg" role="status"></p><button type="submit" class="btn">إرسال الطلب</button></form><div class="req-mine"></div>';
     var f = box.querySelector('form'), msg = box.querySelector('.req-msg');
     // نص جاهز من ملف قضية (static/desk.js): يراجعه المستخدم ولا يُرسل إلا بضغطه
-    try { var pre = /[?&]from=(case|chat)/.test(location.search) && JSON.parse(sessionStorage.getItem('al_req') || 'null'); if (pre) { f.subject.value = String(pre.subject || '').slice(0, 150); f.details.value = String(pre.details || '').slice(0, 4000); msg.textContent = /from=chat/.test(location.search) ? 'نقلنا النص من الدردشة. راجعه وأكمل البيانات، واحذف ما لا تريد إرساله.' : 'جهّزنا النص من ملف القضية. راجعه، واكتب سؤالك، واحذف ما لا تريد إرساله.'; } } catch (x) {}
+    try { var pre = /[?&]from=(case|chat)/.test(location.search) && JSON.parse(sessionStorage.getItem('al_req') || 'null'); if (pre) { f.subject.value = String(pre.subject || '').slice(0, 150); f.details.value = String(pre.details || '').slice(0, 4000); msg.textContent = /from=chat/.test(location.search) ? 'نقلنا كلامك من الدردشة. راجعه وكمّل بياناتك، واحذف اللي ما تبغى ترسله.' : 'جهّزنا لك النص من ملف القضية. راجعه واكتب سؤالك، واحذف اللي ما تبغى ترسله.'; } } catch (x) {}
     // طلب الاشتراك: نص مبدئي يعدّله المشترك، ليُفعَّل على المكتب المسجل بالحساب نفسه (static/office-pro.js: sub)
-    var PLAN = 'أرغب في هذا الاشتراك، وتفعيله على مكتبي المسجل بهذا الحساب في برنامج إدارة المكتب.\nعدد المستخدمين المتوقع: ', AI = 'أرغب في تفعيل هذه الباقة على حسابي هذا.';
+    var PLAN = 'أبغى هذا الاشتراك، وتفعيله على حسابي هذا في برنامج إدارة المكتب.\nعدد المستخدمين المتوقع: ', AI = 'أرغب في تفعيل هذه الباقة على حسابي هذا.';
     var auto = '';
     f.svc.onchange = function () {
       var v = f.svc.value, t = /^plan-/.test(v) ? PLAN : /^ai-/.test(v) ? AI : '';
       if (f.details.value === auto) f.details.value = t; // ما كتبه المستخدم بيده لا يُمس
       if (!f.subject.value || Object.keys(SVC).some(function (k) { return SVC[k] === f.subject.value; })) f.subject.value = t ? SVC[v] || '' : '';
       var i = INF[v], sum = box.querySelector('.rq-sum'); sum.hidden = !i; // ما سيدفعه وما يحدث بعد الإرسال
-      sum.innerHTML = i ? '<div><dt>المقابل</dt><dd>' + esc(i.p) + '</dd></div><div><dt>' + (i.w ? 'التسليم' : 'يشمل') + '</dt><dd>' + esc(i.w || i.d) + '</dd></div><div><dt>بعد الإرسال</dt><dd>يصلك الرد خلال ' + esc(R.days) + '، ثم توافق على العقد، ثم تصلك طريقة السداد. ولا يلزمك مقابل قبل موافقتك على العقد.</dd></div>' : '';
+      sum.innerHTML = i ? '<div><dt>السعر</dt><dd>' + esc(i.p) + '</dd></div><div><dt>' + (i.w ? 'التسليم' : 'يشمل') + '</dt><dd>' + esc(i.w || i.d) + '</dd></div><div><dt>بعد الإرسال</dt><dd>نرد عليك خلال ' + esc(R.days) + '، بعدها توافق على العقد وتوصلك طريقة السداد. وما يلزمك أي مبلغ قبل ما توافق على العقد.</dd></div>' : '';
       auto = t; [f.parties, f.startNow].forEach(function (x) { x.parentNode.style.display = /^(ai-|support$)/.test(v) ? 'none' : ''; }); // الباقة والبلاغ لا أطراف فيهما ولا عمل يُسلَّم
     }; f.svc.onchange();
     f.onsubmit = function (e) {
       e.preventDefault();
       var d = { svc: f.svc.value, subject: f.subject.value.trim(), details: f.details.value.trim(), phone: phone(f.phone.value), parties: f.parties.value.trim() };
       // يُسمّى أول حقل ناقص، ويُنقل إليه المؤشر
-      var bad = [[!d.svc, 'svc', 'اختر الخدمة أو الاشتراك.'], [!d.subject, 'subject', 'اكتب موضوع الطلب.'], [d.details.length < 20, 'details', 'اكتب تفاصيل لا تقل عن 20 حرفًا.'],
-        [!/^\+?\d{9,15}$/.test(d.phone), 'phone', 'رقم الجوال غير صحيح. اكتبه مثل 05xxxxxxxx.'], [!f.ok.checked, 'ok', 'ضع علامة على الإقرار بالاطلاع على الشروط قبل الإرسال.']].filter(function (x) { return x[0]; })[0];
+      var bad = [[!d.svc, 'svc', 'اختر الخدمة أو الاشتراك.'], [!d.subject, 'subject', 'اكتب موضوع طلبك.'], [d.details.length < 20, 'details', 'اكتب لنا تفاصيل أكثر شوي، 20 حرفًا على الأقل.'],
+        [!/^\+?\d{9,15}$/.test(d.phone), 'phone', 'رقم الجوال مو صحيح. اكتبه كذا: 05xxxxxxxx.'], [!f.ok.checked, 'ok', 'باقي تعلّم على الإقرار بالاطلاع على الشروط قبل ما ترسل.']].filter(function (x) { return x[0]; })[0];
       if (bad) { msg.textContent = bad[2]; f.elements[bad[1]].focus(); return; }
-      var b = f.querySelector('button'); b.disabled = true; msg.textContent = 'جارٍ الإرسال…';
+      var b = f.querySelector('button'); b.disabled = true; msg.textContent = 'نرسل طلبك…';
       C.db.collection('requests').add({ uid: user.uid, name: (user.displayName || '').slice(0, 120), email: (user.email || '').slice(0, 254),
         svc: d.svc, subject: d.subject.slice(0, 150), details: d.details.slice(0, 4000), parties: d.parties.slice(0, 500), phone: d.phone, startNow: !!f.startNow.checked, status: 'new',
         at: C.firebase.firestore.FieldValue.serverTimestamp() })
-        .then(function () { f.reset(); sessionStorage.removeItem('al_req'); msg.textContent = d.svc === 'support' ? 'وصل بلاغك إلى إدارة الموقع، وتتابع حالته أدناه.' : 'وصل طلبك. سيتواصل معك المحامي على الجوال أو البريد بعد مراجعته.'; mine(); })
-        .catch(function () { msg.textContent = 'تعذر إرسال الطلب الآن. حاول لاحقًا أو راسلنا من صفحة التواصل.'; })
+        .then(function () { f.reset(); sessionStorage.removeItem('al_req'); msg.textContent = d.svc === 'support' ? 'وصل بلاغك لإدارة الموقع، وتقدر تتابعه تحت.' : 'وصل طلبك، ويعطيك العافية. المحامي يراجعه ويتواصل معك على جوالك أو بريدك.'; mine(); })
+        .catch(function () { msg.textContent = 'ما قدرنا نرسل طلبك الحين. جرّب بعد شوي، أو كلّمنا من صفحة التواصل.'; })
         .then(function () { b.disabled = false; });
     };
     mine();
@@ -81,14 +81,14 @@
           if (!window.confirm('تأكيد العدول عن هذا الطلب؟ يُحفظ إبلاغك بتاريخه، ويُرد ما دفعته وفق سياسة الإلغاء.')) return;
           b.disabled = true;
           C.db.collection('requests').doc(b.getAttribute('data-id')).update({ withdrawn: true, withdrawnAt: C.firebase.firestore.FieldValue.serverTimestamp() })
-            .then(mine).catch(function () { b.disabled = false; b.textContent = 'تعذر الحفظ، حاول مجددًا'; });
+            .then(mine).catch(function () { b.disabled = false; b.textContent = 'ما انحفظ، جرّب مرة ثانية'; });
         };
       });
       Array.prototype.forEach.call(el.querySelectorAll('.rq-ok'), function (b) {
         b.onclick = function () {
           b.disabled = true;
           C.db.collection('requests').doc(b.getAttribute('data-id')).update({ agreed: true, agreedAt: C.firebase.firestore.FieldValue.serverTimestamp(), agreedVer: b.getAttribute('data-ver').slice(0, 20) })
-            .then(mine).catch(function () { b.disabled = false; b.textContent = 'تعذر الحفظ، حاول مجددًا'; });
+            .then(mine).catch(function () { b.disabled = false; b.textContent = 'ما انحفظ، جرّب مرة ثانية'; });
         };
       });
     }).catch(function () { el.innerHTML = ''; });
@@ -98,12 +98,12 @@
     C.auth.onAuthStateChanged(function (u) {
       user = u;
       if (u) return form();
-      box.innerHTML = '<p>سجّل الدخول أولًا حتى نربط الطلب بحسابك ونتواصل معك بشأنه.</p><button type="button" class="btn">تسجيل الدخول / إنشاء حساب</button>';
+      box.innerHTML = '<p>سجّل دخولك أول، عشان نربط الطلب بحسابك ونتواصل معك.</p><button type="button" class="btn">تسجيل الدخول / إنشاء حساب</button>';
       box.querySelector('button').onclick = C.login;
     });
   }
   if (window.ALCTX) start(); else {
     document.addEventListener('al-ready', start, { once: true });
-    setTimeout(function () { if (!C) box.innerHTML = '<p>تعذر تحميل خدمة الدخول الآن. أعد تحميل الصفحة أو راسلنا من <a href="/contact">صفحة التواصل</a>.</p>'; }, 15000);
+    setTimeout(function () { if (!C) box.innerHTML = '<p>ما اشتغلت خدمة الدخول الحين. حدّث الصفحة أو كلّمنا من <a href="/contact">صفحة التواصل</a>.</p>'; }, 15000);
   }
 })();
