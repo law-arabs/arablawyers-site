@@ -42,7 +42,7 @@
   var modal = null;
   function openModal(title) {
     if (typeof title !== 'string') title = '';
-    if (!auth) { pending = true; return; }
+    if (!auth) { pending = title || true; return; }
     if (!modal) {
       modal = $('dialog', { 'class': 'al-modal', 'dir': 'rtl' },
         '<form method="dialog" class="x"><button aria-label="إغلاق">×</button></form><h2>الدخول إلى حسابك</h2>' +
@@ -351,6 +351,6 @@
     // لصفحة طلب الخدمة (/static/request.js): نفس الاتصال ونافذة الدخول، دون مفاتيح إضافية
     window.ALCTX = { auth: auth, db: db, firebase: firebase, login: function () { openModal('سجّل الدخول لإرسال طلبك'); }, need: need };
     document.dispatchEvent(new Event('al-ready'));
-    if (pending) openModal();
+    if (pending) openModal(pending);
   }).catch(function () { lock(false); }); // إن تعذر تحميل خدمة الدخول لا يُحجب النص
 })();
