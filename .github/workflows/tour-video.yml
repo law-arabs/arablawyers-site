@@ -1,0 +1,38 @@
+# يعيد تسجيل فيديو الشرح من شاشات الموقع نفسها حين يتغير سعر أو نص فيه. الناتج ملف مرفق بالتشغيل يُراجع ثم يُضاف إلى static/video، ولا يُنشر شيء تلقائيًا.
+name: Tour video
+on:
+  pull_request:
+    paths: ["content/services.json", "content/tours.json", "tools/video/**", ".github/workflows/tour-video.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: tour-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  record:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - run: pip install markdown==3.7 pyyaml pillow
+      - run: python build.py
+      - run: |
+          npm init -y >/dev/null && npm i --no-save playwright@1
+      - run: node tools/video/tour.js clients
+        env:
+          CHANNEL: chrome
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tour
+          path: static/video/clients-*
+          retention-days: 7
