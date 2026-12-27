@@ -89,6 +89,29 @@ window.OFPRO = function (X) {
     var a = of('event', 'case', c.id).filter(function (e) { return e.kind === 'act'; }).sort(X.evd).reverse();
     return sec('سجل الإجراءات والملاحظات', UL(a.slice(0, 30), function (e) { return '<li><button type="button" class="l" data-a="edit"' + idA(e.id) + '>' + esc(e.title) + '</button><span class="m">' + esc(fmt(e.date, { day: 'numeric', month: 'short', year: 'numeric' })) + '</span>' + (e.res ? '<small style="color:inherit;white-space:pre-line">' + esc(e.res) + '</small>' : '') + '<small>' + esc(who(e.who || e.cr)) + '</small></li>'; }), X.addB('event', { 'case': c.id, kind: 'act', date: today(), who: X.S.uid, done: true }, 'سجّل'));
   }
+  // السجل الزمني للقضية: القيد والجلسات والإجراءات والمستندات والمسودات المعتمدة والحكم والمحصَّل، من السجلات القائمة نفسها دون حقل جديد
+  function events(c) {
+    var o = []; function put(d, k, t, s, id, c0) { if (d) o.push({ d: d, k: k, t: t, s: s || '', id: id || '', c: c0 || '' }); }
+    put(c.filed, 'قيد', 'قيد الدعوى' + (c.court ? ' لدى ' + c.court : ''), '', c.id);
+    of('event', 'case', c.id).forEach(function (e) { put(e.date, e.kind === 'act' ? 'إجراء' : X.EV[e.kind], e.title, e.res, e.id, !e.done && days(e.date) >= 0 ? 'n' : ''); });
+    of('doc', 'case', c.id).forEach(function (d) { put(d.date, 'مستند', d.title, '', d.id); });
+    of('draft', 'case', c.id).forEach(function (d) { if (d.st === 'ok') put(d.apAt, 'مسودة', 'اعتُمدت: ' + d.title, d.apBy ? 'اعتمدها ' + d.apBy : '', d.id); });
+    put(c.jdate, 'حكم', 'تسلّم الحكم', c.judg, c.id); (c.excol || []).forEach(function (x) { put(x.d, 'تنفيذ', 'حُصّل ' + mon(x.a), x.n, c.id); });
+    return o.sort(function (a, b) { return a.d.localeCompare(b.d); });
+  }
+  function rowsT(a, n) { return '<ol class="tl">' + a.map(function (e) { return '<li' + (e.c ? ' class="n"' : '') + '><time>' + esc(fmt(e.d, { day: 'numeric', month: 'short', year: 'numeric' })) + '<small>' + esc(hij(e.d).replace(/ هـ$/, '')) + '</small></time><div>' + tag(e.k, e.k === 'حكم' ? 'y' : e.k === 'جلسة' ? '' : 'x') + ' <button type="button" class="l" data-a="' + (/^(مسودة)$/.test(e.k) ? 'open' : 'edit') + '"' + idA(e.id) + '>' + esc(e.t) + '</button>' + (e.c ? ' ' + tag(when(days(e.d)), 'k') : '') + (e.s ? '<small>' + esc(n && e.s.length > n ? e.s.slice(0, n) + '…' : e.s) + '</small>' : '') + '</div></li>'; }).join('') + '</ol>'; }
+  function line(c) {
+    var a = events(c); if (!a.length) return '';
+    var past = a.filter(function (e) { return !e.c; }), next = a.filter(function (e) { return e.c; }), s = past.slice(-4).concat(next.slice(0, 2));
+    return sec('السجل الزمني للقضية', rowsT(s, 140), B('tl', a.length > s.length ? 'السجل كاملًا (' + a.length + ')' : 'اعرضه للطباعة', 'g s', idA(c.id)));
+  }
+  A.tl = function (b) {
+    var c = get(b.dataset.id), a = events(c), d = dlg('السجل الزمني: ' + c.title, rowsT(a) + '<p class="em">يتضمن ما تم داخليًا في الجلسات، فراجعه قبل أن تسلّمه إلى عميلك.</p><div class="ac"><button type="button" class="b" data-p>اطبعه</button><button type="button" class="b g" data-w>Word</button></div>');
+    function blocks() { var o = [{ k: 'title', r: [{ t: 'السجل الزمني للقضية' }] }]; [['القضية', c.title], ['العميل', lab(c.client)], ['رقم القضية', c.no], ['المحكمة', [c.court, c.circ].filter(Boolean).join('، ')], ['حتى تاريخ', fmt(today()) + ' الموافق ' + hij(today())]].forEach(function (x) { if (x[1]) put(o, 'p', x[1], x[0]); }); a.forEach(function (e) { put(o, 'li', e.k + '، ' + e.t + (e.c ? ' (قادم)' : '') + (e.s ? '. ' + e.s : ''), fmt(e.d) + ' الموافق ' + hij(e.d)); }); return o; }
+    d.querySelector('[data-p]').onclick = function () { d.close(); X.print(window.ALDOCX.html(blocks())); };
+    d.querySelector('[data-w]').onclick = function () { window.ALDOCX.save('السجل الزمني ' + c.title, blocks()); X.log('export', 'case', c.id); };
+    d.addEventListener('click', function (e) { if (e.target.closest('.tl [data-a]')) d.close(); });
+  };
   function exec(c) {
     if (!c.exno && !c.examt && !(c.excol || []).length && c.stage !== 'التنفيذ') return ''; var got = sum(c.excol || [], X.amt), p = c.examt ? Math.min(100, Math.round(got / c.examt * 100)) : 0;
     return sec('التنفيذ', '<p>' + (c.exno ? 'رقم الطلب <b dir="ltr">' + esc(c.exno) + '</b> · ' : '') + 'المطلوب ' + mon(c.examt) + ' · المحصَّل ' + mon(got) + ' · الباقي <b>' + mon(Math.max(0, X.add(c.examt || 0, -got))) + '</b></p>' + (c.examt ? '<div class="pg" role="img" aria-label="حُصّل ' + p + '%"><i style="width:' + p + '%"></i></div>' : '') +
@@ -217,12 +240,23 @@ window.OFPRO = function (X) {
   };
 
   // ================= التقارير =================
+  function pct(a, b) { return Math.min(100, Math.floor(a / b * 100)); }
   function reps() {
     var h = '', cs = all('case'), o = {}, m = {}, t = today(); cs.forEach(function (c) { if (c.out) o[X.OUT[c.out]] = (o[X.OUT[c.out]] || 0) + 1; });
     cs.filter(X.isOpen).forEach(function (c) { var w = who(c.lead) || 'غير محدد'; m[w] = m[w] || [0, 0, 0]; m[w][0]++; }); all('event').forEach(function (e) { if (!e.done && e.kind === 'hearing' && e.date >= t && days(e.date) <= 30) { var w = who(e.who) || 'غير محدد'; m[w] = m[w] || [0, 0, 0]; m[w][1]++; } }); all('task').forEach(function (k) { if (!k.done && k.due && k.due < t) { var w = who(k.who) || 'غير محدد'; m[w] = m[w] || [0, 0, 0]; m[w][2]++; } });
+    // بحسب الفرع: يظهر متى كُتب فرع في قضية واحدة على الأقل. والاتفاق يتبع فرع قضيته
+    var bn = {}; cs.forEach(function (c) { if (c.br) bn[c.br] = 1; });
+    if (Object.keys(bn).length) {
+      var fb0 = function (r) { return (X.S.recs[r['case']] || {}).br || 'دون فرع'; }, B0 = {}, row = function (k) { return B0[k] = B0[k] || { a: 0, h: 0, l: 0, due: 0, got: 0 }; };
+      cs.filter(X.isOpen).forEach(function (c) { row(c.br || 'دون فرع').a++; }); all('event').forEach(function (e) { if (!e.done && e.kind === 'hearing' && e.date >= t && days(e.date) <= 30) row(fb0(e)).h++; }); all('task').forEach(function (k) { if (!k.done && k.due && k.due < t) row(fb0(k)).l++; });
+      if (X.canFin()) all('fee').forEach(function (f) { var x = F.dues(f.sched, X.feeState(f).paid, t), q = row(fb0(f)); q.due = X.add(q.due, x.due); q.got = X.add(q.got, x.got); });
+      h += sec('الفروع', X.table(['الفرع', 'ملفات قائمة', 'جلسات في 30 يومًا', 'مهام متأخرة'].concat(X.canFin() ? ['نسبة التحصيل'] : []), Object.keys(B0).sort(function (a, b) { return B0[b].a - B0[a].a; }).map(function (k) { var q = B0[k]; return [esc(k), q.a, q.h, q.l ? tag(q.l, 'r') : 0].concat(X.canFin() ? [q.due ? pct(q.got, q.due) + '%' : ''] : []); })));
+    }
     h += sec('عبء العمل', X.table(['العضو', 'ملفات قائمة', 'جلسات في 30 يومًا', 'مهام متأخرة'], Object.keys(m).map(function (k) { return [esc(k), m[k][0], m[k][1], m[k][2] ? tag(m[k][2], 'r') : 0]; }))) + sec('نتائج القضايا المسجّلة', X.bars(o));
     if (X.canFin()) {
       var g = { cur: 0, a: 0, b: 0, c: 0, d: 0 }; all('fee').forEach(function (f) { var x = F.ages(f.total || 0, f.sched, X.feeState(f).paid, t); Object.keys(g).forEach(function (k) { g[k] = X.add(g[k], x[k]); }); });
+      var dg = { due: 0, got: 0 }; all('fee').forEach(function (f) { var x = F.dues(f.sched, X.feeState(f).paid, t); dg.due = X.add(dg.due, x.due); dg.got = X.add(dg.got, x.got); });
+      if (dg.due) h += sec('نسبة التحصيل', '<p>حُصّل <b>' + mon(dg.got) + '</b> من <b>' + mon(dg.due) + '</b> حلّ موعدها، أي <b>' + pct(dg.got, dg.due) + '%</b>.</p><div class="pg" role="img" aria-label="حُصّل ' + pct(dg.got, dg.due) + '%"><i style="width:' + pct(dg.got, dg.due) + '%"></i></div><p class="em">تُحسب من الدفعات التي حلّ موعدها. والاتفاق الذي لم تُحدد دفعاته يُحسب منه ما قُبض وحده.</p>');
       h += sec('أعمار المستحقات على العملاء', X.bars({ 'لم يحل موعده': g.cur, 'متأخر حتى 30 يومًا': g.a, '31 إلى 60 يومًا': g.b, '61 إلى 90 يومًا': g.c, 'أكثر من 90 يومًا': g.d }, mon) + '<p class="em">يُحسب التأخر من مواعيد الدفعات في اتفاق الأتعاب، وتُخصم المقبوضات من أقدمها.</p>');
       var pr = cs.map(function (c) { var fs = of('fee', 'case', c.id), inn = sum(fs, function (f) { return X.feeState(f).paid; }), out = sum(of('exp', 'case', c.id).filter(function (x) { return !x.rb; }), X.amt); return { c: c, i: inn, o: out, h: sum(of('time', 'case', c.id), function (x) { return x.min; }) }; }).filter(function (x) { return x.i || x.o; }).sort(function (a, b) { return (b.i - b.o) - (a.i - a.o); }).slice(0, 15);
       h += sec('المقبوض من كل قضية بعد مصروفاتها', X.table(['القضية', 'المقبوض', 'مصروفات على المكتب', 'الصافي', 'الساعات'], pr.map(function (x) { return [L(x.c.id), mon(x.i), mon(x.o), '<b>' + mon(X.add(x.i, -x.o)) + '</b>', X.hrs(x.h)]; })));
@@ -303,5 +337,5 @@ window.OFPRO = function (X) {
     if (S.req === undefined) { S.req = null; X.fb.db.collection('requests').where('uid', '==', S.uid).limit(50).get().then(function (q) { var a = q.docs.map(function (d) { return d.data(); }).filter(function (r) { return /^plan-/.test(r.svc) && !r.withdrawn; }).sort(function (x, y) { return U.ms(y.at) - U.ms(x.at); }); S.req = a[0] || null; if (S.req && X.S === S) X.draw(); }, function () {}); }
     var r = S.req, on = S.off.plan === 'sub' && X.live(); return r && RQ[r.status] && !(on && r.status === 'paid') ? '<p class="nt">' + RQ[r.status] + ' <a href="/request" target="_blank" rel="noopener">تفاصيل الطلب</a></p>' : '';
   }
-  return { acts: actList, exec: exec, poas: poas, reps: reps, start: start, sub: sub };
+  return { acts: actList, line: line, exec: exec, poas: poas, reps: reps, start: start, sub: sub };
 };

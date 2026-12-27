@@ -71,6 +71,10 @@
         };
       });
       Array.prototype.forEach.call(f.querySelectorAll('button[type=submit]'), function (b) { b.onclick = function () { mode = b.getAttribute('data-m'); }; });
+      if (NEWU) { // زر الإنشاء أولًا، وهو ما يُرسله مفتاح Enter
+        var up = f.querySelector('[data-m=up]'), sn = f.querySelector('[data-m=in]'); up.className = 'btn'; sn.className = 'btn ghost'; sn.textContent = 'لدي حساب'; up.parentNode.insertBefore(up, sn); mode = 'up';
+        f.elements[1].setAttribute('autocomplete', 'new-password');
+      }
       f.onsubmit = function (e) {
         e.preventDefault(); msg.textContent = '';
         var em = f.elements[0].value.trim(), pw = f.elements[1].value;
@@ -273,7 +277,9 @@
   if (unsub && !localStorage.getItem(KEY)) setTimeout(function () { openModal('سجّل دخولك لإيقاف رسائل البريد'); }, 0);
   // العودة إلى برنامج المكتب أو صفحة العميل بعد الدخول، ولا يُقبل غيرهما
   var NEXT = document.getElementById('al-account') ? (location.search.match(/[?&]next=(\/office|\/client)(?:&|$)/) || [])[1] : '';
-  if (NEXT && !localStorage.getItem(KEY)) setTimeout(function () { openModal('سجّل دخولك للمتابعة'); }, 0);
+  // من شاشة بداية البرنامج (new=1): الزائر جديد، فيُقدَّم إنشاء الحساب على الدخول
+  var NEWU = NEXT === '/office' && /[?&]new=1(?:&|$)/.test(location.search);
+  if (NEXT && !localStorage.getItem(KEY)) setTimeout(function () { openModal(NEWU ? 'أنشئ حسابك لبدء التجربة' : 'سجّل دخولك للمتابعة'); }, 0);
   function newsFlow() {
     if (NEWS === 'off' || !user) return;
     if (unsub) {
