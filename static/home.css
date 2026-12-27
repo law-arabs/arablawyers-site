@@ -45,6 +45,7 @@ html:not(.pk-js) .pk-sw{display:none}
 @media(min-width:1080px){.pk-g:has(>.pk-of){grid-template-columns:minmax(0,1fr) 372px}}
 .pk-m{min-width:0}
 .pk-m header h2{margin:0;font-size:clamp(25px,2.4vw,34px);line-height:1.5;outline:0}
+.pk-m header .pk-cta{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 20px}.pk-cta .btn{margin:0}
 .pk-m header p{margin:2px 0 20px;font-size:17.5px;color:#4E5B73;max-width:62ch}
 .pk-jump{display:none}
 .pk-f{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);align-items:center;gap:26px;background:var(--navy);color:#D5DFF0;border-radius:14px;overflow:hidden;margin-bottom:18px;padding-inline-start:30px}
