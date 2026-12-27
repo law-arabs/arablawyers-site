@@ -4,6 +4,7 @@
 المخرجات في <out>/ls/:
   meta.json      الأنظمة [slug, title, kind, startId, count, حالة السريان إن تُحقق منها (legal_links.Links.meta)] وعلامات المواد (مرساة كل مادة) وعدد المستندات
   i/<key>.json   فهارس مقسّمة بأول حرفين من الكلمة بعد التطبيع: {كلمة: "ترحيلات base36 مفصولة بفاصلة"}
+  k.json         مصطلحات الممارسين ومادة كل منها [[المفاتيح], رقم المادة العام] من content/search-concepts.json (يعرضها lsearch.js أول النتائج)
   t/<n>.json     نصوص مواد النظام رقم n (للمقتطفات والتظليل)
 التطبيع والتجذيع الخفيف هنا مطابقان لـ static/lsearch.js؛ أي تعديل يُجرى في الموضعين.
 """
@@ -55,7 +56,27 @@ def b36(n):
             return s
 
 
-def build(laws, out, law_title, law_kind, status=None):
+ENTRY = re.compile(r"^(.+?)، المادة (\d+): ")
+
+
+def terms(concepts, meta_laws, anchors):
+    """مدخل القاموس الذي يحدد مادة بعينها ← رقمها العام. وما حُذف نظامه من المكتبة أو أُلغي لا يُعرض."""
+    out, laws = [], {}
+    for L in meta_laws:
+        if len(L) < 6 or L[5].get("st") not in ("ملغى", "نسخة", "تحقق"):
+            laws.setdefault(L[1], L)
+    for keys, text in concepts:
+        m = ENTRY.match(text)
+        L = m and laws.get(m[1])
+        if not L:
+            continue
+        g = next((i for i in range(L[3], L[3] + L[4]) if anchors[i] == f"a{m[2]}"), None)
+        if g is not None:
+            out.append([[("=" if k[0] == "=" else "") + " ".join(filter(None, NONWORD.split(norm(k)))) for k in keys.split("|")], g])
+    return out
+
+
+def build(laws, out, law_title, law_kind, status=None, concepts=()):
     """laws: قائمة كما في build.py (d['meta'] و d['getArticles'])."""
     (out / "ls" / "i").mkdir(parents=True, exist_ok=True)
     (out / "ls" / "t").mkdir(parents=True, exist_ok=True)
@@ -95,5 +116,6 @@ def build(laws, out, law_title, law_kind, status=None):
         shards[key(w)][w] = ",".join(enc)
     for k, m in shards.items():
         (out / "ls" / "i" / f"{k}.json").write_text(json.dumps(m, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    (out / "ls" / "k.json").write_text(json.dumps(terms(concepts, meta_laws, anchors), ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     (out / "ls" / "meta.json").write_text(json.dumps({"laws": meta_laws, "a": anchors, "n": gid}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     return gid, len(post), len(shards)

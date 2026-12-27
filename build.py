@@ -309,7 +309,7 @@ def footer():
             + btn("ul", "إبراز الروابط", sv('<path d="M6 4v7a6 6 0 0 0 12 0V4M4 21h16"/>'), ' aria-pressed="false"')
             + btn("rs", "إعادة الضبط", sv('<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>')))
     return f"""<footer class="foot">
-<div class="wrap fcta"><div><b>عندك سؤال عن حقك في النظام السعودي؟</b><span>كل يوم كبسولة موثقة بالمادة والمصدر الرسمي، وللتواصل المباشر اتصل بنا.</span></div>
+<div class="wrap fcta"><div><b>عندك سؤال عن حقك في النظام السعودي؟</b><span>اطلب استشارة مكتوبة أو مرئية من <a href="/services">صفحة الخدمات</a>، أو اتصل بنا مباشرة.</span></div>
 <div class="fsoc">{f'<a class="wa" href="{WHATSAPP}" rel="noopener" target="_blank">{ico("wa", 16)} راسلنا عبر واتساب</a>' if WHATSAPP else f'<a class="wa" href="tel:{PHONE_INTL}">اتصل بنا {PHONE}</a>'}</div></div>
 <div class="wrap fgrid">
 <div class="fcol fabout"><a class="brand" href="/"><img src="{LOGO_SM}" alt="" width="52" height="52" loading="lazy"><span>{BRAND}<small>{BRAND_SUB}</small></span></a>
@@ -2052,7 +2052,7 @@ def main():
 
     import importlib.util as _iu
     _sp = _iu.spec_from_file_location("lawsearch", ROOT / "tools/lawsearch.py"); _ls = _iu.module_from_spec(_sp); _sp.loader.exec_module(_ls)
-    _ls.build(laws, OUT, law_title, law_kind, LL.meta)
+    _ls.build(laws, OUT, law_title, law_kind, LL.meta, json.loads((ROOT / "content/search-concepts.json").read_text(encoding="utf-8"))["map"])
     import assistant_index  # سريان المواد للمساعد الذكي (/ls/c/)
     assistant_index.build(laws, OUT, LL.meta)
 
@@ -2096,6 +2096,7 @@ def main():
     _a84t = _a84t[:150] + "…" if len(_a84t) > 150 else _a84t
     n_judg = len({(j[0] or {}).get("no") for d in precs.values() for v in d.values() for j in v
                   if isinstance(j, (list, tuple)) and isinstance(j[0], dict)}) if isinstance(precs, dict) else 0
+    n_hukm = len(HUKM.load())  # نصوص الأحكام الكاملة في /hukm/، وn_judg ما رُبط منها ومن غيرها بالمواد
     show_a = (f'<a class="gc gc1" href="/saudi-laws/{enc("نظام_العمل")}#a84"><span class="gk">📜 المادة (84) · نظام العمل</span><span class="gs">نص ساري</span>'
               f'<p>{E(_a84t)}</p></a>') if _a84t else ""
     show_b = (f'<a class="gc gc2" href="/saudi-laws/"><span class="gk">⚖ أحكام قضائية تحت المواد</span><b data-n="{n_judg}">{n_judg}</b><small>حكمًا من البوابة القانونية لوزارة العدل مرتبطًا بنص المادة</small></a>') if n_judg else ""
@@ -2126,9 +2127,9 @@ def main():
     if SV_LIVE and OF:
         _sph2 = _iu.spec_from_file_location("home", ROOT / "tools/home.py"); _hm = _iu.module_from_spec(_sph2); _sph2.loader.exec_module(_hm)
         home_head, home_top = _hm.build({"sv": SV, "of": OF, "ask": ASK_LIVE, "ver": VER, "brand": BRAND, "company": COMPANY, "lawyer": LAWYER, "lic": LAWYER_LIC,
-                                         "n": {"laws": len(laws), "judg": n_judg, "orders": n_orders, "tpl": n_tpl}})
+                                         "n": {"laws": len(laws), "hukm": n_hukm, "orders": n_orders, "tpl": n_tpl}})
     home = f"""{home_top}
-<ul class="stats sx"><li><b data-n="{len(laws)}">{len(laws):,}</b><span>نظامًا ولائحة</span></li><li><b data-n="{n_arts}">{n_arts:,}</b><span>مادة نظامية</span></li><li><b data-n="{n_judg}">{n_judg:,}</b><span>حكمًا قضائيًا مرتبطًا بالمواد</span></li><li><b data-n="{n_orders}">{n_orders:,}</b><span>أمرًا وقرارًا وتعميمًا</span></li></ul>
+<ul class="stats sx"><li><b data-n="{len(laws)}">{len(laws):,}</b><span>نظامًا ولائحة</span></li><li><b data-n="{n_arts}">{n_arts:,}</b><span>مادة نظامية</span></li><li><b data-n="{n_hukm}">{n_hukm:,}</b><span>حكمًا قضائيًا بنصه الكامل</span></li><li><b data-n="{n_orders}">{n_orders:,}</b><span>أمرًا وقرارًا وتعميمًا</span></li></ul>
 <section class="pk-tour" aria-labelledby="pk-tour-t"><div><h2 id="pk-tour-t">مرجع يُراجَع فيه المصدر</h2><p class="pk-tp">النص كما نُشر رسميًا، وما طرأ عليه، وما طبّقته المحاكم منه.</p>
 <dl><div><dt>النص من مصدره</dt><dd>كل نظام برابطه لدى الجهة التي نشرته، وتاريخ تحديث نسخته.</dd></div>
 <div><dt>المادة بآخر صيغة</dt><dd>تُدمج التعديلات في النص، ويبقى الأصل وتعديلاته بتواريخها تحت المادة.</dd></div>
@@ -3469,7 +3470,7 @@ DS.search(v).then(function(r){if(my!==seq)return;DR=r;if(r.ids.length<3||r.parti
 if(n(v).length<2){document.getElementById('c1').textContent='';document.getElementById('c3').textContent='';return;}
 S.direct(v).then(function(d){if(my===seq&&d)dir.innerHTML='<a class="toolcta" href="'+S.url(d.L,d.a)+'">انتقل إلى المادة ('+S.esc(d.n)+') من '+S.esc(d.L[1])+' ←</a>';});
 S.laws(v).then(function(ls){if(my!==seq)return;document.getElementById('c3').textContent='('+ls.length+')';S.meta().then(function(M){rn.innerHTML=ls.map(function(i){var L=M.laws[i];return '<a class="sr" href="'+S.url(L)+'"><span class="sr-h"><b>'+S.esc(S.KIND[L[2]]||L[2])+'</b> · '+L[4]+' مادة</span><span class="sr-t">'+S.mark(L[1],S.toks(v))+'</span></a>';}).join('')||'<p class="lnone">لا يطابق اسمُ نظام هذا البحث؛ راجع نتائج النصوص.</p>';});});
-S.search(v).then(function(r){if(my!==seq)return;R=r;if(r.partial)rl.innerHTML='<p class="note">لا توجد مادة تجمع كل الكلمات؛ هذه أقرب النتائج (تجمع أغلبها).</p>';document.getElementById('c1').textContent='('+r.ids.length.toLocaleString('ar')+')';if(!r.ids.length){rl.innerHTML='<p class="lnone">لا توجد مادة تحتوي كل هذه الكلمات. جرّب كلمات أقل أو صيغة أخرى للكلمة.</p>';if(!ltab&&tab==='law')Promise.resolve().then(function(){var w=function(){if(my!==seq)return;if(DR){if(DR.ids.length)setTab('doc');}else setTimeout(w,150);};w();});return;}applyL();});}
+S.search(v).then(function(r){if(my!==seq)return;R=r;if(r.con)rl.innerHTML='<p class="note">'+(r.con>1?'أول النتائج المواد المتصلة':'أول النتائج المادة المتصلة')+' بالمصطلح الذي كتبته'+(r.ids.length>r.con?'، ويليها ما ورد فيه لفظه'+(r.partial?' أو أغلبه':''):'')+'.</p>';else if(r.partial)rl.innerHTML='<p class="note">لا توجد مادة تجمع كل الكلمات؛ هذه أقرب النتائج (تجمع أغلبها).</p>';document.getElementById('c1').textContent='('+r.ids.length.toLocaleString('ar')+')';if(!r.ids.length){rl.innerHTML='<p class="lnone">لا توجد مادة تحتوي كل هذه الكلمات. جرّب كلمات أقل أو صيغة أخرى للكلمة.</p>';if(!ltab&&tab==='law')Promise.resolve().then(function(){var w=function(){if(my!==seq)return;if(DR){if(DR.ids.length)setTab('doc');}else setTimeout(w,150);};w();});return;}applyL();});}
 [].forEach.call(document.querySelectorAll('.stabs .chip'),function(b){b.addEventListener('click',function(){ltab=1;setTab(b.dataset.t);});});
 document.getElementById('dmore').addEventListener('click',dmore);
 document.getElementById('more').addEventListener('click',more);
