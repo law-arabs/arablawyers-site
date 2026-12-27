@@ -1,0 +1,37 @@
+# اختبار الصفحة الرئيسية بعد بناء الموقع كاملًا: المسارات والروابط والمقاسات وسهولة الوصول، في متصفح حقيقي. لا يمس بيانات الموقع.
+name: Home tests
+on:
+  pull_request:
+    paths: ["static/home.*", "static/tour.js", "static/video/**", "content/tours.json", "static/style.css", "static/fx.js", "tools/home.py", "tools/tests/home.e2e.js", "content/services.json", "content/office.json", ".github/workflows/home-test.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: pip install markdown==3.7 pyyaml pillow
+      - run: python build.py
+      # الحزم للاختبار وحده، خارج المستودع
+      - run: |
+          npm init -y >/dev/null && npm i --no-save playwright@1 axe-core@4
+      # متصفح Chrome المثبت على الجهاز، لأن نسخة playwright لا تشغّل فيديو الشرح (H.264)
+      - run: node tools/tests/home.e2e.js
+        env:
+          CHANNEL: chrome
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: shots
+          path: shots
+          if-no-files-found: ignore

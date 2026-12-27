@@ -10,15 +10,23 @@ const fb = require('firebase/compat/app').default || require('firebase/compat/ap
   const A = ctx('adm'), L = ctx('law'), T = ctx('tra'), S = ctx('sta'), F = ctx('fin'), B = ctx('other'), C = ctx('cli'), U = ctx('unv', false);
   let n = 0; const t = async (name, p) => { try { await p; n++; } catch (e) { console.error('فشل:', name, e.message); process.exitCode = 1; } };
   const O = db => db.collection('offices').doc('adm');
-  const office = (uid, x = {}) => ({ uid, n: 'c', roles: { [uid]: 'admin' }, uids: [uid], plan: 'trial', until: inD(13.9), seats: 3, at, terms: 'v1', ...x });
-  const mk = (db, uid, x) => { const b = db.batch(), o = db.collection('offices').doc(uid); b.set(o, office(uid, x)); b.set(o.collection('members').doc(uid), { k: 'w', n: 'n', rk: 'r', at }); return b.commit(); };
-  await t('تجربة أطول', no(mk(A, 'adm', { until: inD(30) })));
+  const office = (uid, x = {}) => ({ uid, n: 'c', roles: { [uid]: 'admin' }, uids: [uid], plan: 'trial', until: inD(1), seats: 3, at, terms: 'v1', ...x });
+  const mk = (db, uid, x, tr = true) => { const b = db.batch(), o = db.collection('offices').doc(uid); if (tr) b.set(db.collection('trials').doc(uid), { at }); b.set(o, office(uid, x)); b.set(o.collection('members').doc(uid), { k: 'w', n: 'n', rk: 'r', at }); return b.commit(); };
+  await t('تجربة أطول', no(mk(A, 'adm', { until: inD(1.2) })));
+  await t('تجربة بلا إثباتها', no(mk(A, 'adm', {}, false)));
   await t('مقاعد أكثر', no(mk(A, 'adm', { seats: 9 })));
   await t('خطة مدفوعة ذاتيًا', no(mk(A, 'adm', { plan: 'sub' })));
   await t('تحقق ترخيص ذاتي', no(mk(A, 'adm', { ver: ['adm'] })));
   await t('بريد غير موثق', no(mk(U, 'unv')));
   await t('إنشاء مكتب', ok(mk(A, 'adm')));
   await t('إنشاء باسم غيره', no(O(B).set(office('adm'))));
+  // تجربة واحدة لكل حساب، ولو أُغلق المكتب وأُنشئ من جديد
+  const R = ctx('rep'), RO = R.collection('offices').doc('rep');
+  await t('مكتب آخر', ok(mk(R, 'rep'))); await t('حذف إثبات التجربة', no(R.collection('trials').doc('rep').delete())); await t('تعديل إثبات التجربة', no(R.collection('trials').doc('rep').set({ at })));
+  await t('غيره يقرأ إثبات التجربة', no(B.collection('trials').doc('rep').get()));
+  await t('بدء الإغلاق', ok(RO.update({ closing: at }))); await t('حذف المكتب', ok(RO.delete()));
+  await t('تجربة ثانية', no(mk(R, 'rep', {}, false))); await t('تجربة ثانية بإثبات جديد', no(mk(R, 'rep')));
+  await t('مكتب منتهي المدة إلى أن يُفعَّل', ok(mk(R, 'rep', { until: at }, false)));
   // الدعوات والانضمام
   const inv = (db, id, uid, role, x = {}) => O(db).collection('invites').doc(id).set({ email: uid + '@x.com', role, k: 'w', exp: inD(7), at, ...x });
   const join = (db, uid, role, id, del = true) => { const b = db.batch(); b.update(O(db), { ['roles.' + uid]: role, uids: FV.arrayUnion(uid), ji: id }); b.set(O(db).collection('members').doc(uid), { k: 'w', n: 'n', at }); if (del) b.delete(O(db).collection('invites').doc(id)); return b.commit(); };

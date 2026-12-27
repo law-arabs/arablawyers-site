@@ -18,7 +18,11 @@
   function isA() { return role() === 'admin'; }
   function isL() { return isA() || role() === 'lawyer'; }
   function canFin() { return isA() || role() === 'finance'; }
-  function live() { return !!S.off && !S.off.closing && ms(S.off.until) > Date.now(); }
+  // ساعة الجهاز قد تكون مقدمة أو مؤخرة، فتُحسب المدة بوقت الخادم المأخوذ من رمز الدخول
+  var OFF = 0;
+  function now() { return Date.now() + OFF; }
+  async function setClock(u) { try { var o = Date.parse((await u.getIdTokenResult(true)).issuedAtTime) - Date.now(); OFF = Math.abs(o) > 12e4 ? o : 0; } catch (e) {} }
+  function live() { return !!S.off && !S.off.closing && ms(S.off.until) > now(); }
   function canW(t) { return live() && (t && DT[t].c === 'fin' ? canFin() : role() !== 'finance'); }
   function who(u) { return S.mem[u] || (u ? 'عضو سابق' : ''); }
 
@@ -262,10 +266,13 @@
   // ---- الشاشات ----
   var NAV = [['dash', 'اليوم', 'M3 11l9-8 9 8v10h-6v-6H9v6H3z'], ['cases', 'القضايا', 'M12 3v18M5 7h14M5 7l-3 7h6zM19 7l-3 7h6zM8 21h8'], ['clients', 'العملاء', 'M18 21v-2a5 5 0 0 0-5-5h-2a5 5 0 0 0-5 5v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8'], ['cal', 'المواعيد', 'M4 5h16v16H4zM4 10h16M8 3v4M16 3v4'], ['tasks', 'المهام', 'M4 6l2 2 3-4M4 14l2 2 3-4M13 7h7M13 15h7'], ['drafts', 'المسودات', 'M5 3h9l5 5v13H5zM14 3v5h5M8 13h8M8 17h5'], ['docs', 'المستندات', 'M3 6h6l2 3h10v11H3z'], ['time', 'ساعات العمل', 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M12 7v5l3 3'], ['fin', 'الأتعاب', 'M3 7h18v12H3zM3 11h18M7 15h4'], ['tpl', 'القوالب', 'M8 4h12v14H8zM4 8v13h12M11 9h6M11 13h6'], ['conf', 'فحص التعارض', 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14M20 20l-4-4'], ['rep', 'التقارير', 'M5 21V11M12 21V4M19 21v-7'], ['set', 'الإعدادات', 'M4 7h10M18 7h2M4 17h2M10 17h10M16 9V5M8 19v-4']];
   function draw() { clearTimeout(timer); timer = setTimeout(paint, 30); }
+  // وقت انتهاء المدة بساعة الجهاز
+  function endAt() { var e = new Date(ms(S.off.until)), t = new Date(); return (e.toDateString() === t.toDateString() ? 'اليوم' : fmt(iso(e))) + ' الساعة ' + e.toLocaleTimeString('ar-SA-u-nu-latn', { hour: 'numeric', minute: '2-digit' }); }
   function notes() {
-    var left = Math.ceil((ms(S.off.until) - Date.now()) / 864e5), tr = S.off.plan === 'trial', n = '';
+    var left = Math.ceil((ms(S.off.until) - now()) / 864e5), tr = S.off.plan === 'trial', n = '';
     if (DEMO) return '<p class="nt">هذه تجربة ببيانات افتراضية، وما تكتبه فيها يختفي بإغلاق الصفحة. <a href="/office">أنشئ مكتبك</a></p>';
-    if (left <= 0) n = '<p class="nt e">انتهت ' + (tr ? 'التجربة' : 'مدة الاشتراك') + '. القراءة والتصدير متاحان، وتعود الإضافة والتعديل بعد <a href="/subscription">الاشتراك</a>.</p>';
+    if (ms(S.off.until) <= now()) n = '<p class="nt e">انتهت ' + (tr ? 'التجربة' : 'مدة الاشتراك') + '. بياناتك محفوظة للقراءة والتصدير، وتعود الإضافة والتعديل عليها بعد <a href="/subscription">الاشتراك</a>.</p>';
+    else if (tr && left <= 1) n = '<p class="nt">تنتهي تجربتك ' + endAt() + '. ولا يُخصم منك شيء تلقائيًا. <a href="/subscription">الاشتراك</a></p>';
     else if (left <= 7) n = '<p class="nt">يبقى ' + (left === 1 ? 'يوم واحد' : left === 2 ? 'يومان' : left + ' أيام') + ' على انتهاء ' + (tr ? 'التجربة' : 'الاشتراك') + '. <a href="/subscription">الاشتراك</a></p>';
     if (isA() && S.off.terms !== CFG.terms) n += '<p class="nt">حُدّثت شروط البرنامج. <a href="/office-terms" target="_blank">اقرأها</a> ' + B('terms', 'أقبلها', 's') + '</p>';
     return n;
@@ -282,6 +289,11 @@
     root.querySelector('.sd').scrollLeft = sx; scrollTo(0, sy);
   }
   function go(v, arg) { S.view = v; S.arg = arg || ''; S.q = ''; if (v !== 'fin') S.f = {}; history.replaceState(null, '', location.pathname + location.search + '#' + v + (arg ? '/' + arg : '')); paint(); scrollTo(0, 0); }
+  // شرح البرنامج بالفيديو (static/tour.js) طوال مدة التجربة، ولمن أراده بعدها رابطه في الدليل
+  function tour() {
+    if (DEMO || S.off.plan !== 'trial' || localStorage.getItem('of_tour_' + S.oid)) return '';
+    return sec('تعرّف على البرنامج', '<p class="em">شرح مصوّر قصير من شاشات البرنامج نفسها، ومعه نصه مكتوبًا.</p><div class="ac"><a class="b" href="/static/video/offices-w.mp4" data-tour="offices">شرح البرنامج</a><a class="b g" href="/static/video/clients-w.mp4" data-tour="clients">كيف تطلب خدمة قانونية</a></div>', B('hidetour', 'أخفه', 'g s'));
+  }
   var V = {};
   V.dash = function () {
     var ev = all('event').filter(function (e) { return !e.done; }).sort(evd), up = ev.filter(function (e) { var n = days(e.date); return n >= 0 && n <= 14; }), past = ev.filter(function (e) { return days(e.date) < 0; });
@@ -289,7 +301,7 @@
     var poa = PRO.poas().filter(function (p) { return p.e && days(p.e) <= 30; }).sort(by('e')), un = isL() ? all('case').filter(dirtyShare) : [], rv = isL() ? all('draft').filter(function (d) { return d.st === 'review'; }) : [];
     var late = canFin() ? all('fee').map(function (f) { return { f: f, s: feeState(f) }; }).filter(function (x) { return x.s.late > 0; }) : [], lb = +localStorage.getItem('of_bk_' + S.oid) || 0;
     return hd(esc(fmt(today(), { weekday: 'long', day: 'numeric', month: 'long' })) + ' <small style="font-weight:400;font-size:15px;color:var(--mut)">' + esc(hij(today())) + '</small>', addB('event', { kind: 'hearing' }) + addB('case')) +
-      PRO.start() +
+      tour() + PRO.start() +
       '<div class="kp">' + kpi(all('case').filter(isOpen).length, 'ملف قائم', 'cases') + kpi(up.filter(function (e) { return e.kind === 'hearing'; }).length, 'جلسة خلال 14 يومًا', 'cal') + kpi(dl, 'مهلة نظامية خلال 14 يومًا', 'cal', dl) + kpi(tk.length, 'مهمة مفتوحة', 'tasks') + (canFin() ? kpi(mon(sum(late, function (x) { return x.s.late; })), 'دفعات متأخرة', 'fin', late.length) : '') + '</div>' +
       '<div class="g2">' + sec('المواعيد القادمة', UL(up.slice(0, 10), evLi)) + sec('المهام', UL(tk.slice(0, 10), tkLi)) +
       (rv.length ? sec('مسودات تنتظر اعتمادك', UL(rv, function (d) { return '<li>' + L(d.id) + '<span class="m">' + esc(who(d.cr)) + '</span></li>'; })) : '') +
@@ -402,7 +414,7 @@
     }) + (S.inv.length ? '<h3>دعوات لم تُقبل</h3>' + UL(S.inv, function (i) { return '<li><b dir="ltr">' + esc(i.email) + '</b> ' + tag(ROLE[i.role]) + '<span class="m">' + B('uninv', 'إلغاء', 'r s', idA(i.id)) + '</span></li>'; }) : '') +
       '<details><summary>ما الذي يستطيعه كل دور؟</summary><ul><li><b>مدير المكتب:</b> كل شيء، ومنه الأعضاء وسجل العمليات والحذف النهائي.</li><li><b>محامٍ:</b> كل القضايا ومنها المقيّدة، واعتماد المسودات، والنشر للعميل. لا يرى الحسابات.</li><li><b>محامٍ متدرب وإداري:</b> إضافة وتعديل في غير المقيّد، دون حذف أو اعتماد أو نشر.</li><li><b>محاسب:</b> الأتعاب والحسابات، وقراءة العملاء والقضايا غير المقيّدة.</li></ul></details>';
     return hd('الإعدادات') + '<div class="g2">' + (ad ? sec('المكتب', '<form class="f" data-form="office"><label class="w">اسم المكتب<input name="name" maxlength="120" required value="' + esc(S.name) + '"></label><label class="w">بيانات الترويسة<textarea name="head" maxlength="600" rows="3">' + esc(S.head) + '</textarea><small>العنوان والهاتف ورقم الترخيص كما تظهر في المطبوعات.</small></label><label class="w">اسم المكتب في رسائل البريد إلى عملائه<input name="pub" maxlength="80" value="' + esc(S.off.pub) + '"><small>اختياري، ويُحفظ دون تعمية ليظهر في الرسالة. وإن تُرك فارغًا كُتب «مكتب المحاماة الذي يتولى قضيتك».</small></label><label class="ck w"><input type="checkbox" name="rem"' + (S.off.rem ? ' checked' : '') + '><span>ذكّر الأعضاء بالبريد بمواعيدهم ومهامهم قبل سبعة أيام وثلاثة ويوم وفي اليوم نفسه<br><small>يُحفظ لذلك تاريخ الموعد والمكلَّف به دون تعمية، ولا يُذكر في الرسالة عنوان ولا اسم.</small></span></label><div class="ac w"><button class="b">حفظ</button></div></form>') : '') +
-      sec('الاشتراك', '<p>' + (S.off.plan === 'trial' ? tag('تجربة', 'y') : tag('اشتراك', 'k')) + ' حتى ' + esc(fmt(iso(new Date(ms(S.off.until))))) + '</p><p>المستخدمون: ' + us.length + ' من ' + S.off.seats + '</p>' + PRO.sub() + '<a class="b g s" href="/subscription">الاشتراك والتجديد</a>') +
+      sec('الاشتراك', '<p>' + (S.off.plan === 'trial' ? tag('تجربة', 'y') : tag('اشتراك', 'k')) + ' حتى ' + esc(S.off.plan === 'trial' ? endAt() : fmt(iso(new Date(ms(S.off.until))))) + '</p><p>المستخدمون: ' + us.length + ' من ' + S.off.seats + '</p>' + PRO.sub() + '<a class="b g s" href="/subscription">الاشتراك والتجديد</a>') +
       sec('الأعضاء', members, ad && live() ? B('invite', 'ادعُ عضوًا', 's') : '') +
       sec('الأمان', '<p>تُقفل الصفحة بعد <select data-lock aria-label="مدة القفل بالدقائق">' + [5, 15, 30, 60].map(function (n) { return '<option' + (n === lockMin ? ' selected' : '') + '>' + n + '</option>'; }).join('') + '</select> دقيقة دون استعمال.</p><div class="ac">' + B('pass', 'غيّر عبارة السر', 'g s') + (S.uid === S.oid ? B('recov', 'رمز استرداد جديد', 'g s') : B('leave', 'غادر المكتب', 'r s')) + '</div>') +
       (ad ? sec('النسخ والاستيراد', '<p>النسخة الاحتياطية معمّاة، وتُفتح بعبارة سرك وقت تنزيلها أو برمز الاسترداد.</p><div class="ac">' + B('backup', 'نسخة احتياطية معمّاة', 's') + B('restore', 'استعادة نسخة', 'g s') + B('json', 'تصدير كامل مقروء', 'g s') + B('csv', 'جداول CSV', 'g s') + '</div><h3 style="margin-top:14px">الاستيراد</h3><p>من ملف Excel أو CSV، أو جدول تلصقه كما هو. تطابق الأعمدة قبل الاستيراد، وتُقبل التواريخ الهجرية.</p><div class="ac">' + B('imp', 'استورد العملاء', 's', ' data-t="client"') + B('imp', 'استورد القضايا', 's', ' data-t="case"') + B('imp', 'استورد المواعيد', 's', ' data-t="event"') + '</div>') +
@@ -468,6 +480,7 @@
   var NOREC = ['kick', 'uninv'];
   function run(a, b) { if (!A[a] || (b.dataset.id && NOREC.indexOf(a) < 0 && !get(b.dataset.id))) return; Promise.resolve(A[a](b)).catch(function (x) { toast(errT(x)); draw(); }); }
   var A = {
+    hidetour: function () { localStorage.setItem('of_tour_' + S.oid, 1); paint(); },
     go: function (b) { go(b.dataset.v); }, 'new': function (b) { edit(b.dataset.t, null, b.dataset.i ? JSON.parse(b.dataset.i) : null); },
     open: function (b) { var r = get(b.dataset.id); if (r.t === 'case' || r.t === 'client') go(r.t, r.id); else if (r.t === 'draft') draftView(r); else edit(r.t, r.id); }, edit: function (b) { var r = get(b.dataset.id); edit(r.t, r.id); },
     trash: async function (b) {
@@ -525,7 +538,7 @@
       var d = dlg('دعوة عضو', '<form class="f"><label class="w">بريد العضو<input type="email" name="e" required dir="ltr"></label><label class="w">الدور<select name="r">' + opts(ROLE, 'lawyer') + '</select></label><div class="ac w"><p class="er" role="alert"></p><button class="b">أنشئ الدعوة</button></div></form>', 'sm');
       onForm(d, async function (e) {
         var em = e.e.value.trim().toLowerCase(), id = DW.id(), code = DW.normCode(DW.code()), u = location.origin + '/office#join=' + S.oid + '.' + id + '.' + code;
-        await P('invites').doc(id).set({ email: em, role: e.r.value, k: await DW.wrap(S.raw, code, S.oid + '/i/' + id), exp: new Date(Date.now() + 7 * 864e5), at: fb.now() }); log('invite'); d.close();
+        await P('invites').doc(id).set({ email: em, role: e.r.value, k: await DW.wrap(S.raw, code, S.oid + '/i/' + id), exp: new Date(now() + 7 * 864e5), at: fb.now() }); log('invite'); d.close();
         copyLink(dlg('رابط الدعوة', '<p>أرسل هذا الرابط إلى العضو بنفسك، ففيه مفتاح الدخول ولن يظهر مرة أخرى. يعمل سبعة أيام ولمرة واحدة، ولا يُفتح إلا بالدخول بالبريد <b dir="ltr">' + esc(em) + '</b>.</p><div class="cd" style="font-size:13px">' + esc(u) + '</div><div class="ac"><button type="button" class="b" data-cp>انسخ الرابط</button></div>', 'sm'), u);
       });
     },
@@ -552,7 +565,7 @@
       await o.delete(); card('<h1>أُغلق المكتب</h1><p>حُذفت بياناته وبوابات عملائه.</p><div class="ac"><a class="b" href="/">العودة إلى الموقع</a></div>');
     } catch (e) { c.querySelector('.er').textContent = 'توقف الحذف قبل أن يكتمل. أعد تحميل الصفحة لإكماله.'; }
   }
-  function watchInv() { if (isA()) S.subs.push(P('invites').onSnapshot(function (q) { S.inv = q.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); }).filter(function (i) { return ms(i.exp) > Date.now(); }); draw(); }, function () {})); }
+  function watchInv() { if (isA()) S.subs.push(P('invites').onSnapshot(function (q) { S.inv = q.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); }).filter(function (i) { return ms(i.exp) > now(); }); draw(); }, function () {})); }
 
   document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-a]'); if (b && !b.disabled) run(b.dataset.a, b); });
   root.addEventListener('input', function (e) { if (e.target.hasAttribute('data-q')) { S.q = e.target.value; draw(); } });
@@ -595,26 +608,34 @@
   }
 
   async function start(u) {
-    if (!u) { card('<h1>إدارة مكتبك</h1><p>' + (sessionStorage.getItem('of_join') ? 'سجّل دخولك بالبريد الذي أُرسلت إليه الدعوة.' : 'سجّل دخولك لفتح مكتبك أو إنشائه.') + '</p><div class="ac"><a class="b" href="/account?next=/office">تسجيل الدخول</a><a class="b g" href="/office?demo=1">جرّبه ببيانات افتراضية</a></div>'); return; }
+    if (!u) { card('<h1>إدارة مكتبك</h1><p>' + (sessionStorage.getItem('of_join') ? 'سجّل دخولك بالبريد الذي أُرسلت إليه الدعوة.' : 'سجّل دخولك لفتح مكتبك، أو لبدء تجربة ' + CFG.hours + ' ساعة دون بيانات دفع.') + '</p><div class="ac"><a class="b" href="/account?next=/office">تسجيل الدخول</a><a class="b g" href="/office?demo=1">جرّبه ببيانات افتراضية</a></div>'); return; }
     if (!u.emailVerified) {
       var v = card('<h1>أكّد بريدك أولًا</h1><p>أرسلنا رسالة التأكيد إلى <b dir="ltr">' + esc(u.email) + '</b>. افتح رابطها ثم عد إلى هنا.</p><div class="ac"><button type="button" class="b" data-l>أكّدتُه</button><button type="button" class="b g" data-r>أعد الإرسال</button></div>');
       v.querySelector('[data-r]').onclick = function () { u.sendEmailVerification().then(function () { toast('أُرسلت الرسالة'); }, function () { toast('تعذر الإرسال الآن. حاول بعد قليل.'); }); };
       v.querySelector('[data-l]').onclick = function () { u.reload().then(function () { return u.getIdToken(true); }).then(function () { if (u.emailVerified) location.reload(); else toast('لم يصل التأكيد بعد.'); }); }; return;
     }
     var j = sessionStorage.getItem('of_join'), q; if (j) return join(u, j.split('.'));
-    card('<p>جارٍ التحميل…</p>'); try { q = await fb.db.collection('offices').where('uids', 'array-contains', u.uid).get(); } catch (e) { card('<h1>تعذر الاتصال</h1><p>تحقق من الإنترنت ثم أعد تحميل الصفحة.</p>'); return; }
+    card('<p>جارٍ التحميل…</p>'); try { q = (await Promise.all([fb.db.collection('offices').where('uids', 'array-contains', u.uid).get(), setClock(u)]))[0]; } catch (e) { card('<h1>تعذر الاتصال</h1><p>تحقق من الإنترنت ثم أعد تحميل الصفحة.</p>'); return; }
     if (q.empty) return create(u); if (q.size === 1) return unlock(u, q.docs[0]);
     var c = card('<h1>اختر المكتب</h1><p>أنت عضو في أكثر من مكتب.</p><div class="ac">' + q.docs.map(function (d, i) { return '<button type="button" class="b g" data-i="' + i + '">' + (d.id === u.uid ? 'مكتبي' : 'مكتب أنت فيه ' + esc(ROLE[d.data().roles[u.uid]])) + '، منذ ' + esc(fmt(iso(new Date(ms(d.data().at))))) + '</button>'; }).join('') + '</div>');
     c.onclick = function (e) { var b = e.target.closest('[data-i]'); if (b) unlock(u, q.docs[b.dataset.i]); };
   }
   function create(u) {
-    var c = card('<h1>أنشئ مكتبك</h1><p>تجربة ' + CFG.days + ' يومًا حتى ' + CFG.seats + ' مستخدمين. وإن دعاك مكتب إلى عضويته فافتح رابط الدعوة الذي أرسله إليك.</p><form><label>اسم المكتب<input name="n" required maxlength="120"></label><label>اسمك كما يظهر للزملاء<input name="m" required maxlength="80" value="' + esc(u.displayName) + '"></label>' + PH + '<label class="ck"><input type="checkbox" name="t" required><span>قرأت <a href="/office-terms" target="_blank">شروط البرنامج ومعالجة البيانات</a> وأقبلها عن المكتب</span></label>' + END + '<button class="b">أنشئ المكتب</button><a class="b g" href="/office?demo=1">جرّبه أولًا</a></div></form>');
+    var c = card('<h1>أنشئ مكتبك</h1><p>تجربة ' + CFG.hours + ' ساعة تبدأ من إنشاء المكتب، حتى ' + CFG.seats + ' مستخدمين، دون بيانات دفع. ويمكنك قبلها <a href="/office?demo=1">معاينة البرنامج ببيانات افتراضية</a>، ولا تُحسب من المدة.</p><p>وإن دعاك مكتب إلى عضويته فافتح رابط الدعوة الذي أرسله إليك.</p><form><label>اسم المكتب أو المنشأة<input name="n" required maxlength="120"></label><label>اسمك كما يظهر للزملاء<input name="m" required maxlength="80" value="' + esc(u.displayName) + '"></label>' + PH + '<label class="ck"><input type="checkbox" name="t" required><span>قرأت <a href="/office-terms" target="_blank">شروط البرنامج ومعالجة البيانات</a> وأقبلها عن المكتب</span></label>' + END + '<button class="b">أنشئ المكتب</button><a class="b g" href="/office?demo=1">جرّبه أولًا</a></div></form>');
     onForm(c, async function (f) {
-      var m = okPass(f), raw = DW.rnd(32), key, oid = u.uid, code = DW.code(), bt = fb.db.batch(), o = fb.db.collection('offices').doc(oid), r = {}; if (m) return m; key = await DW.aes(raw); r[oid] = 'admin';
-      // عشر دقائق أقل من الحد في القواعد احتياطًا لفرق ساعة الجهاز
-      bt.set(o, { uid: oid, n: await DW.enc(key, { name: f.n.value.trim(), head: '' }, oid + '/n'), roles: r, uids: [oid], plan: 'trial', until: new Date(Date.now() + CFG.days * 864e5 - 600000), seats: CFG.seats, at: fb.now(), terms: CFG.terms });
-      bt.set(o.collection('members').doc(oid), { k: await DW.wrap(raw, f.p.value, oid + '/k/' + oid), n: await DW.enc(key, f.m.value.trim(), oid + '/m/' + oid), rk: await DW.wrap(raw, DW.normCode(code), oid + '/rk'), at: fb.now() });
-      await bt.commit(); await showCode(code); await enter(u, oid, raw);
+      var m = okPass(f), raw = DW.rnd(32), key, oid = u.uid, code = DW.code(), o = fb.db.collection('offices').doc(oid), r = {}; if (m) return m; key = await DW.aes(raw); r[oid] = 'admin';
+      var od = { uid: oid, n: await DW.enc(key, { name: f.n.value.trim(), head: '' }, oid + '/n'), roles: r, uids: [oid], plan: 'trial', until: new Date(now() + CFG.hours * 36e5), seats: CFG.seats, at: fb.now(), terms: CFG.terms };
+      var md = { k: await DW.wrap(raw, f.p.value, oid + '/k/' + oid), n: await DW.enc(key, f.m.value.trim(), oid + '/m/' + oid), rk: await DW.wrap(raw, DW.normCode(code), oid + '/rk'), at: fb.now() };
+      // تجربة واحدة لكل حساب: trials/{uid} يُكتب مرة ولا يُحذف. فإن سبق استعمالها أُنشئ المكتب منتهي المدة إلى أن يُفعَّل الاشتراك.
+      // والمحاولة الثانية لقواعد Firestore المنشورة قبل إضافة trials، وترفضها القواعد الجديدة.
+      var tries = [[1, od.until], [0, od.until], [0, fb.now()]], done = -1;
+      for (var q = 0; q < 3 && done < 0; q++) {
+        var bt = fb.db.batch(); if (tries[q][0]) bt.set(fb.db.collection('trials').doc(oid), { at: fb.now() });
+        bt.set(o, Object.assign({}, od, { until: tries[q][1] })); bt.set(o.collection('members').doc(oid), md);
+        try { await bt.commit(); done = q; } catch (x) { if (q === 2 || x.code !== 'permission-denied') throw x; }
+      }
+      if (done === 2) toast('لم تُفتح تجربة جديدة: سبق استعمالها بهذا الحساب. أُنشئ المكتب، وتُفتح الإضافة بعد الاشتراك.');
+      await showCode(code); await enter(u, oid, raw); if (window.alTour) alTour('offices');
     });
   }
   function join(u, j) {

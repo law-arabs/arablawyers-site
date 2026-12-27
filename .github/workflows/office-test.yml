@@ -2,7 +2,7 @@
 name: Office tests
 on:
   pull_request:
-    paths: ["static/office*", "static/client.js", "static/deadline*", "static/docx.js", "firestore.rules", "content/office*", "content/deadlines.json", "content/templates/**", "build.py", "tools/templates.py", "tools/tests/**", ".github/workflows/office-test.yml"]
+    paths: ["static/office*", "static/client.js", "static/request.js", "static/deadline*", "static/docx.js", "firestore.rules", "content/office*", "content/deadlines.json", "content/templates/**", "build.py", "tools/templates.py", "tools/tests/**", ".github/workflows/office-test.yml"]
   workflow_dispatch:
 permissions:
   contents: read
@@ -32,7 +32,7 @@ jobs:
       - run: node tools/tests/office.shots.js
       - run: |
           echo '{"firestore":{"rules":"firestore.rules"},"emulators":{"firestore":{"port":8080},"auth":{"port":9099},"ui":{"enabled":false}}}' > firebase.test.json
-          npx firebase emulators:exec --config firebase.test.json --project demo-al --only firestore,auth "node tools/tests/rules.test.js && node tools/tests/rules.office.test.js && node tools/tests/office.e2e.js"
+          npx firebase emulators:exec --config firebase.test.json --project demo-al --only firestore,auth "node tools/tests/rules.test.js && node tools/tests/rules.office.test.js && node tools/tests/office.e2e.js && node tools/tests/subscribe.e2e.js"
       - if: always()
         uses: actions/upload-artifact@v4
         with:
