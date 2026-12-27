@@ -6,6 +6,7 @@
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
   var ST = { 'new': 'جديد، لم يُراجع بعد', review: 'قيد المراجعة', accepted: 'مقبول، بانتظار موافقتك على عقد الأتعاب', paid: 'مدفوع، قيد التنفيذ', done: 'مكتمل', declined: 'معتذر عنه', refunded: 'رُدّ المبلغ' };
   var AST = { accepted: 'مقبول، بانتظار موافقتك على شروط الباقة', paid: 'وصل السداد', done: 'مفعّلة' }; // حالات باقة المساعد
+  var INF = {}; (R.services || []).concat(R.plans || []).forEach(function (x) { if (x.p && R.days) INF[x.id] = x; });
   var SVC = {}; (R.services || []).concat(R.plans || [], R.ai || []).forEach(function (x) { SVC[x.id] = x.t; });
   var fmt = function (v) { var d = v && v.toDate ? v.toDate() : null; return d ? d.toLocaleDateString('ar-SA-u-ca-gregory-nu-latn', { year: 'numeric', month: 'short', day: 'numeric' }) : ''; };
   if (!R.live) { box.innerHTML = '<p>استقبال الطلبات غير مفعّل بعد، ويبدأ بعد تفعيل بوابة الدفع باسم الشركة واعتماد عقد الأتعاب.</p>'; return; }
@@ -22,7 +23,7 @@
     box.innerHTML = '<form class="req-f" novalidate>' +
       '<p class="ow-mu">مرسل الطلب: ' + esc(user.displayName || user.email || '') + '</p>' +
       '<label>الخدمة المطلوبة<select name="svc" required><option value="">اختر الخدمة</option>' +
-      opts(R.services) + ((R.plans || []).length ? '<optgroup label="الاشتراك">' + opts(R.plans) + '</optgroup>' : '') + ((R.ai || []).length ? '<optgroup label="باقات المساعد النظامي">' + opts(R.ai) + '</optgroup>' : '') + '</select></label>' +
+      opts(R.services) + ((R.plans || []).length ? '<optgroup label="الاشتراك">' + opts(R.plans) + '</optgroup>' : '') + ((R.ai || []).length ? '<optgroup label="باقات المساعد النظامي">' + opts(R.ai) + '</optgroup>' : '') + '</select></label><dl class="rq-sum" aria-live="polite" hidden></dl>' +
       '<label>موضوع الطلب باختصار<input name="subject" maxlength="150" required></label>' +
       '<label>تفاصيل الطلب<textarea name="details" rows="7" maxlength="4000" required placeholder="اذكر الوقائع والمطلوب والمدة إن وُجدت، دون أرقام هوية أو حسابات."></textarea></label>' +
       '<label>أسماء الأطراف الآخرين في المسألة إن وُجدوا (لفحص تعارض المصالح قبل القبول)<input name="parties" maxlength="500" placeholder="مثال: شركة كذا، فلان بن فلان"></label>' +
@@ -41,6 +42,8 @@
       var v = f.svc.value, t = /^plan-/.test(v) ? PLAN : /^ai-/.test(v) ? AI : '';
       if (f.details.value === auto) f.details.value = t; // ما كتبه المستخدم بيده لا يُمس
       if (!f.subject.value || Object.keys(SVC).some(function (k) { return SVC[k] === f.subject.value; })) f.subject.value = t ? SVC[v] || '' : '';
+      var i = INF[v], sum = box.querySelector('.rq-sum'); sum.hidden = !i; // ما سيدفعه وما يحدث بعد الإرسال
+      sum.innerHTML = i ? '<div><dt>المقابل</dt><dd>' + esc(i.p) + '</dd></div><div><dt>' + (i.w ? 'التسليم' : 'يشمل') + '</dt><dd>' + esc(i.w || i.d) + '</dd></div><div><dt>بعد الإرسال</dt><dd>يصلك الرد خلال ' + esc(R.days) + '، ثم توافق على العقد، ثم تصلك طريقة السداد. ولا يلزمك مقابل قبل موافقتك على العقد.</dd></div>' : '';
       auto = t; [f.parties, f.startNow].forEach(function (x) { x.parentNode.style.display = /^ai-/.test(v) ? 'none' : ''; }); // الباقة لا أطراف فيها ولا عمل يُسلَّم
     }; f.svc.onchange();
     f.onsubmit = function (e) {
