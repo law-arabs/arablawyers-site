@@ -109,6 +109,11 @@
   function merge(text, v) { return String(text || '').replace(/\{([^{}\n]{2,30})\}/g, function (m, k) { k = k.trim(); return Object.prototype.hasOwnProperty.call(v, k) ? v[k] || BL : m; }); }
 
   // ---- أعمار المستحقات: تُخصم المقبوضات من أقدم دفعة، وما بقي بلا جدول لا يُعد متأخرًا ----
+  // ما حلّ موعده من اتفاق الأتعاب وما حُصّل منه. والاتفاق بلا دفعات لا يُعد متأخرًا (كما في ages)، فيُحسب منه ما قُبض وحده
+  function dues(sched, paid, today) {
+    var a = (sched || []).filter(function (s) { return s.d; }), p = paid || 0, due = a.length ? a.reduce(function (n, s) { return n + (s.d <= today ? +s.a || 0 : 0); }, 0) : p;
+    return { due: Math.round(due * 100) / 100, got: Math.round(Math.min(due, p) * 100) / 100 };
+  }
   function ages(total, sched, paid, today) {
     var o = { cur: 0, a: 0, b: 0, c: 0, d: 0 }, left = paid, rest = total, T = +DL.parse(today);
     (sched || []).filter(function (s) { return s.a > 0; }).slice().sort(function (x, y) { return String(x.d || '9').localeCompare(String(y.d || '9')); }).forEach(function (s) {
@@ -120,6 +125,6 @@
   // الموعد التالي للمهمة المتكررة، وآخر الشهر يبقى آخر الشهر
   function nextRep(d, rep) { var x = DL.parse(d); if (!x) return ''; if (rep === 'w') return DL.iso(DL.plus(x, 7)); var day = x.getUTCDate(), y = x.getUTCFullYear(), m = x.getUTCMonth() + (rep === 'q' ? 3 : 1); return DL.iso(new Date(Date.UTC(y, m, Math.min(day, new Date(Date.UTC(y, m + 1, 0)).getUTCDate())))); }
 
-  var X = { nz: nz, anyDate: anyDate, anyTime: anyTime, parseCsv: parseCsv, readXlsx: readXlsx, guess: guess, fill: fill, merge: merge, ages: ages, nextRep: nextRep, dt: dt };
+  var X = { nz: nz, anyDate: anyDate, anyTime: anyTime, parseCsv: parseCsv, readXlsx: readXlsx, guess: guess, fill: fill, merge: merge, ages: ages, dues: dues, nextRep: nextRep, dt: dt };
   if (typeof module === 'object' && module.exports) module.exports = X; else root.OFL = X;
 })(typeof window === 'undefined' ? this : window);
