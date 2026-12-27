@@ -176,10 +176,14 @@ def _recipes():
 RECIPES = _recipes()
 
 
+def _fp(note):
+    return hashlib.md5(" ".join(note.split()).encode()).hexdigest()[:8]
+
+
 def _partial(x, res, lid):
     """التعديل الجزئي (عبارة أو فقرة): بوصفة مراجعة، وإلا بقواعد partial_ops. ما تعذر يبقى unmerged ومعه سببه."""
     note = x["amendAr"]
-    rec = RECIPES.get((lid, x.get("articleNumber"), hashlib.md5(" ".join(note.split()).encode()).hexdigest()[:8]))
+    rec = RECIPES.get((lid, x.get("articleNumber"), _fp(note)))
     out = {}
     try:
         cur, n, info = partial_ops.recipe(res["cur"], note, rec, lid, out) if rec else partial_ops.apply(res["cur"], note)
@@ -214,8 +218,36 @@ def part_repeal(lid, x):
     return PARTS.get((int(lid), int(n))) if n.isdigit() and str(lid or "").isdigit() else None
 
 
+def notes_of(x):
+    """حواشي التعديل على المادة: ما أوردته هيئة الخبراء (amendAr)، ثم ما صدر بعدها ولم تورده (amendLater، tools/uqn_amend.py)."""
+    return "\n".join(filter(None, [x.get("amendAr"), x.get("amendLater")]))
+
+
+def _later(x, r, lid):
+    """يدمج amendLater فوق ناتج حواشي الهيئة. ما تعذر دمجه يبقى النص السابق ومعه pend: التعديل الظاهر غير المدموج."""
+    note = x["amendLater"]
+    evs = [(ls[0], "\n".join(ls), "later") for ls in events(note)]
+    if r["state"] in ("unmerged", "repealed"):
+        return {**r, "events": r["events"] + evs, "pend": note}
+    y = {**x, "contentAr": r["cur"], "amendAr": note}
+    if (lid, x.get("articleNumber"), _fp(note)) in RECIPES:
+        s = _partial(y, {"state": "unmerged", "cur": r["cur"], "events": evs}, lid)
+    else:
+        s = _consolidate(y, lid)
+    if s["state"] == "unmerged":
+        return {**(r if r["state"] == "merged" else {**s, "cur": x.get("contentAr") or ""}), "events": r["events"] + evs, "why": s.get("why", ""), "pend": note}
+    out = {**r, **s, "events": r["events"] + evs, "later": True}
+    for k in ("src", "via"):
+        out[k] = [*(r.get(k) or []), *(s.get(k) or [])]
+    if s["state"] == "info":
+        out.update(state="info" if r["state"] == "orig" else r["state"], cur=r["cur"])
+    return out
+
+
 def consolidate(x, lid=None):
     r = _consolidate(x, lid)
+    if x.get("amendLater"):
+        r = _later(x, r, lid)
     note = part_repeal(lid, x)
     return {"state": "repealed", "cur": "", "events": r["events"] + [(note[0], note[0], "repeal")], "by": note[1:]} if note else r
 

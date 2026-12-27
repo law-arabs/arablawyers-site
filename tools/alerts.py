@@ -46,7 +46,7 @@ def arts(raw):
         n = x.get("articleNumber")
         aid = f'a{n}' + ("m" if x.get("bis") else "x" if x.get("dup") else "")
         lab = f'المادة ({n}{" " + str(x["bis"]) if x.get("bis") else ""})'
-        out[aid] = (lab, (x.get("contentAr") or "").strip(), (x.get("amendAr") or "").strip())
+        out[aid] = (lab, (x.get("contentAr") or "").strip(), "\n".join(filter(None, [x.get("amendAr"), x.get("amendLater")])).strip())
     return L, out
 
 
