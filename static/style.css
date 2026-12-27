@@ -2014,4 +2014,5 @@ b,strong{font-weight:700}
 @media (max-width:640px){.sc-btn{left:12px;bottom:calc(12px + env(safe-area-inset-bottom));padding:7px;min-height:0}.sc-btn span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.sc-on{visibility:hidden}}
 @media (prefers-reduced-motion:reduce){.sc-btn,.sc-btn:hover{transition:none;transform:none}.sc-col rect{animation:none!important}}
 body:has(.al-dock) .sc-btn{bottom:150px}
+body:has(.sc-btn) .foot{padding-bottom:88px} /* لا يغطي الزر روابط آخر الصفحة */
 @media print{.sc-btn,.sc{display:none!important}}
