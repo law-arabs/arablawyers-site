@@ -86,8 +86,8 @@ export class Library {
 
   /** نسخة لطلب واحد: الملف الذي يتكرر طلبه في مسائل المستند يُجلب مرة. */
   session() {
-    const seen = new Map();
-    return Object.assign(Object.create(this), { get: (p) => { if (!seen.has(p)) seen.set(p, this.get(p)); return seen.get(p); } });
+    const once = (fn) => { const seen = new Map(); return (p) => { if (!seen.has(p)) seen.set(p, fn(p)); return seen.get(p); }; };
+    return Object.assign(Object.create(this), { get: once(this.get), text: once(this.text) });
   }
 
   today() { return new Date(Date.now() + 3 * 36e5).toISOString().slice(0, 10); } // بتوقيت الرياض
@@ -249,7 +249,7 @@ export class Library {
     const got = await Promise.all([...keys].slice(0, 24).map(async ([key, note]) => {
       const x = await this.ruling(key, note);
       if (!x) return null;
-      const all = tokens(x.text).map(root), t = new Set(all), hit = [...words].filter((w) => t.has(w)).length / (words.size || 1);
+      const all = roots(x.text), t = new Set(all), hit = [...words].filter((w) => t.has(w)).length / (words.size || 1);
       return { hit, v: hit + 0.3 * said(F, all), x: clip(x, 3500, [...words]) };
     }));
     return got.filter((g) => g && g.hit >= 0.4).sort((a, b) => b.v - a.v).slice(0, k).map((g) => g.x);
@@ -393,9 +393,16 @@ function validity(law, change, meta, status, today) {
   return v;
 }
 
+// الحكم الواحد يُقرأ في أكثر من مسألة: تُحفظ أصول كلماته حتى لا يُحلل مرتين
+const READ = new Map();
+function roots(text) {
+  let t = READ.get(text);
+  if (!t) { if (READ.size > 250) READ.clear(); READ.set(text, t = tokens(text).map(root)); }
+  return t;
+}
 /** إعادة ترتيب بعد قراءة النص: ما ورد فيه من كلمات البحث موزونًا بندرتها، وتقاربها في موضع واحد. */
 function rerank(s, text, idfs) {
-  const t = tokens(text).map(root), pos = [];
+  const t = roots(text), pos = [];
   let total = 0;
   const found = new Set();
   // الكلمات النادرة أدل على الموضوع: يُحسب المجموع من أثقل ثماني كلمات

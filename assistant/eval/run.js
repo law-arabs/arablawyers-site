@@ -57,5 +57,5 @@ mkdirSync(new URL("./out", import.meta.url), { recursive: true });
 writeFileSync(new URL("./out/results.json", import.meta.url), JSON.stringify({ spent, stopped, rows }, null, 1));
 writeFileSync(new URL("./out/summary.md", import.meta.url), md);
 console.log(md);
-if (process.env.CI) console.log("RESULTS " + gzipSync(JSON.stringify(rows)).toString("base64")); // الأجوبة كاملة في سجل التشغيل
+if (process.env.CI) for (const x of gzipSync(JSON.stringify(rows)).toString("base64").match(/.{1,30000}/g)) console.log("RESULTS " + x); // الأجوبة كاملة في سجل التشغيل، مجزأة لأن السطر الطويل يُقطع
 if (fake.length || stopped || !rows.length) process.exit(1);
