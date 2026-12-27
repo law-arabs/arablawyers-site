@@ -7,6 +7,7 @@
   var ST = { 'new': 'جديد، لم يُراجع بعد', review: 'قيد المراجعة', accepted: 'مقبول، بانتظار موافقتك على عقد الأتعاب', paid: 'مدفوع، قيد التنفيذ', done: 'مكتمل', declined: 'معتذر عنه', refunded: 'رُدّ المبلغ' };
   var AST = { accepted: 'مقبول، بانتظار موافقتك على شروط الباقة', paid: 'وصل السداد', done: 'مفعّلة' }; // حالات باقة المساعد
   var HST = { review: 'قيد المعالجة', accepted: 'قيد المعالجة', done: 'عولج', declined: 'أُغلق' }; // حالات بلاغ الدعم
+  var INF = {}; (R.services || []).concat(R.plans || []).forEach(function (x) { if (x.p && R.days) INF[x.id] = x; });
   var SVC = {}; (R.services || []).concat(R.plans || [], R.ai || [], R.help || []).forEach(function (x) { SVC[x.id] = x.t; });
   var fmt = function (v) { var d = v && v.toDate ? v.toDate() : null; return d ? d.toLocaleDateString('ar-SA-u-ca-gregory-nu-latn', { year: 'numeric', month: 'short', day: 'numeric' }) : ''; };
   if (!R.live) { box.innerHTML = '<p>استقبال الطلبات غير مفعّل بعد، ويبدأ بعد تفعيل بوابة الدفع باسم الشركة واعتماد عقد الأتعاب.</p>'; return; }
@@ -23,14 +24,14 @@
     box.innerHTML = '<form class="req-f" novalidate>' +
       '<p class="ow-mu">مرسل الطلب: ' + esc(user.displayName || user.email || '') + '</p>' +
       '<label>الخدمة المطلوبة<select name="svc" required><option value="">اختر الخدمة</option>' +
-      opts(R.services) + ((R.plans || []).length ? '<optgroup label="الاشتراك">' + opts(R.plans) + '</optgroup>' : '') + ((R.ai || []).length ? '<optgroup label="باقات المساعد النظامي">' + opts(R.ai) + '</optgroup>' : '') + ((R.help || []).length ? '<optgroup label="الدعم">' + opts(R.help) + '</optgroup>' : '') + '</select></label>' +
+      opts(R.services) + ((R.plans || []).length ? '<optgroup label="الاشتراك">' + opts(R.plans) + '</optgroup>' : '') + ((R.ai || []).length ? '<optgroup label="باقات المساعد النظامي">' + opts(R.ai) + '</optgroup>' : '') + ((R.help || []).length ? '<optgroup label="الدعم">' + opts(R.help) + '</optgroup>' : '') + '</select></label><dl class="rq-sum" aria-live="polite" hidden></dl>' +
       '<label>موضوع الطلب باختصار<input name="subject" maxlength="150" required></label>' +
       '<label>تفاصيل الطلب<textarea name="details" rows="7" maxlength="4000" required placeholder="اذكر الوقائع والمطلوب والمدة إن وُجدت، دون أرقام هوية أو حسابات."></textarea></label>' +
       '<label>أسماء الأطراف الآخرين في المسألة إن وُجدوا (لفحص تعارض المصالح قبل القبول)<input name="parties" maxlength="500" placeholder="مثال: شركة كذا، فلان بن فلان"></label>' +
       '<label>رقم الجوال للتواصل<input name="phone" type="tel" inputmode="tel" dir="ltr" maxlength="20" required placeholder="05xxxxxxxx"></label>' +
       '<p class="note">نجمع هذه البيانات لدراسة طلبك وفحص تعارض المصالح والتواصل معك وإعداد عقد الأتعاب، ولا يطّلع عليها إلا المحامي ومن يعمل معه في الطلب، وتُحفظ في خدمة Firebase من Google وقد تُعالج خارج المملكة. التفاصيل ومدة الحفظ وحقوقك في <a href="/privacy" target="_blank">سياسة الخصوصية</a>.</p>' +
-      '<label class="chk"><input type="checkbox" name="startNow"> <span>أطلب البدء في تنفيذ الخدمة فور قبولها ودفع أتعابها، وأعلم أنني لا أملك العدول عنها متى اكتمل تنفيذها وسُلّمت إليّ. (اختياري: إن تركته لم يبدأ التنفيذ قبل انقضاء مدة العدول، وهي سبعة أيام من التعاقد)</span></label>' +
-      '<label class="chk"><input type="checkbox" name="ok" required> <span>اطلعتُ على <a href="/terms" target="_blank">الشروط والأحكام</a> و<a href="/privacy" target="_blank">سياسة الخصوصية</a>، وأعلم أن الطلب لا يُعد توكيلًا قبل قبوله وتوقيع عقد الأتعاب.</span></label>' +
+      '<label class="chk"><input type="checkbox" name="startNow"> أطلب البدء في تنفيذ الخدمة فور قبولها ودفع أتعابها، وأعلم أنني لا أملك العدول عنها متى اكتمل تنفيذها وسُلّمت إليّ. (اختياري: إن تركته لم يبدأ التنفيذ قبل انقضاء مدة العدول، وهي سبعة أيام من التعاقد)</label>' +
+      '<label class="chk"><input type="checkbox" name="ok" required> اطلعتُ على <a href="/terms" target="_blank">الشروط والأحكام</a> و<a href="/privacy" target="_blank">سياسة الخصوصية</a>، وأعلم أن الطلب لا يُعد توكيلًا قبل قبوله وتوقيع عقد الأتعاب.</label>' +
       '<p class="req-msg" role="status"></p><button type="submit" class="btn">إرسال الطلب</button></form><div class="req-mine"></div>';
     var f = box.querySelector('form'), msg = box.querySelector('.req-msg');
     // نص جاهز من ملف قضية (static/desk.js): يراجعه المستخدم ولا يُرسل إلا بضغطه
@@ -42,6 +43,8 @@
       var v = f.svc.value, t = /^plan-/.test(v) ? PLAN : /^ai-/.test(v) ? AI : '';
       if (f.details.value === auto) f.details.value = t; // ما كتبه المستخدم بيده لا يُمس
       if (!f.subject.value || Object.keys(SVC).some(function (k) { return SVC[k] === f.subject.value; })) f.subject.value = t ? SVC[v] || '' : '';
+      var i = INF[v], sum = box.querySelector('.rq-sum'); sum.hidden = !i; // ما سيدفعه وما يحدث بعد الإرسال
+      sum.innerHTML = i ? '<div><dt>المقابل</dt><dd>' + esc(i.p) + '</dd></div><div><dt>' + (i.w ? 'التسليم' : 'يشمل') + '</dt><dd>' + esc(i.w || i.d) + '</dd></div><div><dt>بعد الإرسال</dt><dd>يصلك الرد خلال ' + esc(R.days) + '، ثم توافق على العقد، ثم تصلك طريقة السداد. ولا يلزمك مقابل قبل موافقتك على العقد.</dd></div>' : '';
       auto = t; [f.parties, f.startNow].forEach(function (x) { x.parentNode.style.display = /^(ai-|support$)/.test(v) ? 'none' : ''; }); // الباقة والبلاغ لا أطراف فيهما ولا عمل يُسلَّم
     }; f.svc.onchange();
     f.onsubmit = function (e) {
