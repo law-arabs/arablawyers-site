@@ -10,16 +10,19 @@ import { claude, cost, outOfCredit } from "../lib/llm.js";
 
 const CFG = JSON.parse(readFileSync(new URL("../../content/assistant.json", import.meta.url), "utf8"));
 if (process.env.ANSWER) CFG.models.answer = process.env.ANSWER; // مقارنة نموذج آخر بلا تغيير الإعداد
+// MODELS="نموذج:جهد،..." يسأل كل نموذج الأسئلة نفسها في تشغيل واحد، للمقارنة بينها
+const variants = (process.env.MODELS || "").split(",").filter(Boolean).map((v) => v.split(":"));
 const only = (process.env.ONLY || "").split(/[^0-9]+/).map(Number).filter(Boolean);
-const items = SET.items.filter((x) => !only.length || only.includes(x.id));
-const BUDGET = Number(process.env.BUDGET || 4.9), EACH = 0.13; // يُحسب لكل طلب جارٍ أعلى كلفة متوقعة، فلا يتجاوز المجموع السقف
+const items = SET.items.filter((x) => !only.length || only.includes(x.id)).flatMap((x) => (variants.length ? variants.map((v) => ({ ...x, v })) : [x]));
+const BUDGET = Number(process.env.BUDGET || 4.9), EACH = variants.length ? 0.4 : 0.13; // يُحسب لكل طلب جارٍ أعلى كلفة متوقعة، فلا يتجاوز المجموع السقف
 let spent = 0, busy = 0, stopped = "";
 const rows = [];
 
 async function one(it) {
   let usd = 0;
-  const t = Date.now(), at = () => +((Date.now() - t) / 1000).toFixed(1), row = { id: it.id, q: it.q, expect: it.expect };
-  const llm = claude({ apiKey: process.env.ANTHROPIC_API_KEY, models: CFG.models, onUsage: (u) => { usd += cost(u); (row.tokens ||= []).push([u.role, u.input, u.output]); } });
+  const t = Date.now(), at = () => +((Date.now() - t) / 1000).toFixed(1), row = { id: it.id, q: it.q, expect: it.expect, ...(it.v && { model: it.v.join(" ") }) };
+  const model = claude({ apiKey: process.env.ANTHROPIC_API_KEY, models: { ...CFG.models, ...(it.v && { answer: it.v[0] }) }, onUsage: (u) => { usd += cost(u); (row.tokens ||= []).push([u.role, u.input, u.output]); } });
+  const llm = it.v ? { json: (q) => model.json(q.onText ? { ...q, effort: it.v[1] } : q) } : model; // الجهد للجواب وحده لا لخطواته
   try {
     // يُسجل ما استُرجع وخطة البحث لتشخيص الإخفاق، ونصوص الأحكام والقرارات لإعادة فحص اقتباسها
     const seen = new Map(); // والسؤال يمر بالحجب أولًا كما في المتصفح
@@ -50,9 +53,13 @@ await ready();
 const queue = [...items];
 await Promise.all(Array.from({ length: 6 }, async () => { while (queue.length && !stopped) { if (spent + (busy + 1) * EACH > BUDGET) { stopped = `بلغ الاختبار سقف ${BUDGET} دولار`; break; } busy++; await one(queue.shift()); busy--; } }));
 rows.sort((a, b) => a.id - b.id);
+for (const v of new Set(rows.map((r) => r.model).filter(Boolean))) {
+  const l = rows.filter((r) => r.model === v), avg = (k) => (l.reduce((a, r) => a + (r[k] || 0), 0) / l.length).toFixed(k === "usd" ? 3 : 0);
+  console.log(`${v}: طابق ${l.filter((r) => r.ok).length} من ${l.length}، والكلفة ${avg("usd")}، والزمن ${avg("seconds")}، وأول فقرة ${avg("first")}`);
+}
 const fake = rows.filter((r) => r.fabricated?.length), good = rows.filter((r) => r.ok), sorted = (k) => rows.map((r) => r[k]).filter((x) => x != null).sort((a, b) => a - b), times = sorted("seconds"), firsts = sorted("first");
 const md = [`# قياس المساعد`, ``, `- الأسئلة: ${rows.length} من ${items.length}`, `- المطابق لمشروع الجواب: ${good.length}`, `- الاستشهادات المختلقة: ${fake.length}`, `- الكلفة: ${spent.toFixed(2)} دولار (${(spent / Math.max(1, rows.length)).toFixed(3)} للسؤال)`, `- الزمن الأوسط: ${times[times.length >> 1] ?? 0} ث، وتسعة من كل عشرة دون ${times[Math.floor(times.length * 0.9)] ?? 0} ث`, `- أول فقرة تظهر: ${firsts[firsts.length >> 1] ?? 0} ث في الأوسط`, `- البحث بالمعنى: ${asked.near} طلبًا، تعذر منها ${asked.failed}`, stopped && `- توقف: ${stopped}`, ``,
-  ...rows.filter((r) => !r.ok).map((r) => `- ${r.id}. ${r.q} — ${r.error || [r.fabricated.join("؛ "), r.missing.length && "ناقص: " + r.missing.join("، "), r.lost?.length && "لم يستشهد بـ: " + r.lost.join("، "), !r.article && "لم يستشهد بالمادة المرجعية", `الحالة ${r.result.status}`].filter(Boolean).join(" | ")}`)].filter((x) => x !== false && x !== "").join("\n") + "\n";
+  ...rows.filter((r) => !r.ok).map((r) => `- ${r.id}${r.model ? " (" + r.model + ")" : ""}. ${r.q} — ${r.error || [r.fabricated.join("؛ "), r.missing.length && "ناقص: " + r.missing.join("، "), r.lost?.length && "لم يستشهد بـ: " + r.lost.join("، "), !r.article && "لم يستشهد بالمادة المرجعية", `الحالة ${r.result.status}`].filter(Boolean).join(" | ")}`)].filter((x) => x !== false && x !== "").join("\n") + "\n";
 mkdirSync(new URL("./out", import.meta.url), { recursive: true });
 writeFileSync(new URL("./out/results.json", import.meta.url), JSON.stringify({ spent, stopped, rows }, null, 1));
 writeFileSync(new URL("./out/summary.md", import.meta.url), md);
