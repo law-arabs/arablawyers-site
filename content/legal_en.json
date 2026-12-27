@@ -143,7 +143,7 @@
    "For enquiries about these terms or to request permission to republish, use the contact details on the \"Contact Us\" page."
   ]
  ],
- "updated": "2026-12-26",
+ "updated": "2026-12-27",
  "about": {
   "title": "About the Supervising Lawyer",
   "lead": "Lawyer Sami Shaker Al-Talhi supervises the content of Altalhi Law (الطلحي للمحاماة), a platform that publishes concise, simplified legal information on Saudi laws every day, citing the law, the article number and the official source.",
@@ -248,6 +248,18 @@
   [
    "Documents the assistant prepares for subscribers",
    "When a subscriber asks for a document such as a memorandum or a statement of claim, a lawyer whose licence we have verified receives the draft at once and we do not store it. For anyone else, the draft and the facts of the request, with names hidden, are stored with the account number in Google's Firebase service, possibly outside the Kingdom, so that a lawyer in our office can review the draft before it is delivered, because it concerns a specific case. No one else sees it. The subscriber can delete the document from the assistant page after it is approved."
+  ]
+ ],
+ "privacy_support": [
+  [
+   "Customer service chat",
+   "Every page has a button for an automated chat that answers questions about the website, fees and accounts. It is separate from the legal assistant and needs no account. Your question is understood inside your browser by a model that runs on your device, so neither the question nor the answer is sent to our server or to anyone else. The conversation is kept in this browser tab only, so that it continues between pages, and it is removed when you close the tab or press the clear button. If you choose to move text from it to the request form, it reaches us only if you send it from there, and the service request notice then applies. Even so, do not write ID numbers, account numbers, health or criminal data, or the names of parties in it."
+  ]
+ ],
+ "privacy_support_ai": [
+  [
+   "Customer service chat",
+   "Every page has a button for an automated chat that answers questions about the website, fees and accounts. It is separate from the legal assistant and needs no account. Your question is first understood inside your browser and is sent to no one. If there is no ready answer, we ask you, and it is sent only with your consent (Article 5 of the Personal Data Protection Law), after your browser hides what appears to be a name or number, through our server at Cloudflare to the Claude model of the American company Anthropic, so it is processed outside the Kingdom. We keep neither the question nor the answer. We keep the number of questions that day, linked to a code derived from the network address, and delete it within two days. Under its published policy Anthropic deletes what it receives within 30 days, except what is flagged as a breach of its usage policy or must be kept by law. The conversation is kept in this tab only and is removed when you close the tab or clear it. Do not write anything in it that identifies a person."
   ]
  ]
 }

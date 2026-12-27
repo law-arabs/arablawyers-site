@@ -6,7 +6,8 @@
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
   var ST = { 'new': 'جديد، لم يُراجع بعد', review: 'قيد المراجعة', accepted: 'مقبول، بانتظار موافقتك على عقد الأتعاب', paid: 'مدفوع، قيد التنفيذ', done: 'مكتمل', declined: 'معتذر عنه', refunded: 'رُدّ المبلغ' };
   var AST = { accepted: 'مقبول، بانتظار موافقتك على شروط الباقة', paid: 'وصل السداد', done: 'مفعّلة' }; // حالات باقة المساعد
-  var SVC = {}; (R.services || []).concat(R.plans || [], R.ai || []).forEach(function (x) { SVC[x.id] = x.t; });
+  var HST = { review: 'قيد المعالجة', accepted: 'قيد المعالجة', done: 'عولج', declined: 'أُغلق' }; // حالات بلاغ الدعم
+  var SVC = {}; (R.services || []).concat(R.plans || [], R.ai || [], R.help || []).forEach(function (x) { SVC[x.id] = x.t; });
   var fmt = function (v) { var d = v && v.toDate ? v.toDate() : null; return d ? d.toLocaleDateString('ar-SA-u-ca-gregory-nu-latn', { year: 'numeric', month: 'short', day: 'numeric' }) : ''; };
   if (!R.live) { box.innerHTML = '<p>استقبال الطلبات غير مفعّل بعد، ويبدأ بعد تفعيل بوابة الدفع باسم الشركة واعتماد عقد الأتعاب.</p>'; return; }
   var C = null, user = null;
@@ -22,18 +23,18 @@
     box.innerHTML = '<form class="req-f" novalidate>' +
       '<p class="ow-mu">مرسل الطلب: ' + esc(user.displayName || user.email || '') + '</p>' +
       '<label>الخدمة المطلوبة<select name="svc" required><option value="">اختر الخدمة</option>' +
-      opts(R.services) + ((R.plans || []).length ? '<optgroup label="الاشتراك">' + opts(R.plans) + '</optgroup>' : '') + ((R.ai || []).length ? '<optgroup label="باقات المساعد النظامي">' + opts(R.ai) + '</optgroup>' : '') + '</select></label>' +
+      opts(R.services) + ((R.plans || []).length ? '<optgroup label="الاشتراك">' + opts(R.plans) + '</optgroup>' : '') + ((R.ai || []).length ? '<optgroup label="باقات المساعد النظامي">' + opts(R.ai) + '</optgroup>' : '') + ((R.help || []).length ? '<optgroup label="الدعم">' + opts(R.help) + '</optgroup>' : '') + '</select></label>' +
       '<label>موضوع الطلب باختصار<input name="subject" maxlength="150" required></label>' +
       '<label>تفاصيل الطلب<textarea name="details" rows="7" maxlength="4000" required placeholder="اذكر الوقائع والمطلوب والمدة إن وُجدت، دون أرقام هوية أو حسابات."></textarea></label>' +
       '<label>أسماء الأطراف الآخرين في المسألة إن وُجدوا (لفحص تعارض المصالح قبل القبول)<input name="parties" maxlength="500" placeholder="مثال: شركة كذا، فلان بن فلان"></label>' +
       '<label>رقم الجوال للتواصل<input name="phone" type="tel" inputmode="tel" dir="ltr" maxlength="20" required placeholder="05xxxxxxxx"></label>' +
       '<p class="note">نجمع هذه البيانات لدراسة طلبك وفحص تعارض المصالح والتواصل معك وإعداد عقد الأتعاب، ولا يطّلع عليها إلا المحامي ومن يعمل معه في الطلب، وتُحفظ في خدمة Firebase من Google وقد تُعالج خارج المملكة. التفاصيل ومدة الحفظ وحقوقك في <a href="/privacy" target="_blank">سياسة الخصوصية</a>.</p>' +
-      '<label class="chk"><input type="checkbox" name="startNow"> أطلب البدء في تنفيذ الخدمة فور قبولها ودفع أتعابها، وأعلم أنني لا أملك العدول عنها متى اكتمل تنفيذها وسُلّمت إليّ. (اختياري: إن تركته لم يبدأ التنفيذ قبل انقضاء مدة العدول، وهي سبعة أيام من التعاقد)</label>' +
-      '<label class="chk"><input type="checkbox" name="ok" required> اطلعتُ على <a href="/terms" target="_blank">الشروط والأحكام</a> و<a href="/privacy" target="_blank">سياسة الخصوصية</a>، وأعلم أن الطلب لا يُعد توكيلًا قبل قبوله وتوقيع عقد الأتعاب.</label>' +
+      '<label class="chk"><input type="checkbox" name="startNow"> <span>أطلب البدء في تنفيذ الخدمة فور قبولها ودفع أتعابها، وأعلم أنني لا أملك العدول عنها متى اكتمل تنفيذها وسُلّمت إليّ. (اختياري: إن تركته لم يبدأ التنفيذ قبل انقضاء مدة العدول، وهي سبعة أيام من التعاقد)</span></label>' +
+      '<label class="chk"><input type="checkbox" name="ok" required> <span>اطلعتُ على <a href="/terms" target="_blank">الشروط والأحكام</a> و<a href="/privacy" target="_blank">سياسة الخصوصية</a>، وأعلم أن الطلب لا يُعد توكيلًا قبل قبوله وتوقيع عقد الأتعاب.</span></label>' +
       '<p class="req-msg" role="status"></p><button type="submit" class="btn">إرسال الطلب</button></form><div class="req-mine"></div>';
     var f = box.querySelector('form'), msg = box.querySelector('.req-msg');
     // نص جاهز من ملف قضية (static/desk.js): يراجعه المستخدم ولا يُرسل إلا بضغطه
-    try { var pre = /[?&]from=case/.test(location.search) && JSON.parse(sessionStorage.getItem('al_req') || 'null'); if (pre) { f.subject.value = String(pre.subject || '').slice(0, 150); f.details.value = String(pre.details || '').slice(0, 4000); msg.textContent = 'جهّزنا النص من ملف القضية. راجعه، واكتب سؤالك، واحذف ما لا تريد إرساله.'; } } catch (x) {}
+    try { var pre = /[?&]from=(case|chat)/.test(location.search) && JSON.parse(sessionStorage.getItem('al_req') || 'null'); if (pre) { f.subject.value = String(pre.subject || '').slice(0, 150); f.details.value = String(pre.details || '').slice(0, 4000); msg.textContent = /from=chat/.test(location.search) ? 'نقلنا النص من الدردشة. راجعه وأكمل البيانات، واحذف ما لا تريد إرساله.' : 'جهّزنا النص من ملف القضية. راجعه، واكتب سؤالك، واحذف ما لا تريد إرساله.'; } } catch (x) {}
     // طلب الاشتراك: نص مبدئي يعدّله المشترك، ليُفعَّل على المكتب المسجل بالحساب نفسه (static/office-pro.js: sub)
     var PLAN = 'أرغب في هذا الاشتراك، وتفعيله على مكتبي المسجل بهذا الحساب في برنامج إدارة المكتب.\nعدد المستخدمين المتوقع: ', AI = 'أرغب في تفعيل هذه الباقة على حسابي هذا.';
     var auto = '';
@@ -41,7 +42,7 @@
       var v = f.svc.value, t = /^plan-/.test(v) ? PLAN : /^ai-/.test(v) ? AI : '';
       if (f.details.value === auto) f.details.value = t; // ما كتبه المستخدم بيده لا يُمس
       if (!f.subject.value || Object.keys(SVC).some(function (k) { return SVC[k] === f.subject.value; })) f.subject.value = t ? SVC[v] || '' : '';
-      auto = t; [f.parties, f.startNow].forEach(function (x) { x.parentNode.style.display = /^ai-/.test(v) ? 'none' : ''; }); // الباقة لا أطراف فيها ولا عمل يُسلَّم
+      auto = t; [f.parties, f.startNow].forEach(function (x) { x.parentNode.style.display = /^(ai-|support$)/.test(v) ? 'none' : ''; }); // الباقة والبلاغ لا أطراف فيهما ولا عمل يُسلَّم
     }; f.svc.onchange();
     f.onsubmit = function (e) {
       e.preventDefault();
@@ -54,7 +55,7 @@
       C.db.collection('requests').add({ uid: user.uid, name: (user.displayName || '').slice(0, 120), email: (user.email || '').slice(0, 254),
         svc: d.svc, subject: d.subject.slice(0, 150), details: d.details.slice(0, 4000), parties: d.parties.slice(0, 500), phone: d.phone, startNow: !!f.startNow.checked, status: 'new',
         at: C.firebase.firestore.FieldValue.serverTimestamp() })
-        .then(function () { f.reset(); sessionStorage.removeItem('al_req'); msg.textContent = 'وصل طلبك. سيتواصل معك المحامي على الجوال أو البريد بعد مراجعته.'; mine(); })
+        .then(function () { f.reset(); sessionStorage.removeItem('al_req'); msg.textContent = d.svc === 'support' ? 'وصل بلاغك إلى إدارة الموقع، وتتابع حالته أدناه.' : 'وصل طلبك. سيتواصل معك المحامي على الجوال أو البريد بعد مراجعته.'; mine(); })
         .catch(function () { msg.textContent = 'تعذر إرسال الطلب الآن. حاول لاحقًا أو راسلنا من صفحة التواصل.'; })
         .then(function () { b.disabled = false; });
     };
@@ -66,11 +67,11 @@
       if (s.empty) { el.innerHTML = ''; return; }
       var all = []; s.forEach(function (d) { var x = d.data(); x.id = d.id; all.push(x); });
       all.sort(function (a, b) { return ((b.at && b.at.toMillis && b.at.toMillis()) || 0) - ((a.at && a.at.toMillis && a.at.toMillis()) || 0); });
-      var li = []; all.forEach(function (x) { var ai = /^ai-/.test(x.svc), ver = ai ? R.aiv : R.fee; li.push('<li><span>' + esc(x.subject) + '</span><small>' + esc(SVC[x.svc] || x.svc) + ' · ' + esc(fmt(x.at)) + ' · ' + esc(x.agreed && x.status === 'accepted' ? (ai ? 'وافقتَ على شروط الباقة' : 'وافقتَ على عقد الأتعاب') : (ai && AST[x.status]) || ST[x.status] || x.status) + '</small>' +
+      var li = []; all.forEach(function (x) { var ai = /^ai-/.test(x.svc), sup = x.svc === 'support', ver = sup ? '' : ai ? R.aiv : R.fee; li.push('<li><span>' + esc(x.subject) + '</span><small>' + esc(SVC[x.svc] || x.svc) + ' · ' + esc(fmt(x.at)) + ' · ' + esc(x.agreed && x.status === 'accepted' ? (ai ? 'وافقتَ على شروط الباقة' : 'وافقتَ على عقد الأتعاب') : (ai && AST[x.status]) || (sup && HST[x.status]) || ST[x.status] || x.status) + '</small>' +
         (x.status === 'accepted' && !x.agreed && ver && !x.withdrawn ? '<p><a href="' + (ai ? '/assistant-plans#terms' : '/fee-agreement') + '" target="_blank">' + (ai ? 'اقرأ شروط الباقة' : 'اقرأ عقد الأتعاب') + '</a> <button type="button" class="btn ghost rq-ok" data-ver="' + esc((ai ? 'ai-' : '') + ver) + '" data-id="' + esc(x.id) + '">' + (ai ? 'قرأت الشروط وأوافق عليها' : 'قرأت العقد وأوافق عليه') + '</button></p>' : '') +
         (x.agreed && x.status === 'accepted' && !x.withdrawn && /^https:\/\//.test(x.payUrl || '') ? '<p><a class="btn" href="' + esc(x.payUrl) + '" target="_blank" rel="noopener">' + (ai ? 'ادفع قيمة الباقة' : 'ادفع الأتعاب') + '</a></p>' : '') +
         (x.withdrawn ? '<p class="ow-mu">أبلغتَ بالعدول عن الطلب ' + esc(fmt(x.withdrawnAt)) + '، ويُرد ما دفعته خلال أربعة عشر يومًا وفق سياسة الإلغاء.</p>'
-          : (x.status !== 'done' && x.status !== 'declined' && x.status !== 'refunded' ? '<p><button type="button" class="btn ghost rq-wd" data-id="' + esc(x.id) + '">العدول عن الطلب</button></p>' : '')) + '</li>'); });
+          : (!sup && x.status !== 'done' && x.status !== 'declined' && x.status !== 'refunded' ? '<p><button type="button" class="btn ghost rq-wd" data-id="' + esc(x.id) + '">العدول عن الطلب</button></p>' : '')) + '</li>'); });
       el.innerHTML = '<h2>طلباتك</h2><ul class="ow-list">' + li.join('') + '</ul>';
       Array.prototype.forEach.call(el.querySelectorAll('.rq-wd'), function (b) {
         b.onclick = function () {

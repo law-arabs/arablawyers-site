@@ -1,0 +1,19 @@
+# عامل دردشة خدمة العملاء. ينشره .github/workflows/support.yml حين تكون ai.live=true في content/support.json، ولا يُنشر يدويًا.
+name = "altalhi-support"
+account_id = "c85655bc5aacf462341d6cf36117a734"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+compatibility_flags = ["nodejs_compat"]
+workers_dev = true
+
+# لا سجلات للطلبات: السؤال لا يُحفظ
+[observability]
+enabled = false
+
+[[durable_objects.bindings]]
+name = "METER"
+class_name = "Meter"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Meter"]

@@ -1,0 +1,62 @@
+# دردشة خدمة العملاء (docs/SUPPORT.md).
+#   test   : الفهم والبيانات والعامل، ثم الدردشة في متصفح حقيقي بعد بناء الموقع. بلا كلفة ولا اتصال بالنموذج.
+#   deploy : بعد الدمج في main، ولا ينشر العامل إلا إذا كانت ai.live=true في content/support.json.
+name: Support chat
+on:
+  push:
+    branches: [main]
+    paths: ["support/**", "content/support.json", "assistant/lib/llm.js", ".github/workflows/support.yml"]
+  pull_request:
+    paths: ["static/support*", "content/support*", "content/services.json", "content/office.json", "tools/support*", "support/**", "static/request.js", "tools/tests/support*", ".github/workflows/support.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - run: node --test tools/tests/support.test.js support/test/answer.test.mjs
+  browser:
+    if: github.event_name != 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - run: pip install markdown==3.7 pyyaml pillow
+      - run: python build.py
+      # الحزم للاختبار وحده، خارج المستودع
+      - run: |
+          npm init -y >/dev/null && npm i --no-save playwright@1 axe-core@4
+          npx playwright install --with-deps chromium
+      - run: node tools/tests/support.e2e.js
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: shots, path: shots, if-no-files-found: ignore }
+  deploy:
+    if: github.event_name == 'push'
+    needs: test
+    runs-on: ubuntu-latest
+    concurrency: { group: support-deploy }
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - id: live
+        run: echo "live=$(node -p "require('./content/support.json').ai.live")" >> "$GITHUB_OUTPUT"
+      # الحزم من assistant/ نفسها، لأن العامل يستعمل assistant/lib/llm.js
+      - if: steps.live.outputs.live == 'true'
+        working-directory: assistant
+        run: |
+          npm ci && npx wrangler deploy -c ../support/wrangler.toml
+          printf '%s' "$ANTHROPIC_API_KEY" | npx wrangler secret put ANTHROPIC_API_KEY -c ../support/wrangler.toml

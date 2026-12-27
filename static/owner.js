@@ -245,7 +245,7 @@
         box.innerHTML = '<div class="ow-kpis">' + kpi(num(R.length), 'طلبًا', '') + kpi(num(n('new')), 'جديدًا', 'لم يُراجع') + kpi(num(n('review')), 'قيد المراجعة', '') + kpi(num(n('accepted')), 'مقبولًا', num(n('done')) + ' مكتمل') + '</div>' +
           (R.length ? R.map(function (x) {
             return '<section class="acc-card ow-c" data-id="' + esc(x.id) + '"><h2>' + esc(x.subject) + '</h2>' +
-              '<p class="ow-mu">' + esc(x.svc) + ' · ' + esc(fmt(x.at, 1)) + ' · ' + esc(x.name || '') + ' · <span dir="ltr">' + esc(x.phone) + '</span> · <span dir="ltr">' + esc(x.email || '') + '</span></p>' +
+              '<p class="ow-mu">' + esc(x.svc === 'support' ? 'بلاغ دعم من الموقع' : x.svc) + ' · ' + esc(fmt(x.at, 1)) + ' · ' + esc(x.name || '') + ' · <span dir="ltr">' + esc(x.phone) + '</span> · <span dir="ltr">' + esc(x.email || '') + '</span></p>' +
               '<p style="white-space:pre-wrap">' + esc(x.details) + '</p>' +
               (x.parties ? '<p><b>الأطراف الآخرون (لفحص التعارض):</b> ' + esc(x.parties) + '</p>' : '') +
               (x.startNow ? '<p class="ow-b">طلب العميل البدء في التنفيذ فورًا، وأُشعر بسقوط حق العدول عند اكتمال التنفيذ.</p>' : '<p class="ow-b">لم يطلب البدء الفوري: لا يبدأ التنفيذ قبل انقضاء سبعة أيام من التعاقد.</p>') +
