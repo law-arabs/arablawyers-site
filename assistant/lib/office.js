@@ -9,19 +9,26 @@ export const value = (v) => {
   return Object.values(v)[0];
 };
 
+const ends = (until) => typeof until === "string" ? Date.parse(until.length === 10 ? until + "T23:59:59+03:00" : until) : Number(until);
+
+/** مقعد في اشتراك سارٍ (لا تجربة): يسأل المساعد من حصة الاشتراك المشتركة بين أعضائه. ai من المالك، وإلا فالحصة العامة. */
+export const seat = (usd) => (office, uid, now = Date.now()) => {
+  const { uids = [], plan, until, ai, closing } = office;
+  return !closing && plan === "sub" && uids.includes(uid) && ends(until) >= now ? { id: office.id, cap: ai > 0 ? ai : usd } : null;
+};
+
 /** حق العضو في الصياغة: محامٍ تحقق المالك من ترخيصه، أو متدرب يشرف عليه محامٍ في المكتب تحقق المالك من ترخيصه. */
 export function entitlement(office, uid, now = Date.now()) {
   const { roles = {}, ver = [], sup = {}, uids = [], until, ai, closing } = office;
   const lawyer = (u) => uids.includes(u) && ["admin", "lawyer"].includes(roles[u]) && ver.includes(u);
-  const end = typeof until === "string" ? Date.parse(until.length === 10 ? until + "T23:59:59+03:00" : until) : Number(until);
-  if (closing || !uids.includes(uid) || !(end >= now) || !(ai > 0)) return null;
+  if (closing || !uids.includes(uid) || !(ends(until) >= now) || !(ai > 0)) return null;
   if (lawyer(uid)) return { id: office.id, cap: ai, trainee: false };
   if (roles[uid] === "trainee" && lawyer(sup[uid])) return { id: office.id, cap: ai, trainee: true };
   return null;
 }
 
 /** أول مكتب يخوّل المستخدم، أو null. وتعذّر القراءة يعني عدم الصلاحية. */
-export async function officeOf(uid, header, project, fetcher = fetch) {
+export async function officeOf(uid, header, project, fetcher = fetch, pick = entitlement) {
   try {
     const r = await fetcher(`https://firestore.googleapis.com/v1/projects/${project}/databases/(default)/documents:runQuery`, {
       method: "POST", headers: { Authorization: header, "Content-Type": "application/json" },
@@ -29,7 +36,7 @@ export async function officeOf(uid, header, project, fetcher = fetch) {
     });
     if (!r.ok) return null;
     for (const { document: d } of await r.json()) {
-      const e = d && entitlement({ ...value({ mapValue: { fields: d.fields } }), id: d.name.split("/").pop() }, uid);
+      const e = d && pick({ ...value({ mapValue: { fields: d.fields } }), id: d.name.split("/").pop() }, uid);
       if (e) return e;
     }
   } catch { /* لا صلاحية */ }

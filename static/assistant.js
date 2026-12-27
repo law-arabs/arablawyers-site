@@ -32,6 +32,7 @@
   // ---------- المحفوظات في هذا المتصفح ----------
   function store(mode, fn) {
     return new Promise(function (ok, no) {
+      if (!A.keep) return mode === 'readonly' ? ok([]) : ok(); // keep: الحفظ في المتصفح مغلق حتى يشمله تقويم الأثر
       if (!window.indexedDB) return no();
       var r = indexedDB.open('al-ask', 1);
       r.onupgradeneeded = function () { r.result.createObjectStore('conv', { keyPath: 'id' }); };
@@ -74,19 +75,19 @@
     var old = $('.al-find'), v = q === undefined ? (old ? old.value : '') : q, n = v.trim();
     el.innerHTML = '<button type="button" class="btn sm" data-a="new">محادثة جديدة</button>' +
       '<input class="al-find" type="search" placeholder="ابحث في محادثاتك" aria-label="ابحث في محادثاتك" value="' + esc(v) + '">' +
-      '<div class="al-proj"><button type="button" data-p="" aria-pressed="' + !proj + '">الكل</button>' + projects.map(function (p) { return '<button type="button" data-p="' + p.id + '" aria-pressed="' + (proj === p.id) + '">' + esc(p.name) + '</button>'; }).join('') + '<button type="button" data-a="proj">+ مشروع</button></div>' +
+      (!A.keep ? '' : '<div class="al-proj"><button type="button" data-p="" aria-pressed="' + !proj + '">الكل</button>' + projects.map(function (p) { return '<button type="button" data-p="' + p.id + '" aria-pressed="' + (proj === p.id) + '">' + esc(p.name) + '</button>'; }).join('') + '<button type="button" data-a="proj">+ مشروع</button></div>') +
       '<ul class="al-list">' + (list.filter(function (c) { return (!proj || c.project === proj) && (!n || (c.title + ' ' + JSON.stringify(c.msgs)).indexOf(n) >= 0); }).slice(0, 200).map(function (c) {
-        return '<li' + (c === conv ? ' class="on"' : '') + '><button type="button" data-c="' + c.id + '">' + esc(c.title) + '</button><button type="button" class="al-x" data-x="' + c.id + '" aria-label="حذف المحادثة: ' + esc(c.title) + '">×</button></li>'; }).join('') || '<li class="note">' + (n ? 'لا نتيجة.' : 'لا محادثات محفوظة.') + '</li>') + '</ul>' +
+        return '<li' + (c === conv ? ' class="on"' : '') + '><button type="button" data-c="' + c.id + '">' + esc(c.title) + '</button><button type="button" class="al-x" data-x="' + c.id + '" aria-label="حذف المحادثة: ' + esc(c.title) + '">×</button></li>'; }).join('') || '<li class="note">' + (n ? 'لا نتيجة.' : A.keep ? 'لا محادثات محفوظة.' : 'لا محادثات بعد.') + '</li>') + '</ul>' +
       (proj ? '<button type="button" class="al-l" data-a="rmproj">حذف هذا المشروع (تبقى محادثاته)</button>' : '') +
       (me.sub ? '<button type="button" class="al-l" data-a="mine">مستنداتي المعتمدة</button>' : '') +
       (me.used !== undefined ? '<p class="note">استُعمل ' + me.used + '% من رصيد هذا الشهر.</p>' : '') +
-      '<p class="note">تُحفظ المحادثات في هذا المتصفح وحده، والأسماء فيها محجوبة.</p>' + (list.length ? '<button type="button" class="al-l" data-a="wipe">مسح كل المحادثات</button>' : '');
+      '<p class="note">' + (A.keep ? 'تُحفظ المحادثات في هذا المتصفح وحده، والأسماء فيها محجوبة.' : 'لا تُحفظ المحادثة، وتزول بإغلاق الصفحة. انسخ ما تحتاجه.') + '</p>' + (list.length ? '<button type="button" class="al-l" data-a="wipe">مسح كل المحادثات</button>' : '');
     var find = $('.al-find'); find.oninput = function () { side(this.value); var f = $('.al-find'); f.focus(); f.setSelectionRange(f.value.length, f.value.length); };
     $('[data-a=new]', el).onclick = function () { fresh(false); };
     all('[data-p]', el).forEach(function (b) { b.onclick = function () { proj = b.dataset.p; side(); }; });
     all('[data-c]', el).forEach(function (b) { b.onclick = function () { open(list.filter(function (c) { return c.id === b.dataset.c; })[0]); }; });
     all('[data-x]', el).forEach(function (b) { b.onclick = function () { sure(b, function () { var i = b.dataset.x; list = list.filter(function (c) { return c.id !== i; }); drop([i]); if (conv && conv.id === i) fresh(false); else side(); }); }; });
-    $('[data-a=proj]', el).onclick = function () { ask1(this, 'اسم المشروع', function (t) { var p = { id: 'p' + id(), p: 1, u: user.uid, name: t }; projects.push(p); store('readwrite', function (s) { return s.put(p); }).catch(function () {}); proj = p.id; side(); }); };
+    if (A.keep) $('[data-a=proj]', el).onclick = function () { ask1(this, 'اسم المشروع', function (t) { var p = { id: 'p' + id(), p: 1, u: user.uid, name: t }; projects.push(p); store('readwrite', function (s) { return s.put(p); }).catch(function () {}); proj = p.id; side(); }); };
     if ($('[data-a=rmproj]', el)) $('[data-a=rmproj]', el).onclick = function () { sure(this, function () { var i = proj; proj = ''; projects = projects.filter(function (p) { return p.id !== i; }); drop([i]); list.forEach(function (c) { if (c.project === i) { c.project = ''; store('readwrite', function (s) { return s.put(c); }).catch(function () {}); } }); side(); top(); }); };
     if ($('[data-a=wipe]', el)) $('[data-a=wipe]', el).onclick = function () { sure(this, function () { drop(list.map(function (c) { return c.id; })); list = []; fresh(false); }); };
     if ($('[data-a=mine]', el)) $('[data-a=mine]', el).onclick = mine;
@@ -99,7 +100,7 @@
   }
   function top() {
     var el = $('.al-name'); if (!el) return;
-    $('.al-priv input').checked = priv; $('.al-priv').hidden = !user;
+    $('.al-priv input').checked = priv; $('.al-priv').hidden = !user || !A.keep;
     $('.al-main').classList.toggle('priv', priv);
     el.innerHTML = conv && !conv.priv && conv.msgs.length ? '<select aria-label="المشروع"><option value="">بلا مشروع</option>' + projects.map(function (p) { return '<option value="' + p.id + '"' + (conv.project === p.id ? ' selected' : '') + '>' + esc(p.name) + '</option>'; }).join('') + '</select>' : '';
     var s = $('select', el); if (s) { s.hidden = !projects.length; s.onchange = function () { conv.project = s.value; save(conv); }; }
@@ -107,7 +108,7 @@
   function view() {
     var m = $('.al-msgs'); top();
     if (!conv || !conv.msgs.length) {
-      m.innerHTML = '<div class="al-hi"><h2>اكتب سؤالك' + (writes() ? '، أو اطلب مستندك' : '') + '</h2><p>يفهم كلامك كما تكتبه، ويبحث في أنظمة الموقع وأحكامه وقراراته، ويجيب بالمواد وروابطها.' + (priv ? ' <b>هذه المحادثة سرية: لا تُحفظ حتى في متصفحك.</b>' : '') + '</p><div class="al-start">' +
+      m.innerHTML = '<div class="al-hi"><h2>اكتب سؤالك' + (writes() ? '، أو اطلب مستندك' : '') + '</h2>' + (A.members && user && me.member === false ? '<p class="note">المساعد للمشتركين. <a href="/subscription">تعرّف إلى الاشتراك</a>، والبحث في الأنظمة والأحكام متاح للجميع.</p>' : '') + '<p>يفهم كلامك كما تكتبه، ويبحث في أنظمة الموقع وأحكامه وقراراته، ويجيب بالمواد وروابطها.' + (priv ? ' <b>هذه المحادثة سرية: لا تُحفظ حتى في متصفحك.</b>' : '') + '</p><div class="al-start">' +
         START.filter(function (s) { return !s.d || writes(); }).map(function (s) { return '<button type="button" data-v="' + esc(s.v) + '"><b>' + s.t + '</b><small>' + s.s + '</small></button>'; }).join('') + '</div></div>';
       all('.al-start button').forEach(function (b) { b.onclick = function () { input.text = b.dataset.v; dock(); var t = $('.al-in'), i = t.value.indexOf('…'); t.focus(); if (i >= 0) t.setSelectionRange(i, i + 1); }; });
     } else {

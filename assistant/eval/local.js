@@ -15,7 +15,9 @@ const text = async (p) => {
 const json = (p) => { if (!cache.has(p)) cache.set(p, readFile(base + p, "utf8").then(JSON.parse, () => null)); return cache.get(p); };
 // البحث بالمعنى: من ملف محفوظ (SEMANTIC=مسار)، أو من عامل البحث المنشور (SEMANTIC=رابطه)، لأن متجهاته لا تُحسب محليًا.
 // العامل المنشور قبل هذا الإصدار لا يعيد رقم الوثيقة (i)، فيُستخرج من رابطها في البناء نفسه
-const S = process.env.SEMANTIC || "", fixed = S && !/^https:/.test(S) && JSON.parse(await readFile(S, "utf8"));
+// القياس على ما يُنشر: لا بحث بالمعنى ما دام semantic مغلقًا في الإعداد
+const on = JSON.parse(await readFile(new URL("../../content/assistant.json", import.meta.url), "utf8")).semantic;
+const S = (on && process.env.SEMANTIC) || "", fixed = S && !/^https:/.test(S) && JSON.parse(await readFile(S, "utf8"));
 let index = null;
 const byUrl = () => (index ||= (async () => {
   const m = await json("/ds/meta.json"), at = new Map();
