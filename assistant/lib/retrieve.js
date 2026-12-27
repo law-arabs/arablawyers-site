@@ -255,6 +255,13 @@ export class Library {
     return got.filter((g) => g && g.hit >= 0.4).sort((a, b) => b.v - a.v).slice(0, k).map((g) => g.x);
   }
 
+  /** مواد رشحها النموذج بأرقامها: الرقم قد يخطئ، فلا يُقبل منها إلا الموجود النافذ الذي يشترك نصه مع السؤال في لفظين فأكثر. */
+  async suggested(list, plan, have, k = 5) {
+    const W = new Set([plan.question, ...(plan.terms || []), ...(plan.issues || []).flatMap((x) => [x?.t, ...(x?.terms || [])])].flatMap((t) => tokens(t || "")).filter((w) => !ASK.has(w)).map(root)), seen = new Set(have.map(twin));
+    const got = await this.named(list.slice(0, 6).join("\n"));
+    return got.filter((x) => x.kind === "article" && x.validity.state !== "repealed" && !seen.has(twin(x)) && seen.add(twin(x)) && new Set(roots(x.text).filter((w) => W.has(w))).size >= 2).slice(0, k).map((x) => clip(x, 5000));
+  }
+
   /** المواد المسماة برقمها ونظامها في السؤال. فإن لم توجد مادة بالرقم عاد بيان بذلك حتى لا يُخترع نصها. */
   async named(question) {
     const refs = articleRefs(question).filter((r) => r.law), loose = looseRefs(question);

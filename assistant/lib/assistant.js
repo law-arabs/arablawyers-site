@@ -74,7 +74,7 @@ async function plan(llm, req) {
   const about = [req.question, req.kind, req.facts, req.text].filter(Boolean).join("\n").slice(0, 6000);
   try {
     const r = await llm.json({ role: "plan", system: PLAN_SYSTEM, user: `<نص>\n${about}\n</نص>`, schema: PLAN, maxTokens: 4000, effort: "low" });
-    return { terms: (r.terms || []).slice(0, 12), laws: (r.laws || []).slice(0, 5), issues: r.issues || [] };
+    return { terms: (r.terms || []).slice(0, 12), laws: (r.laws || []).slice(0, 5), articles: r.articles || [], issues: r.issues || [] };
   } catch { return { terms: [], laws: [] }; } // البحث بألفاظ السائل يبقى متاحًا
 }
 
@@ -99,7 +99,7 @@ export async function route(llm, req) {
   if (["contract", "summary"].includes(task) && !req.text) task = task === "contract" ? "draft" : "ask";
   if (task === "reply" && !req.text) task = "defence";
   // صياغة السؤال مستقلًا لا تحمل رقمًا لم يقله السائل: تُستعمل في البحث وحده، ويبقى لفظه هو المعروض للنموذج
-  const out = { ...req, task, kind: req.kind || (r?.kind || "").trim().slice(0, 200), side: req.side || (r?.side || "").trim().slice(0, 200), plan: { question: (r?.question || req.question).slice(0, 600), terms: (r?.terms || []).slice(0, 12), laws: (r?.laws || []).slice(0, 5), issues: r?.issues || [] } };
+  const out = { ...req, task, kind: req.kind || (r?.kind || "").trim().slice(0, 200), side: req.side || (r?.side || "").trim().slice(0, 200), plan: { question: (r?.question || req.question).slice(0, 600), terms: (r?.terms || []).slice(0, 12), laws: (r?.laws || []).slice(0, 5), articles: r?.articles || [], issues: r?.issues || [] } };
   if (PRO.has(task) && !["contract", "revise"].includes(task)) { out.facts = req.question; delete out.question; }
   return out;
 }
@@ -150,6 +150,8 @@ export async function run(req, { library: base, llm, progress = () => {}, part, 
         const have = new Set(sources.map((s) => s.url)), more = await library.applied(sources.filter((s) => s.kind === "article").slice(0, 3), { t: search.question, terms: search.terms }, 2);
         sources = [...sources, ...more.filter((s) => !have.has(s.url))].map((s, i) => ({ ...s, id: `S${i + 1}` }));
       }
+      // مواد رشحتها الخطة ولم يبلغها البحث: تُضم إن وُجدت في المكتبة ووافق نصها السؤال
+      if (search.articles?.length && library.suggested) sources = [...sources, ...(await library.suggested(search.articles, q, sources))].map((s, i) => ({ ...s, id: `S${i + 1}` }));
     }
     else {
       const list = await issues(llm, req);
