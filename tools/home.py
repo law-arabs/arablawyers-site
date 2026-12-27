@@ -74,7 +74,7 @@ def build(c):
 
     nf = ' rel="nofollow"'
     lib = [card("/saudi-laws/", "book", "الأنظمة واللوائح", "النص بالمواد وبآخر صيغة، وأصله وتعديلاته بتواريخها.", f"{num(n['laws'])} نظامًا ولائحة"),
-           card("/hukm/", "gavel", "أحكام المحاكم", "أحكام بنصوصها، مرتبطة بالمواد التي طبّقتها.", f"{num(n['judg'])} حكمًا مرتبطًا بالمواد"),
+           card("/hukm/", "gavel", "أحكام المحاكم", "أحكام بنصوصها، مرتبطة بالمواد التي طبّقتها.", f"{num(n['hukm'])} حكمًا بنصه الكامل"),
            card("/orders/", "scroll", "الأوامر والتعاميم", "المراسيم والأوامر والقرارات بنصها وحالة سريانها.", f"{num(n['orders'])} وثيقة")]
     law_cards = lib + [
         card("/tools/deadlines", "clock", "حاسبة المهل النظامية", "آخر يوم للاعتراض والتظلم والتنفيذ، ومعه مادته."),
@@ -127,17 +127,20 @@ def build(c):
 
     def offer(k, title, lead, first, last, client):
         tb, _ = trial_box(of, client)
+        trial = '<a class="btn pk-go" href="/office" rel="nofollow">ابدأ تجربة 24 ساعة</a><p class="pk-fine">لا بيانات دفع، ولا خصم تلقائي.</p>'
+        if client:  # من يطلب خدمة لا يعنيه البرنامج أولًا، فالزر للاشتراك والتجربة رابط
+            trial = ('<a class="btn pk-go" href="/request?s=plan-monthly" rel="nofollow">اطلب الاشتراك</a>'
+                     f'<p class="pk-fine"><a href="/office" rel="nofollow">جرّب البرنامج 24 ساعة</a> دون بيانات دفع ولا خصم تلقائي.</p>')
         return (f'<aside class="pk-of" aria-labelledby="{k}-of"><h3 id="{k}-of">{title}</h3><p>{lead}</p><ul class="pk-gv">{gives(first, last)}</ul>'
-                f'{plans(k)}<a class="btn pk-go" href="/office" rel="nofollow">ابدأ تجربة 24 ساعة</a>'
-                f'<p class="pk-fine">لا بيانات دفع، ولا خصم تلقائي.</p>'
+                f'{plans(k)}{trial}'
                 f'<details class="pk-how"><summary>ما الذي تشمله التجربة، وماذا بعدها؟</summary>{tb}</details>{how}</aside>')
 
     paths = [("lawyers", "للمحامين ومكاتب المحاماة"), ("clients", "للأفراد والمنشآت"), ("research", "للباحثين والمهتمين")]
 
-    def panel(k, title, lead, inner, off):
+    def panel(k, title, lead, inner, off, cta=""):
         sw = "".join(f'<a href="#{i}" data-path="{i}"{" aria-current=true" if i == k else ""}>{t}</a>' for i, t in paths)
         return (f'<section class="pk-w" id="{k}" aria-labelledby="{k}-t"><nav class="pk-sw" aria-label="تغيير المسار">{sw}</nav>'
-                f'<div class="pk-g"><div class="pk-m"><header><h2 id="{k}-t" tabindex="-1">{title}</h2><p>{lead}</p>'
+                f'<div class="pk-g"><div class="pk-m"><header><h2 id="{k}-t" tabindex="-1">{title}</h2><p>{lead}</p>{cta}'
                 + (f'<a class="pk-jump" href="#{k}-of">ما يمنحه الاشتراك وكيف تجرّبه {ARROW}</a>' if off else "") + f'</header>{inner}</div>{off}</div></section>')
 
     feat = (f'<div class="pk-f"><div><h3>{E(of["name"])}</h3><p>القضايا والعملاء والجلسات والمهل والأتعاب في مكان واحد، وبياناتك معمّاة لا يقرؤها غير مكتبك.</p>'
@@ -153,7 +156,8 @@ def build(c):
                  offer("lawyers", "ما يمنحه الاشتراك لمكتبك", "اشتراك واحد يجمع البرنامج والمساندة القانونية.", [prog], [yearly], False))
     body += panel("clients", "للأفراد والمنشآت", "اختر ما تحتاج إليه. الأتعاب معلنة، وما يتوقف منها على دراسة الطلب يصلك به عرض سعر قبل أي التزام.",
                   f'<ul class="pk-cs">{"".join(cl_cards)}</ul>{steps}{who}',
-                  offer("clients", "ما يمنحك إياه الاشتراك", "لمن يحتاج إلى محامٍ يرجع إليه كل شهر، فردًا كان أو منشأة.", [], [yearly, "<b>برنامج متابعة القضايا والمواعيد،</b> إن كانت لك قضايا تتابعها"], True))
+                  offer("clients", "ما يمنحك إياه الاشتراك", "لمن يحتاج إلى محامٍ يرجع إليه كل شهر، فردًا كان أو منشأة.", [], [yearly, "<b>برنامج متابعة القضايا والمواعيد،</b> إن كانت لك قضايا تتابعها"], True),
+                  '<p class="pk-cta"><a class="btn" href="/request?s=opinion" rel="nofollow">اطلب استشارة مكتوبة</a><a class="btn ghost" href="/request?s=representation" rel="nofollow">وكّل محاميًا</a></p>')
     body += panel("research", "للباحثين والمهتمين بالأنظمة", "ابحث في النصوص والأحكام مباشرة. القراءة متاحة، والحساب المجاني يفتح لك النص كاملًا ويحفظ عملك.",
                   f'<ul class="pk-cs">{"".join(rs_cards)}</ul>', "")
 

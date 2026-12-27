@@ -59,6 +59,20 @@
     });
   }
 
+  // مصطلحات الممارسين (/ls/k.json): «فصل تعسفي» ← المادة 77 من نظام العمل وإن لم يرد فيها اللفظ. الأطول أولًا، وما بدأ بـ= كلمة كاملة وحدها.
+  var Kp = null;
+  function concepts(q) {
+    if (!Kp) Kp = fetch('/ls/k.json').then(function (r) { return r.ok ? r.json() : []; }).catch(function () { return []; }).then(function (d) {
+      var l = []; d.forEach(function (e) { e[0].forEach(function (k) { l.push([k.charAt(0) === '=' ? ' ' + k.slice(1) + ' ' : k, e[1]]); }); });
+      return l.sort(function (a, b) { return b[0].length - a[0].length; });
+    });
+    return Kp.then(function (l) {
+      var f = ' ' + norm(q).split(/[^0-9a-zء-ي]+/).filter(Boolean).join(' ') + ' ', out = [];
+      l.forEach(function (e) { if (f.indexOf(e[0]) > -1) { if (out.indexOf(e[1]) < 0) out.push(e[1]); f = f.split(e[0]).join(' '); } });
+      return out;
+    });
+  }
+
   // إعادة ترتيب أول النتائج بحسب ورود العبارة متصلة في نص المادة
   function rerank(ids, ts) {
     if (ts.length < 2 || !ids.length) return Promise.resolve(ids);
@@ -87,11 +101,13 @@
   // بحث كامل: كل كلمة تطابق أولها (عقد ← عقده، عقدها)، والنتيجة ما احتوى الكلمات كلها
   function search(q) {
     var neg = []; q = q.replace(/(^|\s)[-–]\s*(\S+)/g, function (m, a, w) { neg = neg.concat(toks(w)); return ' '; }).replace(/["«»“”]/g, ' ');
-    return search0(q).then(function (R) {
+    return Promise.all([search0(q), concepts(q)]).then(function (z) {
+      var R = z[0], c = z[1];
+      if (c.length) { R.con = c.length; R.ids = c.concat(R.ids.filter(function (i) { return c.indexOf(i) < 0; })); }
       if (!neg.length || !R.ids.length) return R;
       return Promise.all(neg.map(function (w) { return expand(w, false); })).then(function (ls) {
         var bad = {}; ls.forEach(function (l) { l.forEach(function (e) { dec(e[1]).forEach(function (i) { bad[i] = 1; }); }); });
-        R.ids = R.ids.filter(function (i) { return !bad[i]; }); return R;
+        R.ids = R.ids.filter(function (i) { return !bad[i]; }); if (R.con) R.con = c.filter(function (i) { return !bad[i]; }).length; return R;
       });
     });
   }

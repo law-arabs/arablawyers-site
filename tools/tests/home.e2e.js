@@ -29,7 +29,8 @@ const P = ['lawyers', 'clients', 'research'];
       await p.locator(`.pk a[data-path=${k}]`).click(); ok(await seen() === k, `${nm}: لم يفتح ${k}`);
       ok(await p.evaluate(() => document.activeElement.id) === k + '-t', `${nm}: التركيز بعد ${k}`); ok(p.url().endsWith('#' + k), `${nm}: العنوان ${k}`);
       await fit(k); await shot(k); await p.evaluate(() => document.querySelectorAll('details').forEach((e) => { e.open = true; })); await fit(k + ' مفتوحًا'); await shot(k + '-full', 1); await a11y(k);
-      if (k !== 'research') { ok(await p.locator(`#${k} .pk-of .pk-go`).isVisible(), `${nm}: زر التجربة في ${k}`); ok(await p.locator(`#${k} .pk-p`).count() === 2, `${nm}: المدتان في ${k}`); }
+      if (k === 'clients') ok(await p.locator('#clients .pk-cta a[href="/request?s=opinion"]').isVisible(), `${nm}: زر الاستشارة`);
+      if (k !== 'research') { ok(await p.locator(`#${k} .pk-of .pk-go`).isVisible(), `${nm}: زر الاشتراك أو التجربة في ${k}`); ok(await p.locator(`#${k} .pk-p`).count() === 2, `${nm}: المدتان في ${k}`); }
       await p.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
     }
     await p.locator('#research .pk-sw a[data-path=clients]').click(); ok(await seen() === 'clients', nm + ': التبديل من شريط المسارات');
