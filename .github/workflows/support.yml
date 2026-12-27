@@ -5,7 +5,7 @@ name: Support chat
 on:
   push:
     branches: [main]
-    paths: ["support/**", "content/support.json", "assistant/lib/llm.js", ".github/workflows/support.yml"]
+    paths: ["support/**", "content/support.json", "content/services.json", "content/office.json", "assistant/lib/llm.js", ".github/workflows/support.yml"]
   pull_request:
     paths: ["static/support*", "content/support*", "content/services.json", "content/office.json", "tools/support*", "support/**", "static/request.js", "tools/tests/support*", ".github/workflows/support.yml"]
   workflow_dispatch:

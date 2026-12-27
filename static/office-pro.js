@@ -331,7 +331,7 @@ window.OFPRO = function (X) {
   }
   A.hidego = function () { localStorage.setItem('of_go_' + X.S.oid, 1); X.paint(); };
   // آخر طلب اشتراك لمنشئ المكتب من /request، ليعرف أين وصل من داخل البرنامج
-  var RQ = { 'new': 'وصل طلب اشتراكك، ولم يُراجع بعد.', review: 'طلب اشتراكك قيد المراجعة.', accepted: 'قُبل طلب اشتراكك، وتنتظر موافقتك على العقد ثم السداد.', paid: 'وصل السداد، ويُفعَّل الاشتراك على مكتبك.', declined: 'اعتُذر عن طلب الاشتراك.' };
+  var RQ = { 'new': 'وصل طلب اشتراكك، ولسه ما راجعناه.', review: 'نراجع طلب اشتراكك الحين.', accepted: 'قبلنا طلب اشتراكك، وباقي موافقتك على العقد ثم السداد.', paid: 'وصل السداد، ونفعّل الاشتراك على مكتبك.', declined: 'اعتذرنا عن طلب الاشتراك.' };
   function sub() {
     var S = X.S; if (X.DEMO || S.uid !== S.oid) return '';
     if (S.req === undefined) { S.req = null; X.fb.db.collection('requests').where('uid', '==', S.uid).limit(50).get().then(function (q) { var a = q.docs.map(function (d) { return d.data(); }).filter(function (r) { return /^plan-/.test(r.svc) && !r.withdrawn; }).sort(function (x, y) { return U.ms(y.at) - U.ms(x.at); }); S.req = a[0] || null; if (S.req && X.S === S) X.draw(); }, function () {}); }

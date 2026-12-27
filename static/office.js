@@ -129,7 +129,7 @@
       y.onclick = function () { v = true; d.close(); }; d.querySelector('[data-n]').onclick = function () { d.close(); }; d.addEventListener('close', function () { ok(v); });
     });
   }
-  function errT(e) { return e && e.code === 'permission-denied' ? 'لا تسمح صلاحيتك بهذه العملية، أو انتهت مدة الاشتراك.' : e && e.code === 'resource-exhausted' ? 'الخدمة مزدحمة الآن. حاول بعد قليل.' : 'تعذر الحفظ. تحقق من الاتصال ثم أعد المحاولة.'; }
+  function errT(e) { return e && e.code === 'permission-denied' ? 'صلاحيتك ما تسمح بهذي العملية، أو انتهت مدة الاشتراك.' : e && e.code === 'resource-exhausted' ? 'الخدمة عليها ضغط الحين. جرّب بعد شوي.' : 'ما انحفظ. شيّك على الاتصال وجرّب مرة ثانية.'; }
   // نموذج في نافذة أو بطاقة: يعطّل الزر أثناء التنفيذ ويعرض الخطأ. fn تعيد نص خطأ لإيقاف الحفظ
   function onForm(box, fn) {
     var form = box.querySelector('form'), er = box.querySelector('.er'), b = form.querySelector('button.b:not([type=button])');
@@ -598,12 +598,12 @@
   function lock() { S.subs.forEach(function (f) { f(); }); clearTimeout(idle); clearTimeout(timer); S = fresh(); [].forEach.call(document.querySelectorAll('dialog'), function (d) { d.close(); d.remove(); }); document.getElementById('pr').innerHTML = ''; root.innerHTML = ''; }
   function relock() { lock(); start(fb.auth.currentUser); }
   function card(h) { root.innerHTML = '<div class="au"><a class="br0" href="/law-office">' + esc(CFG.name) + '</a><div class="c">' + h + '</div></div>'; return root.querySelector('.c'); }
-  var PH = '<label>عبارة السر<input type="password" name="p" required minlength="12" autocomplete="new-password"></label><label>أعد كتابتها<input type="password" name="q" required autocomplete="new-password"></label><p class="em">اثنا عشر حرفًا فأكثر، والأفضل أربع كلمات لا صلة بينها. تُفتح بها بيانات المكتب، ولا تصل إلينا ولا نستطيع استعادتها.</p>';
+  var PH = '<label>عبارة السر<input type="password" name="p" required minlength="12" autocomplete="new-password"></label><label>أعد كتابتها<input type="password" name="q" required autocomplete="new-password"></label><p class="em">اثنا عشر حرفًا أو أكثر، والأفضل أربع كلمات ما لها علاقة ببعض. تفتح بها بيانات المكتب، وما توصلنا وما نقدر نرجّعها لك.</p>';
   var END = '<div class="ac"><p class="er" role="alert"></p>';
-  function okPass(f) { var p = f.p.value; return p.length < 12 ? 'العبارة أقصر من 12 حرفًا.' : new Set(p).size < 6 ? 'العبارة سهلة التخمين، فنوّع حروفها.' : p !== f.q.value ? 'العبارتان غير متطابقتين.' : ''; }
+  function okPass(f) { var p = f.p.value; return p.length < 12 ? 'العبارة أقصر من 12 حرفًا.' : new Set(p).size < 6 ? 'العبارة سهل تخمينها، نوّع حروفها.' : p !== f.q.value ? 'العبارتين مو متطابقة.' : ''; }
   function showCode(c) {
     return new Promise(function (ok) {
-      var d = dlg('رمز الاسترداد', '<p>احفظ هذا الرمز خارج الجهاز، مطبوعًا في خزنة المكتب مثلًا. إذا نُسيت عبارة السر فهو الطريق إلى البيانات، ولن يُعرض مرة أخرى.</p><div class="cd">' + c + '</div><div class="ac"><button type="button" class="b g" data-dl>نزّله ملفًا</button></div><label class="ck" style="margin-top:14px"><input type="checkbox" data-s><span>حفظتُ الرمز في مكان آمن</span></label><div class="ac"><button type="button" class="b" data-ok disabled>متابعة</button></div>', 'sm');
+      var d = dlg('رمز الاسترداد', '<p>احفظ هذا الرمز برّا الجهاز، مثلًا مطبوع في خزنة المكتب. إذا نسيت عبارة السر فهو طريقك الوحيد للبيانات، وما راح يطلع لك مرة ثانية.</p><div class="cd">' + c + '</div><div class="ac"><button type="button" class="b g" data-dl>نزّله ملفًا</button></div><label class="ck" style="margin-top:14px"><input type="checkbox" data-s><span>حفظتُ الرمز في مكان آمن</span></label><div class="ac"><button type="button" class="b" data-ok disabled>متابعة</button></div>', 'sm');
       d.querySelector('[data-x]').remove(); d.addEventListener('cancel', function (e) { e.preventDefault(); }); d.addEventListener('close', function () { ok(); });
       d.querySelector('[data-dl]').onclick = function () { download('recovery-code.txt', CFG.name + '\r\nرمز الاسترداد: ' + c + '\r\n' + today(), 'text/plain'); };
       d.querySelector('[data-s]').onchange = function () { d.querySelector('[data-ok]').disabled = !this.checked; }; d.querySelector('[data-ok]').onclick = function () { d.close(); };
@@ -612,22 +612,22 @@
 
   async function start(u) {
     if (!u) {
-      if (sessionStorage.getItem('of_join')) return void card('<h1>انضم إلى مكتبك</h1><p>سجّل دخولك بالبريد الذي أُرسلت إليه الدعوة.</p><div class="ac"><a class="b" href="/account?next=/office">تسجيل الدخول</a></div>');
-      card('<h1>ابدأ تجربة ' + CFG.hours + ' ساعة</h1><p>البرنامج كاملًا حتى ' + CFG.seats + ' مستخدمين، دون بيانات دفع ولا خصم تلقائي.</p><ol class="stp"><li><b>أنشئ حسابك</b><span>بحساب Google، أو ببريدك وكلمة مرور.</span></li><li><b>سمِّ مكتبك واختر عبارة السر</b><span>تُعمّى بها بياناتك في متصفحك، ولا تصل إلينا.</span></li><li><b>أضف أول قضية</b><span>أو استورد عملاءك وقضاياك من ملف Excel.</span></li></ol><div class="ac"><a class="b" href="/account?next=/office&amp;new=1">أنشئ حسابك وابدأ</a><a class="b g" href="/office?demo=1">شاهده ببيانات افتراضية</a></div><p class="em sg">لديك حساب أو مكتب قائم؟ <a href="/account?next=/office">تسجيل الدخول</a></p>'); return;
+      if (sessionStorage.getItem('of_join')) return void card('<h1>انضم إلى مكتبك</h1><p>سجّل دخولك بالبريد اللي وصلته الدعوة.</p><div class="ac"><a class="b" href="/account?next=/office">تسجيل الدخول</a></div>');
+      card('<h1>ابدأ تجربة ' + CFG.hours + ' ساعة</h1><p>حيّاك الله. البرنامج كامل بين يديك، حتى ' + CFG.seats + ' مستخدمين، وبدون بيانات دفع ولا خصم تلقائي.</p><ol class="stp"><li><b>أنشئ حسابك</b><span>بحساب Google، أو ببريدك وكلمة مرور.</span></li><li><b>سمّ مكتبك واختر عبارة السر</b><span>تتعمّى بها بياناتك في متصفحك، وما توصلنا.</span></li><li><b>أضف أول قضية</b><span>أو جيب عملاءك وقضاياك من ملف Excel.</span></li></ol><div class="ac"><a class="b" href="/account?next=/office&amp;new=1">أنشئ حسابك وابدأ</a><a class="b g" href="/office?demo=1">شوفه ببيانات افتراضية</a></div><p class="em sg">عندك حساب أو مكتب من قبل؟ <a href="/account?next=/office">تسجيل الدخول</a></p>'); return;
     }
     if (!u.emailVerified) {
-      var v = card('<h1>أكّد بريدك أولًا</h1><p>أرسلنا رسالة التأكيد إلى <b dir="ltr">' + esc(u.email) + '</b>. افتح رابطها ثم عد إلى هنا.</p><div class="ac"><button type="button" class="b" data-l>أكّدتُه</button><button type="button" class="b g" data-r>أعد الإرسال</button></div>');
-      v.querySelector('[data-r]').onclick = function () { u.sendEmailVerification().then(function () { toast('أُرسلت الرسالة'); }, function () { toast('تعذر الإرسال الآن. حاول بعد قليل.'); }); };
-      v.querySelector('[data-l]').onclick = function () { u.reload().then(function () { return u.getIdToken(true); }).then(function () { if (u.emailVerified) location.reload(); else toast('لم يصل التأكيد بعد.'); }); }; return;
+      var v = card('<h1>أكّد بريدك أول</h1><p>أرسلنا لك رسالة التأكيد على <b dir="ltr">' + esc(u.email) + '</b>. افتح الرابط وارجع لنا هنا.</p><div class="ac"><button type="button" class="b" data-l>أكّدتُه</button><button type="button" class="b g" data-r>أعد الإرسال</button></div>');
+      v.querySelector('[data-r]').onclick = function () { u.sendEmailVerification().then(function () { toast('أُرسلت الرسالة'); }, function () { toast('ما قدرنا نرسلها الحين. جرّب بعد شوي.'); }); };
+      v.querySelector('[data-l]').onclick = function () { u.reload().then(function () { return u.getIdToken(true); }).then(function () { if (u.emailVerified) location.reload(); else toast('لسه ما وصلنا التأكيد.'); }); }; return;
     }
     var j = sessionStorage.getItem('of_join'), q; if (j) return join(u, j.split('.'));
-    card('<p>جارٍ التحميل…</p>'); try { q = (await Promise.all([fb.db.collection('offices').where('uids', 'array-contains', u.uid).get(), setClock(u)]))[0]; } catch (e) { card('<h1>تعذر الاتصال</h1><p>تحقق من الإنترنت ثم أعد تحميل الصفحة.</p>'); return; }
+    card('<p>جارٍ التحميل…</p>'); try { q = (await Promise.all([fb.db.collection('offices').where('uids', 'array-contains', u.uid).get(), setClock(u)]))[0]; } catch (e) { card('<h1>ما فيه اتصال</h1><p>شيّك على الإنترنت وحدّث الصفحة.</p>'); return; }
     if (q.empty) return create(u); if (q.size === 1) return unlock(u, q.docs[0]);
     var c = card('<h1>اختر المكتب</h1><p>أنت عضو في أكثر من مكتب.</p><div class="ac">' + q.docs.map(function (d, i) { return '<button type="button" class="b g" data-i="' + i + '">' + (d.id === u.uid ? 'مكتبي' : 'مكتب أنت فيه ' + esc(ROLE[d.data().roles[u.uid]])) + '، منذ ' + esc(fmt(iso(new Date(ms(d.data().at))))) + '</button>'; }).join('') + '</div>');
     c.onclick = function (e) { var b = e.target.closest('[data-i]'); if (b) unlock(u, q.docs[b.dataset.i]); };
   }
   function create(u) {
-    var c = card('<h1>أنشئ مكتبك</h1><p>تجربة ' + CFG.hours + ' ساعة تبدأ من إنشاء المكتب، حتى ' + CFG.seats + ' مستخدمين، دون بيانات دفع. ويمكنك قبلها <a href="/office?demo=1">معاينة البرنامج ببيانات افتراضية</a>، ولا تُحسب من المدة.</p><p>وإن دعاك مكتب إلى عضويته فافتح رابط الدعوة الذي أرسله إليك.</p><form><label>اسم المكتب أو المنشأة<input name="n" required maxlength="120"></label><label>اسمك كما يظهر للزملاء<input name="m" required maxlength="80" value="' + esc(u.displayName) + '"></label>' + PH + '<label class="ck"><input type="checkbox" name="t" required><span>قرأت <a href="/office-terms" target="_blank">شروط البرنامج ومعالجة البيانات</a> وأقبلها عن المكتب</span></label>' + END + '<button class="b">أنشئ المكتب</button><a class="b g" href="/office?demo=1">جرّبه أولًا</a></div></form>');
+    var c = card('<h1>أنشئ مكتبك</h1><p>تجربة ' + CFG.hours + ' ساعة تبدأ من إنشاء المكتب، حتى ' + CFG.seats + ' مستخدمين، وبدون بيانات دفع. وتقدر قبلها <a href="/office?demo=1">تشوف البرنامج ببيانات افتراضية</a>، وما تنحسب من المدة.</p><p>وإذا دعاك مكتب تنضم له، افتح رابط الدعوة اللي أرسله لك.</p><form><label>اسم المكتب أو المنشأة<input name="n" required maxlength="120"></label><label>اسمك مثل ما يطلع لزملائك<input name="m" required maxlength="80" value="' + esc(u.displayName) + '"></label>' + PH + '<label class="ck"><input type="checkbox" name="t" required><span>قرأت <a href="/office-terms" target="_blank">شروط البرنامج ومعالجة البيانات</a> وأقبلها عن المكتب</span></label>' + END + '<button class="b">أنشئ المكتب</button><a class="b g" href="/office?demo=1">جرّبه أول</a></div></form>');
     onForm(c, async function (f) {
       var m = okPass(f), raw = DW.rnd(32), key, oid = u.uid, code = DW.code(), o = fb.db.collection('offices').doc(oid), r = {}; if (m) return m; key = await DW.aes(raw); r[oid] = 'admin';
       var od = { uid: oid, n: await DW.enc(key, { name: f.n.value.trim(), head: '' }, oid + '/n'), roles: r, uids: [oid], plan: 'trial', until: new Date(now() + CFG.hours * 36e5), seats: CFG.seats, at: fb.now(), terms: CFG.terms };
@@ -645,26 +645,26 @@
     });
   }
   function join(u, j) {
-    var c = card('<h1>انضم إلى المكتب</h1><p>تدخل بالبريد <b dir="ltr">' + esc(u.email) + '</b>. اختر عبارة سر خاصة بك لفتح بيانات المكتب.</p><form><label>اسمك كما يظهر للزملاء<input name="m" required maxlength="80" value="' + esc(u.displayName) + '"></label>' + PH + END + '<button class="b">انضم</button><button type="button" class="b g" data-n>إلغاء</button></div></form>');
+    var c = card('<h1>انضم إلى المكتب</h1><p>تدخل بالبريد <b dir="ltr">' + esc(u.email) + '</b>. اختر عبارة سر خاصة بك لفتح بيانات المكتب.</p><form><label>اسمك مثل ما يطلع لزملائك<input name="m" required maxlength="80" value="' + esc(u.displayName) + '"></label>' + PH + END + '<button class="b">انضم</button><button type="button" class="b g" data-n>إلغاء</button></div></form>');
     c.querySelector('[data-n]').onclick = function () { sessionStorage.removeItem('of_join'); start(u); };
     onForm(c, async function (f) {
       var m = okPass(f), raw, o = fb.db.collection('offices').doc(j[0]), iv = o.collection('invites').doc(j[1]), up = { uids: fb.F.FieldValue.arrayUnion(u.uid), ji: j[1] }, bt = fb.db.batch(); if (m) return m;
       try {
         var d = await iv.get(); if (!d.exists) throw 0; raw = await DW.unwrap(d.data().k, j[2], j[0] + '/i/' + j[1]); var key = await DW.aes(raw); up['roles.' + u.uid] = d.data().role;
         bt.update(o, up); bt.set(o.collection('members').doc(u.uid), { k: await DW.wrap(raw, f.p.value, j[0] + '/k/' + u.uid), n: await DW.enc(key, f.m.value.trim(), j[0] + '/m/' + u.uid), at: fb.now() }); bt.delete(iv); await bt.commit();
-      } catch (x) { return x && x.code === 'unavailable' ? errT(x) : 'الدعوة لا تصلح: انتهت مدتها، أو استُعملت، أو أُرسلت إلى بريد آخر، أو اكتمل عدد المستخدمين، أو الرابط ناقص. اطلب دعوة جديدة.'; }
+      } catch (x) { return x && x.code === 'unavailable' ? errT(x) : 'الدعوة ما تصلح: يمكن انتهت مدتها، أو استُعملت، أو راحت لبريد ثاني، أو اكتمل عدد المستخدمين، أو الرابط ناقص. اطلب دعوة جديدة.'; }
       sessionStorage.removeItem('of_join'); await enter(u, j[0], raw);
     });
   }
   async function unlock(u, od) {
     var oid = od.id, md, c; if (od.data().closing) { c = card('<h1>المكتب قيد الإغلاق</h1><p>' + (oid === u.uid ? 'بدأتَ حذف بيانات المكتب ولم يكتمل.' : 'أغلق مدير المكتب هذا المكتب.') + '</p>' + (oid === u.uid ? '<div class="ac"><button type="button" class="b r" data-w>أكمل الحذف</button></div>' : '')); if (oid === u.uid) c.querySelector('[data-w]').onclick = function () { wipeAll(oid); }; return; }
-    try { md = (await od.ref.collection('members').doc(u.uid).get()).data(); } catch (e) {} if (!md) { card('<h1>تعذر فتح المكتب</h1><p>تحقق من الاتصال وأعد تحميل الصفحة. فإن تكرر ذلك فاطلب من مدير المكتب دعوة جديدة.</p>'); return; }
-    c = card('<h1>افتح المكتب</h1><form><input type="text" name="u" autocomplete="username" value="' + esc(u.email) + '" hidden><label>عبارة السر<input type="password" name="p" required autocomplete="current-password"></label>' + END + '<button class="b">افتح</button>' + (md.rk ? '<button type="button" class="l" data-f>نسيت عبارة السر</button>' : '') + '</div>' + (md.rk ? '' : '<p class="em">إذا نسيت عبارة السر فاطلب من مدير المكتب إزالتك ودعوتك من جديد.</p>') + '</form>');
+    try { md = (await od.ref.collection('members').doc(u.uid).get()).data(); } catch (e) {} if (!md) { card('<h1>ما قدرنا نفتح المكتب</h1><p>شيّك على الاتصال وحدّث الصفحة. وإذا تكررت، اطلب من مدير المكتب دعوة جديدة.</p>'); return; }
+    c = card('<h1>افتح المكتب</h1><form><input type="text" name="u" autocomplete="username" value="' + esc(u.email) + '" hidden><label>عبارة السر<input type="password" name="p" required autocomplete="current-password"></label>' + END + '<button class="b">افتح</button>' + (md.rk ? '<button type="button" class="l" data-f>نسيت عبارة السر</button>' : '') + '</div>' + (md.rk ? '' : '<p class="em">إذا نسيت عبارة السر، اطلب من مدير المكتب يشيلك ويدعوك من جديد.</p>') + '</form>');
     c.querySelector('input[type=password]').focus();
-    onForm(c, async function (f) { var raw; try { raw = await DW.unwrap(md.k, f.p.value, oid + '/k/' + u.uid); } catch (x) { return 'عبارة السر غير صحيحة.'; } await enter(u, oid, raw); });
+    onForm(c, async function (f) { var raw; try { raw = await DW.unwrap(md.k, f.p.value, oid + '/k/' + u.uid); } catch (x) { return 'عبارة السر مو صحيحة.'; } await enter(u, oid, raw); });
     var fg = c.querySelector('[data-f]'); if (fg) fg.onclick = function () {
-      c.innerHTML = '<h1>استعادة الدخول</h1><form><label>رمز الاسترداد<input name="c" required dir="ltr" autocomplete="off"></label>' + PH + END + '<button class="b">استعد الدخول</button></div></form>';
-      onForm(c, async function (f) { var m = okPass(f), raw; if (m) return m; try { raw = await DW.unwrap(md.rk, DW.normCode(f.c.value), oid + '/rk'); } catch (x) { return 'رمز الاسترداد غير صحيح.'; } await od.ref.collection('members').doc(u.uid).update({ k: await DW.wrap(raw, f.p.value, oid + '/k/' + u.uid) }); await enter(u, oid, raw); });
+      c.innerHTML = '<h1>ارجع لحسابك في المكتب</h1><form><label>رمز الاسترداد<input name="c" required dir="ltr" autocomplete="off"></label>' + PH + END + '<button class="b">استعد الدخول</button></div></form>';
+      onForm(c, async function (f) { var m = okPass(f), raw; if (m) return m; try { raw = await DW.unwrap(md.rk, DW.normCode(f.c.value), oid + '/rk'); } catch (x) { return 'رمز الاسترداد مو صحيح.'; } await od.ref.collection('members').doc(u.uid).update({ k: await DW.wrap(raw, f.p.value, oid + '/k/' + u.uid) }); await enter(u, oid, raw); });
     };
   }
   async function enter(u, oid, raw) {

@@ -15,7 +15,7 @@
   var keys = function (o) { return Object.keys(o); };
   var byName = function (o) { return keys(o).sort(function (a, b) { return String(o[a].name).localeCompare(String(o[b].name), 'ar'); }); };
   function toast(t) { var x = el('div', 'dk-toast'); x.setAttribute('role', 'status'); x.textContent = t; document.body.appendChild(x); setTimeout(function () { x.remove(); }, 3200); }
-  var oops = function () { toast('تعذر الحفظ، حاول مرة أخرى.'); };
+  var oops = function () { toast('ما انحفظ، جرّب مرة ثانية.'); };
   function js(src, test) { return test() ? Promise.resolve() : new Promise(function (ok, no) { var s = document.createElement('script'); s.src = src + '?v=' + VER; s.onload = ok; s.onerror = no; document.head.appendChild(s); }); }
   var docx = function () { return js('/static/docx.js', function () { return !!window.ALDOCX; }); };
   var get = function (u) { return fetch(u + '?v=' + VER).then(function (r) { if (!r.ok) throw 0; return r.json(); }); };
@@ -62,15 +62,15 @@
       var it = A.items[idOf(base)] || {}, on = it.folders || [];
       box.innerHTML = byName(F).map(function (f) { return '<label><input type="checkbox" value="' + f + '"' + (on.indexOf(f) > -1 ? ' checked' : '') + '> ' + esc(F[f].name) + '</label>'; }).join('') +
         byName(S).map(function (s) { return '<label class="sh"><button type="button" class="btn sm ghost" data-s="' + s + '">أضف</button> ' + esc(S[s].name) + ' <small>ملف مشترك</small></label>'; }).join('') ||
-        '<p class="acc-empty">لا ملفات بعد. اكتب اسم أول ملف أدناه.</p>';
+        '<p class="acc-empty">ما عندك ملفات إلى الآن. اكتب اسم أول ملف تحت.</p>';
       each(box.querySelectorAll('input'), function (i) {
         i.onchange = function () {
           var l = ((A.items[idOf(base)] || {}).folders || []).filter(function (x) { return x !== i.value && F[x]; }); if (i.checked) l.push(i.value);
           if (l.length > 20) { i.checked = false; msg.textContent = 'الحد عشرون ملفًا للمادة الواحدة.'; return; }
-          save(base, { folders: l }).then(function () { msg.textContent = i.checked ? 'أُضيفت.' : 'أُزيلت من الملف.'; }).catch(function () { i.checked = !i.checked; msg.textContent = 'تعذر الحفظ.'; });
+          save(base, { folders: l }).then(function () { msg.textContent = i.checked ? 'أُضيفت.' : 'أُزيلت من الملف.'; }).catch(function () { i.checked = !i.checked; msg.textContent = 'ما انحفظ.'; });
         };
       });
-      each(box.querySelectorAll('[data-s]'), function (b) { b.onclick = function () { sharedPut(b.getAttribute('data-s'), base).then(function () { msg.textContent = 'أُضيفت إلى الملف المشترك. ملاحظاتك الخاصة لا تُنقل إليه.'; }).catch(function () { msg.textContent = 'تعذرت الإضافة.'; }); }; });
+      each(box.querySelectorAll('[data-s]'), function (b) { b.onclick = function () { sharedPut(b.getAttribute('data-s'), base).then(function () { msg.textContent = 'انضافت للملف المشترك. وملاحظاتك الخاصة ما تنتقل له.'; }).catch(function () { msg.textContent = 'ما انضافت، جرّب مرة ثانية.'; }); }; });
     }
     d.querySelector('.dk-new').onsubmit = function (e) {
       e.preventDefault(); var i = this.querySelector('input');
@@ -165,7 +165,7 @@
   }
   function toggleLaw() {
     var id = fid('law', A.slug);
-    (W[id] ? unfollow(id) : follow('law', A.slug, A.title, law.getAttribute('data-fp'))).then(function () { lawBtn(); toast(W[id] ? 'ستصلك رسالة على بريدك إذا تغيّر نصها أو صدر ما يتصل بها.' : 'أوقفتَ المتابعة.'); }).catch(oops);
+    (W[id] ? unfollow(id) : follow('law', A.slug, A.title, law.getAttribute('data-fp'))).then(function () { lawBtn(); toast(W[id] ? 'أبشر. نرسل لك على بريدك إذا تغيّر نصها أو صدر شي يخصها.' : 'أوقفتَ المتابعة.'); }).catch(oops);
   }
 
   // ---- المواعيد ----
@@ -194,12 +194,12 @@
     p = p || {};
     var d = dialog('إضافة موعد', '<form class="dk-form"><label>الموعد<input name="t" maxlength="200" required value="' + esc(p.title) + '" placeholder="مثل: آخر يوم للاعتراض"></label><label>التاريخ<input name="d" type="date" required value="' + esc(p.date) + '"></label>' +
       '<label>ملف القضية<select name="f">' + folderOpts(p.folder) + '</select></label><label>أو أنشئ ملفًا جديدًا<input name="n" maxlength="120" placeholder="اسم الملف"></label><label>السند أو ملاحظة<textarea name="b" rows="3" maxlength="1000">' + esc(p.basis) + '</textarea></label>' +
-      '<p class="note">يصلك تذكير على بريدك الموثق قبل الموعد بسبعة أيام وثلاثة ويوم وفي يومه. التذكير مساعدة إضافية لا يُعتمد عليها وحدها في حفظ المواعيد.</p><button class="btn">حفظ الموعد</button><p class="msg" aria-live="polite"></p></form>');
+      '<p class="note">نذكّرك على بريدك الموثق قبل الموعد بسبعة أيام وثلاثة ويوم، وفي يومه. والتذكير يساعدك، بس لا تعتمد عليه وحده في حفظ مواعيدك.</p><button class="btn">حفظ الموعد</button><p class="msg" aria-live="polite"></p></form>');
     var f = d.querySelector('.dk-form');
     f.onsubmit = function (e) {
       e.preventDefault(); var nm = f.n.value.trim();
       (nm ? newFolder(nm) : Promise.resolve(f.f.value)).then(function (fo) { return addDeadline({ title: f.t.value.trim(), date: f.d.value, basis: f.b.value.trim(), url: p.url, folder: fo }); })
-        .then(function () { d.close(); toast('حُفظ الموعد في «حسابي».'); if (done) done(); }).catch(function () { d.querySelector('.msg').textContent = 'تعذر الحفظ. تحقق من الموعد والتاريخ.'; });
+        .then(function () { d.close(); toast('انحفظ الموعد في "حسابي".'); if (done) done(); }).catch(function () { d.querySelector('.msg').textContent = 'ما انحفظ. تأكد من الموعد والتاريخ.'; });
     };
   }
 
@@ -212,7 +212,7 @@
       (nm ? newFolder(nm) : Promise.resolve(f.f.value)).then(function (fo) {
         var ref = me('drafts').doc(), x = { folder: fo, kind: p.kind, key: p.key || '', title: f.t.value.trim().slice(0, 200), data: p.data || '', url: p.url || '', at: now() };
         return ref.set(x).then(function () { R[ref.id] = x; return ref.id; });
-      }).then(function (id) { d.close(); toast('حُفظ. تجده في «حسابي».'); if (done) done(id); }).catch(function () { d.querySelector('.msg').textContent = 'تعذر الحفظ.'; });
+      }).then(function (id) { d.close(); toast('انحفظ، وتلقاه في "حسابي".'); if (done) done(id); }).catch(function () { d.querySelector('.msg').textContent = 'ما انحفظ.'; });
     };
   }
 
@@ -269,7 +269,7 @@
     var w = kind === 'pdf' ? window.open('', '_blank') : null, t = btn && btn.textContent; if (btn) { btn.disabled = true; btn.textContent = 'جارٍ التجهيز…'; }
     if (w) w.document.write('<p dir="rtl" style="font-family:sans-serif;padding:20px">جارٍ تجهيز المستند…</p>');
     docx().then(function () { return collect(name, note, items, dls); }).then(function (b) { if (kind === 'pdf') { if (!window.ALDOCX.print(name, b, w)) toast('اسمح بالنوافذ المنبثقة ثم أعد المحاولة.'); } else window.ALDOCX.save(name, b); })
-      .catch(function () { if (w) w.close(); toast('تعذر التصدير، حاول مرة أخرى.'); }).then(function () { if (btn) { btn.disabled = false; btn.textContent = t; } });
+      .catch(function () { if (w) w.close(); toast('ما نزل الملف، جرّب مرة ثانية.'); }).then(function () { if (btn) { btn.disabled = false; btn.textContent = t; } });
   }
   // تصدير صفحة النظام المفتوحة (كاملًا أو نطاق مواد) إلى Word
   function exportLaw(arts, sub) {
@@ -288,7 +288,7 @@
 
   // ---- تحويل الملف إلى طلب رأي مكتوب ----
   function opinion(name, note, items, dls) {
-    var d = dialog('اطلب رأيًا مكتوبًا في هذا الملف', '<p>نُجهّز لك نص الطلب من محتوى الملف، وتراجعه وتعدّله في نموذج الطلب. ولا يصل المكتبَ شيء حتى تضغط أنت «إرسال الطلب».</p><form class="dk-form">' +
+    var d = dialog('اطلب رأيًا مكتوبًا في هذا الملف', '<p>نجهّز لك نص الطلب من محتوى الملف، وتراجعه وتعدّله في نموذج الطلب. وما يوصل المكتب شي إلا لما تضغط أنت "إرسال الطلب".</p><form class="dk-form">' +
       '<label class="ck"><input type="checkbox" name="a" checked> أسماء المواد والوثائق (' + items.length + ')</label><label class="ck"><input type="checkbox" name="d"' + (dls.length ? ' checked' : '') + '> المواعيد (' + dls.length + ')</label>' +
       '<label class="ck"><input type="checkbox" name="n"> ملاحظاتي الخاصة على الملف والمواد</label><button class="btn">متابعة إلى نموذج الطلب</button></form>'), f = d.querySelector('.dk-form');
     f.onsubmit = function (e) {
@@ -323,7 +323,7 @@
     return l.length ? '<ul class="dk-dl">' + l.map(function (k) {
       var d = D[k], n = left(d.date); return '<li data-k="' + k + '" class="' + (d.done ? 'dn' : n < 0 ? 'ps' : n <= 7 ? 'nr' : '') + '"><label><input type="checkbox"' + (d.done ? ' checked' : '') + ' aria-label="أُنجز"> <b>' + esc(d.title) + '</b></label><span>' + esc(both(d.date)) + ' <em>' + (d.done ? 'أُنجز' : leftTxt(n)) + '</em></span>' +
         (d.basis ? '<small>' + esc(d.basis) + '</small>' : '') + (d.folder && F[d.folder] && cur !== d.folder ? '<small>ملف: ' + esc(F[d.folder].name) + '</small>' : '') + '<button type="button" class="lnk rmd">حذف</button></li>';
-    }).join('') + '</ul>' : '<p class="acc-empty">لا مواعيد. أضف موعدًا، أو احسبه من <a href="/tools/deadlines">حاسبة المهل النظامية</a>.</p>';
+    }).join('') + '</ul>' : '<p class="acc-empty">ما عندك مواعيد. أضف موعد، أو احسبه من <a href="/tools/deadlines">حاسبة المهل النظامية</a>.</p>';
   }
   var sortD = function (f) { return keys(D).filter(function (k) { return !f || D[k].folder === f; }).sort(function (a, b) { return (D[a].done ? 1 : 0) - (D[b].done ? 1 : 0) || (D[a].date < D[b].date ? -1 : 1); }); };
   function bindD(r) {
@@ -345,12 +345,12 @@
     root.innerHTML = '<section class="acc-card" id="cases"><div class="acc-hd"><h2>ملفات القضايا</h2><form class="dk-new"><input type="text" maxlength="120" placeholder="ملف جديد، مثل: قضية المقاولة" aria-label="اسم ملف جديد"><button class="btn sm">إنشاء</button></form></div>' +
       (keys(F).length + keys(S).length ? '<div class="dk-fs">' + byName(F).map(function (f) { var n = sortD(f).filter(function (k) { return !D[k].done && left(D[k].date) >= 0; })[0]; return '<button type="button" data-f="' + f + '"><b>📁 ' + esc(F[f].name) + '</b><small>' + inFolder(f).length + ' مادة ووثيقة' + (n ? ' · أقرب موعد ' + leftTxt(left(D[n].date)) : '') + '</small></button>'; }).join('') +
         byName(S).map(function (s) { return '<button type="button" data-f="s:' + s + '"><b>👥 ' + esc(S[s].name) + '</b><small>ملف مشترك' + (S[s].uid === A.user.uid ? '، أنت مالكه' : ' من ' + esc(S[s].by)) + '</small></button>'; }).join('') + '</div>'
-        : '<p class="acc-empty">اجمع في ملف واحد مواد القضية وأحكامها وملاحظاتك ومواعيدها، ثم صدّره إلى Word بالإحالات. أنشئ ملفًا، أو اضغط «📁 ملف قضية» تحت أي مادة.</p>') + '</section>' +
+        : '<p class="acc-empty">اجمع في ملف واحد مواد قضيتك وأحكامها وملاحظاتك ومواعيدها، ونزّله Word بالإحالات. أنشئ ملف، أو اضغط "📁 ملف قضية" تحت أي مادة.</p>') + '</section>' +
       '<section class="acc-card" id="deadlines"><div class="acc-hd"><h2>المواعيد</h2><span><button type="button" class="btn sm ad">إضافة موعد</button> ' + (sortD().length ? '<button type="button" class="btn sm ghost ic">تنزيل للتقويم</button>' : '') + '</span></div>' + dlList(sortD()) + '</section>' +
       (loose.length ? '<section class="acc-card"><h2>نماذج وحسابات محفوظة</h2>' + drList(loose) + '</section>' : '') +
-      '<section class="acc-card" id="follows"><h2>ما تتابعه</h2>' + (keys(W).length ? '<ul class="dk-it dk-w">' + keys(W).map(function (k) { var w = W[k]; return '<li data-k="' + esc(k) + '">' + (w.kind === 'law' ? '<a href="/saudi-laws/' + encodeURIComponent(w.key) + '">' + esc(w.title) + '</a>' : '<span>' + esc(w.title) + '</span>') + '<small>' + (w.kind === 'law' ? 'وثيقة' : w.kind === 'topic' ? 'موضوع' : 'عبارة') + '</small><button type="button" class="lnk rmw">إيقاف</button></li>'; }).join('') + '</ul>' : '<p class="acc-empty">تابع نظامًا من زر «تابع تعديلاته» في صفحته، أو موضوعًا أو عبارة من هنا، فتصلك رسالة إذا تغيّر نصه أو صدر ما يتصل به.</p>') +
+      '<section class="acc-card" id="follows"><h2>اللي تتابعه</h2>' + (keys(W).length ? '<ul class="dk-it dk-w">' + keys(W).map(function (k) { var w = W[k]; return '<li data-k="' + esc(k) + '">' + (w.kind === 'law' ? '<a href="/saudi-laws/' + encodeURIComponent(w.key) + '">' + esc(w.title) + '</a>' : '<span>' + esc(w.title) + '</span>') + '<small>' + (w.kind === 'law' ? 'وثيقة' : w.kind === 'topic' ? 'موضوع' : 'عبارة') + '</small><button type="button" class="lnk rmw">إيقاف</button></li>'; }).join('') + '</ul>' : '<p class="acc-empty">تابع نظامًا من زر «تابع تعديلاته» في صفحته، أو موضوعًا أو عبارة من هنا، فتصلك رسالة إذا تغيّر نصه أو صدر ما يتصل به.</p>') +
       '<form class="dk-new dk-tp"><select aria-label="موضوع"><option value="">اختر موضوعًا…</option></select><span>أو</span><input type="text" maxlength="100" placeholder="عبارة في العنوان، مثل: الاستثمار الأجنبي" aria-label="عبارة"><button class="btn sm">تابع</button></form>' +
-      '<label class="dk-al"><input type="checkbox"' + (A.alerts() ? ' checked' : '') + '> أرسلوا تنبيهات المتابعة والمواعيد إلى بريدي</label></section>';
+      '<label class="dk-al"><input type="checkbox"' + (A.alerts() ? ' checked' : '') + '> أرسلوا لي تنبيهات المتابعة والمواعيد على بريدي</label></section>';
     root.querySelector('.dk-new').onsubmit = function (e) { e.preventDefault(); newFolder(this.querySelector('input').value).then(function (id) { cur = id; A.render(); }).catch(function () { toast('اكتب اسم الملف.'); }); };
     each(root.querySelectorAll('[data-f]'), function (b) { b.onclick = function () { cur = b.getAttribute('data-f'); A.render(); document.getElementById('al-desk').scrollIntoView({ block: 'start' }); }; });
     root.querySelector('.ad').onclick = function () { deadlineDlg({}, A.render); };
@@ -376,7 +376,7 @@
   function renderFolder(root, id) {
     var f = F[id], it = inFolder(id), dl = sortD(id);
     root.innerHTML = '<section class="acc-card dk-one"><button type="button" class="lnk bk">→ كل الملفات</button><div class="acc-hd"><h2>📁 ' + esc(f.name) + '</h2><span class="dk-acts">' + acts + '<button type="button" class="btn sm ghost sh">مشاركة مع الفريق</button></span></div>' +
-      '<label class="dk-nl">ملاحظات الملف<textarea rows="4" maxlength="10000" placeholder="وقائع مختصرة أو خطة العمل (لا يراها غيرك)">' + esc(f.note) + '</textarea></label><p><button type="button" class="btn sm sn">حفظ الملاحظات</button> <button type="button" class="lnk rn">تغيير الاسم</button> <button type="button" class="lnk danger dl">حذف الملف</button></p>' +
+      '<label class="dk-nl">ملاحظات الملف<textarea rows="4" maxlength="10000" placeholder="اكتب الوقائع باختصار أو خطة شغلك (ما يشوفها غيرك)">' + esc(f.note) + '</textarea></label><p><button type="button" class="btn sm sn">حفظ الملاحظات</button> <button type="button" class="lnk rn">تغيير الاسم</button> <button type="button" class="lnk danger dl">حذف الملف</button></p>' +
       '<h3>المواد والوثائق (' + it.length + ')</h3>' + (it.length ? '<ul class="dk-it">' + it.map(function (d) { return itemLi(d, idOf(d), '', 1); }).join('') + '</ul>' : '<p class="acc-empty">أضف موادَّ من <a href="/saudi-laws/">مكتبة الأنظمة</a> أو وثائق من <a href="/orders/">الأوامر والتعاميم</a> بزر «📁 ملف قضية».</p>') +
       '<div class="acc-hd"><h3>المواعيد</h3><button type="button" class="btn sm ad">إضافة موعد</button></div>' + dlList(dl) + (draftsOf(id).length ? '<h3>نماذج وحسابات</h3>' + drList(draftsOf(id)) : '') + '</section>';
     var q = function (s) { return root.querySelector(s); }, dls = function () { return dl.map(function (k) { return D[k]; }); };

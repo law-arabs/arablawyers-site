@@ -55,6 +55,15 @@
 .op-t tr{display:grid;grid-template-columns:repeat(3,1fr);border-bottom:1px solid #E6EBF3}
 .op-t tbody th{grid-column:1/-1;width:auto;padding:12px 14px 0;border:0}
 .op-t td{padding:6px 8px 12px;border:0;font-size:15px}.op-t td::before{content:attr(data-h);display:block;font-size:13px;font-weight:500;color:#5A6680}
-.op-t .op-go{grid-template-columns:1fr;padding:12px 14px;gap:8px}.op-t .op-go td{padding:0;background:none}.op-t .op-go td::before,.op-t .op-e{display:none}.op-t .op-go .btn{width:100%;justify-content:center}
+.op-t .op-go{grid-template-columns:1fr;padding:12px 14px;gap:8px}.op-t .op-go td{padding:0;background:none}.op-t .op-go td::before{margin:6px 0 4px}.op-t .op-e{display:none}.op-t .op-go .btn+.btn{margin-top:8px}.op-t .op-go .btn{width:100%;justify-content:center}
 }
 .svc-grid.op-g2{grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))}.op-t+.tr-box{margin-top:32px}
+
+/* بطاقتا الاشتراك: الشهري والسنوي جنبًا إلى جنب */
+.op-g2 .svc-card ul{margin:0 0 18px;padding-inline-start:20px;line-height:1.9}
+.op-prs{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:auto}
+.op-pr{display:flex;flex-direction:column;gap:2px;padding:14px 16px;border:1.5px solid #E3C46A;border-radius:14px;background:#FFFBF0;color:#0A2350;text-decoration:none}
+.op-pr:hover,.op-pr:focus-visible{border-color:#B07A08;background:#FFF5DB}
+.op-pr span,.op-pr small{font-size:14px;color:#44506A}
+.op-pr b{font-size:19px;line-height:1.5}
+.op-pr em{font-style:normal;font-weight:700;color:#7A5200;margin-top:auto;padding-top:6px}
