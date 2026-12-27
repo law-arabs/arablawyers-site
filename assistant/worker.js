@@ -53,10 +53,11 @@ export default {
     const staff = AUTH.owners.includes(user.hash) || CFG.pro.includes(user.hash);
     const office = !staff && CFG.offices ? await officeOf(user.uid, request.headers.get("Authorization"), AUTH.firebase.projectId) : null;
     const sub = !staff && !office && CFG.subs ? await subOf(user.uid, request.headers.get("Authorization"), AUTH.firebase.projectId) : null;
-    const pro = staff || !!office || !!sub?.lawyer, month = library.today().slice(0, 7), who = await sha256(user.uid);
+    // subs = "ask": الأسئلة وحدها للمشترك، وتبقى المستندات مغلقة
+    const docs = CFG.subs === true, pro = staff || !!office || (docs && !!sub?.lawyer), month = library.today().slice(0, 7), who = await sha256(user.uid);
     // رصيد المكتب أو المشترك وحده، وما ينفقه محسوب أيضًا في سقف الموقع
     const cap = office?.cap || sub?.cap || CFG.limits.subUsd, purse = office ? env.QUOTA.get(env.QUOTA.idFromName("o:" + office.id)) : sub ? env.QUOTA.get(env.QUOTA.idFromName("s:" + who)) : null;
-    if (path === "/v1/me") return Response.json({ pro, sub: !!sub, review: !!sub && !pro, ...(sub && { used: Math.min(100, Math.round((100 * (await purse.spend(month))) / cap)) }), trainee: !!office?.trainee, office: !!office, ...(office && { used: Math.min(100, Math.round((100 * (await purse.spend(month))) / office.cap)) }) }, { headers: h });
+    if (path === "/v1/me") return Response.json({ pro, sub: !!sub && docs, member: !!sub || pro, review: !!sub && docs && !pro, ...(sub && { used: Math.min(100, Math.round((100 * (await purse.spend(month))) / cap)) }), trainee: !!office?.trainee, office: !!office, ...(office && { used: Math.min(100, Math.round((100 * (await purse.spend(month))) / office.cap)) }) }, { headers: h });
     if (CFG.members && !pro && !sub) return fail(h, 403, "المساعد النظامي للمشتركين. البحث في الأنظمة والأحكام متاح للجميع");
     if (!CFG.live && !pro) return fail(h, 403, "المساعد غير متاح للعموم بعد");
 
@@ -67,7 +68,7 @@ export default {
       req = validate(JSON.parse(raw));
     } catch (e) { return fail(h, 400, e instanceof BadRequest ? e.message : "طلب غير صالح"); }
     // التحليل والصياغة لحالة بعينها: للمحامي المرخص وحده
-    if (isPro(req.task) && !pro && !sub) return fail(h, 403, "الصياغة ومراجعة العقود للمشتركين");
+    if (isPro(req.task) && !pro && !(sub && docs)) return fail(h, 403, "الصياغة ومراجعة العقود للمشتركين");
 
     // وثائق العموم: يفتحها upload، ولها حد طول تتيسر معه مراجعة النص قبل إرساله
     if (!pro && req.text && !CFG.upload) return fail(h, 403, "تحليل الوثائق المرفوعة غير متاح للعموم بعد");
@@ -89,7 +90,7 @@ export default {
     const llm = claude({ apiKey: env.ANTHROPIC_API_KEY, models: CFG.models, onUsage: (u) => { spent += cost(u); } });
     // الطلب المفتوح: تُعرف خدمته بعد قراءته، فتُفحص الصلاحية ويُحجز ما بقي من وحداتها
     const gate = async (task) => {
-      if (isPro(task) && !pro && !sub) return { ...DENIED, task };
+      if (isPro(task) && !pro && !(sub && docs)) return { ...DENIED, task };
       const more = UNITS[task] - units;
       if (more <= 0) return null;
       const t = await mine.take(day, more, limit);

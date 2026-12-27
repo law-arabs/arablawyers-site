@@ -158,7 +158,7 @@
   }
 
   // الإملاء بخدمة المتصفح نفسه، وتُستأذن أول مرة لأن الصوت يُعالج عند مزود المتصفح
-  var SR = window.SpeechRecognition || window.webkitSpeechRecognition, rec = null;
+  var SR = A.mic && (window.SpeechRecognition || window.webkitSpeechRecognition), rec = null;
   function mic(b) {
     if (rec) return rec.stop();
     var ok = false; try { ok = localStorage.getItem('al_ask_mic') === '1'; } catch (e) {}

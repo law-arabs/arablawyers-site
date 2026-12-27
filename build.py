@@ -2347,7 +2347,7 @@ def main():
         legal["privacy"] = [[h, t.replace(o, n) if o else t] for h, t in legal["privacy"]]
         k = len(legal.get("privacy_auth") or []) + 1 if AUTH_ON else 1
         legal["privacy"][k:k] = legal["privacy_services"]
-    ask_privacy = ["privacy_assistant"] + ["privacy_assistant_upload"] * bool(ASK.get("upload")) + ["privacy_assistant_subs"] * bool(ASK.get("subs"))
+    ask_privacy = ["privacy_assistant"] + ["privacy_assistant_upload"] * bool(ASK.get("upload")) + ["privacy_assistant_subs"] * (ASK.get("subs") is True)
     if ASK_LIVE:  # بيان المساعد النظامي: يظهر مع فتحه للعموم فقط
         i = next(n for n, (h, _) in enumerate(legal["privacy"]) if h == "حذف الحساب")
         legal["privacy"][i:i] = [x for k in ask_privacy for x in legal[k]]
@@ -2374,7 +2374,7 @@ def main():
         if not json.loads((ROOT / "content/legal.json").read_text(encoding="utf-8")).get("privacy_assistant"):
             raise SystemExit("content/assistant.json: لا يُطلق المساعد قبل إضافة بيانه إلى سياسة الخصوصية (docs/ASSISTANT.md)")
     if AUTH_ON:
-        ask_cfg = json.dumps({"live": ASK["live"], "offices": bool(ASK.get("offices")), "subs": bool(ASK.get("subs")), "upload": bool(ASK.get("upload")), "text": ASK["limits"]["text"], "endpoint": ASK["endpoint"], "v": VER, "pro": sorted(set(ASK["pro"]) | set(_A.get("owners") or []))})
+        ask_cfg = json.dumps({"live": ASK["live"], "offices": bool(ASK.get("offices")), "subs": ASK.get("subs") is True, "mic": bool(ASK.get("mic")), "upload": bool(ASK.get("upload")), "text": ASK["limits"]["text"], "endpoint": ASK["endpoint"], "v": VER, "pro": sorted(set(ASK["pro"]) | set(_A.get("owners") or []))})
         write("/assistant", page("/assistant", "المساعد النظامي", '<h1 class="al-h1">المساعد النظامي</h1>'
                                  '<div id="al-ask"><p>جارٍ التحميل…</p><noscript>يتطلب المساعد تفعيل JavaScript.</noscript></div>'
                                  f'<script>window.ALASK={ask_cfg}</script>' + "".join(f'<script src="/static/{f}?v={VER}" defer></script>' for f in ("redact.js", "docx.js", "assistant-doc.js", "assistant.js")),
