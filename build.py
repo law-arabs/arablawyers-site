@@ -2367,6 +2367,8 @@ def main():
         ev = json.loads((ROOT / "assistant/eval/questions.json").read_text(encoding="utf-8"))["items"]
         if any(not x["approved"] for x in ev):
             raise SystemExit("content/assistant.json: لا يُطلق المساعد قبل اعتماد كل أجوبة assistant/eval/questions.json (approved)")
+        if ASK.get("members") and not (ASK.get("subs") or ASK.get("offices")):
+            raise SystemExit("content/assistant.json: لا يُقصر المساعد على المشتركين (members) قبل فتح subs أو offices، وإلا أُغلق على الجميع")
         if ASK.get("subs") and ASK["limits"]["usd"] <= 80:
             raise SystemExit("content/assistant.json: لا يُفتح للمشتركين (subs) قبل رفع limits.usd بما يكفي عددهم (docs/ASSISTANT.md)")
         if not json.loads((ROOT / "content/legal.json").read_text(encoding="utf-8")).get("privacy_assistant"):

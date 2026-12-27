@@ -265,6 +265,16 @@
     w.className = 'al-a ask-wait'; w.innerHTML = '<span class="ask-spin" aria-hidden="true"></span><p>' + (STAGE[body.task === 'auto' ? 'understand' : 'search']) + '</p><button type="button" class="al-l">إلغاء</button>'; m.appendChild(w); w.scrollIntoView({ block: 'end' });
     $('button', w).onclick = function () { ctl.abort(); };
     $('.al-box button[type=submit]').disabled = true;
+    // جواب السؤال يُعرض فقرة فقرة: كل ما يصل اجتاز المطابقة، والنتيجة الكاملة تحل محله في موضعه
+    var part = { sources: [], sections: [] }, lv = null, paint = function (x) {
+      if (x.start) { part.sections = []; part.sources = []; if (lv) lv.innerHTML = ''; return; }
+      var s = part.sections[x.section] = part.sections[x.section] || { heading: x.heading, kind: x.kind, paragraphs: [] };
+      s.paragraphs.push(x.paragraph); part.sources = x.sources;
+      if (!lv) { lv = document.createElement('div'); lv.className = 'al-a ask-out live'; lv.addEventListener('click', function (e) { var b = e.target.closest('.ask-c'); if (b) quote(b, part); }); m.insertBefore(lv, w); lv.scrollIntoView({ block: 'start' }); }
+      var open = $('.ask-q', lv); if (open) open = { t: open.closest('.ask-p').querySelector('p').textContent, k: open.dataset.k };
+      lv.innerHTML = WARN + sections(part.sections.filter(Boolean));
+      if (open) all('.ask-c', lv).some(function (b) { if (b.dataset.n + b.dataset.q === open.k && b.closest('p').textContent === open.t) { quote(b, part); return true; } });
+    };
     var p = $('p', w), over = function () { if (busy === ctl) busy = null; if ($('.al-box button[type=submit]')) $('.al-box button[type=submit]').disabled = false; };
     user.getIdToken().then(function (tok) {
       return fetch(A.endpoint + '/v1/run', { method: 'POST', signal: ctl.signal, headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok }, body: JSON.stringify(body) });
@@ -275,7 +285,7 @@
         return rd.read().then(function (x) {
           buf += dec.decode(x.value || new Uint8Array(), { stream: !x.done });
           var L = buf.split('\n'); buf = L.pop();
-          L.forEach(function (l) { if (!l) return; var o = JSON.parse(l); if (o.error) throw { msg: o.error }; if (o.stage) p.textContent = STAGE[o.stage] || ''; if (o.result) out = o.result; });
+          L.forEach(function (l) { if (!l) return; var o = JSON.parse(l); if (o.error) throw { msg: o.error }; if (o.part) paint(o.part); if (o.stage) p.textContent = (lv && o.stage === 'search' ? 'أبحث عما بقي من السؤال…' : STAGE[o.stage]) || ''; if (o.result) out = o.result; });
           if (!x.done) return pump();
           if (!out) throw {};
           return out;
@@ -286,7 +296,9 @@
       if (o.task === 'revise' && dr) o.was = dr.o.was || dr.o.task;
       var x = { o: o }; c.msgs.push(x); save(c);
       if (conv !== c) return;
-      var b = bubble(x, c.msgs.length - 1); w.replaceWith(b); dock(); top(); b.scrollIntoView({ block: 'start' });
+      var b = bubble(x, c.msgs.length - 1), at = lv && lv.getBoundingClientRect().top; if (lv) lv.remove(); w.replaceWith(b); dock(); top();
+      // من بدأ القراءة لا يُنقل عن موضعه
+      if (lv) window.scrollBy(0, b.getBoundingClientRect().top - at); else b.scrollIntoView({ block: 'start' });
     }).catch(function (e) {
       over(); c.msgs.pop();
       if (conv !== c) return;
@@ -298,6 +310,7 @@
   // ---------- الجواب ----------
   var TAG = { high: 'خطر مرتفع', medium: 'خطر متوسط', low: 'خطر منخفض', 'new': 'جديد', changed: 'تغيّر حكمه', removed: 'لم يرد في المشروع', same: 'باقٍ كما هو' };
   var KIND = { article: 'مادة نظامية', judgment: 'حكم قضائي', order: 'قرار أو تعميم', principle: 'مبدأ قضائي', codex: 'مدونة قرارات', contract: 'النص المرفوع', text: 'الوقائع', absent: 'نتيجة بحث' };
+  var INFO = '<b>معلومة نظامية عامة أعدها الذكاء الاصطناعي.</b> ليست استشارة ولا رأيًا في حالتك، وقد يقع فيها خطأ، فراجع النص الأصلي بالروابط.', WARN = '<aside class="ask-warn"><p>' + INFO + '</p></aside>';
   function sections(list) {
     return list.map(function (s) {
       return '<div class="ask-sec' + (s.kind === 'contrary' ? ' contrary' : '') + '">' + (s.kind === 'contrary' ? '<h3>اتجاه مخالف' + (s.heading ? ': ' + esc(back(s.heading)) : '') + '</h3>' : s.heading ? '<h3>' + esc(back(s.heading)) + '</h3>' : '') +
@@ -317,7 +330,7 @@
       // التنبيه أول الجواب لا آخره، ومعه الطريق إلى المحامي
       h += '<aside class="ask-warn"><p>' + (draft
         ? '<b>مسودة داخلية للمحامي.</b> أعدها الذكاء الاصطناعي، ولا تُودع ولا تُسلَّم إلى موكل قبل أن يراجعها محامٍ مرخص ويعتمدها.'
-        : '<b>معلومة نظامية عامة أعدها الذكاء الاصطناعي.</b> ليست استشارة ولا رأيًا في حالتك، وقد يقع فيها خطأ، فراجع النص الأصلي بالروابط.') + '</p>' +
+        : INFO) + '</p>' +
         (draft ? '' : '<a class="btn sm" href="/request?s=opinion">اطلب رأيًا مكتوبًا</a>') + '</aside>';
       if (o.personal && !draft) h += '<p class="ask-per">سؤالك عن حالة بعينها. المعروض هنا هو الحكم العام في النصوص، وتطبيقه على وقائعك يحتاج إلى محامٍ يطّلع عليها.</p>';
     }
@@ -332,11 +345,15 @@
     if (src.length) h += '<details class="ask-src"' + (draft ? '' : ' open') + '><summary>المصادر (' + src.length + ')</summary><ol>' + src.map(function (s) {
       return '<li value="' + s.n + '">' + (s.url ? '<a href="' + esc(s.url) + '" target="_blank" rel="noopener">' + esc(s.title) + '</a>' : esc(s.title)) + ' <small>' + KIND[s.kind] + (s.sub ? ' · ' + esc(s.sub) : '') + '</small>' +
         (s.status ? '<span class="ask-st">' + esc(s.status) + '</span>' : '') + (s.origin || s.checked ? '<small>' + (s.origin ? 'نقلًا عن ' + esc(s.origin) : '') + (s.checked ? (s.origin ? '، ' : '') + 'آخر تحديث للنسخة ' + esc(s.checked) : '') + '</small>' : '') + '</li>'; }).join('') + '</ol></details>';
+    if ((o.next || []).length) h += '<div class="ask-next"><h3>تابع البحث</h3>' + o.next.map(function (q) { return '<button type="button" class="btn ghost sm" data-next="' + esc(back(q)) + '">' + esc(back(q)) + '</button>'; }).join('') + '</div>';
     if (o.sections && o.sections.length) h += '<div class="ask-acts">' + (doc ? '<button type="button" class="btn sm" data-a="word">تنزيل Word</button><button type="button" class="btn ghost sm" data-a="edit" aria-pressed="false">تعديل بيدي</button><button type="button" class="btn ghost sm" data-a="ai">اطلب تعديلًا</button><button type="button" class="btn ghost sm" data-a="print">طباعة أو PDF</button>' : '') + '<button type="button" class="btn ghost sm" data-a="copy">نسخ</button>' + (doc && me.office ? '<button type="button" class="btn ghost sm" data-a="office">احفظ في مسودات المكتب</button>' : '') + '</div>';
     el.innerHTML = h;
     var page = $('.al-doc', el), blocks = function () { return D.read(page); };
     if (page) page.innerHTML = D.html(D.each(x.edit || D.build(o), back));
-    el.addEventListener('click', function (e) { var b = e.target.closest('.ask-c'); if (b) quote(b, o); });
+    el.addEventListener('click', function (e) {
+      var b = e.target.closest('.ask-c'), n = e.target.closest('[data-next]'), t = $('.al-in'); if (b) quote(b, o);
+      if (n && t) { t.value = input.text = n.dataset.next; grow(t); t.focus(); } // يُعرض في الخانة ولا يُرسل حتى يراجعه صاحبه
+    });
     var on = function (a, fn) { var b = $('[data-a=' + a + ']', el); if (b) b.onclick = function () { fn.call(b); }; }, title = function () { return back(o.title || o.kind || 'مسودة'); };
     on('copy', function () { var b = this; navigator.clipboard.writeText(doc ? D.plain(blocks()) + '\n\nالأسانيد:\n' + refs(src) : text(o)).then(function () { b.textContent = 'نُسخ'; }, function () { b.textContent = 'تعذر النسخ'; }); });
     on('word', function () { ALDOCX.save(title(), blocks()); });

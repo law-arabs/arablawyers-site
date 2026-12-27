@@ -1,6 +1,7 @@
 // مسار الطلب: فحص الحجب ← خطة بحث ← استرجاع ← جواب ← تحقق (مع إعادة واحدة) ← حذف ما لم يثبت ← درجة السند.
 import "../../static/redact.js";
 import { ANSWER, ISSUES, ISSUES_SYSTEM, PLAN, PLAN_SYSTEM, ROUTE, ROUTE_SYSTEM, TASKS, TOOLS, sourceBlock, status } from "./prompts.js";
+import { paragraphs } from "./partial.js";
 import { plainOk, problems, strength } from "./verify.js";
 
 export const LIMITS = { question: 2000, text: 120000, facts: 30000, prev: 60000 };
@@ -73,7 +74,7 @@ async function plan(llm, req) {
   const about = [req.question, req.kind, req.facts, req.text].filter(Boolean).join("\n").slice(0, 6000);
   try {
     const r = await llm.json({ role: "plan", system: PLAN_SYSTEM, user: `<نص>\n${about}\n</نص>`, schema: PLAN, maxTokens: 4000, effort: "low" });
-    return { terms: (r.terms || []).slice(0, 12), laws: (r.laws || []).slice(0, 5) };
+    return { terms: (r.terms || []).slice(0, 12), laws: (r.laws || []).slice(0, 5), issues: r.issues || [] };
   } catch { return { terms: [], laws: [] }; } // البحث بألفاظ السائل يبقى متاحًا
 }
 
@@ -98,7 +99,7 @@ export async function route(llm, req) {
   if (["contract", "summary"].includes(task) && !req.text) task = task === "contract" ? "draft" : "ask";
   if (task === "reply" && !req.text) task = "defence";
   // صياغة السؤال مستقلًا لا تحمل رقمًا لم يقله السائل: تُستعمل في البحث وحده، ويبقى لفظه هو المعروض للنموذج
-  const out = { ...req, task, kind: req.kind || (r?.kind || "").trim().slice(0, 200), side: req.side || (r?.side || "").trim().slice(0, 200), plan: { question: (r?.question || req.question).slice(0, 600), terms: (r?.terms || []).slice(0, 12), laws: (r?.laws || []).slice(0, 5) } };
+  const out = { ...req, task, kind: req.kind || (r?.kind || "").trim().slice(0, 200), side: req.side || (r?.side || "").trim().slice(0, 200), plan: { question: (r?.question || req.question).slice(0, 600), terms: (r?.terms || []).slice(0, 12), laws: (r?.laws || []).slice(0, 5), issues: r?.issues || [] } };
   if (PRO.has(task) && !["contract", "revise"].includes(task)) { out.facts = req.question; delete out.question; }
   return out;
 }
@@ -111,9 +112,10 @@ async function issues(llm, req) {
 
 /**
  * progress(مرحلة) لإظهار ما يجري. llm.json يعيد كائنًا مطابقًا للشكل أو يرمي خطأ.
+ * part({start} أو {section, heading, kind, paragraph}) يستقبل فقرات جواب السؤال فور ثبوت كل منها، والنتيجة الكاملة بعدها هي المعتمدة.
  * gate(خدمة) يُستدعى بعد معرفة الخدمة في الطلب المفتوح: يعيد null للإذن، أو نتيجة تُعرض مكانها (بلا صلاحية أو حصة).
  */
-export async function run(req, { library: base, llm, progress = () => {}, gate = async () => null }) {
+export async function run(req, { library: base, llm, progress = () => {}, part, gate = async () => null }) {
   const library = base.session ? base.session() : base;
   if (req.task === "auto") {
     progress("understand");
@@ -136,7 +138,17 @@ export async function run(req, { library: base, llm, progress = () => {}, gate =
   if (!["summary", "compare"].includes(req.task)) {
     search = req.plan || { question: [req.question, req.kind].filter(Boolean).join(" ") || (req.facts || req.text || "").slice(0, 400), ...(await plan(llm, req)) };
     // السؤال بلفظ صاحبه يُبحث مع صياغته الفصيحة، فقد يسمي مادة أو نظامًا
-    if (req.task === "ask") sources = await library.retrieve({ ...search, question: [...new Set([search.question, req.question])].join(" ").slice(0, 1200), near: [search.question, req.question] }, req.detail ? { laws: 12, judgments: 6, others: 5 } : {});
+    if (req.task === "ask") {
+      const q = { ...search, question: [...new Set([search.question, req.question])].join(" ").slice(0, 2400), near: [search.question, req.question] }, parts = (search.issues || []).filter((x) => x?.t).slice(0, 5);
+      // السؤال الذي يجمع مسائل يُبحث مسألةً مسألة، وإلا غلبت ألفاظ إحداها على سائرها
+      sources = parts.length > 1 ? await library.issues(parts, q, { laws: 5, others: 1, max: req.detail ? 28 : 22, cases: req.detail ? 8 : 6 })
+        : await library.retrieve(q, req.detail ? { laws: 12, judgments: 6, others: 5 } : {});
+      if (parts.length < 2 && library.applied) {
+        // أحكام طبّقت أقرب المواد إلى السؤال: صلتها أوثق مما وافق ألفاظه وحدها
+        const have = new Set(sources.map((s) => s.url)), more = await library.applied(sources.filter((s) => s.kind === "article").slice(0, 3), { t: search.question, terms: search.terms }, 2);
+        sources = [...sources, ...more.filter((s) => !have.has(s.url))].map((s, i) => ({ ...s, id: `S${i + 1}` }));
+      }
+    }
     else {
       const list = await issues(llm, req);
       sources = list.length ? await library.issues(list, search) : await library.retrieve(search, { laws: 14, judgments: 4, others: 2 });
@@ -152,20 +164,32 @@ export async function run(req, { library: base, llm, progress = () => {}, gate =
   if (!all.length) return empty(req);
 
   progress("write");
-  let out = await write(llm, T, req, all, docTitle);
+  const quick = req.task === "ask"; // السؤال: تُعرض كل فقرة فور ثبوتها، ولا يُعاد الجواب كله لأجل بعضه
+  const live = quick && part ? stream(all, given, req.task, part) : undefined;
+  let out = await write(llm, T, req, all, docTitle, { onText: live });
   // النموذج يرى أن السند موجود ولم يُسترجع: جولة بحث ثانية واحدة
   if (search && out.search_again?.length && out.status !== "answered") {
     progress("search");
-    const more = await library.retrieve({ question: out.search_again.join(" "), terms: search.terms, laws: search.laws }, { laws: 8, judgments: 3, others: 2 });
+    const more = await library.retrieve({ question: out.search_again.join(" "), terms: quick ? [] : search.terms, laws: search.laws }, { laws: 8, judgments: 3, others: 2 });
     const have = new Set(sources.map((s) => s.url));
     const add = more.filter((s) => !have.has(s.url)).map((s, i) => ({ ...s, id: `S${sources.length + i + 1}` }));
-    if (add.length) { sources = [...sources, ...add]; all = [...own, ...sources]; progress("write"); out = await write(llm, T, req, all, docTitle); }
+    if (add.length) {
+      sources = [...sources, ...add]; all = [...own, ...sources];
+      progress("write");
+      const done = quick && check(out, all, given, req.task).kept;
+      if (!done) out = await write(llm, T, req, all, docTitle, { onText: quick && part ? stream(all, given, req.task, part) : undefined });
+      else {
+        // ما ثبت باقٍ، ويُكتب الناقص وحده من المصادر الجديدة
+        const extra = await write(llm, T, req, add, docTitle, { add: out }).catch(() => null);
+        if (extra?.sections?.some((s) => s.paragraphs?.length)) out = { ...out, status: extra.status === "answered" ? "answered" : out.status, sections: [...out.sections, ...extra.sections], gaps: extra.gaps || [] };
+      }
+    }
   }
 
   progress("verify");
   let checked = check(out, all, given, req.task);
   if (checked.rejected.length) {
-    const again = await write(llm, T, req, all, docTitle, checked.rejected);
+    const again = quick && checked.kept ? await repair(llm, T, req, all, docTitle, out, checked.rejected) : await write(llm, T, req, all, docTitle, { rejected: checked.rejected });
     const second = check(again, all, given, req.task);
     // تُعتمد الجولة الأسلم: الأقل رفضًا، ثم الأكثر فقرات ثابتة
     if (second.kept && (second.rejected.length < checked.rejected.length || second.kept > checked.kept)) { checked = second; out = again; }
@@ -180,7 +204,18 @@ function fit(items, max) {
   return out;
 }
 
-function write(llm, T, req, all, docTitle, rejected) {
+/** قارئ النص أثناء كتابته: لا يمرر إلا فقرة اجتازت الفحص نفسه الذي يجتازه الجواب الكامل. */
+function stream(all, given, task, part) {
+  const byId = new Map(all.map((s) => [s.id, s])), N = numbering(all), read = paragraphs((x) => {
+    if (faults(x.paragraph, byId, given, task).length) return;
+    part({ section: x.section, heading: plainOk(x.heading, given) ? x.heading : "", kind: x.kind, paragraph: N.par(x.paragraph), sources: N.sources() });
+  });
+  part({ start: true });
+  return (d) => { if (d === null) part({ start: true }); read(d); };
+}
+
+/** rejected: إعادة الجواب كله. fix: إعادة الفقرات المردودة وحدها. add: إكمال جواب سابق بما نقصه. */
+function write(llm, T, req, all, docTitle, { rejected, fix, add, onText } = {}) {
   const parts = [`<مصادر>\n${sourceBlock(all)}\n</مصادر>`, `تاريخ اليوم: ${new Date(Date.now() + 108e5).toISOString().slice(0, 10)}`];
   if (docTitle) parts.push(`الوثيقة: ${docTitle}`);
   parts.push(`المهمة: ${(req.text && T.doc) || T.how}`);
@@ -193,27 +228,60 @@ function write(llm, T, req, all, docTitle, rejected) {
   if (req.side) parts.push(`الطرف الممثَّل: ${req.side}`);
   if (req.question) parts.push(`<سؤال>\n${req.question}\n</سؤال>`);
   if (rejected?.length) parts.push(`كتبتَ جوابًا سابقًا ورفض برنامج التحقق منه هذه الفقرات. أعد الجواب كاملًا مع تصحيحها أو تركها:\n${rejected.slice(0, 12).map((r) => `- "${r.text.slice(0, 200)}": ${r.why.join("؛ ")}`).join("\n")}`);
-  return llm.json({ role: "answer", system: T.system, user: parts.join("\n\n"), schema: ANSWER, maxTokens: T.tokens, effort: "medium" });
+  if (fix) parts.push(`كتبتَ جوابًا ورفض برنامج التحقق منه الفقرات الآتية. أعد كتابتها وحدها مصححة، بترتيبها وعددها، في قسم واحد. وما لا يصح له سند في المصادر أعلاه فاكتب مكانه ما يسنده منها في المسألة نفسها. واجعل gaps وsearch_again وnext فارغة:\n${fix.map((r, i) => `${i + 1}) "${r.text}": ${r.why.join("؛ ")}`).join("\n")}`);
+  if (add) parts.push(`<جواب_سابق>\n${add.sections.map((s) => [s.heading, ...s.paragraphs.map((p) => p.text)].filter(Boolean).join("\n")).join("\n")}\n</جواب_سابق>\nهذا الجواب ثابت وسيُعرض كما هو. والمصادر أعلاه نتيجة بحث ثان عما نقصه:\n${(add.gaps || []).map((g) => "- " + g).join("\n")}\nاكتب الأقسام التي تسد هذا النقص وحده بعناوينها، بلا تكرار لما سبق. وإن لم يكن في المصادر ما يسده فاترك sections فارغة. واجعل gaps ما بقي ناقصًا بعد ذلك، وstatus = answered إن اكتمل الجواب.`);
+  return llm.json({ role: "answer", ...(onText && { onText }), system: T.system, user: parts.join("\n\n"), schema: ANSWER, maxTokens: T.tokens, effort: "medium" });
+}
+
+/** أسباب رد الفقرة، فارغة إذا سلمت */
+function faults(p, byId, given, task) {
+  const why = problems(p, byId, given);
+  if (!isPro(task) && ADVICE.test(p.text)) why.push("مخاطبة للسائل بحكم في حالته، والمطلوب بيان الحكم العام");
+  // المادة الملغاة لا تُسند إليها فقرة إلا إن بيّنت إلغاءها
+  if (p.cites?.some((c) => byId.get(c.src)?.validity?.state === "repealed") && !/ملغ|أُ?لغي|إلغاء/.test(p.text)) why.push("استناد إلى مادة ملغاة دون بيان إلغائها");
+  if (/[:：]\s*$/.test(p.text)) why.push("فقرة تنتهي بنقطتين دون ما بعدها، فأكملها أو أنهها بجملة تامة");
+  return why;
 }
 
 function check(out, all, given, task) {
   const byId = new Map(all.map((s) => [s.id, s])), rejected = [];
   let kept = 0;
-  const sections = (out.sections || []).map((sec) => ({
+  const sections = (out.sections || []).map((sec, si) => ({
     ...sec,
     heading: plainOk(sec.heading || "", given) ? sec.heading || "" : "",
-    paragraphs: (sec.paragraphs || []).filter((p) => {
-      const why = problems(p, byId, given);
-      if (!isPro(task) && ADVICE.test(p.text)) why.push("مخاطبة للسائل بحكم في حالته، والمطلوب بيان الحكم العام");
-      // المادة الملغاة لا تُسند إليها فقرة إلا إن بيّنت إلغاءها
-      if (p.cites?.some((c) => byId.get(c.src)?.validity?.state === "repealed") && !/ملغ|أُ?لغي|إلغاء/.test(p.text)) why.push("استناد إلى مادة ملغاة دون بيان إلغائها");
-      if (/[:：]\s*$/.test(p.text)) why.push("فقرة تنتهي بنقطتين دون ما بعدها، فأكملها أو أنهها بجملة تامة");
-      if (why.length) { rejected.push({ text: p.text, why }); return false; }
+    paragraphs: (sec.paragraphs || []).filter((p, pi) => {
+      const why = faults(p, byId, given, task);
+      if (why.length) { rejected.push({ text: p.text, why, p, at: [si, pi] }); return false; }
       kept++;
       return true;
     }),
   })).filter((sec) => sec.paragraphs.length);
   return { sections, rejected, kept };
+}
+
+/** يعيد كتابة الفقرات المردودة وحدها من مصادرها، ثم يضعها مواضعها. ما لم يُصحح يبقى مردودًا. */
+async function repair(llm, T, req, all, docTitle, out, rejected) {
+  const ids = new Set(rejected.flatMap((r) => (r.p.cites || []).map((c) => c.src))), src = all.filter((s) => ids.has(s.id));
+  const fix = await write(llm, T, req, src.length ? src : all, docTitle, { fix: rejected }).catch(() => null);
+  const good = (fix?.sections || []).flatMap((s) => s.paragraphs || []);
+  if (!good.length) return out;
+  const sections = out.sections.map((s) => ({ ...s, paragraphs: [...s.paragraphs] }));
+  // المردود يُستبدل بمثيله ترتيبًا، وما نقص يبقى كما كان فيُحذف في الفحص الأخير
+  rejected.forEach((r, i) => { if (good[i]) sections[r.at[0]].paragraphs[r.at[1]] = good[i]; });
+  return { ...out, sections };
+}
+
+/** يرقّم المصادر بترتيب ورودها. دالة واحدة لما يُعرض أثناء الكتابة ولما يُعرض بعدها، فلا يتغير شكل الفقرة. */
+function numbering(all) {
+  const byId = new Map(all.map((s) => [s.id, s])), order = [];
+  const num = (id) => { let i = order.indexOf(id); if (i < 0) { order.push(id); i = order.length - 1; } return i + 1; };
+  return {
+    par: (p) => ({ text: p.text, ...(p.tag !== "none" && { tag: p.tag }), strength: strength([...new Set(p.cites.map((c) => c.src))].map((id) => byId.get(id))), cites: p.cites.map((c) => ({ n: num(c.src), quote: c.quote })) }),
+    sources: () => order.map((id, i) => {
+      const s = byId.get(id);
+      return { n: i + 1, kind: s.kind, title: s.title, ...(s.sub && { sub: s.sub }), url: s.url, ...(Number.isInteger(s.i) && { i: s.i }), status: s.past ? "حكم سابق لأنظمة صدرت بعده، وأرقام المواد فيه بحسب وقته" : status(s.validity), state: s.validity?.state || "", ...(s.validity?.source && { origin: s.validity.source }), ...(s.validity?.checked && { checked: s.validity.checked }) };
+    }),
+  };
 }
 
 const NONE = "لم أجد في مكتبة الموقع نصًا يكفي للجواب عن هذا السؤال، ولا أخمّن حكمًا بلا سند.";
@@ -227,24 +295,14 @@ function present(req, out, checked, all, given) {
   if (isPro(req.task)) for (const r of checked.rejected) { const head = r.text.split(/[.:،]/)[0].slice(0, 90); gaps.push(`حُذفت فقرة لم تجتز مطابقة السند${plainOk(head, given) ? `، مطلعها: "${head}"` : ""}. راجع ترتيب ما بعدها، واستوفها بسندها إن لزمت.`); }
   if (out.status === "out_of_scope" && !checked.kept) return { ...empty(req, gaps), status: "out_of_scope", message: "هذا الطلب خارج ما يجيب عنه المساعد، وهو الأنظمة السعودية المنشورة في الموقع.", personal: !!out.personal };
   if (!checked.kept) return { ...empty(req, gaps), personal: !!out.personal, dropped: checked.rejected.length };
-  const byId = new Map(all.map((s) => [s.id, s])), order = [];
-  const num = (id) => { let i = order.indexOf(id); if (i < 0) { order.push(id); i = order.length - 1; } return i + 1; };
-  const sections = checked.sections.map((sec) => ({
-    heading: sec.heading, kind: sec.kind,
-    paragraphs: sec.paragraphs.map((p) => {
-      const used = [...new Set(p.cites.map((c) => c.src))].map((id) => byId.get(id));
-      return { text: p.text, ...(p.tag !== "none" && { tag: p.tag }), strength: strength(used), cites: p.cites.map((c) => ({ n: num(c.src), quote: c.quote })) };
-    }),
-  }));
-  const sources = order.map((id, i) => {
-    const s = byId.get(id);
-    return { n: i + 1, kind: s.kind, title: s.title, ...(s.sub && { sub: s.sub }), url: s.url, ...(Number.isInteger(s.i) && { i: s.i }), status: s.past ? "حكم سابق لأنظمة صدرت بعده، وأرقام المواد فيه بحسب وقته" : status(s.validity), state: s.validity?.state || "", ...(s.validity?.source && { origin: s.validity.source }), ...(s.validity?.checked && { checked: s.validity.checked }) };
-  });
+  const N = numbering(all);
+  const sections = checked.sections.map((sec) => ({ heading: sec.heading, kind: sec.kind, paragraphs: sec.paragraphs.map(N.par) })), sources = N.sources();
   return {
     task: req.task,
     status: checked.rejected.length || out.status !== "answered" ? "partial" : "answered",
     personal: !!out.personal, title: plainOk(out.title || "", given) ? out.title || "" : "", sections, gaps, sources,
     tools: [...new Set(out.tools || [])].filter((t) => TOOLS[t]).slice(0, 2).map((t) => ({ url: TOOLS[t][0], title: TOOLS[t][1] })),
+    ...(req.task === "ask" && out.next?.length && { next: out.next.filter((x) => plainOk(x, given) && !ADVICE.test(x) && x.length < 160).slice(0, 3) }),
     draft: isPro(req.task), ...(isPro(req.task) && { kind: plainOk(req.kind || "", given) ? req.kind || "" : "", side: req.side || "" }), dropped: checked.rejected.length,
   };
 }

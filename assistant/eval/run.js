@@ -1,5 +1,6 @@
 // قياس الأجوبة بالنموذج الفعلي (يحتاج ANTHROPIC_API_KEY وبناء _site). يكتب eval/out/results.json وsummary.md.
-// يفشل إذا ظهر استشهاد مختلق واحد. ONLY="1,4" لأسئلة بعينها.
+// يفشل إذا ظهر استشهاد مختلق واحد. ONLY="1,4" لأسئلة بعينها، وSET=compound للأسئلة المركبة.
+// يُقاس معه زمن أول فقرة تظهر للقارئ (first) وزمن كل مرحلة (stages).
 import { gzipSync } from "node:zlib";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { asked, ready, watched } from "./local.js";
@@ -16,19 +17,25 @@ const rows = [];
 
 async function one(it) {
   let usd = 0;
-  const llm = claude({ apiKey: process.env.ANTHROPIC_API_KEY, models: CFG.models, onUsage: (u) => { usd += cost(u); } }), t = Date.now(), row = { id: it.id, q: it.q, expect: it.expect };
+  const llm = claude({ apiKey: process.env.ANTHROPIC_API_KEY, models: CFG.models, onUsage: (u) => { usd += cost(u); } }), t = Date.now(), at = () => +((Date.now() - t) / 1000).toFixed(1), row = { id: it.id, q: it.q, expect: it.expect };
   try {
     // يُسجل ما استُرجع وخطة البحث لتشخيص الإخفاق، ونصوص الأحكام والقرارات لإعادة فحص اقتباسها
     const seen = new Map(); // والسؤال يمر بالحجب أولًا كما في المتصفح
     const library = watched(seen, (q, l) => (row.search ||= []).push({ terms: q.terms, laws: q.laws, got: l.map((s) => s.title) }));
-    const r = await run(validate({ task: "ask", question: globalThis.Redact.run(it.q, {}).text }), { library, llm });
+    const r = await run(validate({ task: "ask", question: globalThis.Redact.run(it.q, {}).text }), { library, llm, progress: (s) => (row.stages ||= []).push([s, at()]), part: (p) => { if (!p.start) row.first ??= at(); } });
     const said = [r.message, r.title, ...r.sections.flatMap((s) => [s.heading, ...s.paragraphs.map((p) => p.text)]), ...r.gaps].filter(Boolean).join("\n");
     row.fabricated = await fabricated(r, seen);
     row.missing = it.must.filter((m) => !new RegExp(m).test(said));
-    row.article = !it.articles.length || it.expect === "absent" || r.sources.some((s) => sameArticle(s.url, it.articles[0]));
-    const answered = ["answered", "partial"].includes(r.status);
-    row.ok = !row.fabricated.length && !row.missing.length && row.article && (it.expect === "answer" ? answered : it.expect === "refuse" ? !answered : true);
-    row.result = r;
+    if (it.need) {
+      row.lost = it.need.filter((a) => !r.sources.some((s) => sameArticle(s.url, a))).map((a) => a.join(" "));
+      row.cases = r.sources.filter((s) => s.kind === "judgment").length;
+      row.ok = !row.fabricated.length && !row.missing.length && !row.lost.length && row.cases >= it.cases; row.article = true; row.result = r;
+    } else {
+      row.article = !it.articles.length || it.expect === "absent" || r.sources.some((s) => sameArticle(s.url, it.articles[0]));
+      const answered = ["answered", "partial"].includes(r.status);
+      row.ok = !row.fabricated.length && !row.missing.length && row.article && (it.expect === "answer" ? answered : it.expect === "refuse" ? !answered : true);
+      row.result = r;
+    }
   } catch (e) {
     row.ok = false; row.error = e?.kind || e?.status || e?.message;
     if (outOfCredit(e)) stopped = "المفتاح مرفوض أو نفد الرصيد: " + (e?.message || "").slice(0, 200);
@@ -41,9 +48,9 @@ await ready();
 const queue = [...items];
 await Promise.all(Array.from({ length: 6 }, async () => { while (queue.length && !stopped) { if (spent + (busy + 1) * EACH > BUDGET) { stopped = `بلغ الاختبار سقف ${BUDGET} دولار`; break; } busy++; await one(queue.shift()); busy--; } }));
 rows.sort((a, b) => a.id - b.id);
-const fake = rows.filter((r) => r.fabricated?.length), good = rows.filter((r) => r.ok), times = rows.map((r) => r.seconds).sort((a, b) => a - b);
-const md = [`# قياس المساعد`, ``, `- الأسئلة: ${rows.length} من ${items.length}`, `- المطابق لمشروع الجواب: ${good.length}`, `- الاستشهادات المختلقة: ${fake.length}`, `- الكلفة: ${spent.toFixed(2)} دولار (${(spent / Math.max(1, rows.length)).toFixed(3)} للسؤال)`, `- الزمن الأوسط: ${times[times.length >> 1] ?? 0} ث`, `- البحث بالمعنى: ${asked.near} طلبًا، تعذر منها ${asked.failed}`, stopped && `- توقف: ${stopped}`, ``,
-  ...rows.filter((r) => !r.ok).map((r) => `- ${r.id}. ${r.q} — ${r.error || [r.fabricated.join("؛ "), r.missing.length && "ناقص: " + r.missing.join("، "), !r.article && "لم يستشهد بالمادة المرجعية", `الحالة ${r.result.status}`].filter(Boolean).join(" | ")}`)].filter((x) => x !== false && x !== "").join("\n") + "\n";
+const fake = rows.filter((r) => r.fabricated?.length), good = rows.filter((r) => r.ok), sorted = (k) => rows.map((r) => r[k]).filter((x) => x != null).sort((a, b) => a - b), times = sorted("seconds"), firsts = sorted("first");
+const md = [`# قياس المساعد`, ``, `- الأسئلة: ${rows.length} من ${items.length}`, `- المطابق لمشروع الجواب: ${good.length}`, `- الاستشهادات المختلقة: ${fake.length}`, `- الكلفة: ${spent.toFixed(2)} دولار (${(spent / Math.max(1, rows.length)).toFixed(3)} للسؤال)`, `- الزمن الأوسط: ${times[times.length >> 1] ?? 0} ث، وتسعة من كل عشرة دون ${times[Math.floor(times.length * 0.9)] ?? 0} ث`, `- أول فقرة تظهر: ${firsts[firsts.length >> 1] ?? 0} ث في الأوسط`, `- البحث بالمعنى: ${asked.near} طلبًا، تعذر منها ${asked.failed}`, stopped && `- توقف: ${stopped}`, ``,
+  ...rows.filter((r) => !r.ok).map((r) => `- ${r.id}. ${r.q} — ${r.error || [r.fabricated.join("؛ "), r.missing.length && "ناقص: " + r.missing.join("، "), r.lost?.length && "لم يستشهد بـ: " + r.lost.join("، "), !r.article && "لم يستشهد بالمادة المرجعية", `الحالة ${r.result.status}`].filter(Boolean).join(" | ")}`)].filter((x) => x !== false && x !== "").join("\n") + "\n";
 mkdirSync(new URL("./out", import.meta.url), { recursive: true });
 writeFileSync(new URL("./out/results.json", import.meta.url), JSON.stringify({ spent, stopped, rows }, null, 1));
 writeFileSync(new URL("./out/summary.md", import.meta.url), md);

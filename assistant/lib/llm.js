@@ -12,7 +12,7 @@ export const outOfCredit = (e) => e?.status === 402 || e?.status === 401 || /cre
 /** models: {plan, answer}. onUsage يُستدعى بأعداد الوحدات وحدها، بلا محتوى. */
 export function claude({ apiKey, models, onUsage = () => {} }) {
   const client = new Anthropic({ apiKey, maxRetries: 2, timeout: 240000 });
-  async function once({ role, system, user, schema, maxTokens, effort }) {
+  async function once({ role, system, user, schema, maxTokens, effort, onText }) {
     const model = models[role];
     const req = {
       model, max_tokens: maxTokens,
@@ -23,6 +23,7 @@ export function claude({ apiKey, models, onUsage = () => {} }) {
     // عند امتناع مصنفات السلامة يعيد الخادم الطلب على نموذج بديل. وهذا غير متاح لنموذج Haiku
     const stream = /haiku/.test(model) ? client.messages.stream(req)
       : client.beta.messages.stream({ ...req, betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" });
+    if (onText) stream.on("text", (d) => onText(d));
     const msg = await stream.finalMessage();
     onUsage({ role, model: msg.model, input: msg.usage.input_tokens + (msg.usage.cache_creation_input_tokens || 0) + (msg.usage.cache_read_input_tokens || 0), output: msg.usage.output_tokens });
     if (msg.stop_reason !== "end_turn") throw new ModelError(msg.stop_reason);
@@ -34,7 +35,7 @@ export function claude({ apiKey, models, onUsage = () => {} }) {
     async json(req) {
       try { return await once(req); } catch (e) {
         // شكل لم يكتمل: يُعاد الطلب مرة واحدة. وما سواه يُرفع كما هو
-        if (e instanceof SyntaxError || e.kind === "schema_enforcement_failed" || e.kind === "empty") return once(req);
+        if (e instanceof SyntaxError || e.kind === "schema_enforcement_failed" || e.kind === "empty") { req.onText?.(null); return once(req); }
         throw e;
       }
     },

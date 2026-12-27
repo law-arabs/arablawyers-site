@@ -1,4 +1,4 @@
-import { articleRefs } from "./refs.js";
+import { articleRefs, looseRefs } from "./refs.js";
 
 // الاسترجاع: مواد الأنظمة من فهرس /ls/، والأحكام والقرارات والمبادئ والمدونات من فهرس /ds/ (الفهرسان نفسهما اللذان يخدمان صفحة البحث).
 // التطبيع والتجذيع مطابقان لـ tools/lawsearch.py وstatic/lsearch.js وstatic/dsearch.js؛ أي تعديل يُجرى في المواضع كلها.
@@ -65,6 +65,14 @@ export function findLaw(laws, name) {
     if (best >= 0) return best;
   }
   return -1;
+}
+
+/** النظام الذي يبدأ النص باسمه مجردًا من كلمة «نظام»: «المعاملات المدنية ...». */
+export function bareLaw(laws, tail) {
+  const plain = (x) => norm(x).replace(/[^0-9a-zء-ي]+/g, " ").trim().replace(/^(?:لل|بال)/, "ال"), n = plain(tail) + " ";
+  let best = -1, len = 0;
+  laws.forEach((L, i) => { const t = plain(L[1]), k = t.startsWith("نظام ") ? t.slice(5) : ""; if (k.length > len && n.startsWith(k + " ")) { best = i; len = k.length; } });
+  return best;
 }
 
 export class Library {
@@ -134,11 +142,12 @@ export class Library {
 
   /** مسائل المستند: لكل مسألة بحثها، ثم تُضم النتائج بلا تكرار، ومعها أحكام طبّقت مواد المسألة نفسها أو وافقت واقعتها. */
   async issues(list, base, { laws = 5, others = 1, max = 34, cases = 8 } = {}) {
+    const direct = base ? await this.named(base.question) : []; // المسمى برقمه لا يخضع لحصة ولا لترتيب
     const all = await Promise.all([base && { x: { t: base.question, terms: base.terms }, got: await this.retrieve(base, { laws: 8, judgments: 4, others: 2 }) }, ...list.slice(0, 6).map(async (x) => {
       const got = await this.retrieve({ question: x.t, terms: x.terms, laws: x.laws }, { laws, judgments: 4, others });
       return { x, got, applied: await this.applied(got.filter((s) => s.kind === "article").slice(0, 3), x, 2) };
     })].filter(Boolean));
-    const seen = new Set(), turn = (lists, k) => {
+    const seen = new Set(direct.map(twin)), turn = (lists, k) => {
       // بالتناوب بين المسائل حتى لا تستأثر الأولى بالحد
       const out = [];
       for (let n = 0; lists.some((l) => n < l.length) && out.length < k; n++) for (const l of lists) { const s = l[n]; if (s && out.length < k && !seen.has(twin(s))) { seen.add(twin(s)); out.push(s); } }
@@ -156,7 +165,7 @@ export class Library {
       }).filter((r) => r.v >= min).sort((a, b) => b.v - a.v).map((r) => r.s);
     };
     const arts = turn(all.map((l) => l.got.filter((s) => s.kind === "article" || s.kind === "absent")), max);
-    return [...arts, ...turn(all.map((l) => rank(l, "judgment", 0.55)), cases), ...turn(all.map((l) => rank(l, "other", 0.8)), 4)].map((s, i) => ({ ...s, id: `S${i + 1}` }));
+    return [...direct, ...arts, ...turn(all.map((l) => rank(l, "judgment", 0.55)), cases), ...turn(all.map((l) => rank(l, "other", 0.8)), 4)].map((s, i) => ({ ...s, id: `S${i + 1}` }));
   }
 
   async meaning(plan, nj, no) {
@@ -237,21 +246,21 @@ export class Library {
       const x = await this.ruling(key, note);
       if (!x) return null;
       const t = new Set(tokens(x.text).map(root)), hit = [...words].filter((w) => t.has(w)).length / (words.size || 1);
-      return { hit, x: clip(x) };
+      return { hit, x: clip(x, 3500, [...words]) };
     }));
     return got.filter((g) => g && g.hit >= 0.4).sort((a, b) => b.hit - a.hit).slice(0, k).map((g) => g.x);
   }
 
   /** المواد المسماة برقمها ونظامها في السؤال. فإن لم توجد مادة بالرقم عاد بيان بذلك حتى لا يُخترع نصها. */
   async named(question) {
-    const refs = articleRefs(question).filter((r) => r.law);
-    if (!refs.length) return [];
+    const refs = articleRefs(question).filter((r) => r.law), loose = looseRefs(question);
+    if (!refs.length && !loose.length) return [];
     const meta = await this.get("/ls/meta.json");
     if (!meta) return [];
-    const out = [];
-    for (const { n, law } of refs.slice(0, 5)) {
-      const li = findLaw(meta.laws, law);
-      if (li < 0) continue;
+    const out = [], want = new Map();
+    for (const { n, law } of refs) want.set(`${findLaw(meta.laws, law)}|${n}`, [findLaw(meta.laws, law), n]);
+    for (const { n, tail } of loose) { const li = /^(?:ال|لل|بال)?(?:نظام|لايح|لوايح|قواعد|تنظيم)/.test(tail) ? findLaw(meta.laws, tail) : bareLaw(meta.laws, tail); want.set(`${li}|${n}`, [li, n]); }
+    for (const [li, n] of [...want.values()].filter(([li]) => li >= 0).slice(0, 12)) {
       const doc = await this.document({ law: meta.laws[li][0] });
       // قد يحمل الرقم مادتين: الأصلية ومادة أضيفت لاحقًا بالرقم نفسه (نظام العمل 233–235)
       const hits = doc.items.filter((x) => x.article === String(n));
@@ -340,7 +349,7 @@ export class Library {
     full.sort((a, b) => b.score - a.score);
     // ما لا نص له إلا عنوانه (المبادئ والمدونات والمشاريع) يُذكر مرجعًا، ولا يُقتبس إلا عنوانه
     for (const d of full) if (!d.text) d.text = d.title;
-    return [...cut(full.filter((d) => d.kind === "judgment"), nj, 3500, 0.45, 0.5), ...cut(full.filter((d) => d.kind !== "judgment" && d.kind !== "project"), no, 5200, 0.6, 0.6)];
+    return [...cut(full.filter((d) => d.kind === "judgment"), nj, 3500, 0.45, 0.5, words.map((x) => root(x.w))), ...cut(full.filter((d) => d.kind !== "judgment" && d.kind !== "project"), no, 5200, 0.6, 0.6)];
   }
 
   /** نص وثيقة واحدة كاملة لملخصها أو لمقارنتها: {law: slug} أو {order: uid} */
@@ -403,7 +412,15 @@ function rerank(s, text, idfs) {
 }
 /** مقتطف الحكم الطويل: أوله (الموضوع والأسانيد)، ثم ما حول آخر عبارة نطق بالحكم، فلا يصل إلى النموذج كلام الخصوم دون التسبيب والمنطوق. */
 export const GAP = "\n[حُذف هنا جزء من نص الحكم]\n";
-export function ruling(text, max) {
+export function ruling(text, max, words = []) {
+  // ألفاظ المسألة إن عُرفت: يُضم موضعها من التسبيب، فقد تكون العلة بعيدة عن المنطوق
+  const spot = words.length ? passage(text, words, Math.floor(max * 0.4)) : null;
+  if (spot) {
+    const rest = ruling(text, max - spot.text.length), at = rest.indexOf(GAP), cut = at < 0 ? rest.length : at;
+    const tail = rest.slice(cut + GAP.length), end = text.indexOf(tail);
+    if (at >= 0 && spot.from > cut && spot.from + spot.text.length < end) return rest.slice(0, cut) + GAP + spot.text + GAP + tail;
+    return ruling(text, max);
+  }
   const head = Math.floor(max * 0.25), room = max - head - GAP.length;
   // محضر الاستئناف الملحق بآخر الصك يأتي بعد المنطوق، فيُبحث عن المنطوق قبله
   const review = Math.max(...["اطلعنا نحن", "اطلعت الدائرة", "اطلاعنا نحن", "قضاة الدائرة"].map((w) => text.lastIndexOf(w)));
@@ -413,13 +430,28 @@ export function ruling(text, max) {
   const from = Math.max(head, Math.min(last - Math.floor(room * 0.65), text.length - room));
   return text.slice(0, head) + GAP + text.slice(from, from + room);
 }
+/** أكثر مواضع النص اشتمالًا على ألفاظ المسألة، بحدود الكلمات. words أصول الكلمات. */
+function passage(text, words, size) {
+  const W = new Set(words), hits = [];
+  if (W.size < 2) return null;
+  for (const m of text.matchAll(/[\u0621-\u0652]+/g)) { const w = tokens(m[0]).map(root)[0]; if (W.has(w)) hits.push([m.index, w]); }
+  let best = 0, from = -1;
+  for (let i = 0; i < hits.length; i++) {
+    const seen = new Set();
+    for (let j = i; j < hits.length && hits[j][0] - hits[i][0] < size * 0.8; j++) seen.add(hits[j][1]);
+    if (seen.size > best) { best = seen.size; from = hits[i][0]; }
+  }
+  if (best < Math.max(2, W.size * 0.4)) return null;
+  const a = text.lastIndexOf(" ", Math.max(0, from - Math.floor(size * 0.15))) + 1, b = text.lastIndexOf(" ", a + size);
+  return { from: a, text: text.slice(a, b > a ? b : a + size) };
+}
 /** المادة نفسها في «النظام» وفي «النظام ولائحته» مصدر واحد */
-const FAMILY = / و(?:لائحته|لوائحه)(?: التنفيذية)?$/;
+const FAMILY = / و(?:(?:لائحته|لوائحه)(?: التنفيذية)?|أدلته الإجرائية)$/;
 const twin = (x) => (x.kind === "article" ? x.law.replace(FAMILY, "") + "|" + x.article : x.url || x.title);
 /** النص بالحد الذي يصل إلى النموذج، مع بيان أنه مقتطع */
-const clip = (x, max = x.kind === "judgment" ? 3500 : 5200) => (x.text.length > max ? { ...x, text: x.kind === "judgment" ? ruling(x.text, max) : x.text.slice(0, max), truncated: true } : x);
+const clip = (x, max = x.kind === "judgment" ? 3500 : 5200, words = []) => (x.text.length > max ? { ...x, text: x.kind === "judgment" ? ruling(x.text, max, words) : x.text.slice(0, max), truncated: true } : x);
 /** أول k نتيجة بعد حذف الضعيف (دون minShare من أعلى نتيجة في مجموعتها) والمكرر (وثيقتان في المكتبة لنص واحد). */
-function cut(list, k, max, minCover = 0, minShare = 0) {
+function cut(list, k, max, minCover = 0, minShare = 0, words = []) {
   const sets = [], out = [], top = list[0]?.score || 0;
   for (const x of list) {
     if (x.cover < minCover || x.score < top * minShare) continue;
@@ -427,7 +459,7 @@ function cut(list, k, max, minCover = 0, minShare = 0) {
     if (sets.some(([k2, S2]) => k2 === key && overlap(S, S2) > 0.6)) continue;
     sets.push([key, S]);
     // لا يُقطع النص دون إعلام: النموذج والقارئ يعرفان أن الباقي في الرابط
-    out.push(x.text.length > max ? { ...x, text: x.kind === "judgment" ? ruling(x.text, max) : x.text.slice(0, max), truncated: true } : x);
+    out.push(x.text.length > max ? { ...x, text: x.kind === "judgment" ? ruling(x.text, max, words) : x.text.slice(0, max), truncated: true } : x);
     if (out.length === k) break;
   }
   return out;

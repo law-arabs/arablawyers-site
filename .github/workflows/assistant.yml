@@ -16,7 +16,7 @@ on:
         description: "أرقام أسئلة بعينها، بينها فاصلة (فارغ: الكل)"
         default: ""
       what:
-        description: "run للأسئلة، وdrafts للمستندات، وdocs لتحليل الوثائق"
+        description: "run للأسئلة، وcompound للمركبة، وdrafts للمستندات، وdocs لتحليل الوثائق"
         default: "run"
       budget:
         description: "سقف الإنفاق بالدولار (فارغ: سقف الملف)"
@@ -42,6 +42,8 @@ jobs:
       # وسم مثل assistant-eval-9-17 يقصر القياس على السؤالين 9 و17
       ONLY: ${{ inputs.only || github.event.label.name }}
       BUDGET: ${{ inputs.budget }}
+      # وسم assistant-eval-compound يقيس الأسئلة المركبة (eval/compound.json)
+      SET: ${{ (inputs.what == 'compound' || github.event.label.name == 'assistant-eval-compound') && 'compound' || '' }}
       SEMANTIC: https://altalhi-search.arablawyers-com.workers.dev
     steps:
       - name: Check the key

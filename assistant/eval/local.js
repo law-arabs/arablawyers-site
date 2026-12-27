@@ -44,5 +44,5 @@ export async function ready() {
 /** المكتبة لطلب واحد، وseen يجمع ما استُرجع فيه بروابطه لإعادة فحص اقتباسه. */
 export function watched(seen, log = () => {}) {
   const note = (l) => { for (const s of l) seen.set(s.url, s); return l; };
-  return { session() { const L = localLibrary.session(); return Object.assign(L, { retrieve: async (...a) => { const l = note(await localLibrary.retrieve.apply(L, a)); log(a[0], l); return l; }, issues: async (...a) => note(await localLibrary.issues.apply(L, a)) }); } };
+  return { session() { const L = localLibrary.session(); return Object.assign(L, { retrieve: async (...a) => { const l = note(await localLibrary.retrieve.apply(L, a)); log(a[0], l); return l; }, issues: async (...a) => note(await localLibrary.issues.apply(L, a)), applied: async (...a) => note(await localLibrary.applied.apply(L, a)) }); } };
 }

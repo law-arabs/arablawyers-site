@@ -57,6 +57,7 @@ export default {
     // رصيد المكتب أو المشترك وحده، وما ينفقه محسوب أيضًا في سقف الموقع
     const cap = office?.cap || sub?.cap || CFG.limits.subUsd, purse = office ? env.QUOTA.get(env.QUOTA.idFromName("o:" + office.id)) : sub ? env.QUOTA.get(env.QUOTA.idFromName("s:" + who)) : null;
     if (path === "/v1/me") return Response.json({ pro, sub: !!sub, review: !!sub && !pro, ...(sub && { used: Math.min(100, Math.round((100 * (await purse.spend(month))) / cap)) }), trainee: !!office?.trainee, office: !!office, ...(office && { used: Math.min(100, Math.round((100 * (await purse.spend(month))) / office.cap)) }) }, { headers: h });
+    if (CFG.members && !pro && !sub) return fail(h, 403, "المساعد النظامي للمشتركين. البحث في الأنظمة والأحكام متاح للجميع");
     if (!CFG.live && !pro) return fail(h, 403, "المساعد غير متاح للعموم بعد");
 
     let req;
@@ -100,7 +101,7 @@ export default {
     };
     ctx.waitUntil((async () => {
       try {
-        let result = await run(req, { library, llm, progress: (stage) => send({ stage }), gate });
+        let result = await run(req, { library, llm, progress: (stage) => send({ stage }), part: (p) => send({ part: p }), gate });
         // ما أُعد لحالة بعينها لا يصل إلى غير المحامي قبل أن يراجعه محامٍ (docs/ASSISTANT.md)
         if (result.draft && !pro) {
           const id = await toReview({ uid: user.uid, header: request.headers.get("Authorization"), project: AUTH.firebase.projectId, ask: [req.question, req.facts].filter(Boolean).join("\n"), result });
