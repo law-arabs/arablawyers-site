@@ -78,8 +78,8 @@ test("تعذر البحث بالمعنى لا يوقف البحث باللفظ",
 });
 test("اشتراك الأفراد: السريان والمحامي والحد، والمراجعة تودع باسم صاحبها", async () => {
   const now = Date.parse("2027-01-10");
-  assert.deepEqual(active({ until: "2027-02-01", lawyer: true, ai: 5 }, now), { lawyer: true, cap: 5 });
-  assert.deepEqual(active({ until: "2027-02-01" }, now), { lawyer: false, cap: 0 });
+  assert.deepEqual(active({ until: "2027-02-01", lawyer: true, ai: 5 }, now), { lawyer: true, cap: 5, end: Date.parse("2027-02-01T23:59:59+03:00") });
+  assert.deepEqual(active({ until: "2027-02-01" }, now), { lawyer: false, cap: 0, end: Date.parse("2027-02-01T23:59:59+03:00") });
   assert.equal(active({ until: "2027-01-01", lawyer: true }, now), null); assert.equal(active(null, now), null);
   assert.equal(await subOf("u", "Bearer x", "p", async () => new Response("{}", { status: 403 })), null);
   let sent;
