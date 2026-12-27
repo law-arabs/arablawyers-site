@@ -16,7 +16,7 @@
     b.classList.add('sc-load');
     wait = wait || Promise.all([css('support.css'), js('support-core.js'), js('support-ui.js')]).then(function () { ui = window.ALSUPPORT({ v: V, btn: b, mark: MARK }); return ui.open(ask); });
     return wait.then(function () { b.classList.remove('sc-load'); }, function () {
-      wait = ui = null; b.classList.remove('sc-load'); b.querySelector('span').textContent = 'تعذر الفتح، حاول مجددًا';
+      wait = ui = null; b.classList.remove('sc-load'); b.querySelector('span').textContent = 'ما فتحت، جرّب مرة ثانية';
     });
   }
   b.onclick = function () { if (ui && ui.shown()) ui.close(); else open(); };
