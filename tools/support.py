@@ -30,6 +30,8 @@ def values(sv, of, ask, auth, office):
     for s in sv["services"]:
         v[s["id"] + ".price"] = s["price"]
         v[s["id"] + ".sar"] = re.search(r"[\d,]+", s["price"]).group() if re.search(r"\d", s["price"]) else ""
+    for p in sv["plans"]:
+        v[p["id"] + ".price"] = p["price"]
     return {k: str(x) for k, x in v.items()}
 
 
