@@ -116,7 +116,7 @@ export function guess(req) {
 }
 
 /** يفهم الطلب المكتوب في خانة واحدة، ويعيده طلبًا بخدمة معينة وخطة بحثه. */
-export async function route(llm, req) {
+export async function route(llm, req, study = true) {
   let r = null;
   const user = [past(req), req.prev && "<حال>في المحادثة مسودة سابقة</حال>", req.text && `<مرفق>\n${req.text.slice(0, 3000)}\n</مرفق>`, `<طلب>\n${req.question.slice(0, 8000)}\n</طلب>`].filter(Boolean).join("\n\n");
   try { r = await llm.json({ role: "plan", system: ROUTE_SYSTEM, user, schema: ROUTE, maxTokens: 6000, effort: "low" }); } catch { /* يبقى التقدير باللفظ */ }
@@ -125,6 +125,8 @@ export async function route(llm, req) {
   if (task === "revise" && !req.prev) task = guess(req);
   if (["contract", "summary"].includes(task) && !req.text) task = task === "contract" ? "draft" : "ask";
   if (task === "reply" && !req.text) task = "defence";
+  // من لا تُتاح له دراسة القضية يُجاب جوابًا عامًا كما كان، ولا يُرد سؤاله لأنه روى واقعته
+  if (task === "study" && !study) task = "ask";
   // صياغة السؤال مستقلًا لا تحمل رقمًا لم يقله السائل: تُستعمل في البحث وحده، ويبقى لفظه هو المعروض للنموذج
   const out = { ...req, task, kind: req.kind || (r?.kind || "").trim().slice(0, 200), side: req.side || (r?.side || "").trim().slice(0, 200), plan: { question: (r?.question || req.question).slice(0, 600), terms: (r?.terms || []).slice(0, 12), laws: (r?.laws || []).slice(0, 5), articles: r?.articles || [], issues: r?.issues || [] } };
   if (PRO.has(task) && !["contract", "revise"].includes(task)) { out.facts = req.question; delete out.question; }
@@ -142,11 +144,11 @@ async function issues(llm, req, system = ISSUES_SYSTEM) {
  * part({start} أو {section, heading, kind, paragraph}) يستقبل فقرات جواب السؤال فور ثبوت كل منها، والنتيجة الكاملة بعدها هي المعتمدة.
  * gate(خدمة) يُستدعى بعد معرفة الخدمة في الطلب المفتوح: يعيد null للإذن، أو نتيجة تُعرض مكانها (بلا صلاحية أو حصة).
  */
-export async function run(req, { library: base, llm, progress = () => {}, part, gate = async () => null, deep = false }) {
+export async function run(req, { library: base, llm, progress = () => {}, part, gate = async () => null, deep = false, study = true }) {
   const library = base.session ? base.session() : base;
   if (req.task === "auto") {
     progress("understand");
-    req = await route(llm, req);
+    req = await route(llm, req, study);
     const stop = await gate(req.task, req);
     if (stop) return stop;
   }

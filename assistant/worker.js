@@ -121,7 +121,7 @@ export default {
     ctx.waitUntil((async () => {
       try {
         if (req.task === "translate") return void (await send({ result: { task: "translate", items: await translate(llm, req.parts, ENGLISH.laws), left: q.left } }));
-        let result = await run(req, { library, llm, progress: (stage, found) => send({ stage, ...(found && { found }) }), part: (p) => send({ part: p }), gate, deep: pro || !!CFG.deep });
+        let result = await run(req, { library, llm, progress: (stage, found) => send({ stage, ...(found && { found }) }), part: (p) => send({ part: p }), gate, deep: pro || !!CFG.deep, study: pro || !!(sub && docs) });
         // ما أُعد لحالة بعينها لا يصل إلى غير المحامي قبل أن يراجعه محامٍ (docs/ASSISTANT.md)
         if (result.draft && !pro) {
           const id = await toReview({ uid: user.uid, header: request.headers.get("Authorization"), project: AUTH.firebase.projectId, ask: [req.question, req.facts].filter(Boolean).join("\n"), result });
