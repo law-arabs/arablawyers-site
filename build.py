@@ -1242,26 +1242,33 @@ def build_gstc_codices():
     P = D["items"]
     order = [("المبادئ", "مدونات المبادئ المستخرجة من قرارات لجان الاستئناف"), ("القرارات", "مدونات القرارات الصادرة عن اللجان"),
              ("الدفوع", "مدونات الدفوع المثارة أمام اللجان وموقف اللجان منها")]
+    own = {d["id"] for k, d in AD.everything() if k == "gstc" and AD.body_text(d)}  # ما نُشر نصه في /docs/gstc/
+    n_own = sum(AD.gstc_id(p) in own for p in P)
+
+    def row(p):
+        pdf, slug = E(D["base"] + quote(p["file"])), AD.gstc_id(p)
+        if slug in own:
+            return f'<a href="/docs/gstc/{quote(slug)}">{E(p["title"])}</a><small class="meta"> · النص الكامل · <a href="{pdf}" rel="noopener" target="_blank">الملف الرسمي PDF</a></small>'
+        return f'<a href="{pdf}" rel="noopener" target="_blank">{E(p["title"])}</a><small class="meta"> · PDF</small>'
     secs, toc = [], []
     for i, (k, name) in enumerate(order):
         items = sorted([p for p in P if p["kind"] == k], key=lambda p: -int(p["year"]))
         if not items:
             continue
-        lis = "".join(f'<li data-q="{E(p["title"])}"><a href="{E(D["base"] + quote(p["file"]))}" rel="noopener" target="_blank">{E(p["title"])}</a>'
-                      f'<small class="meta"> · PDF</small></li>' for p in items)
+        lis = "".join(f'<li data-q="{E(p["title"])}">{row(p)}</li>' for p in items)
         toc.append(f'<a class="chip" href="#g{i}">{E(name)} <small>{len(items)}</small></a>')
         secs.append(f'<section class="bgp" id="g{i}"><h2>{E(name)} <small>({len(items)})</small></h2><ol class="olist">{lis}</ol></section>')
     cr, crld = crumbs([("الرئيسية", "/"), ("مدونات اللجان الزكوية والضريبية والجمركية", None)])
     body = f"""{cr}<h1>مدونات القرارات والمبادئ للجان الزكوية والضريبية والجمركية</h1>
-<p class="lead">{len(P)} مدونة رسمية أصدرتها الأمانة العامة للجان الزكوية والضريبية والجمركية: مبادئ لجان الاستئناف، والقرارات الصادرة عن اللجان، والدفوع المثارة أمامها وموقف اللجان منها. الرابط يفتح ملف المدونة في موقع الأمانة.</p>
+<p class="lead">{len(P)} مدونة رسمية أصدرتها الأمانة العامة للجان الزكوية والضريبية والجمركية: مبادئ لجان الاستئناف، والقرارات الصادرة عن اللجان، والدفوع المثارة أمامها وموقف اللجان منها. {f"{n_own} منها تُقرأ في الموقع بنصها الكامل، ومع كل مدونة رابط ملفها الرسمي." if n_own else "الرابط يفتح ملف المدونة في موقع الأمانة."}</p>
 <div class="libbar" role="search"><input id="bq" type="search" placeholder="ابحث في العناوين، مثال: القيمة المضافة" aria-label="بحث في المدونات"></div>
 <details class="toc ftoc" open><summary>الأقسام ({len(secs)})</summary><div class="chips">{"".join(toc)}</div></details>
 <p id="bc" class="meta" aria-live="polite"></p>
 {"".join(secs)}
-<p class="note">المصدر: <a href="{E(D["source"])}" rel="noopener" target="_blank">مدونة القرارات والمبادئ، الأمانة العامة للجان الزكوية والضريبية والجمركية</a>. هذه الصفحة فهرس للعناوين فقط، والعبرة بالملفات المنشورة في موقع الأمانة.</p>
+<p class="note">المصدر: <a href="{E(D["source"])}" rel="noopener" target="_blank">مدونة القرارات والمبادئ، الأمانة العامة للجان الزكوية والضريبية والجمركية</a>. والعبرة بالملفات المنشورة في موقع الأمانة.</p>
 <script>(function(){{var q=document.getElementById('bq'),c=document.getElementById('bc');q.addEventListener('input',function(){{var v=q.value.trim(),n=0;document.querySelectorAll('.bgp').forEach(function(s){{var k=0;s.querySelectorAll('li').forEach(function(l){{var ok=!v||l.dataset.q.indexOf(v)>-1;l.hidden=!ok;if(ok)k++;}});s.hidden=!k;n+=k;}});c.textContent=v?('النتائج: '+n):'';}});}})();</script>"""
     write("/gstc-codices/", page("/gstc-codices/", "مدونات القرارات والمبادئ للجان الزكوية والضريبية والجمركية", body,
-                                 f"فهرس {len(P)} مدونة رسمية لمبادئ لجان الاستئناف الزكوية والضريبية والجمركية وقراراتها والدفوع المثارة أمامها، بروابط ملفاتها في موقع الأمانة العامة للجان.",
+                                 f"فهرس {len(P)} مدونة رسمية لمبادئ لجان الاستئناف الزكوية والضريبية والجمركية وقراراتها والدفوع المثارة أمامها، بنصوصها وروابط ملفاتها الرسمية.",
                                  jsonld=[crld]))
 
 
