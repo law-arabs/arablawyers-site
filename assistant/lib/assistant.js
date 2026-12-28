@@ -87,10 +87,11 @@ const grader = (llm) => async (issue, parts) => {
   return out;
 };
 
-/** أكثر المواد ذكرًا بأرقامها وأنظمتها في الأحكام، وما كثر ذكره في أحكام مختلفة أولى */
-const quoted = (sources) => {
+/** أكثر المواد ذكرًا بأرقامها وأنظمتها في الأحكام، وما كثر ذكره في أحكام مختلفة أولى. و«من النظام» بلا اسم: نظام المسألة إن كان واحدًا */
+const quoted = (sources, laws = []) => {
+  const name = (l) => (/^(?:ال|لل|بال)نظام(?:\s|$)/.test(l) ? (laws.length === 1 ? laws[0].replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي") : "") : l.split(/\s+(?:نصت|نص|التي|الذي|المتضمنه|والتي|هو|علي|حيث|فان|وحيث|الصادر)(?=\s|$)/)[0].split(/\s+/).slice(0, 6).join(" "));
   const n = new Map();
-  for (const s of sources) if (s.kind === "judgment" && !s.past) for (const k of new Set(articleRefs(s.text).filter((r) => r.law).map((r) => `المادة (${r.n}) من ${r.law.split(/\s+/).slice(0, 5).join(" ")}`))) n.set(k, (n.get(k) || 0) + 1);
+  for (const s of sources) if (s.kind === "judgment" && !s.past) for (const k of new Set(articleRefs(s.text).filter((r) => r.law && name(r.law)).map((r) => `المادة (${r.n}) من ${name(r.law)}`))) n.set(k, (n.get(k) || 0) + 1);
   return [...n].sort((a, b) => b[1] - a[1]).map(([k]) => k);
 };
 
@@ -171,7 +172,7 @@ export async function run(req, { library: base, llm, progress = () => {}, part, 
       // مواد رشحتها الخطة ولم يبلغها البحث: تُضم إن وُجدت في المكتبة ووافق نصها السؤال
       if (search.articles?.length && library.suggested) sources = [...sources, ...(await library.suggested(search.articles, q, sources))].map((s, i) => ({ ...s, id: `S${i + 1}` }));
       // والمواد التي طبقتها الأحكام المختارة تُضم بنصها النافذ، فلا تُنقل المادة من حكم
-      if (library.reasons) sources = [...sources, ...(await library.suggested(quoted(sources), q, sources, 3))].map((s, i) => ({ ...s, id: `S${i + 1}` }));
+      if (library.reasons) sources = [...sources, ...(await library.suggested(quoted(sources, search.laws), q, sources, 3, 12))].map((s, i) => ({ ...s, id: `S${i + 1}` }));
     }
     else {
       const list = await issues(llm, req);
