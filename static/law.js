@@ -68,7 +68,7 @@ function tools(a) {
   function frame(sub, url) {
     var h = document.createElement('div'); h.className = 'pr-head';
     var BR = document.documentElement.dataset.brand || 'دليل الحقوق', BL = document.documentElement.dataset.logo || '/static/img/logo-104.png';
-    h.innerHTML = '<div class="pr-band"><img src="' + BL + '" alt="" width="52" height="52"><div class="pr-brand"><b>' + BR + '</b><span>المحامون العرب · مكتبة الأنظمة</span></div><div class="pr-url">arablawyers.xyz</div></div>' +
+    h.innerHTML = '<div class="pr-band"><img src="' + BL + '" alt="" width="52" height="52"><div class="pr-brand"><b>' + BR + '</b><span>الأنظمة والأحكام والخدمات القانونية</span></div><div class="pr-url">arablawyers.xyz</div></div>' +
       '<div class="pr-t"><b>' + esc(title) + '</b>' + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</div>';
     var f = document.createElement('div'); f.className = 'pr-foot';
     f.innerHTML = '<div class="pr-fb"><img src="' + BL + '" alt="" width="26" height="26"><b>' + BR + '</b><span>arablawyers.xyz</span></div><p>' + (srcName ? 'المصدر: ' + esc(srcName) + (srcUrl ? ' — ' + esc(srcUrl) : '') + '<br>' : '') +

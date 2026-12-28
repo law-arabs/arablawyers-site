@@ -2035,3 +2035,16 @@ body:has(.sc-btn) .foot{padding-bottom:88px} /* لا يغطي الزر رواب�
 .hkf.x{background:#fdecec;border-color:#d64545;color:#5f1414}.hkf.p,.hkf.c{background:#fff7e0;border-color:#d9a514;color:#573a05}.hkf.k{background:#eefaf2;border-color:#2f9e60;color:#123f28}
 .astat{margin:0 0 10px;padding:8px 12px;border-radius:10px;border:1px solid #f0d58c;border-inline-start-width:5px;background:#fff7e0;color:#573a05;font-size:14.5px}
 .astat.x{background:#fdecec;border-color:#d64545;color:#5f1414}
+/* الشعار الكامل الفاتح (28 ديسمبر 2026) */
+.brand.brand-h img{width:auto!important;height:50px!important;border-radius:0!important;box-shadow:none!important;background:none}
+.foot .brand.brand-h img{height:64px!important;background:#FEFBF4!important;padding:8px 14px;border-radius:14px!important}
+.foot .fsub{display:block;margin-top:8px;color:#E6C87F;font-size:12px}
+@media(max-width:960px){.brand.brand-h img{height:40px!important}}
+.me2 .emb img.emb-img,.ph-emb img.emb-img{background:none!important}
+.brand.brand-h img{height:64px!important}
+.foot .brand.brand-h img{height:110px!important;background:#F7F7F7!important;padding:10px 14px}
+@media(max-width:960px){.brand.brand-h img{height:46px!important}}
+/* الشعار الكامل في واجهة الرئيسية على لوح فاتح بلون خلفيته، بلا قص ولا مط */
+.pk .pk-b .pk-logo{display:inline-block;background:#F7F7F7;border-radius:22px;padding:18px 34px;box-shadow:0 18px 40px rgba(0,0,0,.28),0 0 0 2px rgba(201,162,77,.55)}
+.pk .pk-b .pk-logo img{display:block;height:210px;width:auto}
+@media(max-width:700px){.pk .pk-b .pk-logo{padding:12px 20px;border-radius:16px}.pk .pk-b .pk-logo img{height:150px}}
