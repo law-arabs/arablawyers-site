@@ -5,8 +5,6 @@
 .pk-in{max-width:1080px;margin:0 auto;text-align:center}
 .pk h1{margin:0;color:#fff;line-height:1.5}
 .pk-b{display:block;font-family:var(--f-h);font-weight:700;font-size:clamp(30px,3.4vw,46px);line-height:1.5;color:#F1D27C}
-/* الاسم مرسومًا بالخط؛ حجم الخط أعلاه لنصه البديل إن لم تُحمَّل الصورة */
-.pk-b img{display:block;width:auto;height:clamp(116px,15vw,190px);margin:0 auto 10px}
 .pk-s{display:block;max-width:46ch;margin:2px auto 0;font-family:var(--f-b);font-weight:400;font-size:clamp(15.5px,1.25vw,18px);line-height:1.8;color:#D5DFF0;text-wrap:balance}
 .pk-fc{position:relative;margin-top:10px}
 .pk-ped svg{display:block;width:100%;height:clamp(64px,8.6vw,104px)}

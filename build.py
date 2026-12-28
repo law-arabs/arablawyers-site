@@ -24,15 +24,13 @@ BRAND = "الطلحي للمحاماة"
 NAME = BRAND  # الاسم الظاهر (21 ديسمبر 2026 بعد صدور السجل التجاري)
 OLD_NAME = "كبسولات قانونية"  # اسم سلسلة المحتوى اليومي والاسم السابق، يظهر سطرًا فرعيًا صغيرًا
 # الشعار من موضع واحد: لتغيير الاسم والشعار عند اعتماد البراند عدّل BRAND أعلاه وهذه المسارات فقط (الصور في static/img/)
-BRAND_SUB = "محاماة واستشارات قانونية"  # السطر الصغير تحت الاسم في أغلفة المقالات
+BRAND_SUB = "محاماة واستشارات قانونية"  # السطر الصغير تحت الاسم في الرأس والتذييل
 def _vimg(p):
     """رابط صورة بمعامل إصدار من بصمتها، حتى لا تبقى النسخة القديمة في ذاكرة المتصفح بعد تغيير الشعار."""
     import hashlib
     f = os.path.join(os.path.dirname(os.path.abspath(__file__)), p.lstrip("/"))
     return p + "?v=" + hashlib.md5(open(f, "rb").read()).hexdigest()[:8] if os.path.exists(f) else p
 LOGO_SM, LOGO_MD, LOGO = _vimg("/static/img/logo-104.png"), _vimg("/static/img/logo-300.png"), _vimg("/static/img/logo.png")
-# الاسم مرسومًا بالخط (الختم، اعتمده المالك 28 ديسمبر 2026): WORDMARK للرأس الفاتح، وWORDMARK_LT للخلفية الكحلية، وWORDMARK_HERO بسيقانه الطويلة لواجهة الرئيسية
-WORDMARK, WORDMARK_LT, WORDMARK_HERO = _vimg("/static/img/wordmark.svg"), _vimg("/static/img/wordmark-light.svg"), _vimg("/static/img/wordmark-hero.svg")
 # الشعار الدائري في الدائرة التي كانت تحمل صورة المحامي (طلب المستخدم 24 ديسمبر 2026): static/img/emblem.svg متى وُجد، وإلا الشعار العادي
 _EMB_F = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static/img/emblem.svg")
 if os.path.exists(_EMB_F):
@@ -322,7 +320,7 @@ def footer():
 <div class="wrap fcta"><div><b>عندك سؤال عن حقك في النظام السعودي؟</b><span>اطلب استشارتك من <a href="/services">صفحة الخدمات</a>، أو اتصل بنا على طول.</span></div>
 <div class="fsoc">{f'<a class="wa" href="{WHATSAPP}" rel="noopener" target="_blank">{ico("wa", 16)} كلّمنا على واتساب</a>' if WHATSAPP else f'<a class="wa" href="tel:{PHONE_INTL}">اتصل بنا {PHONE}</a>'}</div></div>
 <div class="wrap fgrid">
-<div class="fcol fabout"><a class="brand" href="/"><img class="wm" src="{WORDMARK_LT}" alt="{BRAND}" width="127" height="96" loading="lazy"></a>
+<div class="fcol fabout"><a class="brand" href="/"><img src="{LOGO_SM}" alt="" width="52" height="52" loading="lazy"><span>{BRAND}<small>{BRAND_SUB}</small></span></a>
 <p>{E(DESC)}</p><p class="fby"><a href="/about"><span><strong>{LAWYER}</strong><small>{LAWYER_LINE}، يشرف على المحتوى</small></span></a></p>
 <p class="fco"><small>{E(COMPANY_LINE)}</small><br><a href="tel:{PHONE_INTL}" dir="ltr">{PHONE}</a></p>
 <div class="fbadges" id="trust-badges">{badges}</div></div>
@@ -419,7 +417,7 @@ def page(path, title, body, description=DESC, image=None, jsonld=None, og_type="
 <div class="prog" aria-hidden="true"><i></i></div>
 {TICKER}
 <header class="top"><div class="wrap bar">
-<a class="brand" href="/"><img class="wm" src="{WORDMARK}" alt="{BRAND}" width="79" height="60"></a>
+<a class="brand" href="/"><img src="{LOGO_SM}" alt="" width="44" height="44"><span>{BRAND}<small>{BRAND_SUB}</small></span></a>
 <input type="checkbox" id="mnav" class="mnav-t" aria-label="القائمة"><label for="mnav" class="mnav-b" aria-hidden="true"><i></i><i></i><i></i></label>
 <nav class="mainnav" aria-label="القائمة الرئيسية">{navh}</nav>
 <div class="tbtns"><a class="srch" href="/search" aria-label="بحث" title="بحث"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg></a>
@@ -2239,7 +2237,7 @@ def main():
     home_head, home_top = "", ""
     if SV_LIVE and OF:
         _sph2 = _iu.spec_from_file_location("home", ROOT / "tools/home.py"); _hm = _iu.module_from_spec(_sph2); _sph2.loader.exec_module(_hm)
-        home_head, home_top = _hm.build({"sv": SV, "of": OF, "ask": ASK_LIVE, "ver": VER, "brand": BRAND, "wordmark": WORDMARK_HERO, "company": COMPANY, "lawyer": LAWYER, "lic": LAWYER_LIC,
+        home_head, home_top = _hm.build({"sv": SV, "of": OF, "ask": ASK_LIVE, "ver": VER, "brand": BRAND, "company": COMPANY, "lawyer": LAWYER, "lic": LAWYER_LIC,
                                          "n": {"laws": len(laws), "hukm": n_hukm, "orders": n_orders, "tpl": n_tpl}})
     home = f"""{home_top}
 <ul class="stats sx"><li><b data-n="{len(laws)}">{len(laws):,}</b><span>نظامًا ولائحة</span></li><li><b data-n="{n_arts}">{n_arts:,}</b><span>مادة نظامية</span></li><li><b data-n="{n_hukm}">{n_hukm:,}</b><span>حكمًا قضائيًا بنصه الكامل</span></li><li><b data-n="{n_orders}">{n_orders:,}</b><span>أمرًا وقرارًا وتعميمًا</span></li></ul>

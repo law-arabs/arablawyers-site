@@ -169,7 +169,7 @@ def build(c):
         return (f'<a class="pk-d" href="#{k}" data-path="{k}"><span class="pk-di">{ico(ic, 30)}</span><span class="pk-dt">{t}</span><span class="pk-dd">{d}</span>'
                 f'<span class="pk-dl">{"".join(f"<i>{x}</i>" for x in tags)}</span><span class="pk-dg"><span>تفضّل من هنا</span>{ARROW}</span></a>')
     hero = f"""<section class="pk" aria-labelledby="pk-h"><div class="pk-in">
-<h1 id="pk-h"><span class="pk-b"><img src="{c["wordmark"]}" alt="{E(c["brand"])}" width="189" height="190" fetchpriority="high"></span> <span class="pk-s">منصة عمل لمكاتب المحاماة، وخدمات قانونية للأفراد والمنشآت، ومكتبة للأنظمة السعودية وأحكام القضاء</span></h1>
+<h1 id="pk-h"><span class="pk-b">{E(c["brand"])}</span> <span class="pk-s">منصة عمل لمكاتب المحاماة، وخدمات قانونية للأفراد والمنشآت، ومكتبة للأنظمة السعودية وأحكام القضاء</span></h1>
 <div class="pk-fc"><div class="pk-ped" aria-hidden="true"><svg viewBox="0 0 1000 120" preserveAspectRatio="none"><path d="M4 117L500 5l496 112z" /></svg></div>
 <p class="pk-q" id="pk-q">وش تحتاج اليوم؟</p>
 <nav class="pk-ds" aria-labelledby="pk-q">
