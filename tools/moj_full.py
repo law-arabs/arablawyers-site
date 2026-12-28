@@ -204,6 +204,58 @@ _TITLE = set("القاضي قاضي قاضى القاضى استئناف الا�
 _ROLES = set("المدعي المدعى المدعية عليه عليها عليهم المستأنف المستأنفة ضده ضدها الخلف السلف المدخل المتدخل المعترض وكيل بصفته بصفتها عضو رئيس القاضي الدائرة العضو والده والدته".split())
 
 
+# «المدعو فلان»: ما بعده اسم وإن كان اسمًا واحدًا، ما لم يكن من هذه الكلمات أو اسم جهة
+_CALLED = re.compile(r"(?<![ء-ي])[وف]?[بلك]?(?:ال|لل)مدعو[ةه]?(?![ء-ي])[ ]*[/:]?[ ]*(?:\\?\")?[ ]*(?=[ء-ي])")
+_NOTNAME = set("""المذكور المذكورة المذكورين المشار المشارة سالف سالفة آنفا آنفاً آنف أعلاه اعلاه أدناه هو هي هذا هذه هنا ليس ليست ذكر ذكرت كان كانت قام قامت لم لا ما قد انه أنه إنه متفق مقابل علاقة مهام والمدعى والمدعي المفوض
+المتوفى المتوفي المهندس الدكتور السيد السيدة الشيخ الأخ الاخ المحامي الأخر الآخر الاخر الأول الثاني قال أفاد افاد أجاب اجاب حضر أقر اقر بينما كما حيث وقد وهو وهي الموظف المندوب المحاسب أبو ابو بو ابن عبد محامص مطاحن
+الشخص مجاز مالك مدير عليه عليها عليهم إليه اليه إليها اليها بها به له لها فيه حيال بشأن لديه لديها طرف مصنع يعمل يدعى صاحب شخص أحد احد نفسه بصفته بصفتها""".split())
+
+
+_MORE = set("بابو مقبول ربيع فالح غزاي صليب فايد فقيه رضا جمل طالب خضر السعيد فراج رحمة رحمه القاضي الله الدين موسى شاه خان".split())  # كلمات معتادة وردت بقيةً لاسم بعد «المدعو»
+_STRICT = re.compile(r"(?<![ء-ي])(?:[وف]?[بلك]?(?:ال|لل)شاهد[ةه]?(?: ال(?:أول|اول|ثاني|ثالث|رابع|أولى|ثانية)[ةى]?)?|[وف]?(?:ي|ت)دعى|[وف]?[اأ]سم[هة]ا?)[ ]*[/:]?[ ]*(?=[ء-ي])")
+
+
+def _single(ws, i):
+    """اسم بعد «المدعو»: ليس حرفًا ولا وصفًا ولا جهة."""
+    w = ws[i][0]
+    return w[0] != "ـ" and not re.search("(?:ها|هم)\\Z", w) and w not in _NOTNAME and w not in STOPW and (bool(_kin(w)) or not (_ENT.match(w) or _BODY.search(w) or re.match("[وبلف]ال|لل", w) or re.match("[وبلف]", w) and common(w[1:])))
+
+
+def _called(t, ws, at, cut):
+    for m in (*_CALLED.finditer(t), *_STRICT.finditer(t)):
+        i = at.get(m.end())
+        if m.re is _STRICT and (i is None or not _kin(ws[i][0]) or common(ws[i][0]) or ws[i][0] in _AMB or HADITH.search(t[max(0, m.start() - 40):m.end() + 40])):
+            continue
+        while i is not None and i + 1 < len(ws) and ws[i][0] in _HON and re.fullmatch(r"[ /]{1,3}", t[ws[i][2]:ws[i + 1][1]]):
+            i += 1
+        if i is None:
+            continue
+        e = i
+        if ws[i][0] in ("أبو", "ابو", "بو", "ابن", "عبد") and _gap(t, ws, i + 1) and ws[i + 1][0] not in STOPW and ws[i + 1][0] != "الشريك":
+            e = i + 1
+        elif not _single(ws, i):
+            continue
+        for _ in range(6):
+            if not _gap(t, ws, e + 1):
+                break
+            w = ws[e + 1][0]
+            if w in _MORE or re.fullmatch("ال[ء-ي]{3,}", w) and w not in _NOTNAME and w not in STOPW and w not in _ROLES and not _BODY.search(w) and not re.match("ال(?:ذ|ت|مت|مس|مو|مف|مد|مش|من|مبلغ|عامل|جنسي|ثابت|وارد|صادر|سابق|حالي|واقع|كائن|عائد)", w):
+                e += 1
+                continue
+            if w in _LINK or w == "عبد":
+                if not _gap(t, ws, e + 2):
+                    break
+                e += 2
+            elif w not in _NOTNAME and w not in STOPW and not _DESC.match(w) and (_kin(w) or not common(w)):
+                e += 1
+            else:
+                break
+        cut[i] = max(cut.get(i, 0), e)
+
+
+_HON = set("السيد السيدة المهندس الدكتور الشيخ الأخ الاخ الأستاذ المحاسب المندوب الموظف المتوفى".split())
+
+
 def _kin(w):
     return bool(NM.match(w) or SUR.match(w) or w[-1:] == "ه" and NM.match(w[:-1] + "ة") or re.match("با(?:لبيد|لشرف|عشن|قادر|جنيد|وزير|خشب|حمدان|صالح)\\Z", w))
 
@@ -316,10 +368,15 @@ def _firms(t):
             if SUR.match(ws[i + k][0]) and not (ws[i + k][0] == "الشهري" and (k == 1 or re.match("ال|لل", ws[i + 1][0])) and common(ws[i + k - 1][0])):
                 cut.setdefault(i, i + k)
                 break
+    full = dict(cut)
+    _called(t, ws, at, cut)
     if not cut:
         return t, 0
-    names = sorted({re.sub(r"\s+", " ", t[ws[i][1]:ws[e][2]]) for i, e in cut.items()}, key=len, reverse=True)
-    for m in re.finditer(r"(?<![ء-ي])(?:" + "|".join(re.escape(x).replace(r"\ ", r"\s+") for x in names) + r")(?![ء-ي])", t):
+    # اسم واحد لا يُعمَّم على مواضعه الأخرى في الحكم إن كان كلمة معتادة أو اسم عالم
+    one = {x for i, e in cut.items() if i not in full and e - i < 2 for x in [re.sub(r"\s+", " ", t[ws[i][1]:ws[e][2]])]
+           if x.startswith("عبد ") or i == e and (common(x) or x in _AMB or SCHOLAR.search(x) or x in NEU)}
+    names = sorted({re.sub(r"\s+", " ", t[ws[i][1]:ws[e][2]]) for i, e in cut.items()} - one, key=len, reverse=True)
+    for m in names and re.finditer(r"(?<![ء-ي])(?:" + "|".join(re.escape(x).replace(r"\ ", r"\s+") for x in names) + r")(?![ء-ي])", t):
         i = at.get(m.start())
         if i is None:
             continue
