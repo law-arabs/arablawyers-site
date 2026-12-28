@@ -30,7 +30,7 @@ ICONS["family-law"] = ICONS["civil-law"]
 ICONS["bankruptcy-law"] = ICONS["labor-law"]
 ICONS["administrative-law"] = ICONS["saudi-regulations"]
 ICONS["egyptian-law"] = ICONS["civil-law"]
-THEMES = [("#0B1B33", "#1a3462"), ("#0d2236", "#1d4a5e"), ("#141a38", "#33295a"), ("#0B1B33", "#263f6b")]
+THEMES = [("#042C4A", "#0B4470"), ("#03263F", "#0B4470"), ("#042C4A", "#0A3A5E"), ("#042C4A", "#0B4470")]
 
 
 # خلفية تعبّر عن موضوع المقال: من حقل theme في الرأس، وإلا بالكلمات المفتاحية، وإلا بحسب التصنيف
@@ -103,34 +103,34 @@ def html_for(a, fonts, cuts):
 @font-face{{font-family:Cairo;font-weight:600;src:url(data:font/woff2;base64,{fonts['l6']});unicode-range:U+0000-00FF}}
 *{{box-sizing:border-box}}
 body{{margin:0;width:1200px;height:630px;overflow:hidden;position:relative;font-family:Cairo;color:#fff;
-background:radial-gradient(circle at 80% 15%,rgba(201,162,77,.22),transparent 45%),linear-gradient(135deg,{c1},{c2})}}
+background:radial-gradient(circle at 80% 15%,rgba(184,142,62,.22),transparent 45%),linear-gradient(135deg,{c1},{c2})}}
 body:before{{content:"";position:absolute;inset:0;background-image:repeating-linear-gradient(45deg,rgba(255,255,255,.03) 0 2px,transparent 2px 16px)}}
 .bgart{{position:absolute;inset:0;width:100%;height:100%;z-index:0;opacity:.95}}
-.frame{{position:absolute;inset:16px;border:2px solid rgba(201,162,77,.55);border-radius:6px;pointer-events:none;z-index:5}}
+.frame{{position:absolute;inset:16px;border:2px solid rgba(184,142,62,.55);border-radius:6px;pointer-events:none;z-index:5}}
 .icon{{position:absolute;right:430px;top:150px;width:330px;height:330px;opacity:.07;z-index:0}}
-.icon svg{{width:100%;height:100%;fill:none;stroke:#C9A24D;stroke-width:6;stroke-linecap:round;stroke-linejoin:round}}
-.arc{{position:absolute;left:40px;bottom:-120px;width:440px;height:600px;border-radius:220px 220px 0 0;background:linear-gradient(180deg,rgba(201,162,77,.35),rgba(201,162,77,.08));border:3px solid rgba(201,162,77,.7);z-index:1}}
-.slab{{position:absolute;left:0;top:0;bottom:0;width:470px;background:linear-gradient(180deg,rgba(201,162,77,.28),rgba(201,162,77,.06));clip-path:polygon(0 0,100% 0,80% 100%,0 100%);z-index:1}}
-.emb{{position:absolute;left:85px;top:115px;width:380px;height:380px;border-radius:50%;border:4px solid #C9A24D;background:radial-gradient(circle at 50% 35%,rgba(43,74,124,.9),rgba(11,27,51,.95));box-shadow:0 0 0 16px rgba(201,162,77,.12),0 24px 60px rgba(0,0,0,.45);z-index:2;display:flex;align-items:center;justify-content:center}}
-.emb svg{{width:210px;height:210px;fill:none;stroke:#E6C87F;stroke-width:7;stroke-linecap:round;stroke-linejoin:round}}
-.logo{{position:absolute;left:230px;top:450px;width:90px;height:90px;border-radius:50%;border:3px solid #C9A24D;z-index:3;background:#0A1730}}
-.circle{{position:absolute;left:60px;top:85px;width:430px;height:430px;border-radius:50%;overflow:hidden;border:6px solid #C9A24D;background:radial-gradient(circle at 50% 30%,#2b4a7c,#0B1B33);box-shadow:0 0 0 14px rgba(201,162,77,.15),0 20px 50px rgba(0,0,0,.4);z-index:2}}
+.icon svg{{width:100%;height:100%;fill:none;stroke:#B88E3E;stroke-width:6;stroke-linecap:round;stroke-linejoin:round}}
+.arc{{position:absolute;left:40px;bottom:-120px;width:440px;height:600px;border-radius:220px 220px 0 0;background:linear-gradient(180deg,rgba(184,142,62,.35),rgba(184,142,62,.08));border:3px solid rgba(184,142,62,.7);z-index:1}}
+.slab{{position:absolute;left:0;top:0;bottom:0;width:470px;background:linear-gradient(180deg,rgba(184,142,62,.28),rgba(184,142,62,.06));clip-path:polygon(0 0,100% 0,80% 100%,0 100%);z-index:1}}
+.emb{{position:absolute;left:85px;top:115px;width:380px;height:380px;border-radius:50%;border:4px solid #B88E3E;background:radial-gradient(circle at 50% 35%,rgba(11,68,112,.9),rgba(4,44,74,.95));box-shadow:0 0 0 16px rgba(184,142,62,.12),0 24px 60px rgba(0,0,0,.45);z-index:2;display:flex;align-items:center;justify-content:center}}
+.emb svg{{width:210px;height:210px;fill:none;stroke:#D9B36A;stroke-width:7;stroke-linecap:round;stroke-linejoin:round}}
+.logo{{position:absolute;left:230px;top:450px;width:90px;height:90px;border-radius:50%;border:3px solid #B88E3E;z-index:3;background:#042C4A}}
+.circle{{position:absolute;left:60px;top:85px;width:430px;height:430px;border-radius:50%;overflow:hidden;border:6px solid #B88E3E;background:radial-gradient(circle at 50% 30%,#0B4470,#042C4A);box-shadow:0 0 0 14px rgba(184,142,62,.15),0 20px 50px rgba(0,0,0,.4);z-index:2}}
 .circle img{{position:absolute;left:50%;transform:translateX(-50%);top:30px;height:470px}}
 .circle img.pp{{left:0;top:0;transform:none;width:100%;height:100%;object-fit:cover}}
-.pcard{{position:absolute;left:62px;top:58px;width:410px;height:514px;border-radius:205px 205px 26px 26px;overflow:hidden;border:6px solid #C9A24D;background:#0B1B33;box-shadow:0 0 0 12px rgba(201,162,77,.14),0 24px 60px rgba(0,0,0,.45);z-index:2}}
+.pcard{{position:absolute;left:62px;top:58px;width:410px;height:514px;border-radius:205px 205px 26px 26px;overflow:hidden;border:6px solid #B88E3E;background:#042C4A;box-shadow:0 0 0 12px rgba(184,142,62,.14),0 24px 60px rgba(0,0,0,.45);z-index:2}}
 .pcard img.pp{{width:100%;height:100%;object-fit:cover;object-position:50% 18%;display:block}}
-.pcard:after{{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 62%,rgba(8,19,38,.55))}}
-.pemb{{position:absolute;left:392px;top:46px;width:104px;height:104px;border-radius:50%;border:3px solid #C9A24D;background:radial-gradient(circle at 50% 35%,#1d3c6e,#0B1B33);z-index:3;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 24px rgba(0,0,0,.4)}}
-.pemb svg{{width:62px;height:62px;fill:none;stroke:#E6C87F;stroke-width:9;stroke-linecap:round;stroke-linejoin:round}}
+.pcard:after{{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 62%,rgba(3,30,50,.55))}}
+.pemb{{position:absolute;left:392px;top:46px;width:104px;height:104px;border-radius:50%;border:3px solid #B88E3E;background:radial-gradient(circle at 50% 35%,#0B4470,#042C4A);z-index:3;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 24px rgba(0,0,0,.4)}}
+.pemb svg{{width:62px;height:62px;fill:none;stroke:#D9B36A;stroke-width:9;stroke-linecap:round;stroke-linejoin:round}}
 .logo.lg2{{left:222px;top:520px;width:86px;height:86px}}
 .txt{{position:absolute;right:60px;top:56px;bottom:56px;width:640px;display:flex;flex-direction:column;z-index:3}}
-.tag{{align-self:flex-start;background:#C9A24D;color:#0B1B33;font-weight:800;font-size:24px;padding:2px 22px;border-radius:999px}}
+.tag{{align-self:flex-start;background:#B88E3E;color:#042C4A;font-weight:800;font-size:24px;padding:2px 22px;border-radius:999px}}
 h1{{font-size:{fs}px;line-height:1.45;margin:22px 0 0;font-weight:800;text-shadow:0 2px 12px rgba(0,0,0,.3)}}
-.bar{{width:120px;height:5px;background:#C9A24D;border-radius:3px;margin:22px 0 0}}
+.bar{{width:120px;height:5px;background:#B88E3E;border-radius:3px;margin:22px 0 0}}
 .who{{margin-top:auto}}
-.name{{font-size:30px;font-weight:800;color:#e2c27a}}
-.role{{font-size:22px;font-weight:600;color:#d6dbe6;margin-top:-4px}}
-.site{{font-size:20px;color:#C9A24D;direction:ltr;text-align:right;margin-top:6px;font-weight:600}}
+.name{{font-size:30px;font-weight:800;color:#D9B36A}}
+.role{{font-size:22px;font-weight:600;color:#E4DACD;margin-top:-4px}}
+.site{{font-size:20px;color:#B88E3E;direction:ltr;text-align:right;margin-top:6px;font-weight:600}}
 </style></head><body>
 {bg_svg(theme_for(a), 1200, 630)}<div class="frame"></div>{deco}{ph}
 <div class="txt"><span class="tag">{cat}</span><h1>{title}</h1><div class="bar"></div>
