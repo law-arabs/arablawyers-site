@@ -82,6 +82,7 @@ def page_meta(s):
 def lines_of(body):
     body = re.sub(r"(?i)<br\s*/?>|<breakline\s*/?>|</p>|</div>|</li>|</h\d>", "\n", body)
     body = re.sub(r"<[^>]+>", "", body)
+    body = re.sub(r"(?m)^(\s*المادة)(?=ال\S+\s*:)", r"\1 ", body)  # «المادةالسابعة:»
     out = []
     for ln in html.unescape(body).replace("\xa0", " ").split("\n"):
         ln = re.sub(r"[ \t]+", " ", ln).strip()
@@ -177,7 +178,7 @@ def build_law(uid, title, dates, secs, chaps, arts, url=None):
     S = [{"id": lid * 1000 + i, "lawId": lid, "sectionNumber": i + 1, "titleAr": t, "titleEn": None, "sortOrder": i} for i, t in enumerate(secs)]
     C = [{"id": lid * 1000 + 500 + i, "sectionId": (lid * 1000 + s) if s is not None else None, "lawId": lid, "chapterNumber": i + 1,
           "titleAr": t, "titleEn": None, "sortOrder": i} for i, (t, s) in enumerate(chaps)]
-    A = [{"id": lid * 10000 + a["n"], "lawId": lid, "sectionId": (lid * 1000 + a["s"]) if a["s"] is not None else None,
+    A = [{"id": lid * 10000 + a["n"] + (8000 if a.get("dup") else 0), **({"dup": True} if a.get("dup") else {}), "lawId": lid, "sectionId": (lid * 1000 + a["s"]) if a["s"] is not None else None,
           "chapterId": (lid * 1000 + 500 + a["c"]) if a["c"] is not None else None, "articleNumber": a["n"],
           "articleTitleAr": a["title"], "articleTitleEn": None, "contentAr": "\n".join(a["lines"]), "notesAr": None} for a in arts]
     hij, greg = dates
@@ -222,7 +223,7 @@ def first_seq(arts):
     return arts
 
 
-def import_id(uid, quiet=False, rules=False, first=False, anytitle=False, approved=False):
+def import_id(uid, quiet=False, rules=False, first=False, anytitle=False, approved=False, dup=False):
     idx = json.loads(INDEX.read_text(encoding="utf-8"))
     url, lid = _url(uid)
     if any(str(L["id"]) == str(lid) or L.get("sourceUrl") == url for L in idx):
@@ -250,7 +251,10 @@ def import_id(uid, quiet=False, rules=False, first=False, anytitle=False, approv
     secs, chaps, arts = parse(lines_of(body))
     if first:
         arts = first_seq(arts)
-    err = validate(arts)
+    if dup:  # رقم مكرر في المصدر نفسه لمادتين متتاليتين: تبقيان كما نُشرتا، والثانية موسومة dup
+        for a, b in zip(arts, arts[1:]):
+            b["dup"] = a["n"] == b["n"]
+    err = validate([a for a in arts if not a.get("dup")])
     if err:
         return f"رُفض ({title}): {err}"
     meta, data = build_law(lid, title, dates, secs, chaps, arts, url)
@@ -310,7 +314,7 @@ def auto(n, budget=80):
 if __name__ == "__main__":
     a = sys.argv[1:]
     if a[:1] == ["--id"]:
-        print(import_id(a[1], rules="--rules" in a, first="--first-seq" in a, anytitle="--any-title" in a, approved="--approved" in a))
+        print(import_id(a[1], rules="--rules" in a, first="--first-seq" in a, anytitle="--any-title" in a, approved="--approved" in a, dup="--dup" in a))
     elif a[:1] == ["--auto"]:
         print("imported", auto(int(a[1]) if len(a) > 1 else 2, int(a[2]) if len(a) > 2 else 80))
     else:

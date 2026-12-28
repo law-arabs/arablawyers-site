@@ -92,7 +92,7 @@ def build(laws, out, law_title, law_kind, status=None, concepts=()):
         for x in arts:
             n = x.get("articleNumber")
             a = f"a{n}" + ("m" if x.get("bis") else "x" if x.get("dup") else "")  # كما في build.py: المادة المضافة برقم مكرر معرّفها a234x
-            lab = f"{n} {x['bis']}" if x.get("bis") else str(n)
+            lab = f"{n} {x['bis']}" if x.get("bis") else x["label"] if x.get("label") and "blocks" in x else str(n)  # المقدمة والملاحق بأسمائها
             text, amend = x.get("contentAr") or "", notes_of(x)
             if L.get("importedFrom") == "boe" or amend:  # النص الساري كما في صفحة النظام، لا النص الأصلي
                 c = consolidate(x, L["id"])

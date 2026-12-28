@@ -227,20 +227,24 @@ def collect(root, madda, hukm=None):
             docs.append((hsort(d["h"]), [1, title, sub, "", url, 1 if d.get("url") else 0], title + (" قرار " if d.get("pub") else " تعميم ") + d["iss"], ("قرار " if d.get("pub") else "تعميم ") + d["iss"] + " " + " ".join(d["sec"]),
                          [d["no"]] if d["no"] else [], None, None, F("قرار وزاري" if d.get("pub") else "تعميم", d["iss"], "", (), {"نافذ": "سارية", "ملغى": "غير سارية", "غير سارٍ": "غير سارية"}.get(d["st"], ""))))
 
-    # لوائح الهيئة العامة للموانئ وتعاميمها (content/ports.json، tools/ports.py): بيانات وعناوين بلا نصوص
+    # لوائح الهيئة العامة للموانئ وتعاميمها (content/ports.json، tools/ports.py)؛ ونصوص مواد لوائحها في بحث الأنظمة (lawsearch)
     f = C / "ports.json"
     if f.exists():
         J = json.loads(f.read_text(encoding="utf-8"))
         iss = J["issuer"]
+        texts = {x["portsId"]: x["slug"] for x in json.loads((C / "laws-index.json").read_text(encoding="utf-8")) if x.get("importedFrom") == "mawani"}
         for d in J["docs"]:
             nos = [v[2] for v in d["v"] if v[2]]
             last = d["v"][-1] if d["v"] else None
-            sub = " · ".join(filter(None, [iss, (f"القرار {last[2]} وتاريخ {last[3]}" if last and last[2] else ""), "بيانات وعناوين دون النص"]))
+            sub = " · ".join(filter(None, [iss, (f"القرار {last[2]} وتاريخ {last[3]}" if last and last[2] else ""), "النص الكامل" if d["id"] in texts else "بيانات وعناوين دون النص"]))
             years = [int(y) if int(y) < 1900 else int(y) - 579 for y in re.findall(r"(\d{4})(?:هـ|م)", " ".join(v[3] for v in d["v"]) + " " + d.get("pub", ""))]
-            docs.append((f"{max(years)}0000" if years else "", [1, d["t"], sub, d["about"][:200], f"/ports/#{d['id']}", 0], d["t"] + " " + iss + " موانئ", " ".join([d["k"], iss, "الموانئ ميناء", d["about"], d.get("dec", "")] + [a for a in d["a"] if a] + d.get("x", []) + nos),
+            docs.append((f"{max(years)}0000" if years else "", [1, d["t"], sub, d["about"][:200], ("/saudi-laws/" + quote(texts[d["id"]]) if d["id"] in texts else f"/ports/#{d['id']}"), 0], d["t"] + " " + iss + " موانئ", " ".join([d["k"], iss, "الموانئ ميناء", d["about"], d.get("dec", "")] + [a for a in d["a"] if a] + d.get("x", []) + nos),
                          nos, None, None, F(d["k"], iss)))
         for c in J["circulars"]:
-            docs.append((f"{int(c['y']) - 579}0000", [1, c["t"], f"{iss} · {c['y']}م", "", f"/ports/#c{c['y']}", 0], c["t"] + " تعميم " + iss, "تعميم الموانئ ميناء " + iss, [], None, None, F("تعميم", iss)))
+            f = c.get("f") or []
+            nos = [n for n, _ in f if n]
+            url = f"https://mawani.gov.sa{f[0][1]}" if len(f) == 1 else f"/ports/#c{c['y']}"
+            docs.append((f"{int(c['y']) - 579}0000", [1, c["t"], " · ".join(filter(None, [iss, "رقم " + " و".join(nos) if nos else "", c["y"] + "م"])), "", url, 1 if len(f) == 1 else 0], c["t"] + " تعميم " + iss, "تعميم الموانئ ميناء " + iss, nos, None, None, F("تعميم", iss)))
 
     # مبادئ المحكمة الإدارية العليا
     f = C / "bog-principles.json"

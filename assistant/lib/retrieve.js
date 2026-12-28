@@ -325,7 +325,7 @@ export class Library {
       if (v.state === "repealed") r.score *= 0.35;
       if (v.replacedBy?.some((b) => b.inForce !== false)) r.score *= 0.7;
       if (v.effect?.inForce === false) r.score *= 0.7;
-      return { g, kind: "article", law: L[1], article: row[0], title: `المادة (${row[0]}) من ${L[1]}`, text, validity: v,
+      return { g, kind: "article", law: L[1], article: row[0], title: `${artName(row[0])} من ${L[1]}`, text, validity: v,
         url: `${this.site}/saudi-laws/${encodeURIComponent(L[0])}#${meta.a[g]}`, ...r };
     };
     const out = pool.map(([g, s]) => read(g, s)).filter(Boolean);
@@ -372,7 +372,7 @@ export class Library {
       const L = meta.laws[li];
       const status = await this.get("/ls/c/meta.json");
       const [rows, ch] = await Promise.all([this.get(`/ls/t/${li}.json`), status?.[li]?.c ? this.get(`/ls/c/${li}.json`) : null]);
-      return { title: L[1], items: (rows || []).map((r, i) => ({ id: `S${i + 1}`, kind: "article", law: L[1], article: r[0], title: `المادة (${r[0]}) من ${L[1]}`,
+      return { title: L[1], items: (rows || []).map((r, i) => ({ id: `S${i + 1}`, kind: "article", law: L[1], article: r[0], title: `${artName(r[0])} من ${L[1]}`,
         text: ch?.[i]?.[0] === "merged" ? ch[i][1] : r[2], validity: validity(status?.[li], ch?.[i], meta, status, this.today()), url: `${this.site}/saudi-laws/${encodeURIComponent(L[0])}#${meta.a[L[3] + i]}` })).filter((x) => x.text) };
     }
     if (ref.order && /^[A-Za-z0-9_-]{1,40}$/.test(ref.order)) {
@@ -382,6 +382,9 @@ export class Library {
     return null;
   }
 }
+
+// المقدمة والملاحق ومعايير الأدلة تُسمى باسمها لا برقم مادة
+const artName = (n) => (/^\d/.test(n) ? `المادة (${n})` : `«${n}»`);
 
 // ---- السريان: ما تقوله /ls/c/ عن النظام والمادة (tools/assistant_index.py) ----
 const STATE = { merged: "معدّلة، والنص هنا هو النص بعد آخر تعديل", repealed: "ملغاة", unmerged: "دخلها تعديل جزئي مبين في حاشيتها" };
