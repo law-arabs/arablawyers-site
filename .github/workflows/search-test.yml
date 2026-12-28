@@ -2,7 +2,7 @@
 name: Search tests
 on:
   pull_request:
-    paths: ["static/dsearch.js", "tools/docsearch.py", "tools/lawsearch.py", "content/search-families.txt", "tools/tests/search*", ".github/workflows/search-test.yml"]
+    paths: ["static/dsearch.js", "tools/docsearch.py", "tools/lawsearch.py", "content/search-families.txt", "tools/tests/search*", "tools/tests/test_status.py", "tools/moj_full.py", "tools/hukm.py", "tools/precedents.py", "tools/consolidate.py", ".github/workflows/search-test.yml"]
   workflow_dispatch:
 permissions:
   contents: read
@@ -19,5 +19,6 @@ jobs:
         with:
           node-version: "22"
       - run: pip install pyyaml
+      - run: python tools/tests/test_status.py
       - run: python tools/tests/search_site.py /tmp/s
       - run: du -s --apparent-size -m /tmp/s/ds/*/ && node --max-old-space-size=4096 tools/tests/search.quality.js /tmp/s

@@ -65,6 +65,8 @@ def load():
             r["s"] = parts(r["t"])
             if r.get("a"):
                 r["a"]["s"] = parts(r["a"]["t"])
+                r["a"]["r"] = M.appeal_outcome(r["a"]["t"])  # تُقرأ عند البناء، فيسري تصحيح القواعد بلا إعادة كتابة المحفوظ
+            r["f"] = M.fate(r)
             out.append(r)
     out.sort(key=lambda r: (r["d"], r["k"]), reverse=True)
     _C = out
@@ -74,6 +76,11 @@ def load():
 def excerpt(r, c):
     t = r["a"]["t"] if c[3] == "a" else r["t"]
     return P.clean(t[c[4]:c[5]]).strip(" ،.؛")
+
+
+def badge(f):
+    """شارة حالة الحكم في القوائم. ولا تُعرض «لا نعلم باستئناف» إلا في صفحة الحكم وتحت المواد."""
+    return f' <span class="hks {f[0]}">{E(f[1])}</span>' if f and f[0] and f[0] != "-" else ""
 
 
 def precs(old):
@@ -94,6 +101,9 @@ def precs(old):
         it = {"no": r["n"], "id": r["id"], "k": r["k"], "date": r["d"], "court": r["o"], "city": r["y"], "level": "appeal" if r.get("a") else "first-final", "op": op, "cites": {}}
         if r.get("a"):
             it["appeal"] = {"no": r["a"]["n"], "hd": r["a"]["d"], "court": r["a"]["o"], "city": r["a"]["y"], "r": r["a"]["r"]}
+        it["fate"] = r["f"]
+        if r["f"][0] in ("x", "p"):
+            it["why"] = P.scrub_ex(M.why(r, 260))
         for c in r["c"]:
             x = {"ex": P.scrub_ex(P.trim(excerpt(r, c), c[1])), "via": c[2], "part": c[3]}
             it["cites"][str(c[1])] = x
@@ -111,6 +121,7 @@ def precs(old):
         for v in mix.values():
             v.sort(key=lambda ic: ic[0].get("date") or "", reverse=True)
             v.sort(key=lambda ic: "العليا" not in (ic[0].get("court") or ""))
+            v.sort(key=lambda ic: (ic[0].get("fate") or "-")[0] == "x")  # ما أُلغي في الاستئناف آخر القائمة
         for s in [slug] + alias.get(slug, []):
             out[s] = mix
     return out
@@ -159,6 +170,8 @@ def build(B):
              "z": [[D[j]["k"], name(D[j]), D[j]["n"], D[j]["d"], D[j]["p"]] for j in sim[i]]}
         if r.get("a"):
             x["a"] = {k: r["a"][k] for k in "ndoyrs"}
+        if r["f"][0]:
+            x["f"] = [*r["f"], P.scrub_ex(M.why(r))]
         sh[slot(r["k"])][r["k"]] = x
     hk = out / "hk"
     hk.mkdir(parents=True, exist_ok=True)
@@ -188,7 +201,7 @@ HKBODY
     rows = [[r["k"], int(r["d"].replace("-", "") or 0), g("o", r["o"]), g("y", r["y"]), g("r", r["r"]), g("a", r["a"]["r"] or "نتيجته غير مقروءة آليًا") if r.get("a") else 0, g("p", r["p"])] for r in D]
     hx = out / "hukm"
     (hx / "c").mkdir(parents=True, exist_ok=True)
-    (hx / "index.json").write_text(json.dumps(dict(lists, d=[list(c) for c in zip(*rows)]), ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    (hx / "index.json").write_text(json.dumps(dict(lists, f=[M.FATE.get(a, ("q", "صدر فيه حكم استئناف")) if a else 0 for a in lists["a"]], d=[list(c) for c in zip(*rows)]), ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     arts = [collections.defaultdict(list) for _ in slugs]
     for i, r in enumerate(D):
         for c in r["c"]:
@@ -201,7 +214,7 @@ HKBODY
     opt = lambda c: "".join(f'<option value="{E(k)}">{E(k)} ({v:,})</option>' for k, v in sorted(c.items(), key=lambda x: (-x[1], x[0])))
     years = sorted({r["d"][:4] for r in D if r["d"]}, reverse=True)
     top = cnt(lambda r: r["p"])
-    first = "".join(f'<li><a href="/hukm/{r["k"]}"><b>{E(name(r))}{" في " + E(r["p"]) if r["p"] else ""}</b></a><span class="om">{E(" · ".join(filter(None, ["رقم " + r["n"] if r["n"] else "", hd(r["d"]), r["r"], ("الاستئناف: " + r["a"]["r"]) if r.get("a") and r["a"]["r"] else ""])))}</span></li>' for r in D[:40])
+    first = "".join(f'<li><a href="/hukm/{r["k"]}"><b>{E(name(r))}{" في " + E(r["p"]) if r["p"] else ""}</b></a><span class="om">{E(" · ".join(filter(None, ["رقم " + r["n"] if r["n"] else "", hd(r["d"]), r["r"]])))}</span>{badge(r["f"])}</li>' for r in D[:40])
     toparts = sorted(((len(v), s, n) for s, a in zip(slugs, arts) for n, v in a.items()), reverse=True)[:12]
     ta = "".join(f'<li><a href="/hukm/?law={li[s]}&amp;art={n}">المادة ({n}) من {E(L[s])}</a><span class="om">{k:,} حكمًا</span></li>' for k, s, n in toparts)
     cr, crld = B["crumbs"]([("الرئيسية", "/"), ("أحكام المحاكم", None)])

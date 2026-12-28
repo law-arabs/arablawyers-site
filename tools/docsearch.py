@@ -108,7 +108,7 @@ def collect(root, madda, hukm=None):
     for r in full:
         a, sup = r.get("a") or {}, "العليا" in r["o"]
         title = hukm.name(r) + (f" في {r['p']}" if r["p"] else "") + (f" رقم {r['n']}" if r["n"] else "")
-        sub = " · ".join(filter(None, ["بنصه الكامل", hfmt(r["d"]), r["r"], ("الاستئناف: " + a["r"]) if a.get("r") else ("صدر فيه استئناف" if a else "")]))
+        sub = " · ".join(filter(None, ["بنصه الكامل", hfmt(r["d"]), r["r"], r["f"][1] if r["f"][0] not in ("", "-") else ""]))
         body = hukm.search_text(r)
         laws = sorted({lt[c[0]] for c in r["c"] if c[0] in lt})
         rec = [0, title, sub, "", f"/hukm/{r['k']}", 0]

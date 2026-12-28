@@ -267,6 +267,7 @@
         var b = {}, ex = 0, tot = N.idf.reduce(function (a, c) { return a + c; }, 0), all = toks(bare);
         rs.forEach(function (x, k) {
           var d = x.text ? dense(x.text, N.keys, N.idf) : null; if (d && /(موكل(ي|ت)|يدفع وكيل|دفوع وكيل)/.test(x.text.slice(Math.max(0, d.at - 160), d.end + 80))) d.v *= 0.8; // قول الخصم لا قضاء المحكمة
+          var ft = fate(x.sub); if (d && ft && ft.c === 'x') d.v *= 0.7; // أُلغي في الاستئناف: يتأخر ولا يُحذف
           var run = all.length > 1 && runOf((x.title || '') + ' ' + (x.text || x.snip || ''), all) === all.length;
           if (run) ex++;
           b[top[k]] = (N.miss[top[k]] ? 0 : 100) + (run ? 20 : 0) + (d ? 10 * d.v / tot : 0) + N.sc[top[k]];
@@ -329,6 +330,9 @@
     var st = Math.max(0, pos - 80); if (st > 0) { var sp = t.indexOf(' ', st); if (sp > -1 && sp - st < 20) st = sp + 1; }
     return (st > 0 ? '… ' : '') + t.slice(st, st + len) + (st + len < t.length ? ' …' : '');
   }
+  // حالة الحكم في الاستئناف كما كتبتها tools/moj_full.py (FATE) في وصف النتيجة: تُعرض شارةً
+  var FT = { 'أُلغي في الاستئناف': 'x', 'أُلغي بعضه في الاستئناف': 'p', 'عُدّل في الاستئناف': 'p', 'أُيّد في الاستئناف': 'k', 'لم يُقبل الاستئناف': 'n', 'رُفض الاستئناف': 'n' };
+  function fate(sub) { var p = String(sub || '').split(' · '), l = p[p.length - 1]; return FT[l] ? { c: FT[l], t: l, sub: p.slice(0, -1).join(' · ') } : null; }
   // صف نتيجة بصيغة صفحة البحث
   function row(x, ts, R) {
     var ms = R && R.miss && R.miss[x.i], ks = R && R.keys;
@@ -339,7 +343,7 @@
       x.snip = (a ? '… ' : '') + t.slice(a, z).replace(/\s+/g, ' ') + (z < t.length ? ' …' : '');
     } else if (x.text) x.snip = around(x.text, ts, 260);
     if (ks) ts = ks;
-    var tgt = x.ext ? ' target="_blank" rel="noopener nofollow"' : '';
+    var f = fate(x.sub), tgt = x.ext ? ' target="_blank" rel="noopener nofollow"' : '';
     return '<div class="sr dsr"><a href="' + esc(x.url) + '"' + tgt + '><span class="sr-h"><b>' + esc(x.type) + '</b> · ' + mark(x.sub, ts) + '</span><span class="sr-t"><strong>' + mark(x.title, ts) + '</strong>' + (x.snip ? ' — ' + mark(x.snip, ts) : '') + (x.ext ? ' ↗' : '') + '</span>' + (ms ? '<span class="sr-m">لم ترد قرب هذا الموضع: ' + esc(ms.join('، ')) + '</span>' : '') + '</a>' +
       (x.url2 ? '<a class="dsr2" href="' + esc(x.url2) + '">المادة التي استند إليها وأحكامها في الموقع ←</a>' : '') + '</div>';
   }

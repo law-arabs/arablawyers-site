@@ -8,10 +8,11 @@
   var nn = function (s) { return (s || '').replace(/[٠-٩]/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(d); }).replace(/\D/g, ''); };
   var fmt = function (n) { return n.toLocaleString('en-US'); };
   var K = 0, DT = 1, O = 2, Y = 3, RS = 4, A = 5, P = 6;
+  function fate(j, a) { var f = J.f && J.f[j]; return f ? ' <span class="hks ' + f[0] + '">' + esc(f[1]) + '</span>' : '<span class="om">الاستئناف: ' + esc(a) + '</span>'; }
   function li(i) {
     var d = J.d, o = J.o[d[O][i]], y = J.y[d[Y][i]], p = J.p[d[P][i]], a = J.a[d[A][i]], t = String(d[DT][i]), k = d[K][i];
     return '<li><a href="/hukm/' + k + '"><b>' + esc((o.indexOf('العليا') > -1 ? 'قرار ' : 'حكم ') + (o || 'محكمة غير مسماة في المصدر') + (y && o.indexOf(y) < 0 ? ' ب' + y : '') + (p ? ' في ' + p : '')) + '</b></a><span class="om">' +
-      [/^\d/.test(k) ? 'رقم ' + k.split('-')[0] : '', t.length === 8 ? (+t.slice(6)) + '/' + (+t.slice(4, 6)) + '/' + t.slice(0, 4) + 'هـ' : '', J.r[d[RS][i]], a ? 'الاستئناف: ' + a : ''].filter(Boolean).map(esc).join(' · ') + '</span></li>';
+      [/^\d/.test(k) ? 'رقم ' + k.split('-')[0] : '', t.length === 8 ? (+t.slice(6)) + '/' + (+t.slice(4, 6)) + '/' + t.slice(0, 4) + 'هـ' : '', J.r[d[RS][i]]].filter(Boolean).map(esc).join(' · ') + '</span>' + (a ? fate(d[A][i], a) : '') + '</li>';
   }
   function page() { ol.insertAdjacentHTML('beforeend', R.slice(shown, shown + STEP).map(li).join('')); shown = Math.min(R.length, shown + STEP); more.hidden = shown >= R.length; }
   function sync() {
