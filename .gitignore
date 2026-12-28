@@ -6,4 +6,5 @@ node_modules/
 assistant/eval/out/
 .sem/
 search/assets/
+search/reasons/assets/
 shots/

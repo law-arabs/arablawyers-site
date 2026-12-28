@@ -56,3 +56,9 @@ export function concepts(map) {
     return add.length ? `${add.join("، ")}. ${q}` : q;
   };
 }
+
+/** الحكم الواحد بأقرب مقاطعه وحده، بترتيب القرب */
+export function distinct(list, k) {
+  const seen = new Set();
+  return list.filter((x) => x && !seen.has(x.u) && seen.add(x.u)).slice(0, k);
+}

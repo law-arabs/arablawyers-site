@@ -7,6 +7,9 @@
   python3 tools/semantic.py embed URL KEY     # المتجهات، وما لم يتغير نصه من .sem/cache
   python3 tools/semantic.py pack              # search/assets: v.bin وrows.json وp.bin
 
+ومقاطع تسبيب الأحكام لعامل search/reasons (للمساعد وحده) بالأوامر نفسها وبعدها reasons:
+  python3 tools/semantic.py export reasons | embed URL KEY reasons | pack reasons
+
 الشرح: docs/SEARCH.md («البحث بالمعنى»).
 """
 import gzip
@@ -24,11 +27,14 @@ import numpy as np
 ROOT = Path(__file__).resolve().parent.parent
 SITE = ROOT / "_site"
 WORK = ROOT / ".sem"
-OUT = ROOT / "search" / "assets"
 DIM = 256        # بعد خفض الأبعاد (PCA) من 1024
 MAXC = 1600      # أطول نص يُرسل لكل وثيقة بالحروف
 BATCH = 40
+CACHE = {"items": "cache", "reasons": "cache-reasons"}
 CHUNK = 500     # سجلات العرض في كل ملف
+PIECE = 900      # طول مقطع التسبيب بالحروف
+MOST = 8         # أكثر مقاطع الحكم الواحد: ذاكرة العامل 128 م.ب، والمتجهات فيها كلها
+REASONS = re.compile(r"\n\s*(?:الأسباب|أسباب القرار|أسباب الحكم)\b|تأسيس[اًا]+ على (?:الوقائع|ما جرى)|وبعد سماع الدعوى|وباطلاع لجنة الاستئناف|وحيث اطلعت لجنة|(?:ف|^)?بناء على ما تقدم|بعد دراسة")
 
 
 def clean(t):
@@ -89,13 +95,71 @@ def export():
     print(f"export: {sum(i['k'] == 'l' for i in items)} مادة، {sum(i['k'] == 'd' for i in items)} وثيقة")
 
 
+def pieces(text, size=PIECE):
+    """مقاطع النص بمواضعها: ينتهي كل مقطع عند سطر أو وقف قرب آخره، وما قل عن ثلث المقطع يلحق بما قبله."""
+    out, a = [], 0
+    while a < len(text):
+        b = min(len(text), a + size)
+        if len(text) - b < size // 3:
+            b = len(text)
+        else:
+            near = [text.rfind(x, a + size // 2, b) for x in ("\n", ".", "؛", "،")]
+            cut = next((i for i in near if i > 0), -1)
+            b = cut + 1 if cut > 0 else (text.rfind(" ", a, b) + 1 or b)
+        out.append((a, b))
+        a = b
+    return out
+
+
+def export_reasons():
+    """مقاطع أسباب الأحكام ومنطوقها، ومع كل مقطع مسار نص الحكم وموضعه فيه ليقتبسه المساعد من أصله."""
+    WORK.mkdir(exist_ok=True)
+    texts = {}
+    for p in (SITE / "hk").glob("*.json.gz"):
+        for k, r in json.loads(gzip.decompress(p.read_bytes())).items():
+            # النص نفسه الذي يخدمه الموقع في /ds/p/j/ (search_text في tools/hukm.py): الأسباب والمنطوق والاستئناف
+            s = [x[1] for x in r["s"] if x[0] in "sj"] or [x[1] for x in r["s"]]
+            texts[f"/ds/p/j/{k}.txt"] = "\n".join(s + ([x[1] for x in r["a"]["s"]] if r.get("a") else []))
+    dm = json.loads((SITE / "ds/meta.json").read_text(encoding="utf-8"))
+    n = rulings = 0
+    seen = set()
+    with (WORK / "reasons.jsonl").open("w", encoding="utf-8") as f:
+        for c in range((dm["n"] + dm["chunk"] - 1) // dm["chunk"]):
+            for r in json.loads((SITE / f"ds/r/{c}.json").read_text(encoding="utf-8")):
+                if r[0] != 0 or not r[4].startswith("/") or len(r) < 8 or not r[7]:
+                    continue
+                text = texts.get(r[7])
+                if text is None:
+                    p = SITE / r[7].lstrip("/")
+                    text = p.read_text(encoding="utf-8") if p.exists() else ""
+                title = clean(r[1])
+                m = re.search(r" في (.+?) رقم \S+$", title)      # موضوع الدعوى، لا المحكمة ولا الرقم
+                about, got = m.group(1) if m else title, 0
+                start = 0
+                if "/ds/p/j/" not in r[7]:  # نصها كامل بوقائعه: يُبدأ من الأسباب إن عُرف موضعها
+                    m = REASONS.search(text)
+                    start = m.start() if m else len(text) // 2
+                for a, b in pieces(text[start:])[:MOST]:
+                    a, b = a + start, b + start
+                    body = clean(text[a:b])
+                    if len(body) < 120 or (k := h(body)) in seen:  # العبارات المكررة بنصها لا تدل على حكم بعينه
+                        continue
+                    seen.add(k)
+                    got += 1
+                    # المواضع بوحدات UTF-16 كما يعدها JavaScript، ولا رموز فوق النطاق الأساسي في النصوص إلا نادرًا
+                    f.write(json.dumps({"r": [r[4], title, clean(r[2]), r[7], len(text[:a].encode("utf-16-le")) // 2, len(text[a:b].encode("utf-16-le")) // 2], "e": f"{about}. {body}"}, ensure_ascii=False) + "\n")
+                n += got
+                rulings += got > 0
+    print(f"export: {n} مقطعًا من {rulings} حكمًا")
+
+
 def h(t):
     return hashlib.sha1(t.encode("utf-8")).hexdigest()[:16]
 
 
-def embed(url, key):
-    items = [json.loads(x) for x in (WORK / "items.jsonl").open(encoding="utf-8")]
-    cdir = WORK / "cache"
+def embed(url, key, name="items"):
+    items = [json.loads(x) for x in (WORK / f"{name}.jsonl").open(encoding="utf-8")]
+    cdir = WORK / CACHE[name]
     cdir.mkdir(parents=True, exist_ok=True)
     cache = {}
     for p in cdir.glob("*.npz"):
@@ -140,9 +204,10 @@ def embed(url, key):
     np.savez(cdir / "all.npz", k=np.array(used), v=np.stack([cache[k] for k in used]))
 
 
-def pack():
-    items = [json.loads(x) for x in (WORK / "items.jsonl").open(encoding="utf-8")]
-    z = np.load(WORK / "cache/all.npz")
+def pack(name="items"):
+    OUT = ROOT / "search" / {"items": "assets", "reasons": "reasons/assets"}[name]
+    items = [json.loads(x) for x in (WORK / f"{name}.jsonl").open(encoding="utf-8")]
+    z = np.load(WORK / CACHE[name] / "all.npz")
     cache = dict(zip(z["k"].tolist(), range(len(z["k"]))))
     V = z["v"].astype(np.float32)[[cache[h(i["e"])] for i in items]]
     V /= np.linalg.norm(V, axis=1, keepdims=True) + 1e-9
@@ -166,8 +231,8 @@ def pack():
         parts.append(f"v{c // 60000}.bin")
         (OUT / parts[-1]).write_bytes(Q[c:c + 60000].tobytes())
     (OUT / "p.bin").write_bytes(np.concatenate([mu.astype(np.float32), P.ravel()]).tobytes())
-    (OUT / "k.bin").write_bytes(bytes(0 if i["k"] == "l" else 1 for i in items))
-    rows = [[i["k"], i["t"], i["a"], i["u"], snip(i["s"], 200), i["x"], snip(i["st"], 160), *([i["n"]] if "n" in i else [])] for i in items]
+    (OUT / "k.bin").write_bytes(bytes(1 if i.get("k") == "d" else 0 for i in items))
+    rows = [i["r"] for i in items] if name == "reasons" else [[i["k"], i["t"], i["a"], i["u"], snip(i["s"], 200), i["x"], snip(i["st"], 160), *([i["n"]] if "n" in i else [])] for i in items]
     for c in range(0, len(rows), CHUNK):
         (OUT / "r" / f"{c // CHUNK}.json").write_text(json.dumps(rows[c:c + CHUNK], ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     ver = hashlib.sha1(Q.tobytes()[:1 << 20] + str(len(rows)).encode()).hexdigest()[:10]
@@ -176,11 +241,12 @@ def pack():
 
 if __name__ == "__main__":
     cmd = sys.argv[1] if len(sys.argv) > 1 else ""
+    name = "reasons" if sys.argv[-1] == "reasons" else "items"
     if cmd == "export":
-        export()
+        export_reasons() if name == "reasons" else export()
     elif cmd == "embed":
-        embed(sys.argv[2], sys.argv[3])
+        embed(sys.argv[2], sys.argv[3], name)
     elif cmd == "pack":
-        pack()
+        pack(name)
     else:
         sys.exit(__doc__)
