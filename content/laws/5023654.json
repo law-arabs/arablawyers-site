@@ -1,0 +1,118 @@
+{
+ "law": {
+  "id": 5023654,
+  "slug": "قواعد_برامج_التعليم_المهني_المستمر",
+  "titleAr": "قواعد برامج التعليم المهني المستمر",
+  "titleEn": null,
+  "descriptionAr": "نص قواعد برامج التعليم المهني المستمر كما نُشر في جريدة أم القرى بتاريخ 1445-2-24هـ الموافق 09-09-2023م، مرتبًا بالأبواب والمواد (9 مادة).",
+  "sourceUrl": "https://www.uqn.gov.sa/details?p=23654",
+  "uqnDate": "1445-2-24هـ (09-09-2023م)",
+  "sortOrder": 1097,
+  "updatedAt": "2026-12-28T10:59:11Z",
+  "importedFrom": "uqn"
+ },
+ "getSections": [],
+ "getChapters": [],
+ "getArticles": [
+  {
+   "id": 50236540001,
+   "lawId": 5023654,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 1,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "التعريفات\n1- يكون للألفاظ والعبارات الواردة في هذه القواعد المعاني المبيّنة أمام كل منها في المادة (الأولى) من نظام المقيّمين المعتمدين، الصادر بالمرسوم الملكي رقم (م/43) وتاريخ 9 /7/ 1433هـ، وتعديلاته، والمعاني المبينة أمام كل منها في المادة (الأولى) من اللائحة التنفيذية للنظام.\n2- يقصد بالألفاظ والعبارات الآتية -أينما وردت في هذه القواعد- المعاني المُوضَّحة أمام كلٍّ منها؛ ما لم يقتض السياق خلاف ذلك:\nالقواعد: قواعد برامج التعليم المهني المستمر.\nالسياسة: سياسة القواعد.\nالإدارة المختصة: الإدارة التي يصدر بتحديدها قرار من الرئيس التنفيذي.",
+   "notesAr": null
+  },
+  {
+   "id": 50236540002,
+   "lawId": 5023654,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 2,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "تهدف القواعد إلى التأكد من اكتساب الأعضاء المهارات المعرفية والفنية اللازمة لتحقيق الكفاءة المهنية، كما تهدف إلى زيادة الثقة لدى ممارس المهنة واكتساب الجدارات اللازمة لأداء جميع مهام التقييم المتخصصة.",
+   "notesAr": null
+  },
+  {
+   "id": 50236540003,
+   "lawId": 5023654,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 3,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "تحدد السياسة متطلبات التعليم المهني المستمر، بما يشمل أنواعه، والشروط الواجب توافرها فيه، والحد الأدنى المطلوب تحقيقه سنوياً، وآلية احتسابه وتوثيقه، وحالات الإعفاء، كما تضع السياسة آلية استرشادية ونماذج محددة لاستيفاء تلك المتطلبات، وذلك لكل فرع من فروع التقييم.",
+   "notesAr": null
+  },
+  {
+   "id": 50236540004,
+   "lawId": 5023654,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 4,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "يجب على أعضاء الهيئة الأساسيين -بدءاً من السنة التالية لسنة الحصول على العضوية- استيفاء متطلبات التعليم المهني المستمر، وتوثيق ذلك -بالوثائق الداعمة- في الأنظمة الإلكترونية الخاصة بالهيئة.",
+   "notesAr": null
+  },
+  {
+   "id": 50236540005,
+   "lawId": 5023654,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 5,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "للإدارة المختصة، وفق الإجراءات النظامية، إحالة المخالف لأحكام القواعد إلى لجنة النظر المنصوص عليها في المادة (الرابعة والثلاثين) من النظام.",
+   "notesAr": null
+  },
+  {
+   "id": 50236540006,
+   "lawId": 5023654,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 6,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "تعدّ الإدارة المختصة السياسة، وتُعتمد بقرار من الرئيس التنفيذي للهيئة.",
+   "notesAr": null
+  },
+  {
+   "id": 50236540007,
+   "lawId": 5023654,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 7,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "للإدارة المختصة الاستعانة بمن تراه في سبيل تطبيق القواعد ومتابعتها.",
+   "notesAr": null
+  },
+  {
+   "id": 50236540008,
+   "lawId": 5023654,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 8,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "تحلّ هذه القواعد محل قواعد برامج التعليم المهني المستمر، الصادرة بقرار المجلس رقم (2/ 33/م/21) وتاريخ 26 /2/ 1443هـ، وتلغي كل ما يتعارض معها من أحكام.",
+   "notesAr": null
+  },
+  {
+   "id": 50236540009,
+   "lawId": 5023654,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 9,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "تُنشر هذه القواعد في الجريدة الرسمية، ويعمل بها من تاريخ نشرها.",
+   "notesAr": null
+  }
+ ],
+ "getAttachments": []
+}

@@ -259,6 +259,7 @@ def import_id(uid, quiet=False, rules=False, first=False, anytitle=False, approv
         return f"رُفض ({title}): {err}"
     meta, data = build_law(lid, title, dates, secs, chaps, arts, url)
     (LAWS / f"{lid}.json").write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
+    (ROOT / f"content/orders/{uid}.json").unlink(missing_ok=True)  # صار له صفحة مبوبة في المكتبة
     idx.append(meta)
     INDEX.write_text(json.dumps(idx, ensure_ascii=False, indent=1), encoding="utf-8")
     return f"تم: {title} — {len(arts)} مادة"

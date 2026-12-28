@@ -53,6 +53,7 @@ AGENCIES = {  # المفتاح: (اسم الجهة، موقعها)
     "gac": ("الهيئة العامة للمنافسة", "https://gac.gov.sa"),
     "cst": ("هيئة الاتصالات والفضاء والتقنية", "https://www.cst.gov.sa"),
     "mim": ("وزارة الصناعة والثروة المعدنية", "https://www.mim.gov.sa"),
+    "uqn": ("جريدة أم القرى", "https://www.uqn.gov.sa"),
     "moh": ("وزارة الصحة", "https://www.moh.gov.sa"),
 }
 AR = re.compile(r"[\u0621-\u064A]{2,}")
