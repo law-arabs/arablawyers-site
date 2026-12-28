@@ -242,7 +242,11 @@
       '<p><button type="button" class="lnk danger del">حذف حسابي وبياناتي نهائيًا</button></p><p class="acc-msg" aria-live="polite"></p></div></section>';
     drawDesk();
     var amsg = box.querySelector('.acc-msg'), say = function (t) { amsg.textContent = t; };
-    box.querySelector('.out').onclick = function () { auth.signOut(); };
+    box.querySelector('.out').onclick = function () {
+      // نسخة برنامج المكتب للقراءة دون إنترنت، إن فُعّلت على هذا الجهاز، تُمحى مع الخروج
+      try { if (localStorage.getItem('of_off')) { localStorage.removeItem('of_off'); indexedDB.deleteDatabase('firestore/[DEFAULT]/' + firebase.app().options.projectId + '/main'); caches.delete('al-office'); } } catch (e) {}
+      auth.signOut();
+    };
     var nw = box.querySelector('.nw'); if (nw) nw.onchange = function () { setNews(nw.checked).then(function () { say(nw.checked ? 'أبشر، بيوصلك الجديد على بريدك.' : 'أوقفنا رسائل البريد.'); }).catch(function () { nw.checked = !nw.checked; say('ما انحفظ، جرّب مرة ثانية.'); }); };
     var vr = box.querySelector('.vr'); if (vr) vr.onclick = function () { user.sendEmailVerification().then(function () { vr.parentNode.textContent = 'أرسلنا لك رسالة التأكيد على بريدك.'; }).catch(function () { vr.parentNode.textContent = 'ما قدرنا نرسلها الحين، جرّب بعد شوي.'; }); };
     var q = box.querySelector('.acc-q'); if (q) q.oninput = function () { var v = q.value.trim().toLowerCase(); Array.prototype.forEach.call(box.querySelectorAll('.acc-law'), function (d) { d.hidden = v && d.getAttribute('data-q').indexOf(v) < 0; }); };
