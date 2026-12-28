@@ -139,6 +139,7 @@
       var st = [], u = 0, d = 0, sh = 0;
       for (var i = 0; i < M.c.length; i++) { var v = VL[M.c[i]]; d += (v & 31) << sh; if (v & 32) sh += 5; else { st.push(u); u += d; d = 0; sh = 0; } }
       M.st = st; M.sp = {}; M.split.forEach(function (k) { M.sp[k] = 1; }); M.sk = {}; M.skip.forEach(function (w) { M.sk[w] = 1; });
+      FX = M.fix || {}; M.lo = {}; unv(M.low || '').forEach(function (i) { M.lo[i] = 1; });
       M.nk = {}; (M.not || []).forEach(function (x) { M.nk[x] = 1; }); M.fm = {}; M.fam.forEach(function (f) { f.forEach(function (w) { M.fm[w] = f; }); });
       return M;
     }).catch(function () { Wp = null; return null; });
@@ -191,12 +192,21 @@
     });
   }
   function docOf(st, u) { var a = 0, b = st.length - 1; while (a < b) { var c = (a + b + 1) >> 1; if (st[c] <= u) a = c; else b = c - 1; } return a; }
+  // تركيب ثابت لا يُراد به معنى لفظه الأول («بناء على»، «الأمر الذي»): أسطر ~ في content/search-families.txt
+  var FX = {};
+  function fixed(a, b) {
+    a = norm(a); var f = FX[a] || (/^[وف]/.test(a) && FX[a.slice(1)]); if (!f) return false;
+    b = norm(b); return f[0].indexOf(b) > -1 || f[1].some(function (p) { return b.indexOf(p) === 0; });
+  }
+  // يطلب النموذج أو الدليل باسمه: فلا يتأخر عن الأحكام
+  function wantsForm(q) { return /(^| )(?:(?:ال)?نموذج|(?:ال)?نماذج|دليل|الدليل (?:ال)?(?:ارشادي|اجرايي)|(?:ال)?ارشادات|(?:ال)?اشتراطات|نشره)( |$)/.test(norm(q)); }
   /** يعيد {ids، sc، miss: {مستند: [كلمات لم ترد قرب الموضع]}، near: عدد ما جمعها كلها، keys} أو null إذا لم يصلح للبحث المتقارب */
   function near(q) {
     var RW = {}; q.split(/\s+/).forEach(function (w) { var k = toks(w)[0]; if (k && !RW[k]) RW[k] = w.replace(/[^ء-يa-zA-Z]+/g, ''); });
     var ts = toks(q); if (!ts.length || ts.some(function (w) { return /\d/.test(w); })) return Promise.resolve(null);
     return wmeta().then(function (M) {
       if (!M) return null;
+      var qw = q.trim().split(/\s+/), lo = wantsForm(q) ? {} : M.lo; ts = toks(qw.filter(function (w, i) { return !(qw[i + 1] && fixed(w, qw[i + 1])); }).join(' '));
       ts = ts.filter(function (w, i) { return !M.sk[w] && !(w.length > 3 && /^[وفبل]/.test(w) && M.sk[w.slice(1)]) && ts.indexOf(w) === i && !(w === 'اب' && /^و?ا?تس$/.test(ts[i - 1] || '')); }).slice(0, 12);
       if (!ts.length) return null;
       return Promise.all(ts.map(function (w) { return forms(M, w); })).then(function (F) {
@@ -227,10 +237,10 @@
           // القرب أولًا، ثم ورودها في العنوان، ثم تكرار اجتماعها في المستند
           sc[d] = 10 * e[1] / tot + 2 * in_t / tot + Math.min(e[2], 6) * 0.25;
         });
-        var by = function (a, b) { return sc[b] - sc[a] || a - b; };
+        var by = function (a, b) { return (lo[a] || 0) - (lo[b] || 0) || sc[b] - sc[a] || a - b; };
         ids.sort(by); some.sort(by); var nn = ids.length;
         var keys = F.map(function (f) { return f.keys; });
-        return { ids: ids.concat(some.slice(0, 200)), sc: sc, miss: miss, near: nn, more: Math.min(some.length, 200), partial: !nn && some.length > 0, ts: ts, keys: keys, idf: idf };
+        return { ids: ids.concat(some.slice(0, 200)), sc: sc, miss: miss, near: nn, more: Math.min(some.length, 200), partial: !nn && some.length > 0, ts: ts, keys: keys, idf: idf, lo: lo };
       });
     });
   }
@@ -242,8 +252,8 @@
     return -1;
   }
   function dense(t, ks, idf) {
-    var P = [], m, i = 0, memo = {}; WD.lastIndex = 0;
-    while ((m = WD.exec(t))) { var w = m[0], j = w in memo ? memo[w] : (memo[w] = which(w, ks)); if (j > -1) P.push([i, j, m.index, m.index + w.length]); i++; }
+    var P = [], m, i = 0, memo = {}, pw = ''; WD.lastIndex = 0;
+    while ((m = WD.exec(t))) { var w = m[0]; if (P.length && P[P.length - 1][0] === i - 1 && fixed(pw, w)) P.pop(); pw = w; var j = w in memo ? memo[w] : (memo[w] = which(w, ks)); if (j > -1) P.push([i, j, m.index, m.index + w.length]); i++; }
     var B = null;
     for (var a = 0; a < P.length; a++) {
       var seen = {}, c = 0, s = 0, pair = {};
@@ -281,9 +291,10 @@
           var ft = fate(x.sub); if (d && ft && ft.c === 'x') d.v *= 0.7; // أُلغي في الاستئناف: يتأخر ولا يُحذف
           var run = all.length > 1 && runOf((x.title || '') + ' ' + (x.text || x.snip || ''), all) === all.length;
           if (run) ex++;
-          b[top[k]] = (N.miss[top[k]] ? 0 : 100) + (run ? 20 : 0) + (d ? 10 * d.v / tot : 0) + N.sc[top[k]];
+          b[top[k]] = (N.miss[top[k]] ? 0 : 100) - (N.lo[top[k]] ? 200 : 0) + (run ? 20 : 0) + (d ? 10 * d.v / tot : 0) + N.sc[top[k]];
         });
         top.sort(function (a, c) { return b[c] - b[a] || a - c; });
+        N.lows = top.some(function (i) { return N.lo[i]; }) && top.some(function (i) { return !N.lo[i]; }); // نماذج وأدلة بعد الأحكام
         // الحكم الواحد تنشره البوابة أحيانًا مرتين: يُعرض مرة، ويُقدَّم ما ذُكر استئنافه
         var by = {}, seen = {}, cut = {}; rs.forEach(function (x, k) { by[top0[k]] = x; }); N.twin = {};
         top.forEach(function (i) {
@@ -332,7 +343,7 @@
   function esc(s) { return String(s || '').replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function mark(s, ts) {
     var t = esc(s); if (!ts.length) return t;
-    if (typeof ts[0] === 'object') return t.replace(/[ء-يً-ْـa-zA-Z]+/g, function (w) { return which(w, ts) > -1 ? '<mark>' + w + '</mark>' : w; });
+    if (typeof ts[0] === 'object') return t.replace(/[ء-يً-ْـa-zA-Z]+/g, function (w, at) { var nx = /^[^ء-ي]+([ء-يً-ْـ]+)/.exec(t.slice(at + w.length, at + w.length + 40)); return which(w, ts) > -1 && !(nx && fixed(w, nx[1])) ? '<mark>' + w + '</mark>' : w; });
     return t.replace(/[ء-يً-ْـ]+|[0-9٠-٩]+/g, function (w) {
       var n = norm(w), isd = /^\d+$/.test(n);
       if (!isd) n = stem(n);
@@ -355,8 +366,8 @@
     return (st > 0 ? '… ' : '') + t.slice(st, st + len) + (st + len < t.length ? ' …' : '');
   }
   // حالة الحكم في الاستئناف كما كتبتها tools/moj_full.py (FATE) في وصف النتيجة: تُعرض شارةً
-  var FT = { 'أُلغي في الاستئناف': 'x', 'أُلغي بعضه في الاستئناف': 'p', 'عُدّل في الاستئناف': 'p', 'أُيّد في الاستئناف': 'k', 'لم يُقبل الاستئناف': 'n', 'رُفض الاستئناف': 'n' };
-  function fate(sub) { var p = String(sub || '').split(' · '), l = p[p.length - 1]; return FT[l] ? { c: FT[l], t: l, sub: p.slice(0, -1).join(' · ') } : null; }
+  var FT = { 'أُلغي في الاستئناف': 'x', 'أُلغي بعضه في الاستئناف': 'p', 'عُدّل في الاستئناف': 'p', 'أُيّد في الاستئناف': 'k', 'لم يُقبل الاستئناف': 'n', 'رُفض الاستئناف': 'n', 'أُلغي وأُثبت صلح الطرفين': 'c', 'أُلغي وأُعيدت القضية إلى الدائرة': 'x' };
+  function fate(sub) { var p = String(sub || '').split(' · '), l = p[p.length - 1]; var c = FT[l] || (/^أُلغي وحُكم مجددًا/.test(l || '') ? (/بالإلزام$/.test(l) && p[p.length - 2] === 'إلزام' ? 'c' : 'x') : ''); return c ? { c: c, t: l, sub: p.slice(0, -1).join(' · ') } : null; }
   // صف نتيجة بصيغة صفحة البحث
   function row(x, ts, R) {
     var ms = R && R.miss && R.miss[x.i], ks = R && R.keys, tw = R && R.twin && R.twin[x.i], pt = false;
