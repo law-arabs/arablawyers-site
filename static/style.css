@@ -826,6 +826,7 @@ mark{background:#F7E3A8;color:inherit;border-radius:3px;padding:0 2px}
 .sres{display:grid;gap:10px}
 .sr{display:block;background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 18px;text-decoration:none;color:var(--ink);transition:.15s}
 .sr:hover{border-color:var(--gold);box-shadow:var(--sh)}
+.sr-m{display:block;margin-top:4px;font-size:12.5px;color:var(--muted)}
 .sr-h{display:block;font-size:13.5px;color:var(--muted);margin-bottom:4px}.sr-h b{color:var(--navy)}
 .sr-t{display:block;font-size:16px;line-height:1.95}
 #more-w{text-align:center;margin-top:18px}#more-w .btn{color:var(--navy)}
