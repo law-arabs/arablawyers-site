@@ -5,6 +5,7 @@
            python3 tools/agency_docs.py stats
 manifest.json قائمة: {"id","t","kind","no","h","g","pub","st","sec":[],"page","about","files":[{"name","url","path"}]}
   وللوثيقة التي تنشر الجهة نصها في صفحتها: "text":[فقرات] بدل "path"، و"src" وصف مصدر النص يظهر في الصفحة.
+    والفقرة التي تبدأ بـ"## " عنوان، والتي تبدأ بـ"|" صف جدول خلاياه مفصولة بـ"|".
   - path مسار الملف المنزّل (PDF أو Word)، وurl رابطه الرسمي، وpub تاريخ نشره في موقع الجهة (هجري) لا تاريخ صدوره، وgp مثله ميلادي.
   - "tbl":1 لملف كله جداول عقوبات: تُعرض صور صفحاته ونصه للبحث.
 القواعد:
@@ -60,6 +61,7 @@ AGENCIES = {  # المفتاح: (اسم الجهة، موقعها)
     "sfda": ("الهيئة العامة للغذاء والدواء", "https://www.sfda.gov.sa"),
     "mewa": ("وزارة البيئة والمياه والزراعة", "https://www.mewa.gov.sa"),
     "tga": ("الهيئة العامة للنقل", "https://www.tga.gov.sa"),
+    "gosi": ("المؤسسة العامة للتأمينات الاجتماعية", "https://www.gosi.gov.sa"),
 }
 AR = re.compile(r"[\u0621-\u064A]{2,}")
 HARAKA = re.compile(r"[\u064B-\u0652]")
@@ -98,7 +100,8 @@ def gstc_id(p):
 
 def body_text(d, search=False):
     """نص الوثيقة: المعروض وحده، أو معه القراءة الضوئية للبحث."""
-    return "\n".join("\n".join(p for p in f.get("text", []) + (f.get("ocr", []) if search else [])) for f in d["files"]).strip()
+    plain = lambda p: p[3:] if p.startswith("## ") else p.strip("|").replace("|", " ") if p.startswith("|") else p
+    return "\n".join("\n".join(plain(p) for p in f.get("text", []) + (f.get("ocr", []) if search else [])) for f in d["files"]).strip()
 
 
 # ---------- الاستخراج ----------

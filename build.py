@@ -1321,7 +1321,12 @@ def build_docs():
         for i, f in enumerate(F):
             h = f"<h2>{E(f['name'])}</h2>" if len(F) > 1 else ""
             if f.get("text"):
-                t = "".join(f"<p{' dir=ltr' if len(re.findall('[A-Za-z]', p)) > len(p) / 2 else ''}>{E(p)}</p>" for p in f["text"])
+                t = ""
+                for row, g_ in groupby(f["text"], key=lambda p: p.startswith("|")):  # "|" صف جدول، و"## " عنوان
+                    if row:
+                        t += '<table>' + "".join("<tr>" + "".join(f"<td>{E(c)}</td>" for c in p[1:].split("|")) + "</tr>" for p in g_) + "</table>"
+                    else:
+                        t += "".join(f"<h3>{E(p[3:])}</h3>" if p.startswith("## ") else f"<p{' dir=ltr' if len(re.findall('[A-Za-z]', p)) > len(p) / 2 else ''}>{E(p)}</p>" for p in g_)
                 parts.append(h + f'<div class="obody hkm">{LX.link(t, None) if LX else t}</div>')
             elif f.get("img"):
                 parts.append(h + '<div class="dpgs">' + "".join(
@@ -1420,7 +1425,7 @@ def build_circulars():
     y, mo, dd = map(int, J["checked"].split("-"))
     cr, crld = crumbs([("الرئيسية", "/"), ("فهرس التعاميم", None)])
     body = f"""{cr}<h1>فهرس التعاميم</h1>
-<p class="lead">{len(idx):,} تعميمًا، من البنك المركزي السعودي ووزارة العدل وهيئة السوق المالية، ومعها القرارات العامة لوزارة الموارد البشرية، برقم كل تعميم وتاريخه وموضوعه وحالته حيث تعلنها الجهة. ويفتح عنوان تعميم هيئة السوق المالية والقرار الوزاري نصه أو صور صفحاته هنا متى نُقل، ويفتح عنوان تعميم البنك المركزي نصه في موقعه.</p>
+<p class="lead">{len(idx):,} تعميمًا، من البنك المركزي السعودي ووزارة العدل وهيئة السوق المالية، ومعها القرارات العامة لوزارة الموارد البشرية، برقم كل تعميم وتاريخه وموضوعه وحالته حيث تعلنها الجهة. ويفتح عنوان تعميم وزارة العدل نصه هنا، وعنوان تعميم هيئة السوق المالية والقرار الوزاري نصه أو صور صفحاته متى نُقل، ويفتح عنوان تعميم البنك المركزي نصه في موقعه.</p>
 <div class="ofilt" role="search">
 <div class="ktabs" role="group" aria-label="الجهة">{chips}</div>
 <div class="orow">
