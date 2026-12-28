@@ -1,6 +1,6 @@
 // مسار الطلب: فحص الحجب ← خطة بحث ← استرجاع ← جواب ← تحقق (مع إعادة واحدة) ← حذف ما لم يثبت ← درجة السند.
 import "../../static/redact.js";
-import { ANSWER, ISSUES, ISSUES_SYSTEM, PLAN, PLAN_SYSTEM, ROUTE, ROUTE_SYSTEM, TASKS, TOOLS, sourceBlock, status } from "./prompts.js";
+import { ANSWER, GRADE, GRADE_SYSTEM, ISSUES, ISSUES_SYSTEM, PLAN, PLAN_SYSTEM, ROUTE, ROUTE_SYSTEM, TASKS, TOOLS, sourceBlock, status } from "./prompts.js";
 import { paragraphs } from "./partial.js";
 import { plainOk, problems, strength } from "./verify.js";
 
@@ -78,6 +78,14 @@ async function plan(llm, req) {
   } catch { return { terms: [], laws: [] }; } // البحث بألفاظ السائل يبقى متاحًا
 }
 
+/** يقدّر صلة كل حكم بالمسألة من موضعه في الأسباب (Library.best) */
+const grader = (llm) => async (issue, parts) => {
+  const r = await llm.json({ role: "plan", system: GRADE_SYSTEM, user: `<مسألة>\n${issue.slice(0, 1200)}\n</مسألة>\n${parts.map((p, i) => `<حكم رقم="${i + 1}">\n${p.slice(0, 1100)}\n</حكم>`).join("\n")}`, schema: GRADE, maxTokens: 6000, effort: "low" });
+  const out = parts.map(() => 0);
+  for (const { n, g } of r.grades || []) if (n >= 1 && n <= out.length) out[n - 1] = g;
+  return out;
+};
+
 const past = (req) => (req.history?.length ? `<محادثة_سابقة>\n${req.history.map((h) => `المستخدم: ${h.q.slice(0, 1500)}\nالمساعد: ${h.a.slice(0, 2500)}`).join("\n")}\n</محادثة_سابقة>` : "");
 // إن تعذر النموذج: أمر الكتابة ظاهر من فعله، وما سواه سؤال
 const VERB = /(?:^|\s)(?:ا?كتب|أكتب|اكتبي|أعد|اعد|أعدّ|جهز|جهّز|صغ|صُغ|حرر|حرّر|سوي?|سوّ|ابغى|أبغى|ابي|أبي|أريد|اريد)\s+(?:لي\s+|لنا\s+)?(?:ال)?(مذكر|لائح|صحيف|دعوى|إنذار|انذار|خطاب|عقد|اتفاقي|رأي|راي|اعتراض|استئناف)/;
@@ -143,19 +151,21 @@ export async function run(req, { library: base, llm, progress = () => {}, part, 
     if (req.task === "ask") {
       const q = { ...search, question: [...new Set([search.question, req.question])].join(" ").slice(0, 2400), near: [search.question, req.question] }, parts = (search.issues || []).filter((x) => x?.t).slice(0, 5);
       // السؤال الذي يجمع مسائل يُبحث مسألةً مسألة، وإلا غلبت ألفاظ إحداها على سائرها
-      sources = parts.length > 1 ? await library.issues(parts, q, { laws: 5, others: 1, max: req.detail ? 26 : 18, cases: req.detail ? 10 : 8 })
+      sources = parts.length > 1 ? await library.issues(parts, q, { laws: 5, others: 1, max: req.detail ? 26 : 18, cases: req.detail ? 10 : 8, grade: grader(llm) })
         : await library.retrieve(q, req.detail ? { laws: 12, judgments: 6, others: 5 } : {});
       if (parts.length < 2 && library.applied) {
         // أحكام طبّقت أقرب المواد إلى السؤال: صلتها أوثق مما وافق ألفاظه وحدها
         const have = new Set(sources.map((s) => s.url)), more = await library.applied(sources.filter((s) => s.kind === "article").slice(0, 3), { t: search.question, terms: search.terms }, 2);
         sources = [...sources, ...more.filter((s) => !have.has(s.url))].map((s, i) => ({ ...s, id: `S${i + 1}` }));
+        const best = library.reasons && (await library.best({ t: search.question, terms: search.terms }, sources.filter((s) => s.kind === "judgment"), grader(llm), req.detail ? 8 : 6));
+        if (best) sources = [...sources.filter((s) => s.kind !== "judgment"), ...best].map((s, i) => ({ ...s, id: `S${i + 1}` }));
       }
       // مواد رشحتها الخطة ولم يبلغها البحث: تُضم إن وُجدت في المكتبة ووافق نصها السؤال
       if (search.articles?.length && library.suggested) sources = [...sources, ...(await library.suggested(search.articles, q, sources))].map((s, i) => ({ ...s, id: `S${i + 1}` }));
     }
     else {
       const list = await issues(llm, req);
-      sources = list.length ? await library.issues(list, search) : await library.retrieve(search, { laws: 14, judgments: 4, others: 2 });
+      sources = list.length ? await library.issues(list, search, { grade: grader(llm) }) : await library.retrieve(search, { laws: 14, judgments: 4, others: 2 });
     }
   }
   // المحادثة المتصلة: أسانيد ما سبق تبقى متاحة لما يليه
