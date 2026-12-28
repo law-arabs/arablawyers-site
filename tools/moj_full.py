@@ -297,8 +297,13 @@ def _firms(t):
                     cut[b] = i
     for m in _AFTER.finditer(t):  # بعد صفة أو فعل حضور: وبحضور فلان الفلاني أمينًا للسر
         i = at.get(m.end())
-        if i is not None and NM.match(ws[i][0]) and (e := _run(t, ws, i)) >= 0 and not HADITH.search(t[max(0, m.start() - 40):ws[e][2] + 40]):
+        if i is not None and (NM.match(ws[i][0]) or ws[i][0] == "عبد") and (e := _run(t, ws, i)) >= 0 and not HADITH.search(t[max(0, m.start() - 40):ws[e][2] + 40]):
             cut.setdefault(i, e)
+    for i, (w, a, _) in enumerate(ws):  # اسم كامل بلقب أسرة معروف في المتن: فلان بن فلان العتيبي
+        if (NM.match(w) or w == "عبد") and (e := _run(t, ws, i)) >= 0:
+            q = [ws[k][0] for k in range(i, e + 1)]
+            if any(SUR.match(x) for x in q[1:]) and not (re.search("[أا]نصاري", q[-1]) and q[0] in ("جابر", "زيد", "أنس", "انس", "سعد")) and not HADITH.search(t[max(0, a - 60):ws[e][2] + 40]):
+                cut.setdefault(i, e)
     for m in re.finditer(r"\(\.\.\.\) +(?=[ء-ي])", t):  # بقية اسم حُجب أوله: (...) جزاء الحربي
         i = at.get(m.end())
         for k in range(1, 3):
