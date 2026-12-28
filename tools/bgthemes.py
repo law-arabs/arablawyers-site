@@ -97,8 +97,8 @@ def bg_svg(theme, w=1080, h=1350):
         paths, col, glow = THEMES[theme]
         defs, body = _icons([P[p] for p in paths], col, w, h, 2.6, glow)
     # dark veil keeps text legible
-    veil = (f'<linearGradient id="vb" x1="0" y1="0" x2="0" y2="1"><stop offset=".62" stop-color="#0B1B33" stop-opacity="0"/>'
-            f'<stop offset=".8" stop-color="#0B1B33" stop-opacity=".72"/><stop offset="1" stop-color="#0B1B33" stop-opacity=".85"/></linearGradient>'
-            f'<rect width="{w}" height="{h}" fill="#0B1B33" opacity=".15"/><rect width="{w}" height="{h}" fill="url(#vb)"/>')
+    veil = (f'<linearGradient id="vb" x1="0" y1="0" x2="0" y2="1"><stop offset=".62" stop-color="#042C4A" stop-opacity="0"/>'
+            f'<stop offset=".8" stop-color="#042C4A" stop-opacity=".72"/><stop offset="1" stop-color="#042C4A" stop-opacity=".85"/></linearGradient>'
+            f'<rect width="{w}" height="{h}" fill="#042C4A" opacity=".15"/><rect width="{w}" height="{h}" fill="url(#vb)"/>')
     return (f'<svg class="bgart" viewBox="0 0 {w} {h}" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">'
             f'<defs>{defs}</defs>{body}{veil}</svg>')

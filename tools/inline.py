@@ -66,11 +66,11 @@ def head(f, w, h):
 @font-face{{font-family:Cairo;font-weight:600;src:url(data:font/woff2;base64,{f['l6']});unicode-range:U+0000-00FF}}
 *{{box-sizing:border-box}}
 body{{margin:0;width:{w}px;height:{h}px;overflow:hidden;position:relative;font-family:Cairo;color:#fff;
-background:radial-gradient(circle at 85% 10%,rgba(230,200,127,.16),transparent 45%),linear-gradient(135deg,#0A1730,#132B52 60%,#1C3A6B)}}
+background:radial-gradient(circle at 85% 10%,rgba(217,179,106,.16),transparent 45%),linear-gradient(135deg,#042C4A,#06375A 60%,#0B4470)}}
 .bgart{{position:absolute;inset:0;width:100%;height:100%;opacity:.9}}
-.frame{{position:absolute;inset:14px;border:2px solid rgba(201,162,77,.55);border-radius:8px;z-index:5}}
-.brand{{position:absolute;left:40px;bottom:30px;z-index:6;font-size:18px;color:#E6C87F;font-weight:600}}
-.gold{{background:linear-gradient(135deg,#F0D795,#C9A24D 45%,#A57A28);-webkit-background-clip:text;background-clip:text;color:transparent}}
+.frame{{position:absolute;inset:14px;border:2px solid rgba(184,142,62,.55);border-radius:8px;z-index:5}}
+.brand{{position:absolute;left:40px;bottom:30px;z-index:6;font-size:18px;color:#D9B36A;font-weight:600}}
+.gold{{background:linear-gradient(135deg,#E8CF98,#B88E3E 45%,#8F6C2C);-webkit-background-clip:text;background-clip:text;color:transparent}}
 </style></head><body>"""
 
 
@@ -106,17 +106,17 @@ def summary_html(a, f, cut):
     return head(f, 1200, H) + f"""<style>
 .wrap{{position:absolute;inset:44px 48px 40px;z-index:3;display:flex;flex-direction:column}}
 .top{{display:flex;align-items:center;gap:16px}}
-.kick{{font-size:22px;color:#E6C87F;font-weight:600}}
+.kick{{font-size:22px;color:#D9B36A;font-weight:600}}
 h1{{font-size:46px;margin:0;line-height:1.3}}
-.sub{{font-size:22px;color:#C8D1E2;margin:6px 0 0;font-weight:600;max-width:1000px;line-height:1.5}}
+.sub{{font-size:22px;color:#E4DACD;margin:6px 0 0;font-weight:600;max-width:1000px;line-height:1.5}}
 ul{{list-style:none;padding:0;margin:26px 0 0;display:grid;grid-template-columns:{cols};grid-auto-rows:{"auto" if numbered else "1fr"};gap:{12 if numbered else 18}px;{"" if numbered else "flex:1"}}}
-li{{display:flex;gap:16px;align-items:{"center" if numbered else "flex-start"};background:rgba(10,23,48,.72);border:1px solid rgba(201,162,77,.45);border-radius:16px;padding:18px 20px}}
-.n{{flex:none;width:52px;height:52px;border-radius:50%;background:linear-gradient(135deg,#F0D795,#C9A24D 45%,#A57A28);color:#0A1730;font-weight:800;font-size:28px;display:flex;align-items:center;justify-content:center}}
-li b{{display:block;font-size:{26 if not numbered else 0}px;color:#F0D795;line-height:1.35}}
-li p{{margin:{4 if not numbered else 0}px 0 0;font-size:{21 if not numbered else 25}px;line-height:1.55;color:#E8ECF4;font-weight:600}}
+li{{display:flex;gap:16px;align-items:{"center" if numbered else "flex-start"};background:rgba(4,44,74,.72);border:1px solid rgba(184,142,62,.45);border-radius:16px;padding:18px 20px}}
+.n{{flex:none;width:52px;height:52px;border-radius:50%;background:linear-gradient(135deg,#E8CF98,#B88E3E 45%,#8F6C2C);color:#042C4A;font-weight:800;font-size:28px;display:flex;align-items:center;justify-content:center}}
+li b{{display:block;font-size:{26 if not numbered else 0}px;color:#E8CF98;line-height:1.35}}
+li p{{margin:{4 if not numbered else 0}px 0 0;font-size:{21 if not numbered else 25}px;line-height:1.55;color:#F3EEE6;font-weight:600}}
 .who{{position:absolute;left:44px;top:40px;z-index:6;display:flex;align-items:center;gap:12px;direction:rtl}}
-.who img{{width:76px;height:76px;border-radius:50%;object-fit:cover;background:#0A1730;border:2px solid #C9A24D}}
-.who span{{font-size:18px;color:#E6C87F;font-weight:800;line-height:1.3}}.who small{{display:block;color:#C8D1E2;font-weight:600;font-size:14px}}
+.who img{{width:76px;height:76px;border-radius:50%;object-fit:cover;background:#042C4A;border:2px solid #B88E3E}}
+.who span{{font-size:18px;color:#D9B36A;font-weight:800;line-height:1.3}}.who small{{display:block;color:#E4DACD;font-weight:600;font-size:14px}}
 </style>{bg_svg(th, 1200, H)}<div class="frame"></div>
 <div class="who"><span>{name}<small>{BRAND if a.get("jurisdiction") == "eg" else BRAND + " · 0533349886"}</small></span><img src="data:image/png;base64,{LOGO}"></div>
 <div class="wrap"><div class="kick">{html.escape(CATS.get(a.get('category'), ''))}</div><h1 class="gold">{ttl}</h1>
@@ -135,14 +135,14 @@ def banner_html(a, f, heading, idx):
     fs = 54 if n < 28 else 46 if n < 42 else 38
     return head(f, 1200, 420) + f"""<style>
 .ic{{position:absolute;right:70px;top:50%;transform:translateY(-50%);width:230px;height:230px;border-radius:50%;z-index:3;
-background:radial-gradient(circle at 35% 30%,#1C3A6B,#0A1730);border:4px solid #C9A24D;box-shadow:0 0 0 14px rgba(201,162,77,.14),0 18px 40px rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center}}
+background:radial-gradient(circle at 35% 30%,#0B4470,#042C4A);border:4px solid #B88E3E;box-shadow:0 0 0 14px rgba(184,142,62,.14),0 18px 40px rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center}}
 .ic svg{{width:140px;height:140px;fill:none;stroke:url(#gg);stroke-width:9;stroke-linecap:round;stroke-linejoin:round}}
 .tx{{position:absolute;right:340px;left:60px;top:50%;transform:translateY(-50%);z-index:3}}
-.lab{{display:inline-block;background:linear-gradient(135deg,#F0D795,#C9A24D 45%,#A57A28);color:#0A1730;font-weight:800;font-size:22px;padding:2px 20px;border-radius:999px}}
+.lab{{display:inline-block;background:linear-gradient(135deg,#E8CF98,#B88E3E 45%,#8F6C2C);color:#042C4A;font-weight:800;font-size:22px;padding:2px 20px;border-radius:999px}}
 h2{{font-size:{fs}px;line-height:1.4;margin:14px 0 0;font-weight:800;text-shadow:0 2px 14px rgba(0,0,0,.4)}}
-.bar{{width:110px;height:5px;border-radius:3px;background:linear-gradient(90deg,#A57A28,#F0D795);margin-top:16px}}
+.bar{{width:110px;height:5px;border-radius:3px;background:linear-gradient(90deg,#8F6C2C,#E8CF98);margin-top:16px}}
 </style>{bg_svg(th, 1200, 420)}<div class="frame"></div>
-<div class="ic"><svg viewBox="0 0 200 200"><defs><linearGradient id="gg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F0D795"/><stop offset=".5" stop-color="#C9A24D"/><stop offset="1" stop-color="#A57A28"/></linearGradient></defs>{icon}</svg></div>
+<div class="ic"><svg viewBox="0 0 200 200"><defs><linearGradient id="gg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#E8CF98"/><stop offset=".5" stop-color="#B88E3E"/><stop offset="1" stop-color="#8F6C2C"/></linearGradient></defs>{icon}</svg></div>
 <div class="tx"><span class="lab">{lab}</span><h2>{html.escape(plain(heading))}</h2><div class="bar"></div></div>
 <div class="brand">{brand_line(a)}</div></body></html>"""
 
