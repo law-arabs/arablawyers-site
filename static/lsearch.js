@@ -237,7 +237,7 @@
           if (my !== seq) return;
           var hd = dd && dd[1].length ? '<div class="lsg"><b>الأحكام والأوامر والتعاميم</b>' + dd[1].map(function (x) { return '<a href="' + esc(x.url) + '"' + (x.ext ? ' target="_blank" rel="noopener nofollow"' : '') + '><span class="lk">' + esc(x.type) + '</span><span><em>' + DS.mark(x.title, dd[0].ts) + '</em>' + DS.mark(x.sub, dd[0].ts) + '</span></a>'; }).join('') + '</div>' : '';
           var dall = dd && dd[0].ids.length > 4 ? '<a class="lall" href="/search?q=' + encodeURIComponent(q) + '">كل الأحكام والأوامر المطابقة (' + dd[0].ids.length.toLocaleString('ar') + ') ←</a>' : '';
-          var ha = rs.length ? '<div class="lsg"><b>في نصوص المواد</b>' + rs.map(function (x) { return '<a href="' + url(x.L, x.a) + '"><span class="lk">م ' + esc(x.lab) + '</span><span><em>' + esc(x.L[1]) + badge(x.L) + '</em>' + snip(x.body, res.ts, 110) + '</span></a>'; }).join('') + '</div>' : '';
+          var ha = rs.length ? '<div class="lsg"><b>في نصوص المواد</b>' + rs.map(function (x) { return '<a href="' + url(x.L, x.a) + '"><span class="lk">' + (/^\d/.test(x.lab) ? 'م ' + esc(x.lab) : '§') + '</span><span><em>' + esc(x.L[1]) + badge(x.L) + '</em>' + snip(x.body, res.ts, 110) + '</span></a>'; }).join('') + '</div>' : '';
           var all = '<a class="lall" href="/search?q=' + encodeURIComponent(q) + '">عرض كل النتائج' + (res.ids.length ? ' (' + res.ids.length.toLocaleString('ar') + ' مادة)' : '') + ' ←</a>';
           var numq = /[0-9٠-٩]{4,}/.test(q);
           var ai = asks(q) ? '<div class="lsg"><b>المساعد النظامي</b><a href="' + askUrl(q) + '"><span class="lk">ذكاء اصطناعي</span><span><em>اسأل المساعد هذا السؤال</em>جواب من نصوص الأنظمة والأحكام بروابطها</span></a></div>' : '';

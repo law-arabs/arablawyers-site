@@ -5,6 +5,7 @@
 إضافة مقال جديد: أنشئ ملفًا في content/articles/<slug>.md بالرأس نفسه المستخدم في بقية المقالات.
 """
 import collections, gzip, html, importlib.util, json, os, re, shutil, datetime
+from itertools import groupby
 from pathlib import Path
 from urllib.parse import quote, unquote
 import markdown
@@ -184,7 +185,7 @@ NAV_MENU = [("/", "الرئيسية"),
                          ("/commercial/", "المركز التجاري", "المواد والأحكام والمهل والنماذج"),
                          ("/evidence/", "مركز الإثبات", "مواد الإثبات وتطبيقاتها القضائية"),
                          ("/labor/", "المركز العمالي", "نظام العمل والمهل والحاسبات"),
-                         ("/ports/", "مركز الموانئ", "لوائح هيئة الموانئ وتعاميمها")]),
+                         ("/ports/", "مركز الموانئ", "نصوص لوائح الموانئ وتعاميمها")]),
             ("عن المحامي", [("/about", "عن المحامي", "الشركة والمحامي المسؤول والترخيص"),
                             ("/articles/", "الكبسولات القانونية", "مقالات توعوية من إعداد الفريق"),
                             ("/categories/", "التصنيفات", "الكبسولات مرتبة بالموضوع")])]
@@ -758,8 +759,19 @@ def law_status(L):
     elif L.get("importedFrom") == "moj":
         rows.append(f'<li><b>المصدر:</b> <a href="{E(L["sourceUrl"])}" rel="nofollow noopener" target="_blank">البوابة القانونية لوزارة العدل</a>، منقول كما تنشره البوابة'
                     + (f' ({E(L["mojIssuance"])}' + (f' بتاريخ {E(L["mojIssueDate"])}' if L.get("mojIssueDate") else "") + ")" if L.get("mojIssuance") else "") + ".</li>")
+    elif L.get("importedFrom") == "tga":
+        rows.append(f'<li><b>المصدر:</b> <a href="{E(L["sourceUrl"])}" rel="nofollow noopener" target="_blank">صفحة الوثيقة في موقع الهيئة العامة للنقل</a>، منقول كما نُشر دون تعديل'
+                    + (f' ({E(L["boeDecree"])})' if L.get("boeDecree") else "؛ ولا تذكر الصفحة رقم قرار الاعتماد ولا تاريخه") + ".</li>")
+    elif L.get("importedFrom") == "mawani":
+        rows.append(f'<li><b>المصدر:</b> <a href="{E(L["sourceUrl"])}" rel="nofollow noopener" target="_blank">صفحة الوثيقة في موقع الهيئة العامة للموانئ</a>، منقول كما نُشر دون تعديل'
+                    + (f' ({E(L["boeDecree"])})' if L.get("boeDecree") else "") + ".</li>")
+        rows.append(f'<li><b>أصل الوثيقة:</b> <a href="{E(L["pdfUrl"])}" rel="nofollow noopener" target="_blank">الملف الأصلي (PDF)</a>. لا تُظهر صفحة الهيئة أرقام كثير من البنود والفقرات، '
+                    'فتُعرض هنا نقاطًا دون ترقيم؛ ويُرجع إلى الملف الأصلي في رقم الفقرة قبل الاستشهاد بها، وفي النماذج والأشكال المصورة.</li>')
     else:
         rows.append("<li><b>المصدر:</b> نسخة من أرشيف الموقع.</li>")
+    for k, lab in (("noteAr", "ملاحظة"), ("effectAr", "النفاذ")):
+        if L.get(k):
+            rows.append(f"<li><b>{lab}:</b> {E(L[k])}</li>")
     if L.get("updatedAt"):
         rows.append(f"<li><b>آخر تحديث للنسخة في المكتبة:</b> {ardate(L['updatedAt'])}م.</li>")
     ts = L.get("textStatus")
@@ -770,6 +782,10 @@ def law_status(L):
         rows.append("<li><b>التعديلات:</b> صدرت تعديلات لاحقة لا يتضمنها النص المعروض (روابطها أعلاه)، فلا يُستند إلى المواد المعدلة قبل الرجوع إليها.</li>")
     elif later:
         rows.append("<li><b>التعديلات:</b> النص هو نص الإصدار المنشور، ولا يتضمن ما صدر بعده من تعديل بـ" + later + "؛ فلا يُستند إلى المواد المعدلة قبل الرجوع إليه.</li>")
+    elif L.get("importedFrom") == "tga":
+        rows.append("<li><b>التعديلات:</b> النص هو ما كان منشورًا في موقع الهيئة العامة للنقل يوم النقل، ولا يتضمن ما قد يصدر بعده.</li>")
+    elif L.get("importedFrom") == "mawani":
+        rows.append("<li><b>التعديلات:</b> النص هو الإصدار الذي كان منشورًا في موقع الهيئة يوم النقل، ولا يتضمن ما قد يصدر بعده؛ وراجع <a href='/ports/#tamim'>تعاميم الهيئة</a> المتصلة بموضوعه.</li>")
     elif uqn:
         rows.append("<li><b>التعديلات:</b> النص هو نص الإصدار المنشور، ولا يتضمن ما قد يصدر بعده من تعديلات.</li>")
     else:
@@ -825,6 +841,20 @@ def law_title(t):
 
 def para(t):
     return "<br>".join(E(x.strip()) for x in (t or "").strip().split("\n") if x.strip())
+
+
+def rich(blocks, X):
+    """نص له بنية في مصدره (tools/import_mawani.py): عناوين وفقرات وبنود متداخلة وجداول. X يضيف روابط الإحالات."""
+    out, cells = [], lambda r: "".join(
+        f'<{t}{f" colspan={c[1]}" if c[1] > 1 else ""}{f" rowspan={c[2]}" if c[2] > 1 else ""}>{para(c[3])}</{t}>' for c in r for t in ["th" if c[0] else "td"])
+    for k, g in groupby(blocks, key=lambda b: b[0]):
+        if k == "i":
+            out.append('<ul class="rl">' + "".join(f'<li{f" class=l{min(b[1], 3)}" if b[1] else ""}>{f"<b class=rn>{b[3]}.</b> " if len(b) > 3 and b[3] else ""}{X(para(b[2]))}</li>' for b in g) + "</ul>")
+        elif k == "t":
+            out += ['<div class="tw rt" tabindex="0" role="region" aria-label="جدول"><table>' + "".join(f"<tr>{cells(r)}</tr>" for r in b[1]) + "</table></div>" for b in g]
+        else:
+            out += [f'<p{" class=rh" if k == "h" else ""}>{X(para(b[1]))}</p>' for b in g]
+    return "".join(out)
 
 
 _XR_HEAD = re.compile(r"الماد[ةه]\s+")
@@ -1637,7 +1667,7 @@ def main():
         lawnums[d["meta"]["slug"]] = nums
         _m = d["meta"]
         _lbl = {"boe": "هيئة الخبراء بمجلس الوزراء", "uqn": "جريدة أم القرى", "ncar": "المركز الوطني للوثائق والمحفوظات",
-                "moj": "البوابة القانونية لوزارة العدل", "pdf": _m.get("pdfPublisher") or "موقع الجهة المصدرة"}.get(_m.get("importedFrom"))
+                "moj": "البوابة القانونية لوزارة العدل", "mawani": "الهيئة العامة للموانئ", "tga": "الهيئة العامة للنقل", "pdf": _m.get("pdfPublisher") or "موقع الجهة المصدرة"}.get(_m.get("importedFrom"))
         if _lbl and _m.get("sourceUrl"):
             lawsrc[_m["slug"]] = (_m["sourceUrl"], _lbl)
     # ---------- الربط بين الوثائق: النظام الأم واللوائح، والإحالات إلى مواد وثائق أخرى ----------
@@ -1901,7 +1931,7 @@ def main():
                 body_html = f"<p>{orig_html}</p>"
                 notes += '<div class="notes amend"><b>' + ("حاشية هيئة الخبراء على المادة" if boe and x.get("amendAr") else "حكم متصل بالمادة من قرار لاحق") + '</b><small> (لا تغيّر نص المادة أعلاه):</small><br>' + para(notes_of(x)) + "</div>" + (amend_source({}, x.get("amendLaterSrc")) if x.get("amendLater") else "")
             else:
-                body_html = f"<p>{orig_html}</p>"
+                body_html = rich(x["blocks"], X) if x.get("blocks") else f"<p>{orig_html}</p>"
                 if notes_of(x):
                     badge = ' <span class="abadge">معدّلة</span>'
                     why = ("لم تنشر الهيئة نص التعديل في هذا الموضع" if (cs.get("why") or "").startswith("الحاشية تذكر") else "لم يتيسر دمجه بيقين")
@@ -1976,16 +2006,17 @@ def main():
         if "الإفلاس" in L["slug"]:
             lcta = '<a class="toolcta" href="/bankruptcy/">دليل الإفلاس: الإجراءات السبعة وحقوق المدين والدائن، وأداة اختيار الإجراء المناسب ←</a>'
         kind_l = L.get("boeKind") or law_kind(title)
+        nunits = f'{L["unitCount"]} {L["unitAr"]}' if L.get("unitAr") else f"{len(arts_l)} مادة"  # المقدمة والملاحق لا تُعد مواد
         n_prec = sum(len(v) for v in precs.get(L["slug"], {}).values())
         vt = re.sub(r"<[^>]+>", "", vtag(L["id"]))
-        dmeta = ('<div class="dmeta">' + f'<span class="dm-k">{E(KIND_LABEL[kind_l])}</span><span>{len(arts_l)} مادة</span>'
+        dmeta = ('<div class="dmeta">' + f'<span class="dm-k">{E(KIND_LABEL[kind_l])}</span><span>{nunits}</span>'
                  + (f'<span>{n_prec:,} حكمًا قضائيًا مرتبطًا</span>' if n_prec else '')
                  + (f'<span>{nmerged} مادة معدّلة مدموجة</span>' if nmerged else '')
                  + (f'<span class="dm-w">{E(vt)}</span>' if vt else '<span class="dm-ok">لم نقف على ما يلغيه</span>') + '</div>')
         toc_h = ('<details class="toc" open><summary>فهرس الأبواب</summary><ol>' + ''.join(toc) + '</ol></details>') if toc else ''
         body = f"""{cr}<h1>{E(title)}</h1><p class="lead">{E(L.get('descriptionAr') or '')}</p>{dmeta}
 <div class="dview"><aside class="dside" aria-label="بطاقة الوثيقة"><div class="dsin">
-<details class="dcard" open><summary class="dck">بطاقة الوثيقة وحالة النص</summary><ul class="info">{''.join(info)}<li><b>عدد المواد المعروضة:</b> {len(arts_l)}</li></ul>{src}{law_status(L2)}</details>
+<details class="dcard" open><summary class="dck">بطاقة الوثيقة وحالة النص</summary><ul class="info">{''.join(info)}<li><b>{'المعروض' if L.get('unitAr') else 'عدد المواد المعروضة'}:</b> {nunits if L.get('unitAr') else len(arts_l)}</li></ul>{src}{law_status(L2)}</details>
 {toc_h}
 {share(SITE + "/saudi-laws/" + enc(L['slug']), title, "شارك:")}
 </div></aside><div class="dmain">{law_validity(L)}{lcta}
@@ -2002,7 +2033,7 @@ def main():
             ld.update({"isAccessibleForFree": False, "hasPart": {"@type": "WebPageElement", "isAccessibleForFree": False, "cssSelector": ".gated"}})
         write(path, page(path, L.get("seoTitle") or title, body, desc, jsonld=[ld, crld]), (L.get("updatedAt") or "")[:10] or None)
         kind = L.get("boeKind") or law_kind(title)
-        lcard_list.append(f'<a class="card law-c" data-k="{KIND_KEY[kind]}" data-t="{E(title)}" href="{enc(path)}"><span class="ph-i">§</span><h3>{E(title)}</h3><p>{E((L.get("descriptionAr") or "")[:160])}</p><span class="tags"><span class="tag">{len(arts_l)} مادة</span><span class="tag kt">{KIND_LABEL[kind]}</span>{vtag(L["id"])}</span></a>')
+        lcard_list.append(f'<a class="card law-c" data-k="{KIND_KEY[kind]}" data-t="{E(title)}" href="{enc(path)}"><span class="ph-i">§</span><h3>{E(title)}</h3><p>{E((L.get("descriptionAr") or "")[:160])}</p><span class="tags"><span class="tag">{nunits}</span><span class="tag kt">{KIND_LABEL[kind]}</span>{vtag(L["id"])}</span></a>')
         lfold.setdefault(L.get("boeFolder") or guess_folder(title), []).append(lcard_list[-1])
     otops = sorted({t for f in (ROOT / "content/orders").glob("*.json") for t in json.loads(f.read_text(encoding="utf-8")).get("topics") or []})
     (OUT / "data/topics.json").write_text(json.dumps({"folders": sorted(f for f in lfold if f != PDF_FOLDER), "topics": otops}, ensure_ascii=False), encoding="utf-8")
@@ -3470,7 +3501,7 @@ FS.concat(['fsort']).forEach(function(id){document.getElementById(id).addEventLi
 document.getElementById('freset').addEventListener('click',function(){FS.concat(['fy1','fy2','fsort']).forEach(function(id){document.getElementById(id).value='';});applyF();});
 function n(s){return (s||'').replace(/[ً-ْـ]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').toLowerCase();}
 function site(v){var w=n(v).split(/\s+/).filter(Boolean);if(!w.length)return[];return D.filter(function(x){var h=n(x.t+' '+x.d+' '+x.c);return w.every(function(k){return h.indexOf(k)>-1;});});}
-function more(){var ids=RV.slice(shown,shown+20);shown+=ids.length;S.rows(ids,R.ts).then(function(rows){rl.insertAdjacentHTML('beforeend',rows.map(function(x){return '<a class="sr" href="'+S.url(x.L,x.a)+'"><span class="sr-h"><b>المادة ('+S.esc(x.lab)+')</b> · '+S.esc(x.L[1])+(x.title?' · '+S.esc(x.title):'')+'</span><span class="sr-t">'+S.snip(x.body,R.ts,260)+'</span></a>';}).join(''));mw.hidden=shown>=RV.length||tab!=='law';});}
+function more(){var ids=RV.slice(shown,shown+20);shown+=ids.length;S.rows(ids,R.ts).then(function(rows){rl.insertAdjacentHTML('beforeend',rows.map(function(x){return '<a class="sr" href="'+S.url(x.L,x.a)+'"><span class="sr-h"><b>'+(/^\\d/.test(x.lab)?'المادة ('+S.esc(x.lab)+')':S.esc(x.lab))+'</b> · '+S.esc(x.L[1])+(x.title?' · '+S.esc(x.title):'')+'</span><span class="sr-t">'+S.snip(x.body,R.ts,260)+'</span></a>';}).join(''));mw.hidden=shown>=RV.length||tab!=='law';});}
 var LK={'أساسي':'نظام أساسي','نظام':'نظام','لائحة':'لائحة','تنظيم':'تنظيم'};
 function lstat(li){var c=LC&&LC[li]||{};if(c.lx&&c.lx[0]==='ملغى')return 'ملغى';if(c.st)return c.st==='ساري'?'ساري':c.st;return 'غير محدد';}
 function applyL(){if(!R)return;var my3=seq;Promise.all([S.meta(),LC?null:fetch('/ls/c/meta.json').then(function(r){return r.ok?r.json():[];}).then(function(d){LC=d;}).catch(function(){LC=[];})]).then(function(z){if(my3!==seq)return;var M=z[0],k=document.getElementById('lk').value,l=document.getElementById('ll').value,st=document.getElementById('lst').value;

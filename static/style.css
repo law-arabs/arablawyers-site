@@ -2016,3 +2016,8 @@ b,strong{font-weight:700}
 body:has(.al-dock) .sc-btn{bottom:150px}
 body:has(.sc-btn) .foot{padding-bottom:88px} /* لا يغطي الزر روابط آخر الصفحة */
 @media print{.sc-btn,.sc{display:none!important}}
+/* نص له جداول وبنود من مصدره (وثائق الموانئ، build.py: rich) */
+.abody p,.abody .rh,.abody .rl li{overflow-wrap:anywhere}.abody .rh{font-weight:700;color:var(--navy);margin:.9em 0 .3em}.abody .rl{margin:.3em 0;padding-inline-start:1.2em}.abody .rl li{margin:.25em 0}.abody .rl .l1{margin-inline-start:1.2em}.abody .rl .l2{margin-inline-start:2.4em}.abody .rl .l3{margin-inline-start:3.6em}
+.rt{margin:.7em 0;border:1px solid var(--line);border-radius:8px}.rt table{border-collapse:collapse;width:100%;font-size:14px;line-height:1.7}.rt td,.rt th{border:1px solid var(--line);padding:6px 9px;text-align:right;vertical-align:top;min-width:5.5em}.rt th{background:rgba(201,162,77,.13);color:var(--navy)}.rt:focus-visible{outline:2px solid var(--gold)}
+.abody .rl li:has(>.rn){list-style:none}.abody .rn{color:var(--navy);font-weight:700}
+.pdfl{font-size:13px;white-space:nowrap;margin-inline-start:6px}
