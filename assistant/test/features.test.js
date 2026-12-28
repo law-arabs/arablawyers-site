@@ -27,6 +27,9 @@ test("دراسة القضية: للمحامي وحده، بأقسامها ودر
   assert.equal(stopped.task, "study"); assert.equal(stopped.sections, undefined);
   const r = await run(validate({ task: "auto", question: "ادرس لي هذه القضية قبل رفعها: فصلتني الشركة بلا سبب" }), { library, llm });
   assert.equal(r.draft, true); assert.equal(r.sections[0].paragraphs[0].tag, "high");
+  // من لا تُتاح له: من روى واقعته يُجاب جوابًا عامًا ولا يُرد
+  const pub = await run(validate({ task: "auto", question: "فصلتني الشركة بلا سبب، ما موقفي؟" }), { library, llm: mock({ plan: { task: "study" }, write: (u) => ({ sections: [{ heading: "", kind: "main", paragraphs: [par(u)] }] }) }), study: false, gate: async (t) => (isPro(t) ? { status: "needs_plan" } : null) });
+  assert.equal(pub.task, "ask"); assert.equal(pub.status, "answered");
 });
 test("البحث التفصيلي: يقسم السؤال إلى مسائله، ولا يعمل إلا مع deep وdetail معًا", async () => {
   const go = async (detail, deep) => { const llm = mock({ issues: [ISSUE, { ...ISSUE, t: "ميعاد دعوى العامل بعد انتهاء العلاقة", articles: [] }], write: (u) => ({ sections: [{ heading: "", kind: "main", paragraphs: [par(u)] }] }) });
