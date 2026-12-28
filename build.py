@@ -1013,7 +1013,7 @@ if(b.classList.contains('s-app')&&navigator.share){navigator.share({title:t,text
 
 
 # ---------- الأوامر والتعاميم (من جريدة أم القرى) ----------
-ORDER_TYPES = ["أمر ملكي", "مرسوم ملكي", "أمر سامي", "قرار مجلس الوزراء", "قرار وزاري", "قرار مجالس وهيئات", "قرار إداري", "تعميم", "اتفاقية"]
+ORDER_TYPES = ["أمر ملكي", "مرسوم ملكي", "أمر سامي", "قرار مجلس الوزراء", "قرار وزاري", "قرار مجالس وهيئات", "قرار إداري", "تعميم", "لائحة أو قواعد", "اتفاقية", "مذكرة تفاهم"]
 NCAR = "المركز الوطني للوثائق والمحفوظات"
 
 
@@ -1291,13 +1291,13 @@ def build_docs():
     D = AD.everything()
     if not D:
         return
-    day = lambda d: _hkey(d.get("h") or d.get("pub") or "") or (d["g"][:4] if d.get("g") else "")
+    yr = lambda d: (d.get("h") or d.get("pub") or "")[:4] or (str(int((int(d["g"][:4]) - 622) * 1.0307 + int(d["g"][5:7]) / 12)) if d.get("g") else "")
+    day = lambda d: _hkey(d.get("h") or d.get("pub") or "") or yr(d)
     D.sort(key=lambda x: (day(x[1]), x[1]["t"]), reverse=True)
-    yr = lambda d: (d.get("h") or d.get("pub") or "")[:4]
-    pg = lambda n: "صفحة واحدة" if n == 1 else "صفحتان" if n == 2 else f"{n} صفحات" if n < 11 else f"{n} صفحة"
+    pg = lambda n: "نص إلكتروني" if not n else "صفحة واحدة" if n == 1 else "صفحتان" if n == 2 else f"{n} صفحات" if n < 11 else f"{n} صفحة"
 
     def meta(k, d):
-        return " · ".join(filter(None, [d["kind"], AD.AGENCIES[k][0], f"رقم {d['no']}" if d.get("no") else "", hdate(d["h"]) if d.get("h") else ("نُشر في موقعها " + hdate(d["pub"])) if d.get("pub") else ""]))
+        return " · ".join(filter(None, [d["kind"], AD.AGENCIES[k][0], f"رقم {d['no']}" if d.get("no") else "", hdate(d["h"]) if d.get("h") else ("نُشر في موقعها " + hdate(d["pub"])) if d.get("pub") else d["g"].replace("-", "/") + "م" if d.get("g") else ""]))
     idx, same, groups = [], collections.Counter(d["t"][:90] for _, d in D), collections.defaultdict(list)
     for n, (k, d) in enumerate(D):
         groups[k, d["kind"], tuple(d.get("sec", []))].append(n)
@@ -1305,14 +1305,14 @@ def build_docs():
         path, (iss, home) = f"/docs/{k}/{d['id']}", AD.AGENCIES[k]
         idx.append({"i": iss, "t": d["t"], "k": d["kind"], "n": d.get("no", ""), "y": yr(d), "x": d.get("sec", []), "u": path, "m": meta(k, d)})
         F = d["files"]
-        rows = [("نوع الوثيقة", E(d["kind"])), ("الجهة المصدرة", E(iss)), ("رقم الوثيقة", E(d.get("no", ""))), ("تاريخ الوثيقة", hdate(d.get("h", ""))),
+        rows = [("نوع الوثيقة", E(d["kind"])), ("الجهة المصدرة", E(iss)), ("رقم الوثيقة", E(d.get("no", ""))), ("تاريخ الوثيقة", hdate(d.get("h", "")) or (d["g"].replace("-", "/") + "م" if d.get("g") else "")),
                 ("تاريخ النشر في موقع الجهة", hdate(d.get("pub", ""))), ("الموضوع", E("، ".join(d.get("sec", [])))), ("الحالة", E(d["st"]) + " <small>(كما تعلنها الجهة)</small>" if d.get("st") else "غير محدد <small>(لا تبيّن الجهة في موقعها سريان الوثيقة، فتحقق منه قبل الاستناد إليها)</small>"),
                 ("الملف الرسمي", "<br>".join(f'<a href="{E(f["url"])}" rel="noopener" target="_blank">{E(f["name"] if len(F) > 1 else "فتح الملف في موقع الجهة")}</a> <small>({pg(f["n"])})</small>' for f in F))]
         parts = []
         for i, f in enumerate(F):
             h = f"<h2>{E(f['name'])}</h2>" if len(F) > 1 else ""
             if f.get("text"):
-                t = "".join(f"<p>{E(p)}</p>" for p in f["text"])
+                t = "".join(f"<p{' dir=ltr' if len(re.findall('[A-Za-z]', p)) > len(p) / 2 else ''}>{E(p)}</p>" for p in f["text"])
                 parts.append(h + f'<div class="obody hkm">{LX.link(t, None) if LX else t}</div>')
             elif f.get("img"):
                 parts.append(h + '<div class="dpgs">' + "".join(
@@ -1330,7 +1330,7 @@ def build_docs():
 <table class="otab">{"".join(f"<tr><th>{a}</th><td>{b}</td></tr>" for a, b in rows if b)}</table>
 {"".join(parts)}
 {f'<h2>وثائق من النوع نفسه</h2><ul class="mref">{near}</ul>' if near else ""}
-<p class="note"><b>المصدر:</b> <a href="{E(d.get("page") or F[0]["url"])}" rel="noopener" target="_blank">{E(iss)}</a>. {"الصفحات المعروضة صور الوثيقة الأصلية كما نشرتها الجهة. " if scan else ""}{"النص مستخرج آليًا من الملف الرسمي وقُسمت فقراته للقراءة، وقد يختلف ترتيب الجداول فيه عن الأصل. " if any(f.get("text") for f in F) else ""}والعبرة بالملف الرسمي، وقد تكون الوثيقة عُدّلت أو أُلغيت بعد نشرها. والموقع غير تابع لأي جهة حكومية.</p>
+<p class="note"><b>المصدر:</b> <a href="{E(d.get("page") or F[0]["url"])}" rel="noopener" target="_blank">{E(iss)}</a>. {"الصفحات المعروضة صور الوثيقة الأصلية كما نشرتها الجهة. " if scan else ""}{E(d["src"]) + " " if d.get("src") else "النص مستخرج آليًا من الملف الرسمي وقُسمت فقراته للقراءة، وقد يختلف ترتيب الجداول ومواضع بعض الأرقام والأقواس فيه عن الأصل. " if any(f.get("text") for f in F) else ""}والعبرة بالملف الرسمي، وقد تكون الوثيقة عُدّلت أو أُلغيت بعد نشرها. والموقع غير تابع لأي جهة حكومية.</p>
 <p><a href="/contact" rel="nofollow">أبلغ عن خطأ في هذه الوثيقة أو اطلب إزالتها</a> · <a href="/docs/">كل وثائق الجهات الحكومية ←</a></p></article>"""
         tl = d["t"][:90]
         if same[tl] > 1:
