@@ -277,7 +277,7 @@
       (t.bare || t.end === '' ? '' : '<p>' + (t.end || 'وتقبلوا وافر التحية والتقدير.') + '</p>') +
       (t.signs ? '<div class="tp-signs">' + t.signs.map(function (s) { return '<div class="tp-sign"><p><b>' + E(s[0]) + ':</b> ' + blank(s[1] ? v[s[1]] : '') + '</p><p><b>التوقيع:</b> ........................</p></div>'; }).join('') + '</div>' :
       '<div class="tp-sign"><p><b>' + E(t.sign) + ':</b> ' + blank(v.name || v.cr) + '</p><p><b>التوقيع:</b> ........................</p></div>') +
-      (document.getElementById('tp_src').checked ? '<p class="tp-from">نموذج إرشادي عام من موقع الطلحي للمحاماة arablawyers.xyz، ويُراجع قبل استعماله بحسب الحالة.</p>' : '');
+      (document.getElementById('tp_src').checked ? '<p class="tp-from">نموذج إرشادي عام من موقع دليل الحقوق arablawyers.xyz، ويُراجع قبل استعماله بحسب الحالة.</p>' : '');
   }
   function upd() { prev.innerHTML = letter(vals()); }
   form.addEventListener('input', upd); form.addEventListener('change', upd); upd();

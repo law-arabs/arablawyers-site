@@ -1,4 +1,4 @@
-/* زر دردشة خدمة العملاء الثابت في كل الصفحات. لا يحمّل شيئًا آخر قبل الضغط عليه. النافذة في static/support-ui.js، والشرح في docs/SUPPORT.md. — الطلحي للمحاماة */
+/* زر دردشة خدمة العملاء الثابت في كل الصفحات. لا يحمّل شيئًا آخر قبل الضغط عليه. النافذة في static/support-ui.js، والشرح في docs/SUPPORT.md. — دليل الحقوق */
 (function () {
   'use strict';
   var me = document.currentScript, V = (/[?&]v=(\w+)/.exec(me && me.src) || [])[1] || '';

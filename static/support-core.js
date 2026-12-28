@@ -1,4 +1,4 @@
-/* دردشة خدمة العملاء: فهم السؤال داخل المتصفح (بلا إرسال). دوال خالصة تُختبر في tools/tests/support.test.js. — الطلحي للمحاماة */
+/* دردشة خدمة العملاء: فهم السؤال داخل المتصفح (بلا إرسال). دوال خالصة تُختبر في tools/tests/support.test.js. — دليل الحقوق */
 (function (root, make) { if (typeof module === 'object' && module.exports) module.exports = make(); else root.ALSC = make(); })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
   function set(s) { var o = Object.create(null); s.split(/\s+/).forEach(function (w) { if (w) o[norm(w)] = 1; }); return o; }

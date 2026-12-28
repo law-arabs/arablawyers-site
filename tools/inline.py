@@ -76,7 +76,7 @@ background:radial-gradient(circle at 85% 10%,rgba(230,200,127,.16),transparent 4
 
 def brand_line(a):
     """سطر الهوية أسفل الصورة؛ بلا رقم تواصل على الموضوعات المصرية."""
-    return "الطلحي للمحاماة · arablawyers.xyz" + ("" if a.get("jurisdiction") == "eg" else " · للتواصل 0533349886")
+    return "دليل الحقوق · arablawyers.xyz" + ("" if a.get("jurisdiction") == "eg" else " · للتواصل 0533349886")
 
 
 def summary_height(a):

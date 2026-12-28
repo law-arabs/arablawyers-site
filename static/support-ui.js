@@ -1,5 +1,5 @@
 /* نافذة دردشة خدمة العملاء: تُحمَّل عند أول فتح. الأجوبة من /data/support.json، والفهم في static/support-core.js بنموذج static/support-model.json داخل المتصفح.
-   لا يُرسل ما يكتبه الزائر إلى أي خادم، إلا إن فُتح النموذج اللغوي (ai.live) ووافق الزائر. المحادثة في sessionStorage وحده. الشرح: docs/SUPPORT.md. — الطلحي للمحاماة */
+   لا يُرسل ما يكتبه الزائر إلى أي خادم، إلا إن فُتح النموذج اللغوي (ai.live) ووافق الزائر. المحادثة في sessionStorage وحده. الشرح: docs/SUPPORT.md. — دليل الحقوق */
 (function () {
   'use strict';
   window.ALSUPPORT = function (O) {
