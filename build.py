@@ -1390,15 +1390,16 @@ def build_docs():
     def meta(k, d):
         return " · ".join(filter(None, [d["kind"], AD.AGENCIES[k][0], f"رقم {d['no']}" if d.get("no") else "", hdate(d["h"]) if d.get("h") else ("نُشر في موقعها " + hdate(d["pub"])) if d.get("pub") else d["g"].replace("-", "/") + "م" if d.get("g") else f"نُشر في موقعها {d['gp'].replace('-', '/')}م" if d.get("gp") else ""]))
     idx, same, groups = [], collections.Counter(d["t"][:90] for _, d in D), collections.defaultdict(list)
+    rel_at = {(d["t"], d.get("no", "")): f"/docs/{k}/{d['id']}" for k, d in D if k == "ncar"}
     for n, (k, d) in enumerate(D):
         groups[k, d["kind"], tuple(d.get("sec", []))].append(n)
     for n, (k, d) in enumerate(D):
         path, (iss, home) = f"/docs/{k}/{d['id']}", AD.AGENCIES[k]
         idx.append({"i": iss, "t": d["t"], "k": d["kind"], "n": d.get("no", ""), "y": yr(d), "x": d.get("sec", []), "u": path, "m": meta(k, d)})
         F = d["files"]
-        rows = [("نوع الوثيقة", E(d["kind"])), ("نُشرت في" if k in ("uqn", "boe", "ncar") else "الجهة المصدرة", E(iss)), ("رقم الوثيقة", E(d.get("no", ""))), ("تاريخ الوثيقة", hdate(d.get("h", "")) or (d["g"].replace("-", "/") + "م" if d.get("g") else "")),
-                ("تاريخ النشر في الجريدة" if d["id"].startswith("uqn-") else "تاريخ النشر في موقع الجهة", hdate(d.get("pub", "")) or (d["gp"].replace("-", "/") + "م" if d.get("gp") else "")), ("الموضوع", E("، ".join(d.get("sec", [])))), ("الحالة", E(d["st"]) + " <small>(كما تعلنها الجهة)</small>" if d.get("st") else "غير محدد <small>(لا تبيّن الجهة في موقعها سريان الوثيقة، فتحقق منه قبل الاستناد إليها)</small>"),
-                ("الملف الرسمي", "<br>".join(f'<a href="{E(f["url"])}" rel="noopener" target="_blank">{E(f["name"] if len(F) > 1 else "فتح الملف في موقع الجهة")}</a> <small>({pg(f["n"])})</small>' for f in F))]
+        rows = [("نوع الوثيقة", E(d["kind"])), ("نُشرت في" if k in ("uqn", "boe", "ncar") else "الجهة المصدرة", E(iss)), ("صدرت عن", E(d.get("iss", ""))), ("أداة الإصدار", E(d.get("by", ""))), ("الأطراف", E(d.get("with", ""))), ("رقم الوثيقة", E(d.get("no", ""))), ("تاريخ الوثيقة", hdate(d.get("h", "")) or (d["g"].replace("-", "/") + "م" if d.get("g") else "")),
+                ("تاريخ النشر في الجريدة" if d["id"].startswith("uqn-") else "تاريخ النشر في موقع الجهة", hdate(d.get("pub", "")) or (d["gp"].replace("-", "/") + "م" if d.get("gp") else "")), ("النشر في أم القرى", f"العدد {E(d['uq'][0])} في {d['uq'][1].replace('-', '/')}م" if d.get("uq") else ""), ("الموضوع", E("، ".join(d.get("sec", [])))), ("الحالة", E(d["st"]) + " <small>(كما تعلنها الجهة)</small>" if d.get("st") else "غير محدد <small>(لا تبيّن الجهة في موقعها سريان الوثيقة، فتحقق منه قبل الاستناد إليها)</small>"),
+                ("الملف الرسمي", "<br>".join(f'<a href="{E(f["url"])}" rel="noopener" target="_blank">{E(f["name"] if len(F) > 1 else "فتح الملف في موقع الجهة")}</a> {"" if f.get("lnk") and not f["n"] else f'<small>({pg(f["n"])})</small>'}' for f in F))]
         parts = []
         for i, f in enumerate(F):
             h = f"<h2>{E(f['name'])}</h2>" if len(F) > 1 else ""
@@ -1413,11 +1414,19 @@ def build_docs():
             elif f.get("img"):
                 parts.append(h + '<div class="dpgs">' + "".join(
                     f'<a href="/docs/img/{k}/{d["id"]}-{i}-{j}.webp" target="_blank"><img src="/docs/img/{k}/{d["id"]}-{i}-{j}.webp" width="1100" height="{hh}" loading="{"eager" if j == 1 and i == 0 else "lazy"}" decoding="async" alt="{E(clip(d["t"], 110))}، الصفحة {j} من {f["n"]}"></a>' for j, hh in enumerate(f["img"], 1)) + "</div>")
+            elif f.get("str"):  # شرائط: كل بضع صفحات في صورة واحدة
+                parts.append(h + '<div class="dpgs">' + "".join(
+                    f'<a href="/docs/img/{k}/{d["id"]}-{i}-{j}.webp" target="_blank"><img src="/docs/img/{k}/{d["id"]}-{i}-{j}.webp" width="{w_}" height="{hh}" loading="{"eager" if j == 1 and i == 0 else "lazy"}" decoding="async" alt="{E(clip(d["t"], 110))}{f"، الجزء {j} من {len(f['str'])}" if len(f["str"]) > 1 else ""}"></a>' for j, (w_, hh) in enumerate(f["str"], 1)) + "</div>")
+            elif f.get("lnk"):
+                parts.append(h + f'<p class="note">يُقرأ أصل الوثيقة{f" ({pg(f['n'])})" if f["n"] else ""} من <a href="{E(f["url"])}" rel="noopener" target="_blank">صفحتها في موقع الجهة</a>.{" والبحث في الموقع يشمل نصها." if f.get("ocr") else ""}</p>')
             elif f.get("en"):
                 parts.append(h + f'<p class="note">تنشر الجهة هذه الوثيقة باللغة الإنجليزية ({pg(f["n"])})، وتُقرأ من <a href="{E(f["url"])}" rel="noopener" target="_blank">موقع الجهة</a>.</p>')
             else:
                 parts.append(h + f'<p class="note">ملف هذه الوثيقة كبير ({pg(f["n"])})، ويُقرأ من <a href="{E(f["url"])}" rel="noopener" target="_blank">موقع الجهة</a>. والبحث في الموقع يشمل نصه.</p>')
-        scan = any(f.get("img") for f in F)
+        if d.get("rel"):  # علاقات الوثيقة وسريانها كما يعلنها المركز
+            parts.append('<h2>وثائق مرتبطة بها</h2><ul class="mref">' + "".join(
+                "<li>" + (f'<a href="{rel_at[t_, no_]}">{E(t_)}</a>' if (t_, no_) in rel_at else E(t_)) + (f" <small>(رقم {E(no_)}{'، ' + E(st_.replace('الوثيقة ', '')) if st_ else ''})</small>" if no_ else f" <small>({E(st_.replace('الوثيقة ', ''))})</small>" if st_ else "") + "</li>" for t_, no_, st_ in d["rel"]) + "</ul>")
+        scan = any(f.get("img") or f.get("str") for f in F)
         g = groups[k, d["kind"], tuple(d.get("sec", []))]
         at = g.index(n)
         near = "".join(f'<li><a href="/docs/{k}/{D[m][1]["id"]}">{E(D[m][1]["t"])}</a></li>' for m in sorted(g, key=lambda m: abs(g.index(m) - at))[1:6]) if len(g) > 1 else ""
@@ -1446,7 +1455,7 @@ def build_docs():
     cr, crld = crumbs([("الرئيسية", "/"), ("وثائق الجهات الحكومية", None)])
     names = "، ".join(AD.AGENCIES[k][0] for k, _ in C(k for k, _ in D).most_common())
     body = f"""{cr}<h1>وثائق الجهات الحكومية</h1>
-<p class="lead">{len(D):,} وثيقة من اللوائح والقواعد والتعاميم والقرارات والأدلة كما نشرتها الجهات في مواقعها: {E(names)}. تُقرأ في الموقع بنصها، أو بصور صفحاتها الأصلية إن كان ملفها مصوَّرًا، ومع كل منها رابط ملفها الرسمي.</p>
+<p class="lead">{len(D):,} وثيقة من اللوائح والقواعد والتعاميم والقرارات والأدلة كما نشرتها الجهات في مواقعها: {E(names)}. تُقرأ في الموقع بنصها، أو بصور صفحاتها الأصلية إن كان ملفها مصوَّرًا، أو من أصلها في موقع الجهة، ومع كل منها رابط ملفها الرسمي.</p>
 <form class="libbar" role="search" action="/search"><input name="q" type="search" placeholder="ابحث داخل نصوص الوثائق، مثال: نقل خدمات العامل" aria-label="بحث داخل نصوص الوثائق"><button class="btn" type="submit">بحث في النصوص</button></form>
 <div class="ofilt" role="search">
 <div class="ktabs" role="group" aria-label="الجهة">{chips}</div>
