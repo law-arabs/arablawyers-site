@@ -1304,13 +1304,13 @@ def build_docs():
     D = AD.everything()
     if not D:
         return
-    yr = lambda d: (d.get("h") or d.get("pub") or "")[:4] or (str(int((int(d["g"][:4]) - 622) * 1.0307 + int(d["g"][5:7]) / 12)) if d.get("g") else "")
+    yr = lambda d: (d.get("h") or d.get("pub") or "")[:4] or (str(int((int(d["g"][:4]) - 622) * 1.0307 + int(d["g"][5:7]) / 12)) if d.get("g") else "") if not d.get("gp") else yr({"g": d["gp"]})
     day = lambda d: _hkey(d.get("h") or d.get("pub") or "") or yr(d)
     D.sort(key=lambda x: (day(x[1]), x[1]["t"]), reverse=True)
     pg = lambda n: "نص إلكتروني" if not n else "صفحة واحدة" if n == 1 else "صفحتان" if n == 2 else f"{n} صفحات" if n < 11 else f"{n} صفحة"
 
     def meta(k, d):
-        return " · ".join(filter(None, [d["kind"], AD.AGENCIES[k][0], f"رقم {d['no']}" if d.get("no") else "", hdate(d["h"]) if d.get("h") else ("نُشر في موقعها " + hdate(d["pub"])) if d.get("pub") else d["g"].replace("-", "/") + "م" if d.get("g") else ""]))
+        return " · ".join(filter(None, [d["kind"], AD.AGENCIES[k][0], f"رقم {d['no']}" if d.get("no") else "", hdate(d["h"]) if d.get("h") else ("نُشر في موقعها " + hdate(d["pub"])) if d.get("pub") else d["g"].replace("-", "/") + "م" if d.get("g") else f"نُشر في موقعها {d['gp'].replace('-', '/')}م" if d.get("gp") else ""]))
     idx, same, groups = [], collections.Counter(d["t"][:90] for _, d in D), collections.defaultdict(list)
     for n, (k, d) in enumerate(D):
         groups[k, d["kind"], tuple(d.get("sec", []))].append(n)
@@ -1319,7 +1319,7 @@ def build_docs():
         idx.append({"i": iss, "t": d["t"], "k": d["kind"], "n": d.get("no", ""), "y": yr(d), "x": d.get("sec", []), "u": path, "m": meta(k, d)})
         F = d["files"]
         rows = [("نوع الوثيقة", E(d["kind"])), ("نُشرت في" if d["id"].startswith("uqn-") else "الجهة المصدرة", E(iss)), ("رقم الوثيقة", E(d.get("no", ""))), ("تاريخ الوثيقة", hdate(d.get("h", "")) or (d["g"].replace("-", "/") + "م" if d.get("g") else "")),
-                ("تاريخ النشر في الجريدة" if d["id"].startswith("uqn-") else "تاريخ النشر في موقع الجهة", hdate(d.get("pub", ""))), ("الموضوع", E("، ".join(d.get("sec", [])))), ("الحالة", E(d["st"]) + " <small>(كما تعلنها الجهة)</small>" if d.get("st") else "غير محدد <small>(لا تبيّن الجهة في موقعها سريان الوثيقة، فتحقق منه قبل الاستناد إليها)</small>"),
+                ("تاريخ النشر في الجريدة" if d["id"].startswith("uqn-") else "تاريخ النشر في موقع الجهة", hdate(d.get("pub", "")) or (d["gp"].replace("-", "/") + "م" if d.get("gp") else "")), ("الموضوع", E("، ".join(d.get("sec", [])))), ("الحالة", E(d["st"]) + " <small>(كما تعلنها الجهة)</small>" if d.get("st") else "غير محدد <small>(لا تبيّن الجهة في موقعها سريان الوثيقة، فتحقق منه قبل الاستناد إليها)</small>"),
                 ("الملف الرسمي", "<br>".join(f'<a href="{E(f["url"])}" rel="noopener" target="_blank">{E(f["name"] if len(F) > 1 else "فتح الملف في موقع الجهة")}</a> <small>({pg(f["n"])})</small>' for f in F))]
         parts = []
         for i, f in enumerate(F):
@@ -1330,6 +1330,8 @@ def build_docs():
             elif f.get("img"):
                 parts.append(h + '<div class="dpgs">' + "".join(
                     f'<a href="/docs/img/{k}/{d["id"]}-{i}-{j}.webp" target="_blank"><img src="/docs/img/{k}/{d["id"]}-{i}-{j}.webp" width="1100" height="{hh}" loading="{"eager" if j == 1 and i == 0 else "lazy"}" decoding="async" alt="{E(clip(d["t"], 110))}، الصفحة {j} من {f["n"]}"></a>' for j, hh in enumerate(f["img"], 1)) + "</div>")
+            elif f.get("en"):
+                parts.append(h + f'<p class="note">تنشر الجهة هذه الوثيقة باللغة الإنجليزية ({pg(f["n"])})، وتُقرأ من <a href="{E(f["url"])}" rel="noopener" target="_blank">موقع الجهة</a>.</p>')
             else:
                 parts.append(h + f'<p class="note">ملف هذه الوثيقة كبير ({pg(f["n"])})، ويُقرأ من <a href="{E(f["url"])}" rel="noopener" target="_blank">موقع الجهة</a>. والبحث في الموقع يشمل نصه.</p>')
         scan = any(f.get("img") for f in F)

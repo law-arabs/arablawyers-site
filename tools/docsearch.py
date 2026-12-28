@@ -242,7 +242,7 @@ def collect(root, madda, hukm=None):
         if k == "gstc":  # المدونات لها أدناه سجل بالعنوان وسجل لكل صفحة من ملفها
             continue
         iss, day = AD.AGENCIES[k][0], hsort(d.get("h") or d.get("pub") or "")
-        sub = " · ".join(filter(None, [d["kind"] + (f" رقم {d['no']}" if d.get("no") else ""), iss, hfmt(d.get("h", "")) or ("نُشر في موقعها " + hfmt(d["pub"]) if d.get("pub") else "")]))
+        sub = " · ".join(filter(None, [d["kind"] + (f" رقم {d['no']}" if d.get("no") else ""), iss, hfmt(d.get("h", "")) or ("نُشر في موقعها " + hfmt(d["pub"]) if d.get("pub") else "نُشر في موقعها " + d["gp"].replace("-", "/") + "م" if d.get("gp") else "")]))
         shown = AD.body_text(d)
         words = " ".join([d["kind"], iss, " ".join(d.get("sec", [])), d.get("about", ""), AD.body_text(d, True)])
         docs.append((day, [1, d["t"], sub, d.get("about", "")[:200], f"/docs/{k}/{d['id']}", 0], d["t"] + " " + d["kind"] + " " + iss, words, [d["no"]] if d.get("no") else [],
