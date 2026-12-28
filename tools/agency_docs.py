@@ -62,6 +62,10 @@ AGENCIES = {  # المفتاح: (اسم الجهة، موقعها)
     "sfda": ("الهيئة العامة للغذاء والدواء", "https://www.sfda.gov.sa"),
     "mewa": ("وزارة البيئة والمياه والزراعة", "https://www.mewa.gov.sa"),
     "tga": ("الهيئة العامة للنقل", "https://www.tga.gov.sa"),
+    "boe": ("هيئة الخبراء بمجلس الوزراء", "https://laws.boe.gov.sa"),
+    "gaca": ("الهيئة العامة للطيران المدني", "https://gaca.gov.sa"),
+    "ncar": ("المركز الوطني للوثائق والمحفوظات", "https://ncar.gov.sa"),
+    "sdaia": ("الهيئة السعودية للبيانات والذكاء الاصطناعي", "https://sdaia.gov.sa"),
     "gosi": ("المؤسسة العامة للتأمينات الاجتماعية", "https://www.gosi.gov.sa"),
 }
 AR = re.compile(r"[\u0621-\u064A]{2,}")
