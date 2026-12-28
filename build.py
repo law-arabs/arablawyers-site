@@ -4,7 +4,7 @@
 الاستخدام: python3 build.py
 إضافة مقال جديد: أنشئ ملفًا في content/articles/<slug>.md بالرأس نفسه المستخدم في بقية المقالات.
 """
-import collections, gzip, html, importlib.util, json, os, re, shutil, datetime
+import collections, gzip, html, importlib.util, json, lzma, os, re, shutil, datetime
 from itertools import groupby
 from pathlib import Path
 from urllib.parse import quote, unquote
@@ -173,6 +173,7 @@ NAV_MENU = [("/", "الرئيسية"),
                                   ("/circulars/", "فهرس التعاميم", "تعاميم البنك المركزي ووزارة العدل وهيئة السوق"),
                                   ("/docs/", "وثائق الجهات الحكومية", "لوائح وقواعد وتعاميم وأدلة كما نشرتها الجهات"),
                                   ("/law-projects/", "مشاريع الأنظمة", "المشروعات المطروحة لأخذ المرئيات"),
+                                  ("/bog-ahkam/", "أحكام ديوان المظالم", "إدارية وتجارية وجزائية بروابط نصوصها الرسمية"),
                                   ("/bog-principles/", "مبادئ الإدارية العليا", "مبادئ ديوان المظالم بروابطها الرسمية"),
                                   ("/gstc-codices/", "مدونات اللجان الضريبية", "مبادئ وقرارات اللجان الزكوية والضريبية والجمركية"),
                                   ("/bfc-codex/", "المبادئ المصرفية والتمويلية", "مدونة لجان المنازعات المصرفية والتمويلية"),
@@ -277,7 +278,7 @@ ico = lambda i, n=18: f'<svg width="{n}" height="{n}" aria-hidden="true"><use hr
 EXT = '<svg class="ext" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>'
 FOOT_EXPLORE = [("/", "الرئيسية"), ("/articles/", "الكبسولات القانونية"), ("/categories/", "التصنيفات"), ("/about", "عن المحامي المشرف"), ("/search", "البحث في الموقع"), ("/contact", "تواصل معنا")]
 FOOT_LIB = [("/saudi-laws/", "الأنظمة واللوائح"), ("/hukm/", "أحكام المحاكم"), ("/ahkam/", "مجموعات الأحكام 1434 و1435هـ"), ("/crsd/", "قرارات لجان الأوراق المالية"), ("/orders/", "الأوامر والتعاميم"), ("/circulars/", "فهرس التعاميم"), ("/docs/", "وثائق الجهات الحكومية"), ("/law-projects/", "مشاريع الأنظمة"),
-            ("/bog-principles/", "مبادئ الإدارية العليا"), ("/gstc-codices/", "مدونات اللجان الضريبية"), ("/bfc-codex/", "المبادئ المصرفية والتمويلية"), ("/templates/", "النماذج الإرشادية"), ("/en/laws", "الأنظمة بالإنجليزية")]
+            ("/bog-ahkam/", "أحكام ديوان المظالم"), ("/bog-principles/", "مبادئ الإدارية العليا"), ("/gstc-codices/", "مدونات اللجان الضريبية"), ("/bfc-codex/", "المبادئ المصرفية والتمويلية"), ("/templates/", "النماذج الإرشادية"), ("/en/laws", "الأنظمة بالإنجليزية")]
 FOOT_TOOLS = [("/tools/", "كل الحاسبات"), ("/tools/mawarith", "حاسبة المواريث"), ("/tools/end-of-service", "الحاسبة العمالية"), ("/tools/deadlines", "حاسبة المهل النظامية"),
               ("/commercial/", "المركز التجاري"), ("/evidence/", "مركز الإثبات"), ("/labor/", "المركز العمالي"), ("/ports/", "مركز الموانئ"),
               ("/bankruptcy/", "دليل الإفلاس"), ("/tools/bankruptcy-distribution", "توزيع حصيلة التصفية"), ("/tools/bankruptcy-vote", "تصويت الدائنين")] + ([("/law-office", OF["name"])] if OF else []) + ([("/assistant", "المساعد النظامي")] if ASK_LIVE else [])
@@ -1194,13 +1195,94 @@ def build_projects():
                                  jsonld=[crld]))
 
 
+def bog_url(path):
+    """رابط ملف في موقع ديوان المظالم: الحروف العربية كما هي ليصغر حجم الصفحة، ويُرمَّز ما سواها."""
+    return "https://www.bog.gov.sa" + re.sub(r"[\s%#?&\"'<>+\u200b-\u200f\ufeff]", lambda m: quote(m[0], safe=""), path)
+
+
+def build_bog_ahkam():
+    """أحكام ديوان المظالم: فهرس بالعناوين الرسمية وروابط الملفات (content/bog-ahkam.json.xz، tools/bog_ahkam.py)."""
+    f = ROOT / "content" / "bog-ahkam.json.xz"
+    if not f.exists():
+        return
+    D = json.loads(lzma.decompress(f.read_bytes()))
+    I, cols = D["items"], D["cols"]
+    BR = {"الإدارية": "a", "التجارية": "t", "الجزائية": "j"}
+    VN = [""] + "الأول الثاني الثالث الرابع الخامس السادس السابع الثامن التاسع العاشر".split() + [w + " عشر" for w in "الحادي الثاني الثالث الرابع الخامس السادس السابع الثامن التاسع".split()]
+    name = lambda c: re.sub(r"\s*هـ", "هـ", re.sub(r"\s*-\s*(?=\d)", "–", cols[c]["name"])) + ("هـ" if cols[c]["name"][-1].isdigit() else "")
+    groups = collections.defaultdict(list)
+    for i in I:
+        groups[(i["c"], i["b"], i["v"])].append(i)
+    multi = {c for c in cols if len({g[1] for g in groups if g[0] == c}) > 1}
+    first = {}  # المجموعة ← أول صفحاتها
+    link = lambda i: (f'<li><a href="{E(bog_url(i["p"]))}" rel="noopener" target="_blank">{E(i["t"])}</a>'
+                      f'<small class="meta"> · {"رقم " + E(i["no"]) + " · " if i["no"] else ""}الملف الرسمي PDF</small></li>')
+    slug, keys = {}, sorted(groups, key=lambda g: (g[0], "أتج".find(g[1][2:3]), g[1], g[2]))
+    vname = lambda g: " · ".join(filter(None, [f"الأحكام {g[1]}" if g[0] in multi and g[1] else "", f"المجلد {VN[g[2]]}" if g[2] else ""]))
+    for g in keys:
+        slug[g] = g[0].lower() + (f"-{BR.get(g[1], 'x')}" if g[0] in multi else "") + (f"-{g[2]}" if g[2] else "")
+        first.setdefault(g[0], slug[g])
+    note = (f'<p class="note">المصدر: <a href="{E(D["source"])}" rel="noopener" target="_blank">المدونات القضائية، ديوان المظالم</a>، جُمعت القائمة في {ardate(D["checked"])}. '
+            "العنوان هو التصنيف الذي وضعه الديوان للحكم، والرابط يفتح نص الحكم في موقع الديوان. ولا يُعرض النص هنا لأن طبقة النص في ملفاته لا تُستخرج سليمة. "
+            "والأنظمة التي طبقتها الأحكام القديمة قد تكون عُدلت أو أُلغيت، فيُراجع الساري منها. وهذا الموقع مستقل عن ديوان المظالم.</p>")
+    for n, g in enumerate(keys):
+        its = groups[g]
+        secs = []
+        for (s, u), xs in groupby(its, key=lambda i: (i["s"], i["u"])):
+            h = " · ".join(filter(None, [s, u])) if g[0] != "A1402-1436" else ""
+            xs = list(xs)
+            secs.append((f"<h2>{E(h)} <small>({len(xs)})</small></h2>" if h else "") + f'<ol class="olist">{"".join(map(link, xs))}</ol>')
+        path, vn = f"/bog-ahkam/{slug[g]}", vname(g)
+        cr, crld = crumbs([("الرئيسية", "/"), ("أحكام ديوان المظالم", "/bog-ahkam/"), (vn or name(g[0]), None)])
+        sib = [k for k in keys if k[0] == g[0] and k != g]
+        nav = f'<h2>بقية مجلدات المجموعة</h2><div class="chips">{"".join(f"""<a class="chip" href="/bog-ahkam/{slug[k]}">{E(vname(k))} <small>{len(groups[k])}</small></a>""" for k in sib)}</div>' if sib else ""
+        fl = D["full"].get("JudicialBlogs/" + g[0], [])
+        fl = f'<h2>ملفات المجموعة كاملة</h2><ul class="olist">{"".join(f"""<li><a href="{E(bog_url(p_))}" rel="noopener" target="_blank">{E(t_)}</a></li>""" for t_, p_ in fl)}</ul>' if fl else ""
+        unit = "بابًا من أبواب السوابق" if g[0] == "A1402-1436" else "حكمًا ومبدأ"
+        body = f"""{cr}<h1>{E(name(g[0]))}{": " + E(vn) if vn else ""}</h1>
+<p class="lead">{len(its)} {unit} من مدونات ديوان المظالم، مرتبة بأبواب المجموعة. الرابط يفتح النص الرسمي في موقع الديوان.</p>
+{"".join(secs)}
+{nav}
+{fl}
+{note}
+<p><a href="/bog-ahkam/">كل أحكام ديوان المظالم ←</a></p>"""
+        tops = "، ".join(list(dict.fromkeys(i["s"] for i in its if i["s"]))[:6])
+        write(path, page(path, (name(g[0]) + (": " + vn if vn else ""))[:110], body, f"{len(its)} {unit} من {name(g[0])}{'، ' + vn if vn else ''}{'، في: ' + tops if tops else ''}، بعناوينها وروابط نصوصها الرسمية.", jsonld=[crld]), D["checked"])
+    ck = sorted(cols, key=lambda c: (cols[c]["y"] or "0000", c), reverse=True)
+    idx = {"c": [name(c) for c in ck], "i": [[i["t"], ck.index(i["c"]), i["b"], i["s"], i["v"], i["no"], i["p"].replace("/knowledge-center/JudicialBlogs/", "")] for i in sorted(I, key=lambda i: ck.index(i["c"]))]}
+    (OUT / "bog-ahkam").mkdir(parents=True, exist_ok=True)
+    (OUT / "bog-ahkam" / "index.json").write_text(json.dumps(idx, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    cb = collections.Counter(i["b"] for i in I if i["b"])
+    chips = f'<button type="button" class="chip on" data-t="" aria-pressed="true">الكل ({len(I):,})</button>' + "".join(f'<button type="button" class="chip" data-t="{k}" aria-pressed="false">{k} ({cb[k]:,})</button>' for k in BR)
+    st = sorted(collections.Counter(i["s"] for i in I if i["s"]).items(), key=lambda x: (-x[1], x[0]))
+    cn = collections.Counter(i["c"] for i in I)
+    cards = "".join(f'<li><a href="/bog-ahkam/{first[c]}"><b>{E(name(c))}</b></a><span class="om">{cn[c]:,} {"بابًا" if c == "A1402-1436" else "ملفًا"}{f" في {sum(k[0] == c for k in keys)} مجلدات" if sum(k[0] == c for k in keys) > 2 else ""}</span></li>' for c in ck)
+    cr, crld = crumbs([("الرئيسية", "/"), ("أحكام ديوان المظالم", None)])
+    body = f"""{cr}<h1>أحكام ديوان المظالم</h1>
+<p class="lead">{len(I):,} حكمًا ومبدأ في {len(cols)} مجموعة نشرها ديوان المظالم، من بداياته إلى عام 1446هـ: إدارية، وتجارية وجزائية من سنوات اختصاص الديوان بها. ابحث بالموضوع أو الباب، ويفتح العنوان نص الحكم الرسمي في موقع الديوان. ومبادئ المحكمة الإدارية العليا في <a href="/bog-principles/">فهرسها</a>.</p>
+<div class="ofilt" role="search">
+<div class="ktabs" role="group" aria-label="نوع القضاء">{chips}</div>
+<div class="orow">
+<label>بحث في العناوين<input id="gq" type="search" placeholder="مثال: نزع ملكية تعويض"></label>
+<label>الباب<select id="gs"><option value="">كل الأبواب</option>{"".join(f'<option value="{E(x)}">{E(x)} ({n:,})</option>' for x, n in st)}</select></label>
+<label>المجموعة<select id="gc"><option value="">كل المجموعات</option>{"".join(f'<option value="{n}">{E(name(c))}</option>' for n, c in enumerate(ck))}</select></label>
+</div><p id="gn" class="meta" aria-live="polite"></p></div>
+<ol id="gl" class="olist"></ol>
+<p><button type="button" id="gm" class="btn" hidden>عرض المزيد</button></p>
+<h2>المجموعات</h2><ol class="olist">{cards}</ol>
+{note}
+<script src="/static/bog.js?v={VER}" defer></script>"""
+    write("/bog-ahkam/", page("/bog-ahkam/", "أحكام ديوان المظالم: فهرس المدونات القضائية بروابطها الرسمية", body,
+                              f"{len(I):,} حكمًا ومبدأ لديوان المظالم في القضاء الإداري والتجاري والجزائي، مع بحث في عناوينها وتصفية بالباب والمجموعة وروابط نصوصها الرسمية.",
+                              jsonld=[crld]), D["checked"])
+
+
 def build_bog_principles():
     """مبادئ المحكمة الإدارية العليا (ديوان المظالم): العناوين الرسمية وروابط نصوصها في موقع الديوان."""
     f = ROOT / "content" / "bog-principles.json"
     if not f.exists():
         return
     P = json.loads(f.read_text(encoding="utf-8"))["items"]
-    BASE = "https://www.bog.gov.sa"
     groups = {}
     for p in P:
         top = re.split(r"\s*[-–]\s*", p["title"], maxsplit=1)[0].strip()
@@ -1210,19 +1292,19 @@ def build_bog_principles():
     secs, toc = [], []
     for i, (name, items) in enumerate([(g, groups[g]) for g in big] + ([("موضوعات أخرى", other)] if other else [])):
         lis = "".join(
-            f'<li data-q="{E(p["title"])}"><a href="{E(BASE + quote(p["pdf"]))}" rel="noopener" target="_blank">{E(p["title"])}</a>'
+            f'<li data-q="{E(p["title"])}"><a href="{E(bog_url(p["pdf"]))}" rel="noopener" target="_blank">{E(p["title"])}</a>'
             f'<small class="meta"> · مجموعة {E(p["yearLabel"])}، {E(p["vol"])}، رقم {E(p["no"])}</small></li>' for p in items)
         toc.append(f'<a class="chip" href="#g{i}">{E(name)} <small>{len(items)}</small></a>')
         secs.append(f'<section class="bgp" id="g{i}"><h2>{E(name)} <small>({len(items)})</small></h2><ol class="olist">{lis}</ol></section>')
     years = sorted({p["yearLabel"] for p in P})
     cr, crld = crumbs([("الرئيسية", "/"), ("مبادئ المحكمة الإدارية العليا", None)])
     body = f"""{cr}<h1>المبادئ التي قررتها المحكمة الإدارية العليا (ديوان المظالم)</h1>
-<p class="lead">{len(P)} مبدأً قضائيًا قررتها المحكمة الإدارية العليا، من المجموعات التي نشرها مكتب الشؤون الفنية بديوان المظالم ({"، ".join(years)})، مرتبة بحسب موضوعها. العنوان هو التصنيف الرسمي للمبدأ، والرابط يفتح نص المبدأ ووقائعه في موقع ديوان المظالم.</p>
+<p class="lead">{len(P)} مبدأً قضائيًا قررتها المحكمة الإدارية العليا، في كل المجلدات التي نشرها مكتب الشؤون الفنية بديوان المظالم ({"، ".join(years)})، مرتبة بحسب موضوعها. العنوان هو التصنيف الرسمي للمبدأ، والرابط يفتح نص المبدأ ووقائعه في موقع ديوان المظالم.</p>
 <div class="libbar" role="search"><input id="bq" type="search" placeholder="ابحث في عناوين المبادئ، مثال: نزع ملكية" aria-label="بحث في المبادئ"></div>
 <details class="toc ftoc" open><summary>الموضوعات ({len(secs)})</summary><div class="chips">{"".join(toc)}</div></details>
 <p id="bc" class="meta" aria-live="polite"></p>
 {"".join(secs)}
-<p class="note">المصدر: <a href="https://www.bog.gov.sa/knowledge-center/PrinciplesBlogs/Pages/default.aspx" rel="noopener" target="_blank">المدونات القضائية، ديوان المظالم</a>. هذه الصفحة فهرس للعناوين فقط، والعبرة بالنص المنشور في موقع الديوان.</p>
+<p class="note">المصدر: <a href="https://www.bog.gov.sa/knowledge-center/PrinciplesBlogs/Pages/default.aspx" rel="noopener" target="_blank">المدونات القضائية، ديوان المظالم</a>. هذه الصفحة فهرس للعناوين فقط، والعبرة بالنص المنشور في موقع الديوان. وأحكام الديوان في <a href="/bog-ahkam/">فهرس أحكام ديوان المظالم</a>.</p>
 <script>(function(){{var q=document.getElementById('bq'),c=document.getElementById('bc');q.addEventListener('input',function(){{var v=q.value.trim(),n=0;document.querySelectorAll('.bgp').forEach(function(s){{var k=0;s.querySelectorAll('li').forEach(function(l){{var ok=!v||l.dataset.q.indexOf(v)>-1;l.hidden=!ok;if(ok)k++;}});s.hidden=!k;n+=k;}});c.textContent=v?('النتائج: '+n):'';}});}})();</script>"""
     write("/bog-principles/", page("/bog-principles/", "المبادئ التي قررتها المحكمة الإدارية العليا - ديوان المظالم", body,
                                    f"فهرس {len(P)} مبدأً قررتها المحكمة الإدارية العليا بديوان المظالم، مرتبة بالموضوع، مع روابط نصوصها الرسمية في موقع الديوان.",
@@ -2155,7 +2237,7 @@ def main():
     write("/saudi-laws/", page("/saudi-laws/", "مكتبة الأنظمة السعودية مصنفة كتصنيف هيئة الخبراء",
                                f"""{cr}<h1>مكتبة الأنظمة السعودية</h1><p class="lead">{len(laws)} نظامًا ولائحة مرتبة بالأبواب والمواد، ومقسمة على مجالات التصنيف المعتمد في موقع هيئة الخبراء بمجلس الوزراء، ونوع الوثيقة: أنظمة، ولوائح وما في حكمها، وتنظيمات.</p>
 <div class="libbar" role="search"><input id="lf" type="search" data-ls placeholder="ابحث باسم النظام أو بكلمات من نص المادة" aria-label="بحث في الأنظمة"><div class="ktabs" role="group" aria-label="نوع الوثيقة">{ktabs}</div></div>
-<p class="hero-tools"><a href="/en/laws">🌐 الأنظمة بالإنجليزية (ترجمات رسمية)</a><a href="/orders/">📜 الأوامر الملكية والمراسيم والقرارات والتعاميم</a><a href="/law-projects/">📝 مشاريع الأنظمة المطروحة لأخذ المرئيات</a><a href="/bog-principles/">⚖️ مبادئ المحكمة الإدارية العليا</a><a href="/gstc-codices/">🧾 مدونات اللجان الزكوية والضريبية والجمركية</a>{'<a href="#pdf">📄 ' + PDF_FOLDER + '</a>' if PDF_FOLDER in lfold else ''}</p>
+<p class="hero-tools"><a href="/en/laws">🌐 الأنظمة بالإنجليزية (ترجمات رسمية)</a><a href="/orders/">📜 الأوامر الملكية والمراسيم والقرارات والتعاميم</a><a href="/law-projects/">📝 مشاريع الأنظمة المطروحة لأخذ المرئيات</a><a href="/bog-ahkam/">🏛️ أحكام ديوان المظالم</a><a href="/bog-principles/">⚖️ مبادئ المحكمة الإدارية العليا</a><a href="/gstc-codices/">🧾 مدونات اللجان الزكوية والضريبية والجمركية</a>{'<a href="#pdf">📄 ' + PDF_FOLDER + '</a>' if PDF_FOLDER in lfold else ''}</p>
 <details class="toc ftoc" open><summary>المجالات ({len(fsecs)})</summary><div class="chips">{"".join(ftoc)}</div></details>
 <p id="lfc" class="meta" aria-live="polite"></p>
 {"".join(fsecs)}
@@ -3757,7 +3839,7 @@ fetch('/search-index.json').then(function(r){return r.json();}).then(function(d)
     _sph = _iu.spec_from_file_location("hubs", ROOT / "tools/hubs.py"); _hb = _iu.module_from_spec(_sph); _sph.loader.exec_module(_hb)
     _hb.build({"laws": laws, "precs": precs, "arts": arts, "deadlines": json.loads((ROOT / "content/deadlines.json").read_text(encoding="utf-8")), "madda_links": madda_links,
                "prec": PREC, "law_title": law_title, "enc": enc, "crumbs": crumbs, "share": share, "page": page, "write": write, "today": TODAY, "site": SITE, "out": OUT,
-               "later": {"/bfc-codex/", "/circulars/", "/ahkam/", "/hukm/", "/crsd/", "/docs/"}})  # صفحات تُبنى بعد هذه
+               "later": {"/bfc-codex/", "/bog-ahkam/", "/circulars/", "/ahkam/", "/hukm/", "/crsd/", "/docs/"}})  # صفحات تُبنى بعد هذه
     _spp = _iu.spec_from_file_location("ports", ROOT / "tools/ports.py"); _pt = _iu.module_from_spec(_spp); _spp.loader.exec_module(_pt)
     _pt.build({"laws": laws, "law_title": law_title, "enc": enc, "crumbs": crumbs, "share": share, "page": page, "write": write, "today": TODAY, "site": SITE}, ROOT)
 
@@ -3766,6 +3848,7 @@ fetch('/search-index.json').then(function(r){return r.json();}).then(function(d)
     _ds.build(ROOT, OUT, madda_links, HUKM)
     build_projects()
     build_bog_principles()
+    build_bog_ahkam()
     build_gstc_codices()
     build_bfc_codex()
     build_ahkam()
