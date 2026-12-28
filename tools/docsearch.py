@@ -19,6 +19,9 @@ import importlib.util as _iu
 _sp = _iu.spec_from_file_location("lawsearch", Path(__file__).with_name("lawsearch.py"))
 LS = _iu.module_from_spec(_sp); _sp.loader.exec_module(LS)
 
+_sq = _iu.spec_from_file_location("agency_docs", Path(__file__).with_name("agency_docs.py"))
+AD = _iu.module_from_spec(_sq); _sq.loader.exec_module(AD)
+
 CHUNK = 200
 TYPES = ["حكم قضائي", "أمر أو قرار", "مبدأ قضائي", "مدونة", "مشروع نظام", "في نص مدونة (PDF)"]
 DIGITS = str.maketrans("٠١٢٣٤٥٦٧٨٩", "0123456789")
@@ -220,12 +223,25 @@ def collect(root, madda, hukm=None):
     # فهرس التعاميم (content/circulars.json، tools/circulars_index.py): عناوين بلا نصوص
     f = C / "circulars.json"
     if f.exists():
+        own = AD.covered()
         for d in json.loads(f.read_text(encoding="utf-8"))["items"]:
+            if d["id"] in own:
+                continue  # له صفحة بنصه في /docs/
             title = d["t"] or "تعميم في موضوع: " + "، ".join(d["sec"])
             sub = " · ".join(filter(None, [("قرار أو دليل" if d.get("pub") else "تعميم") + (f" رقم {d['no']}" if d["no"] else ""), d["iss"], ("نُشر في موقعها " if d.get("pub") else "") + hfmt(d["h"]), d["st"]]))
             url = d.get("url") or "/circulars/?iss=" + quote(d["iss"]) + "&no=" + quote(d["no"], safe="")
             docs.append((hsort(d["h"]), [1, title, sub, "", url, 1 if d.get("url") else 0], title + (" قرار " if d.get("pub") else " تعميم ") + d["iss"], ("قرار " if d.get("pub") else "تعميم ") + d["iss"] + " " + " ".join(d["sec"]),
                          [d["no"]] if d["no"] else [], None, None, F("قرار وزاري" if d.get("pub") else "تعميم", d["iss"], "", (), {"نافذ": "سارية", "ملغى": "غير سارية", "غير سارٍ": "غير سارية"}.get(d["st"], ""))))
+
+    # وثائق الجهات الحكومية (content/agency-docs، tools/agency_docs.py): النص المعروض، ومعه القراءة الضوئية للملف المصوَّر بحثًا لا عرضًا
+    for k, d in AD.everything():
+        iss, day = AD.AGENCIES[k][0], hsort(d.get("h") or d.get("pub") or "")
+        sub = " · ".join(filter(None, [d["kind"] + (f" رقم {d['no']}" if d.get("no") else ""), iss, hfmt(d.get("h", "")) or ("نُشر في موقعها " + hfmt(d["pub"]) if d.get("pub") else "")]))
+        shown = AD.body_text(d)
+        words = " ".join([d["kind"], iss, " ".join(d.get("sec", [])), d.get("about", ""), AD.body_text(d, True)])
+        docs.append((day, [1, d["t"], sub, d.get("about", "")[:200], f"/docs/{k}/{d['id']}", 0], d["t"] + " " + d["kind"] + " " + iss, words, [d["no"]] if d.get("no") else [],
+                     ("d", f"{k}-{d['id']}", shown) if shown else None, mentioned(d["t"] + " " + d.get("about", "") + " " + shown),
+                     F("قرار وزاري" if d["kind"] == "قرار وزاري" else "تعميم" if d["kind"] == "تعميم" else d["kind"], iss, "", (), d.get("st", ""))))
 
     # لوائح الهيئة العامة للموانئ وتعاميمها (content/ports.json، tools/ports.py)؛ ونصوص مواد لوائحها في بحث الأنظمة (lawsearch)
     f = C / "ports.json"
