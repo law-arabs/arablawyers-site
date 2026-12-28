@@ -43,7 +43,7 @@ jobs:
       ONLY: ${{ inputs.only || github.event.label.name }}
       # وسم assistant-eval-compound-models يقابل النماذج على الأسئلة المركبة في تشغيل واحد
       MODELS: ${{ github.event.label.name == 'assistant-eval-compound-models' && 'claude-sonnet-5-6:low,claude-opus-5-6:low,claude-opus-5-6:medium' || '' }}
-      BUDGET: ${{ inputs.budget || (github.event.label.name == 'assistant-eval-compound-models' && '9') || '' }}
+      BUDGET: ${{ inputs.budget || (github.event.label.name == 'assistant-eval-compound-models' && '9') || (endsWith(github.event.label.name, '-semantic') && '7') || '' }}
       # وسم assistant-eval-compound يقيس الأسئلة المركبة (eval/compound.json)
       ANSWER: ${{ endsWith(github.event.label.name, '-fast') && 'claude-sonnet-5-5' || '' }}
       SET: ${{ (inputs.what == 'compound' || startsWith(github.event.label.name, 'assistant-eval-compound')) && 'compound' || '' }}

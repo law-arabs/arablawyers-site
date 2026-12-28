@@ -1,5 +1,6 @@
 // مسار الطلب: فحص الحجب ← خطة بحث ← استرجاع ← جواب ← تحقق (مع إعادة واحدة) ← حذف ما لم يثبت ← درجة السند.
 import "../../static/redact.js";
+import { articleRefs } from "./refs.js";
 import { ANSWER, GRADE, GRADE_SYSTEM, ISSUES, ISSUES_SYSTEM, PLAN, PLAN_SYSTEM, ROUTE, ROUTE_SYSTEM, TASKS, TOOLS, sourceBlock, status } from "./prompts.js";
 import { paragraphs } from "./partial.js";
 import { plainOk, problems, strength } from "./verify.js";
@@ -86,6 +87,13 @@ const grader = (llm) => async (issue, parts) => {
   return out;
 };
 
+/** أكثر المواد ذكرًا بأرقامها وأنظمتها في الأحكام، وما كثر ذكره في أحكام مختلفة أولى */
+const quoted = (sources) => {
+  const n = new Map();
+  for (const s of sources) if (s.kind === "judgment" && !s.past) for (const k of new Set(articleRefs(s.text).filter((r) => r.law).map((r) => `المادة (${r.n}) من ${r.law.split(/\s+/).slice(0, 5).join(" ")}`))) n.set(k, (n.get(k) || 0) + 1);
+  return [...n].sort((a, b) => b[1] - a[1]).map(([k]) => k);
+};
+
 const past = (req) => (req.history?.length ? `<محادثة_سابقة>\n${req.history.map((h) => `المستخدم: ${h.q.slice(0, 1500)}\nالمساعد: ${h.a.slice(0, 2500)}`).join("\n")}\n</محادثة_سابقة>` : "");
 // إن تعذر النموذج: أمر الكتابة ظاهر من فعله، وما سواه سؤال
 const VERB = /(?:^|\s)(?:ا?كتب|أكتب|اكتبي|أعد|اعد|أعدّ|جهز|جهّز|صغ|صُغ|حرر|حرّر|سوي?|سوّ|ابغى|أبغى|ابي|أبي|أريد|اريد)\s+(?:لي\s+|لنا\s+)?(?:ال)?(مذكر|لائح|صحيف|دعوى|إنذار|انذار|خطاب|عقد|اتفاقي|رأي|راي|اعتراض|استئناف)/;
@@ -162,6 +170,8 @@ export async function run(req, { library: base, llm, progress = () => {}, part, 
       }
       // مواد رشحتها الخطة ولم يبلغها البحث: تُضم إن وُجدت في المكتبة ووافق نصها السؤال
       if (search.articles?.length && library.suggested) sources = [...sources, ...(await library.suggested(search.articles, q, sources))].map((s, i) => ({ ...s, id: `S${i + 1}` }));
+      // والمواد التي طبقتها الأحكام المختارة تُضم بنصها النافذ، فلا تُنقل المادة من حكم
+      if (library.reasons) sources = [...sources, ...(await library.suggested(quoted(sources), q, sources, 3))].map((s, i) => ({ ...s, id: `S${i + 1}` }));
     }
     else {
       const list = await issues(llm, req);
