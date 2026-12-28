@@ -1305,8 +1305,8 @@ def build_docs():
         path, (iss, home) = f"/docs/{k}/{d['id']}", AD.AGENCIES[k]
         idx.append({"i": iss, "t": d["t"], "k": d["kind"], "n": d.get("no", ""), "y": yr(d), "x": d.get("sec", []), "u": path, "m": meta(k, d)})
         F = d["files"]
-        rows = [("نوع الوثيقة", E(d["kind"])), ("الجهة المصدرة", E(iss)), ("رقم الوثيقة", E(d.get("no", ""))), ("تاريخ الوثيقة", hdate(d.get("h", "")) or (d["g"].replace("-", "/") + "م" if d.get("g") else "")),
-                ("تاريخ النشر في موقع الجهة", hdate(d.get("pub", ""))), ("الموضوع", E("، ".join(d.get("sec", [])))), ("الحالة", E(d["st"]) + " <small>(كما تعلنها الجهة)</small>" if d.get("st") else "غير محدد <small>(لا تبيّن الجهة في موقعها سريان الوثيقة، فتحقق منه قبل الاستناد إليها)</small>"),
+        rows = [("نوع الوثيقة", E(d["kind"])), ("نُشرت في" if d["id"].startswith("uqn-") else "الجهة المصدرة", E(iss)), ("رقم الوثيقة", E(d.get("no", ""))), ("تاريخ الوثيقة", hdate(d.get("h", "")) or (d["g"].replace("-", "/") + "م" if d.get("g") else "")),
+                ("تاريخ النشر في الجريدة" if d["id"].startswith("uqn-") else "تاريخ النشر في موقع الجهة", hdate(d.get("pub", ""))), ("الموضوع", E("، ".join(d.get("sec", [])))), ("الحالة", E(d["st"]) + " <small>(كما تعلنها الجهة)</small>" if d.get("st") else "غير محدد <small>(لا تبيّن الجهة في موقعها سريان الوثيقة، فتحقق منه قبل الاستناد إليها)</small>"),
                 ("الملف الرسمي", "<br>".join(f'<a href="{E(f["url"])}" rel="noopener" target="_blank">{E(f["name"] if len(F) > 1 else "فتح الملف في موقع الجهة")}</a> <small>({pg(f["n"])})</small>' for f in F))]
         parts = []
         for i, f in enumerate(F):

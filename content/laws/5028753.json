@@ -1,0 +1,151 @@
+{
+ "law": {
+  "id": 5028753,
+  "slug": "قواعد_ومعايير_أسماء_المرافق_العامة",
+  "titleAr": "قواعد ومعايير أسماء المرافق العامة",
+  "titleEn": null,
+  "descriptionAr": "نص قواعد ومعايير أسماء المرافق العامة كما نُشر في جريدة أم القرى بتاريخ 1447-7-13هـ الموافق 02-01-2026م، مرتبًا بالأبواب والمواد (12 مادة).",
+  "sourceUrl": "https://www.uqn.gov.sa/details?p=28753",
+  "uqnDate": "1447-7-13هـ (02-01-2026م)",
+  "sortOrder": 1052,
+  "updatedAt": "2026-12-28T10:57:07Z",
+  "importedFrom": "uqn"
+ },
+ "getSections": [],
+ "getChapters": [],
+ "getArticles": [
+  {
+   "id": 50287530001,
+   "lawId": 5028753,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 1,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "لأغراض تطبيق هذه القواعد، يقصد بالمرافق العامة الملكيات العامة، ومن ذلك -على سبيل المثال لا الحصر- المرافق البلدية، والتعليمية، والثقافية، والرياضية، والدينية، والصحية، ومرافق النقل.",
+   "notesAr": null
+  },
+  {
+   "id": 50287530002,
+   "lawId": 5028753,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 2,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "تتولى كل جهة حكومية تسمية المرافق العامة الواقعة ضمن اختصاصها بموجب أحكام هذه القواعد، والنصوص النظامية ذات العلاقة.",
+   "notesAr": null
+  },
+  {
+   "id": 50287530003,
+   "lawId": 5028753,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 3,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "تتولى كل جهة حكومية إصدار ما يلزم من أحكام تنفيذية لقواعد ومعايير أسماء المرافق العامة -وفقاً لأحكام هذه القواعد- تشتمل على التفاصيل التنظيمية والفنية والإجرائية والتشغيلية لتسمية المرافق العامة الواقعة ضمن اختصاصاتها، بالإضافة لإطار الحوكمة لأعمال تسمية المرافق لديها.",
+   "notesAr": null
+  },
+  {
+   "id": 50287530004,
+   "lawId": 5028753,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 4,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "لا يجوز تسمية أي مرفق عام بأسماء أحد ملوك المملكة العربية السعودية أو أولياء العهد، أو رؤساء الدول الصديقة والشقيقة؛ إلا بعد موافقة المقام السامي.",
+   "notesAr": null
+  },
+  {
+   "id": 50287530005,
+   "lawId": 5028753,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 5,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "1- لا يجوز تسمية أي مرفق عام بأسماء تخالف أحكام الشريعة الإسلامية.\n2- لا يجوز تسمية أي مرفق عام بأسماء الله الحسنى عدا الأسماء الآتية: (السلام، العدل، الأول، النور، الحق، الشهيد، الملك).",
+   "notesAr": null
+  },
+  {
+   "id": 50287530006,
+   "lawId": 5028753,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 6,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "1- يجب على كل جهة حكومية التأكد من سلامة توجهات وأفكار صاحب الاسم المراد تسمية مرفق عام به، وسلامة سجله من القضايا الجنائية أو الأمنية، وذلك بعد التنسيق مع الجهات ذات العلاقة.\n2- يجب على الجهة الحكومية أن تراعي -عند تسمية المرفق العام- مواءمة اسم المرفق العام مع مكانة صاحب الاسم.",
+   "notesAr": null
+  },
+  {
+   "id": 50287530007,
+   "lawId": 5028753,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 7,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "يصدر وزير البلديات والإسكان -بعد التنسيق مع من يراه من الجهات ذات العلاقة- فئات تسمية المرافق العامة. وعلى الجهة الحكومية التقيد -عند تسميتها للمرافق العامة- بما يرد تحديده في تلك الفئات.",
+   "notesAr": null
+  },
+  {
+   "id": 50287530008,
+   "lawId": 5028753,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 8,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "يتولى المسؤول الأول في الجهة الحكومية تسمية المرفق العام الواقع ضمن اختصاص الجهة. وله تفويض صلاحيته في ذلك إلى من يراه من مسؤولي الجهة.",
+   "notesAr": null
+  },
+  {
+   "id": 50287530009,
+   "lawId": 5028753,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 9,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "يجوز للجهة الحكومية استخدام الأرقام في تسمية المرافق العامة، أو من خلال دمج الأرقام والأسماء.",
+   "notesAr": null
+  },
+  {
+   "id": 50287530010,
+   "lawId": 5028753,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 10,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "تتولى كل جهة حكومية إنشاء قاعدة بيانات شاملة لأسماء المرافق العامة محل اختصاصها، وتكون الجهة مسؤولة عن تحديث هذه البيانات أولاً بأول، وتقوم هذه الجهة بتزويد الهيئة العامة للمساحة والمعلومات الجيومكانية بها (سنويّاً).",
+   "notesAr": null
+  },
+  {
+   "id": 50287530011,
+   "lawId": 5028753,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 11,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "تُلغي هذه القواعد الأحكام المتعلقة بتسمية الشوارع والميادين الواردة في قواعد تسمية الشوارع والميادين وترقيم العقارات بمدن المملكة وقراها، الصادرة بقرار مجلس الوزراء رقم (155) وتاريخ 1406/7/21هـ، وكل ما يتعارض مع هذه القواعد من أحكام.",
+   "notesAr": null
+  },
+  {
+   "id": 50287530012,
+   "lawId": 5028753,
+   "sectionId": null,
+   "chapterId": null,
+   "articleNumber": 12,
+   "articleTitleAr": null,
+   "articleTitleEn": null,
+   "contentAr": "تنشر هذه القواعد في الجريدة الرسمية، ويعمل بها بمضي (120) يوماً من تاريخ نشرها.",
+   "notesAr": null
+  }
+ ],
+ "getAttachments": []
+}

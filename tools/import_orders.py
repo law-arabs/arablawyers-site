@@ -27,6 +27,9 @@ CATS = {  # قسم أم القرى ← نوع المستند
     "ministerial-decisions": "قرار وزاري",
     "authorities": "قرار مجالس وهيئات",
     "the-royal-court": "أمر سامي",
+    "rules-and-regulations": "لائحة أو قواعد",  # ما ليس في المكتبة: القواعد والضوابط والأدلة والتعديلات والمواصفات
+    "agreements": "اتفاقية",
+    "memorandums-of-understanding": "مذكرة تفاهم",
 }
 
 TOPICS = [  # (الموضوع الرئيسي، كلمات في العنوان أو الموضوع أو الجهة)
@@ -199,11 +202,26 @@ def norm_issuer(w):
     w = re.sub(r"^رئيس ديوان المظالم.*", "ديوان المظالم", w)
     w = re.sub(r"^ل(?=مركز|المركز)", "", w)
     w = re.sub(r"^(?:محافظ|رئيس|الرئيس التنفيذي\s*ل?|أمين عام)\s*(?=(?:ال|ل)?(?:هيئة|الهيئة|مركز|المركز|لمركز|المؤسسة|مؤسسة|البنك|صندوق|الصندوق))", "", w)
+    w = re.sub(r"^لهيئة", "الهيئة", w)
     w = {"رئيس أمن الدولة": "رئاسة أمن الدولة"}.get(w, w)
     w = "ال" + w[1:] if w.startswith("لمركز") else w
     if w in ("الهيئة", "المركز", "المجلس"):
         return ""
     return w if len(w) <= 70 else ""
+
+
+RULES = ("rules-and-regulations", "agreements", "memorandums-of-understanding")
+
+
+def bare(s):
+    s = re.sub(r"[\u064b-\u0652ـ]", "", (s or "").replace("_", " "))
+    return re.sub(r"[^\u0621-\u064a0-9]", "", re.sub("[إأآ]", "ا", s).replace("ة", "ه").replace("ى", "ي"))
+
+
+def in_library():
+    """عناوين المكتبة ومعرّفات أم القرى المنقولة إليها، فلا يُكرر في الأوامر نص له صفحة مبوبة بالمواد."""
+    L = json.loads((ROOT / "content/laws-index.json").read_text(encoding="utf-8"))
+    return {bare(x["titleAr"]) for x in L} | {re.sub(r".*\?p=", "p", x["sourceUrl"]).rsplit("/", 1)[-1] for x in L if "uqn.gov.sa" in (x.get("sourceUrl") or "")}
 
 
 def classify(raw):
@@ -217,9 +235,13 @@ def classify(raw):
     m = NUM.search(head)
     number = re.sub(r"\s+", "", m.group(2)) if m else ""
     ddate = re.sub(r"\s+", "", m.group(3)).strip("/") if m else ""
+    if cat in RULES:  # الرقم في رأس اللائحة رقم الأداة التي أصدرتها أو النظام الذي بُنيت عليه، لا رقمها
+        number = ddate = ""
     generic = bool(re.match(r"^(أمر\s*ملكي|مرسوم\s*ملكي|قرار|برقية تعميمية|تعميم)\s*(رقم|$)", title))
     subj = short(subject(L)) if generic else title
     who = norm_issuer(issuer(cat, L, title))
+    if cat in ("agreements", "memorandums-of-understanding"):
+        typ, who = "مذكرة تفاهم" if "مذكرة" in title else "اتفاقية", ""
     if cat == "the-royal-court":
         if any(re.search(r"^(برقية تعميمية|تعميم|أمر تعميمي)", x) for x in [title] + L[:1]):
             typ, who = "تعميم", "الديوان الملكي"
@@ -237,9 +259,14 @@ def classify(raw):
             "file": "نص وجداول" if has_tab else "نص", "body": clean_html(raw["body"]), "source": "جريدة أم القرى"}
 
 
+LIB = in_library()
+
+
 def save(raw):
-    if not raw.get("title") or not raw.get("body") or (raw["cat"] == "the-royal-court" and raw["title"].startswith("وفاة")):
+    if not raw.get("title") or not raw.get("body") or (raw["cat"] == "the-royal-court" and re.search("وفاة", raw["title"][:12])):
         return None
+    if raw["cat"] in RULES and (raw["title"].strip().startswith("مشروع") or "(مشروع)" in raw["title"] or len(" ".join(lines(raw["body"]))) < 80 or raw["uid"] in LIB or bare(raw["title"]) in LIB):
+        return None  # المسودات، وصفحات الملف بلا نص، وما في المكتبة
     d = classify(raw)
     (DIR / f"{d['uid']}.json").write_text(json.dumps(d, ensure_ascii=False, indent=0), encoding="utf-8")
     return d
