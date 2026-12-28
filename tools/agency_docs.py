@@ -4,9 +4,11 @@
 الاستعمال: python3 tools/agency_docs.py import <مفتاح الجهة> manifest.json [--ocr DIR]
            python3 tools/agency_docs.py stats
 manifest.json قائمة: {"id","t","kind","no","h","g","pub","st","sec":[],"page","about","files":[{"name","url","path"}]}
-  - path مسار الملف المنزّل (PDF)، وurl رابطه الرسمي، وpub تاريخ نشره في موقع الجهة (هجري) لا تاريخ صدوره.
+  وللوثيقة التي تنشر الجهة نصها في صفحتها: "text":[فقرات] بدل "path"، و"src" وصف مصدر النص يظهر في الصفحة.
+  - path مسار الملف المنزّل (PDF أو Word)، وurl رابطه الرسمي، وpub تاريخ نشره في موقع الجهة (هجري) لا تاريخ صدوره.
 القواعد:
   - ملف بطبقة نص سليمة: يُنقل نصه كما هو (أفضل ثلاثة مستخرجات بحسب نسبة الكلمات المعروفة في المكتبة) وتُحذف كشيدة الإخراج.
+  - ملف خطه يعكس وصلات الحروف: تُصحح كلماته بمطابقتها بالقراءة الضوئية للصفحة نفسها (reconcile)، ولا يُنشر نصه إلا إن أكدت القراءة 80% من كلماته.
   - ملف مصوَّر أو تالف الخط: تُعرض صور صفحاته الأصلية، ولا تُعرض القراءة الضوئية نصًا، بل تدخل البحث وحده.
   - ملف مصوَّر يزيد على MAXIMG صفحة: رابطه الرسمي وبحث في قراءته الضوئية.
 سحب جهة كاملة: أضف مفتاحها إلى content/withdrawn.json، فتختفي نصوصها وصورها من الموقع والبحث عند البناء التالي،
@@ -29,7 +31,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 DIR = ROOT / "content" / "agency-docs"
 IMG = DIR / "img"
-MAXIMG, GOOD = 130, 0.045
+MAXIMG, GOOD, SURE, GLUED = 130, 0.045, 0.8, 10  # GLUED: حد الأرقام المزاحة لكل ألف كلمة
 AGENCIES = {  # المفتاح: (اسم الجهة، موقعها)
     "hrsd": ("وزارة الموارد البشرية والتنمية الاجتماعية", "https://www.hrsd.gov.sa"),
     "cma": ("هيئة السوق المالية", "https://cma.gov.sa"),
@@ -45,6 +47,13 @@ AGENCIES = {  # المفتاح: (اسم الجهة، موقعها)
     "saip": ("الهيئة السعودية للملكية الفكرية", "https://www.saip.gov.sa"),
     "rega": ("الهيئة العامة للعقار", "https://rega.gov.sa"),
     "misa": ("وزارة الاستثمار", "https://misa.gov.sa"),
+    "scj": ("المجلس الأعلى للقضاء", "https://www.scj.gov.sa"),
+    "sama": ("البنك المركزي السعودي", "https://www.sama.gov.sa"),
+    "chi": ("مجلس الضمان الصحي", "https://www.chi.gov.sa"),
+    "gac": ("الهيئة العامة للمنافسة", "https://gac.gov.sa"),
+    "cst": ("هيئة الاتصالات والفضاء والتقنية", "https://www.cst.gov.sa"),
+    "mim": ("وزارة الصناعة والثروة المعدنية", "https://www.mim.gov.sa"),
+    "moh": ("وزارة الصحة", "https://www.moh.gov.sa"),
 }
 AR = re.compile(r"[\u0621-\u064A]{2,}")
 HARAKA = re.compile(r"[\u064B-\u0652]")
@@ -138,7 +147,7 @@ def clean(lines):
         s = re.sub(r"(?<![\u0621-\u064A])هـ(?![\u0621-\u064A])", "ه\ue000", s).replace("ـ", "").replace("\ue000", "ـ")
         s = re.sub(r"[\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff\ufffd\uf000-\uf8ff\x00-\x08]", "", s)
         s = re.sub(r"[\u0621-\u0652]{3,}", lambda m: repair(m.group()), re.sub(r"\s+", " ", s)).strip()
-        if not s or len(s) == 1 or "Classification" in s or re.fullmatch(r"[\W\d_]{1,8}", s):
+        if not s or len(s) == 1 or "Classification" in s or re.fullmatch(r"[\W\d_]{1,8}", s) or re.search(r"[.…·]{6,}\s*[\d٠-٩]+$", s):  # آخرها: سطر فهرس محتويات
             continue
         out.append(rejoin(s))
     n = collections.Counter(out)  # ترويسة الصفحة وذيلها المتكرران
@@ -163,8 +172,67 @@ def paras(lines):
     return out
 
 
-def read(path):
-    """(الوضع، الفقرات، عدد الصفحات)، والوضع text أو scan."""
+LIG = {"مل", "أل", "إل", "ال", "آل", "رت", "رش", "رض", "رس", "ري", "ام", "يف", "ىل", "ين", "يل", "رب", "رث", "زي", "يس", "يئ", "يب", "ىن", "مم", "جم", "حم", "مح", "مج", "مخ", "هم", "مي", "يم", "نم", "من", "بم", "مت", "تم"}
+
+
+def swaps(w, lig=False):
+    """صيغ الكلمة بعد قلب زوج أو زوجين من حروفها المتجاورة (الوصلات يخزنها بعض الخطوط معكوسة: «املتطلبات» ← «المتطلبات»)."""
+    one = lambda x: {x[:i] + x[i + 1] + x[i] + x[i + 2:] for i in range(len(x) - 1) if x[i] != x[i + 1] and (not lig or x[i:i + 2] in LIG)}
+    a = one(w)
+    return a, {y for x in a for y in one(x)} - a - {w}
+
+
+def reconcile(path, ocr, n):
+    """نص ملف خطه يعكس الوصلات، تُصحح كل كلمة فيه بمطابقتها بقراءة الصفحة نفسها ضوئيًا. يعيد الأسطر ونسبة الكلمات التي أكدتها القراءة."""
+    bare = lambda x: HARAKA.sub("", unicodedata.normalize("NFKC", x)).replace("ـ", "")
+    out, hit, tot = [], 0, 0
+    for i in range(1, n + 1):
+        f = Path(ocr) / f"{Path(path).stem}-{i}.txt"
+        bag = set(AR.findall(bare(f.read_text(encoding="utf-8")))) if f.exists() else set()
+        bag |= {w[1:] for w in bag if w[0] in "وبلف" and len(w) > 4}
+
+        def fix(m):
+            nonlocal hit, tot
+            w = m.group()
+            if w in ("ال", "يف", "عىل", "إىل", "أال", "إال"):
+                hit, tot = hit + 1, tot + 1
+                return {"ال": "لا", "يف": "في", "عىل": "على", "إىل": "إلى", "أال": "ألا", "إال": "إلا"}[w]
+            tot += 1
+            if w in bag:
+                hit += 1
+                return w
+            for lig in (False, True):
+                for group in swaps(w, lig):
+                    ok = [v for v in group if v in (vocab() if lig else bag)]
+                    if len(ok) == 1 or ok and not lig:
+                        if lig and w in vocab():
+                            return w
+                        hit += not lig
+                        return max(ok, key=lambda v: v in vocab())
+            return w
+        t = subprocess.run(["pdftotext", "-f", str(i), "-l", str(i), path, "-"], capture_output=True, text=True, errors="replace").stdout
+        out += re.sub(r"[\u0621-\u064A]{2,}", fix, bare(re.sub(r"[\u200b-\u200f\u202a-\u202e\u2066-\u2069]", "", t))).split("\n")
+    return clean(out), hit / max(1, tot)
+
+
+def glued(paragraphs):
+    """أرقام ملتصقة بالكلمات أو أقواس فارغة لكل ألف كلمة: علامة على أن الملف يخزّن الأرقام في غير مواضعها."""
+    t = " ".join(paragraphs)
+    n = len(re.findall(r"[\d٠-٩][\u0621-\u064A]{2,}|[\u0621-\u064A]{2,}[\d٠-٩]", t)) + len(re.findall(r"\(\s*\)|\)\s*[\d٠-٩,.]+\s*\(", t))
+    return n / max(1, len(t.split())) * 1000
+
+
+def word(path):
+    """نص ملف Word كما هو، فقرةً فقرة."""
+    with tempfile.TemporaryDirectory() as t:
+        subprocess.run(["soffice", f"-env:UserInstallation=file://{t}/u", "--headless", "--convert-to", "txt:Text (encoded):UTF8", "--outdir", t, path], check=True, capture_output=True, timeout=170)
+        return clean(next(Path(t).glob("*.txt")).read_text(encoding="utf-8-sig").split("\n"))
+
+
+def read(path, ocr=None):
+    """(الوضع، الفقرات، عدد الصفحات)، والوضع text أو scan. ملف Word بلا عدد صفحات (0)."""
+    if path.endswith((".doc", ".docx")):
+        return "text", word(path), 0
     import pymupdf
     sys.path.insert(0, str(ROOT / "tools"))
     import import_pdf
@@ -190,6 +258,10 @@ def read(path):
         s = score("\n".join(c))
         if best is None or s < best[0] - .004:
             best = (s, c)
+    if best[0] > GOOD and ocr:
+        c, sure = reconcile(path, ocr, n)
+        if score("\n".join(c)) <= (GOOD if sure < .9 else .08) and sure >= SURE:
+            return "text", paras(c), n
     return ("text", paras(best[1]), n) if best[0] <= GOOD else ("scan", [], n)
 
 
@@ -214,7 +286,16 @@ def job(a):
     r["files"] = []
     for i, f in enumerate(d["files"]):
         x = {"name": f["name"], "url": f["url"]}
-        mode, text, x["n"] = read(f["path"])
+        if f.get("text"):  # نص تنشره الجهة نفسها في صفحتها، لا ملف
+            r["files"].append({**x, "text": f["text"], "n": 0})
+            continue
+        mode, text, x["n"] = read(f["path"], ocr)
+        if mode == "text" and x["n"] and glued(text) > GLUED:  # النص مقروء لكن أرقامه مزاحة: تُعرض الصور ويبقى النص للبحث
+            x["ocr"] = text
+            if x["n"] <= MAXIMG:
+                x["img"] = shots(f["path"], IMG / key / f"{d['id']}-{i}", x["n"])
+            r["files"].append(x)
+            continue
         if mode == "text":
             x["text"] = text
         elif mode == "scan":
