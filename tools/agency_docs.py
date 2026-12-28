@@ -62,6 +62,11 @@ AGENCIES = {  # المفتاح: (اسم الجهة، موقعها)
     "sfda": ("الهيئة العامة للغذاء والدواء", "https://www.sfda.gov.sa"),
     "mewa": ("وزارة البيئة والمياه والزراعة", "https://www.mewa.gov.sa"),
     "tga": ("الهيئة العامة للنقل", "https://www.tga.gov.sa"),
+    "boe": ("هيئة الخبراء بمجلس الوزراء", "https://laws.boe.gov.sa"),
+    "gaca": ("الهيئة العامة للطيران المدني", "https://gaca.gov.sa"),
+    "ncar": ("المركز الوطني للوثائق والمحفوظات", "https://ncar.gov.sa"),
+    "mot": ("وزارة النقل والخدمات اللوجستية", "https://mot.gov.sa"),
+    "sdaia": ("الهيئة السعودية للبيانات والذكاء الاصطناعي", "https://sdaia.gov.sa"),
     "gosi": ("المؤسسة العامة للتأمينات الاجتماعية", "https://www.gosi.gov.sa"),
 }
 AR = re.compile(r"[\u0621-\u064A]{2,}")
@@ -377,6 +382,38 @@ def shots(path, base, n):
     return sizes
 
 
+STRIP, SMAX = 8, 40
+
+
+def page_image(path, k):
+    from io import BytesIO
+
+    from PIL import Image
+    return Image.open(BytesIO(subprocess.run(["pdftoppm", "-gray", "-scale-to-x", "1000", "-scale-to-y", "-1", "-f", str(k), "-l", str(k), path], check=True, capture_output=True).stdout))
+
+
+def strips(pages, base):
+    """شرائط webp رمادية: كل ثماني صفحات في ملف، حتى لا يبلغ الموقع حد عدد الملفات. pages: دالة لكل صفحة تعيد صورتها."""
+    from PIL import Image
+    out = []
+    for s in range(0, len(pages), STRIP):
+        f = Path(f"{base}-{len(out) + 1}.webp")
+        if not f.exists():
+            ims = [(lambda im: im.resize((1000, round(im.size[1] * 1000 / im.size[0])), Image.LANCZOS))(p().convert("L")) for p in pages[s:s + STRIP]]
+            H = sum(im.size[1] + 8 for im in ims) - 8
+            c = Image.new("L", (1000, H), 200)
+            y = 0
+            for im in ims:
+                c.paste(im, (0, y))
+                y += im.size[1] + 8
+            if H > 16000:
+                c = c.resize((round(1000 * 16000 / H), 16000), Image.LANCZOS)
+            c.save(f, quality=34, method=5)
+        with Image.open(f) as im:
+            out.append(list(im.size))
+    return out
+
+
 def job(a):
     key, d, ocr = a
     r = {k: v for k, v in d.items() if k != "files" and v}
@@ -388,6 +425,21 @@ def job(a):
             continue
         if f.get("en"):  # وثيقة إنجليزية: عنوانها ورابطها الرسمي وحدهما
             r["files"].append({**x, "n": f["en"], "en": 1})
+            continue
+        if "link" in f:  # وثيقة تُقرأ في موقع الجهة: بياناتها هنا، والقراءة الضوئية للبحث وحده
+            x.update(n=f["link"], lnk=1, **({"ocr": f["ocr"]} if f.get("ocr") else {}))
+            base = IMG / key / f"{d['id']}-{i}"
+            if f.get("path"):  # ملف نصه سليم يُنشر نصه، وغيره صور
+                mode, text, x["n"] = read(f["path"], ocr)
+                if mode == "text" and text and glued(text) <= GLUED:
+                    x["text"] = text
+                    x.pop("ocr", None)
+                elif x["n"] <= SMAX:
+                    x["str"] = strips([lambda k=k: page_image(f["path"], k) for k in range(1, x["n"] + 1)], base)
+            elif f.get("shots") and x["n"] <= SMAX:
+                from PIL import Image
+                x["str"] = strips([lambda q=q: Image.open(q) for q in f["shots"]], base)
+            r["files"].append(x)
             continue
         mode, text, x["n"] = read(f["path"], ocr)
         if key == "gstc":  # المدونات قرارات في خصومات: يُحجب ما فات الأمانة حجبه من أرقام الهويات والجوالات
@@ -430,14 +482,14 @@ def main():
         if a.add:
             new = {d["id"] for d in R}
             R = [d for d in load(a.key) if d["id"] not in new] + R
-        keep = {f"{d['id']}-{i}-{k}.webp" for d in R for i, f in enumerate(d["files"]) for k in range(1, len(f.get("img", [])) + 1)}
+        keep = {f"{d['id']}-{i}-{k}.webp" for d in R for i, f in enumerate(d["files"]) for k in range(1, len(f.get("img", f.get("str", []))) + 1)}
         for f in (IMG / a.key).glob("*.webp"):
             if f.name not in keep:
                 f.unlink()
         (DIR / f"{a.key}.json.xz").write_bytes(lzma.compress(json.dumps(R, ensure_ascii=False, separators=(",", ":")).encode(), preset=9))
     for f in sorted(DIR.glob("*.json.xz")):
         k = f.name.split(".")[0]
-        c = collections.Counter("نص" if x.get("text") else "صور" if x.get("img") else "رابط" for d in load(k) for x in d["files"])
+        c = collections.Counter("نص" if x.get("text") else "صور" if x.get("img") or x.get("str") else "رابط" for d in load(k) for x in d["files"])
         print(k, len(load(k)), dict(c), "صور", len(list((IMG / k).glob("*.webp"))), round(sum(x.stat().st_size for x in (IMG / k).glob("*.webp")) / 1e6, 1), "MB")
 
 
