@@ -35,7 +35,7 @@ await Promise.all(Array.from({ length: LANES }, async () => {
     const library = watched(seen);
     try { const r = await run(validate({ task: "auto", question: globalThis.Redact.run(it.ask, {}).text }), { library, llm }); row = { ...(await score(it, r, seen)), result: r, found: [...seen.values()].map((s) => s.title) }; } catch (e) {
       const at = (g) => g.some(([law, n]) => e?.titles?.some((x) => x.startsWith(`المادة (${n}) من ${law.replaceAll("_", " ")}`)));
-      row = { id: it.id, task: e?.titles ? "المصادر" : String(e?.kind || e?.status || e?.message), need: it.need.filter((g) => !at(g)).map((g) => g.map((a) => a.join(" ")).join(" أو ")), needAll: it.need.length, extra: it.extra.filter(at).length, extraAll: it.extra.length, old: [], fabricated: [], missing: [], judgments: 0, articles: 0, other: 0, words: 0, dropped: 0, ok: false, ...(e?.titles && { found: e.titles, ok: it.need.every(at), form: true }) };
+      row = { id: it.id, task: e?.titles ? "المصادر" : String(e?.kind || e?.status || e?.message), need: it.need.filter((g) => !at(g)).map((g) => g.map((a) => a.join(" ")).join(" أو ")), needAll: it.need.length, extra: it.extra.filter(at).length, extraAll: it.extra.length, old: [], fabricated: [], missing: [], judgments: 0, articles: 0, other: 0, words: 0, dropped: 0, ok: false, ...(e?.titles && { found: e.titles, ok: it.need.every(at), form: true, taskOk: true }) };
       if (outOfCredit(e)) stopped = "المفتاح مرفوض أو نفد الرصيد";
     }
     busy--; rows.push({ ...row, usd: +usd.toFixed(3), seconds: Math.round((Date.now() - t) / 1000) });
