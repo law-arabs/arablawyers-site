@@ -13,8 +13,9 @@ global.fetch = async (u) => {
 };
 vm.runInThisContext(fs.readFileSync(path.join(__dirname, "../../static/dsearch.js"), "utf8"));
 (async () => {
-  const DS = window.DocSearch, { cases, apart, same } = JSON.parse(fs.readFileSync(path.join(__dirname, "search-cases.json"), "utf8"));
+  const DS = window.DocSearch, { cases, apart, same, fixed } = JSON.parse(fs.readFileSync(path.join(__dirname, "search-cases.json"), "utf8"));
   let bad = 0;
+  const LOW = /^(نموذج|دليل|اشتراطات|نشرة|إرشادات)( |$)/;
   const check = (ok, msg) => { if (!ok) bad++; console.log((ok ? "✓ " : "✗ ") + msg); };
   for (const c of cases) {
     bytes = 0;
@@ -22,12 +23,19 @@ vm.runInThisContext(fs.readFileSync(path.join(__dirname, "../../static/dsearch.j
     const got = rows.map((x) => x.url.split("/").pop().split("-")[0]);
     check(!c.any || c.any.some((k) => got.includes(k)), `${c.q}: ${got.join(" ")} (${R.near ?? "قديم"} متقارب، ${ms} م.ث، ${(bytes / 1048576).toFixed(1)} م.ب)`);
     if (c.near) check(R.near >= c.near, `  عدد المتقارب ${R.near} ≥ ${c.near}`);
+    if (c.judged) check(rows.slice(0, c.judged).every((x) => !LOW.test(x.sub) && !/^(ال)?(نموذج|نماذج|دليل)/.test(x.title)), "  الأحكام قبل النماذج والأدلة");
     check(rows.every((x) => /<mark>/.test(DS.row(x, R.ts, R))), "  كل نتيجة فيها كلمات مظللة");
   }
   // كلمات من أصل واحد ومعناها مختلف لا تجتمع (التحكيم والمحكمة، المدين والمدينة)، وأخرى يجب أن تبقى مجتمعة
   const keys = async (w) => Object.keys((await DS.near(w)).keys[0]);
   for (const [w, ...no] of apart) { const k = await keys(w), hit = no.filter((x) => k.includes(x)); check(k.length && !hit.length, `${w} لا يطابق ${no.join("، ")}${hit.length ? " (طابق " + hit.join("، ") + ")" : ""}`); }
   for (const [w, ...yes] of same) { const k = await keys(w), out = yes.filter((x) => !k.includes(x)); check(!out.length, `${w} يطابق ${yes.join("، ")}${out.length ? " (فات " + out.join("، ") + ")" : ""}`); }
+  // "بناء على" و"الأمر الذي" ونحوهما لا تُظلل، واللفظ بمعناه يُظلل
+  for (const [w, no, yes] of fixed) {
+    const N = await DS.near(w), marks = (t) => (DS.mark(t, N.keys).match(/<mark>/g) || []).length;
+    check(marks(no) === 1 && marks(yes) === 2, `${w}: التركيب الثابت لا يُحسب`);
+  }
+  const fm = await DS.search("نموذج عقد توريد"); check((await DS.rows(fm.ids.slice(0, 5))).filter((x) => /نموذج/.test(x.title + x.sub)).length >= 3, "من طلب النموذج باسمه وجده أولًا");
   // الحكم المنشور في البوابة مرتين يُعرض مرة، وكلام الخصم يُوسم
   const tw = await DS.search("رد المبيع المعيب"), tr = (await DS.rows(tw.ids.slice(0, 20))).map((x) => [x, DS.row(x, tw.ts, tw)]);
   check(tr.filter(([x]) => /4430884163/.test(x.url)).length === 1 && tr.some(([, h]) => /منشور في البوابة أكثر من مرة/.test(h)), "الحكم المكرر يُعرض مرة واحدة");

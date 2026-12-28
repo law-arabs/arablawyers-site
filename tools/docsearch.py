@@ -13,6 +13,7 @@
 """
 import json, re, html, gzip, hashlib, os, sys
 from collections import Counter, defaultdict
+from functools import partial
 from multiprocessing import Pool
 from pathlib import Path
 from urllib.parse import quote
@@ -378,7 +379,7 @@ def families(root):
     f = root / "content" / "search-families.txt"
     out = []
     for l in f.read_text(encoding="utf-8").splitlines() if f.exists() else ():
-        ws = [] if l[:1] in "#!" else list(dict.fromkeys(LS.tokens(l)))
+        ws = [] if l[:1] in "#!~" else list(dict.fromkeys(LS.tokens(l)))
         if len(ws) > 1:
             out.append(ws)
     return out
@@ -394,13 +395,35 @@ def not_forms(root):
     return list(dict.fromkeys(out))
 
 
+def fixed(root):
+    """أسطر تبدأ بـ~: لفظ في تركيب ثابت لا يُراد به معناه (بناء على، الأمر الذي). {لفظ: (ما يليه، بوادئ ما يليه)}، والبادئة تنتهي بـ*."""
+    f = root / "content" / "search-families.txt"
+    out = {}
+    for l in f.read_text(encoding="utf-8").splitlines() if f.exists() else ():
+        if l.startswith("~"):
+            k, v = l[1:].split(":")
+            v = LS.norm(v).split()
+            out[LS.norm(k).strip()] = ([w for w in v if w[-1] != "*"], tuple(w[:-1] for w in v if w[-1] == "*"))
+    return out
+
+
+# نماذج وأدلة تُعرض مع الأحكام في تبويب واحد: تتأخر عنها ما لم يطلبها الباحث باسمها
+LOW = {"نموذج", "دليل", "اشتراطات", "نشرة", "إرشادات"}
+
+
+def is_low(d):
+    return (d[7][0] if len(d) > 7 and d[7] else "") in LOW or (d[1][0] == 1 and re.match(r"(?:ال)?(?:نموذج|نماذج|دليل)\s", d[2] or "") is not None)
+
+
 def wbuild(base, docs, toks, root):
     """/ds/w/<حرفان أو ثلاثة>.json: {كلمة: "فقرات"} أو {كلمة: ["فقرات"، "مستندات العنوان"]}؛ وmeta.json: عدد فقرات كل مستند، والأجزاء المقسومة، والمتروك، والأسر."""
     cnt = Counter()
     for t in toks:
         cnt.update(t)
+    for w in [w for w in cnt if w[0] == "~"]:  # لا تتغير أصول الكلمات بالتراكيب الثابتة
+        cnt[w[1:]] += cnt.pop(w)
     m = canon_map(cnt)
-    ok = lambda w: not w.isdigit() and w not in WSKIP and w not in LS.STOP
+    ok = lambda w: w[0] != "~" and not w.isdigit() and w not in WSKIP and w not in LS.STOP
     post, tpost, u, starts = defaultdict(list), defaultdict(list), 0, []
     for i, (d, t) in enumerate(zip(docs, toks)):
         starts.append(u)
@@ -432,21 +455,21 @@ def wbuild(base, docs, toks, root):
             (dst / f"{name(q)}.json").write_text(s, encoding="utf-8")
     n = [b - a for a, b in zip(starts, starts[1:] + [u])]
     skip = sorted(WSKIP)
-    (dst / "meta.json").write_text(json.dumps({"n": u, "c": "".join(vlq([x]) for x in n), "split": split, "skip": skip, "fam": families(root), "not": not_forms(root)}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    (dst / "meta.json").write_text(json.dumps({"n": u, "c": "".join(vlq([x]) for x in n), "split": split, "skip": skip, "fam": families(root), "not": not_forms(root), "fix": fixed(root), "low": vlq([i for i, d in enumerate(docs) if is_low(d)])}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     print(f"فهرس الفقرات: {u:,} فقرة، {total / 1e6:.0f} م.ب")
 
 
-def tokens_all(docs):
-    """كلمات كل المستندات على كل أنوية الجهاز: أطول خطوات بناء الفهرس. وصفحات الملفات مجموعات كلمات جاهزة."""
+def tokens_all(docs, fix=None):
+    """كلمات كل المستندات على كل أنوية الجهاز: أطول خطوات بناء الفهرس. وصفحات الملفات مجموعات كلمات جاهزة. وما كان في تركيب ثابت (fixed) يُسبق بـ~."""
     if str(Path(__file__).parent) not in sys.path:
         sys.path.insert(0, str(Path(__file__).parent))
     import lawsearch  # باسمها في sys.modules لتصل إلى العمليات الأخرى
     txt = [d[3] for d in docs if not isinstance(d[3], set)]
     try:
         with Pool(os.cpu_count() or 1) as p:
-            it = iter(p.map(lawsearch.tokens, txt, chunksize=200))
+            it = iter(p.map(partial(lawsearch.tokens, fix=fix), txt, chunksize=200))
     except OSError:
-        it = map(LS.tokens, txt)
+        it = map(partial(LS.tokens, fix=fix), txt)
     return [d[3] if isinstance(d[3], set) else next(it) for d in docs]
 
 
@@ -460,7 +483,7 @@ def build(root, out, madda=None, hukm=None):
     post, tpost, nums, ment = defaultdict(list), defaultdict(list), defaultdict(list), defaultdict(list)
     cnt = [0] * len(TYPES)
     (base / "p").mkdir(parents=True, exist_ok=True)
-    toks = tokens_all(docs)
+    toks = tokens_all(docs, fixed(Path(root)))
     wbuild(base, docs, toks, Path(root))
     for i, d in enumerate(docs):
         _, rec, title, words, ns = d[:5]
@@ -477,7 +500,7 @@ def build(root, out, madda=None, hukm=None):
                 rec.append(None)
             rec[7:] = [f"/ds/p/{hk}/{n}.txt"]
         tw = set(wtoks(title))
-        for w in (words if isinstance(words, set) else {w for w in toks[i] if not w.isdigit() or (len(w) == 4 and w.startswith("14"))}) | tw:
+        for w in (words if isinstance(words, set) else {w for w in (x.lstrip("~") for x in toks[i]) if not w.isdigit() or (len(w) == 4 and w.startswith("14"))}) | tw:
             post[w].append(i)
         for w in tw:
             tpost[w].append(i)

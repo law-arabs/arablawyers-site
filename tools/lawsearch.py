@@ -32,14 +32,18 @@ def stem(w):
     return w
 
 
-def tokens(s):
+def tokens(s, fix=None):
+    """fix: {لفظ: (ما يليه، بادئة ما يليه)} تراكيب ثابتة لا يُراد بها معنى اللفظ (بناء على)، فيخرج مسبوقًا بـ~."""
     out = []
-    for w in NONWORD.split(norm(s)):
+    ws = NONWORD.split(norm(s))
+    for i, w in enumerate(ws):
         if len(w) < 2 or w in STOP:
             continue
+        f = fix and (fix.get(w) or (w[0] in "وف" and fix.get(w[1:])))
+        f = f and i + 1 < len(ws) and (ws[i + 1] in f[0] or (f[1] and ws[i + 1].startswith(f[1])))
         w = stem(w)
         if len(w) >= 2 and w not in STOP:
-            out.append(w)
+            out.append("~" + w if f else w)
     return out
 
 
