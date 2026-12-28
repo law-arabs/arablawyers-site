@@ -14,6 +14,9 @@ import re
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from precedents import nums  # noqa: E402
+
 OUT = Path(__file__).resolve().parent.parent / "content" / "moj-ahkam"
 DIA = re.compile("[\u064B-\u0652\u0670\u0640]")
 DIG = str.maketrans("٠١٢٣٤٥٦٧٨٩", "0123456789")
@@ -57,7 +60,7 @@ def clean(s):
 
 def mask(s):
     """حجب رقم الهوية أو الإقامة أو الجواز الشخصي إن بقي في الأصل."""
-    return re.sub(r"((?:السجل المدني|سجل(?:ه|ها)? (?:ال)?مدني|سجل رقم|السجل رقم|[وب]?ال?هوية|إقامة|اقامة|الإقامة|جواز|بطاقة|البطاقة|الحاسب الآلي)[^.\d٠-٩]{0,25}?)[12١٢][\d٠-٩]{9}(?![\d٠-٩])", r"\1(...)", s)
+    return nums(re.sub(r"((?:السجل المدني|سجل(?:ه|ها)? (?:ال)?مدني|سجل رقم|السجل رقم|[وب]?ال?هوية|إقامة|اقامة|الإقامة|جواز|بطاقة|البطاقة|الحاسب الآلي)[^.\d٠-٩]{0,25}?)[12١٢][\d٠-٩]{9}(?![\d٠-٩])", r"\1(...)", s))[0]
 
 
 def date(s):
