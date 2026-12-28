@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """وثائق المركز الوطني للوثائق والمحفوظات: من بيانات الموقع إلى manifest لأداة agency_docs.py.
 
-python3 tools/ncar_docs.py DATA.json LIST.json OUT.json [--ocr DIR] [--sizes PAGES.json]
+python3 tools/ncar_docs.py DATA.json LIST.json OUT.json [--ocr DIR] [--files DIR]
 DATA: {"DT": {"d12": تفاصيل الوثيقة}, "TI": [[معرّفات الوثائق], [معرّفات المعاهدات]]}، وLIST: قائمتا الموقع.
-لا تُعرض صور الوثائق ولا قراءتها الضوئية: تُعرض بيانات المركز وملخصه ورابط الوثيقة، والقراءة الضوئية للبحث وحده.
+تُعرض بيانات المركز وملخصه، ونص الملف إن سلم أو شرائط صفحاته (agency_docs.strips). والقراءة الضوئية للبحث وحده.
 """
 import argparse
 import json
@@ -58,10 +58,23 @@ def main():
     for a in ("data", "list", "out"):
         ap.add_argument(a)
     ap.add_argument("--ocr")
-    ap.add_argument("--sizes")
+    ap.add_argument("--files", help="ملفات الوثائق: d12.pdf أو صور صفحاتها d12-1.webp")
     a = ap.parse_args()
     D, L = json.loads(Path(a.data).read_text(encoding="utf-8")), json.loads(Path(a.list).read_text(encoding="utf-8"))
-    pages = json.loads(Path(a.sizes).read_text()) if a.sizes else {}
+    pages, pdf, shots = {}, {}, {}
+    for f in Path(a.files).iterdir() if a.files else []:
+        if f.suffix == ".pdf":
+            import pymupdf
+            try:
+                pages[f.stem] = len(pymupdf.open(f))
+                pdf[f.stem] = str(f)
+            except Exception:  # ملف تالف في المصدر: يبقى رابطه
+                pass
+        elif f.suffix == ".webp":
+            shots.setdefault(f.stem.split("-")[0], []).append(str(f))
+    for k, fs in shots.items():
+        fs.sort(key=lambda p: int(re.search(r"-(\d+)\.webp", p)[1]))
+        pages[k] = len(fs)
     out, seen = [], set()
     for k, v in D["DT"].items():
         if k in SKIP:
@@ -96,15 +109,16 @@ def main():
             f["text"] = text
         else:
             f["link"] = pages.get(k, 0)
+            f.update({"path": pdf[k]} if k in pdf else {"shots": shots[k]} if k in shots else {})
         if a.ocr and pages.get(k):
             o = [Path(a.ocr) / f"nc_{k}-{p}.txt" for p in range(1, pages[k] + 1)]
-            f["ocr"] = [sp(p.read_text(encoding="utf-8")) for p in o if p.exists()]
+            f["ocr"] = [sp(p.read_text(encoding="utf-8", errors="ignore")) for p in o if p.exists()]
         P = v.get("AgreementPartners") or {}
         out.append({"id": f"ncar-{k}", "t": t, "kind": kind, "no": no, "h": h, "st": sp(v.get("is_valid") or valid), "by": by,
                     "iss": name(v.get("releaseOrgnization")), "with": "، ".join(filter(None, (name(P.get(x)) for x in ("firstPartner", "secondPartner")))) if isinstance(P, dict) else "",
                     "uq": [str(uq["version"]), g] if uq.get("version") and re.fullmatch(r"\d{4}-\d\d-\d\d", g) else "",
                     "sec": ["الاتفاقيات والمعاهدات"] if treaty else [], "page": url, "about": sp(v.get("summery_ar")), "rel": rel[:40],
-                    "src": "النص والملخص والبيانات كما نشرها المركز." if text else "البيانات والملخص كما نشرها المركز.", "files": [f]})
+                    "src": "النص والملخص والبيانات كما نشرها المركز." if text else "البيانات والملخص كما نشرها المركز، وإن ظهر النص فهو مستخرج آليًا من ملف الوثيقة.", "files": [f]})
     Path(a.out).write_text(json.dumps(out, ensure_ascii=False), encoding="utf-8")
     print(len(out), "وثيقة،", sum("text" in d["files"][0] for d in out), "بنصها،", sum(not d["h"] for d in out), "بلا تاريخ")
 
