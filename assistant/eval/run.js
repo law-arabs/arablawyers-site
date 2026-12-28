@@ -14,8 +14,9 @@ if (process.env.ANSWER) CFG.models.answer = process.env.ANSWER; // مقارنة 
 const variants = (process.env.MODELS || "").split(",").filter(Boolean).map((v) => v.split(":"));
 const only = (process.env.ONLY || "").split(/[^0-9]+/).map(Number).filter(Boolean);
 const items = SET.items.filter((x) => !only.length || only.includes(x.id)).flatMap((x) => (variants.length ? variants.map((v) => ({ ...x, v })) : [x]));
-const BUDGET = Number(process.env.BUDGET || 4.9), EACH = variants.length ? 0.4 : 0.13; // يُحسب لكل طلب جارٍ أعلى كلفة متوقعة، فلا يتجاوز المجموع السقف
+const BUDGET = Number(process.env.BUDGET || 4.9), EACH = variants.length ? 0.4 : process.env.DEEP ? 0.35 : 0.13; // يُحسب لكل طلب جارٍ أعلى كلفة متوقعة، فلا يتجاوز المجموع السقف
 let spent = 0, busy = 0, stopped = "";
+const DEEP = !!process.env.DEEP; // DEEP=1 يقيس البحث التفصيلي
 const rows = [];
 
 async function one(it) {
@@ -27,7 +28,7 @@ async function one(it) {
     // يُسجل ما استُرجع وخطة البحث لتشخيص الإخفاق، ونصوص الأحكام والقرارات لإعادة فحص اقتباسها
     const seen = new Map(); // والسؤال يمر بالحجب أولًا كما في المتصفح
     const library = watched(seen, (q, l) => (row.search ||= []).push({ terms: q.terms, laws: q.laws, got: l.map((s) => s.title) }));
-    const r = await run(validate({ task: "ask", question: globalThis.Redact.run(it.q, {}).text }), { library, llm, progress: (s) => (row.stages ||= []).push([s, at()]), part: (p) => { if (!p.start) row.first ??= at(); } });
+    const r = await run(validate({ task: "ask", detail: DEEP, question: globalThis.Redact.run(it.q, {}).text }), { library, llm, progress: (s) => (row.stages ||= []).push([s, at()]), part: (p) => { if (!p.start) row.first ??= at(); }, deep: DEEP });
     const said = [r.message, r.title, ...r.sections.flatMap((s) => [s.heading, ...s.paragraphs.map((p) => p.text)]), ...r.gaps].filter(Boolean).join("\n").replace(/[\u064B-\u0652]/g, "");
     row.fabricated = await fabricated(r, seen);
     row.missing = it.must.filter((m) => !new RegExp(m).test(said));

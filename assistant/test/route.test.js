@@ -60,7 +60,7 @@ test("إن تعذر النموذج فُهم الأمر من فعله", async () 
   assert.equal(g("وش عقوبة التستر"), "ask"); assert.equal(g("متى يسقط الحق في رفع دعوى"), "ask"); assert.equal(g("وش فيه", { text: "عقد" }), "summary");
   assert.equal((await route(mock({ plan: new Error("x") }), validate({ task: "auto", question: "صغ عقد إيجار" }))).task, "draft");
 });
-test("كل خدمة لها تعليمات ووحدات", () => { for (const t of Object.keys(UNITS)) if (t !== "auto") assert.ok(TASKS[t]?.how, t); });
+test("كل خدمة لها تعليمات ووحدات", () => { for (const t of Object.keys(UNITS)) if (!["auto", "translate"].includes(t)) assert.ok(TASKS[t]?.how, t); });
 test("سؤال تابع قصير يُقبل في محادثة، ويُرفض وحده، وبيان الشخص يُرفض في ما سبق", () => {
   assert.ok(validate({ task: "auto", question: "ومتى؟", history: [{ q: "ما ميعاد الاستئناف؟", a: "" }] }));
   assert.throws(() => validate({ task: "auto", question: "ومتى؟" }));

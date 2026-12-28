@@ -11,7 +11,7 @@
   var conv = null, list = [], projects = [], proj = '', priv = false, busy = null, input = { text: '', doc: '', file: '', law: '', detail: false, kind: 'auto' };
   var MASK = /\[[^\[\]\d]{2,14}\d+\]/g, NAMES = {}; // جداول الأسماء بحسب المحادثة، في الذاكرة وحدها
 
-  var KINDS = [['auto', 'يفهم المطلوب من كلامك'], ['ask', 'جواب عن سؤال'], ['defence', 'مذكرة دفاع'], ['reply', 'رد على مذكرة الخصم'], ['claim', 'صحيفة دعوى'], ['appeal', 'لائحة اعتراضية'], ['notice', 'إنذار أو مطالبة'], ['opinion', 'رأي قانوني'], ['draft', 'صياغة عقد'], ['contract', 'مراجعة عقد']];
+  var KINDS = [['auto', 'يفهم المطلوب من كلامك'], ['ask', 'جواب عن سؤال'], ['defence', 'مذكرة دفاع'], ['reply', 'رد على مذكرة الخصم'], ['claim', 'صحيفة دعوى'], ['appeal', 'لائحة اعتراضية'], ['notice', 'إنذار أو مطالبة'], ['opinion', 'رأي قانوني'], ['study', 'دراسة قضية'], ['draft', 'صياغة عقد'], ['contract', 'مراجعة عقد']];
   // d: طلب مستند، فلا يُعرض إلا لمن تُتاح له الصياغة
   var START = [
     { t: 'اسأل عن حكم', s: 'المواد النافذة وشروطها', v: 'ما مدة الإشعار عند إنهاء عقد عمل غير محدد المدة؟' },
@@ -21,6 +21,16 @@
     { d: 1, t: 'لائحة اعتراضية', s: 'أسباب الاعتراض وأثر كل سبب', v: 'اكتب لائحة اعتراضية على حكم …\nمنطوق الحكم: …\nأسبابه: …\nتاريخ تسلمه: …\nوجه اعتراضنا: …' },
     { d: 1, t: 'صياغة عقد', s: 'بما يحمي الطرف الذي تمثله', v: 'صُغ عقد … لمصلحة …\nالمقابل: …\nالمدة: …\nأهم الالتزامات: …' }
   ];
+  // أسئلة جاهزة بحسب المجال: من مجموعة القياس المعتمدة (assistant/eval/questions.json)، فجوابها مجرّب. d كما في START
+  var LIB = [
+    { t: 'العمل', q: ['ما التعويض عن إنهاء عقد العمل غير محدد المدة لسبب غير مشروع؟', 'كم مكافأة نهاية الخدمة للعامل المستقيل بعد سبع سنوات؟', 'كيف يُحسب أجر ساعات العمل الإضافية؟', 'ما مدة فترة التجربة للعامل وهل يجوز تمديدها؟', 'كم مدة الإجازة السنوية للعامل؟'] },
+    { t: 'العقود والإيجار', q: ['متى يجوز فسخ العقد لإخلال الطرف الآخر؟', 'هل للمحكمة تخفيض الشرط الجزائي في العقد؟', 'هل يحق للمؤجر إخلاء المستأجر قبل انتهاء العقد؟', 'ما أثر الظروف الاستثنائية الطارئة على تنفيذ العقد؟', 'هل يجوز إثبات العقد الذي تزيد قيمته على مئة ألف ريال بشهادة الشهود؟'] },
+    { t: 'التجارة والشركات', q: ['ما مسؤولية مدير الشركة ذات المسؤولية المحدودة تجاه الشركة؟', 'خلال كم سنة تُسمع الدعوى التجارية؟', 'ما جزاء إصدار شيك بلا رصيد؟', 'ما أثر الإفلاس على الدعاوى القائمة ضد المدين؟', 'ما حقوق المستهلك في العدول عن الشراء الإلكتروني؟'] },
+    { t: 'التقاضي والتحكيم', q: ['ما ميعاد الاعتراض بالاستئناف على حكم المحكمة التجارية؟', 'ما شروط قبول الدعوى في نظام المرافعات الشرعية؟', 'ما شروط صحة اتفاق التحكيم؟', 'متى يجوز طلب بطلان حكم التحكيم وما ميعاده؟', 'هل للمتهم الاستعانة بمحام أثناء التحقيق؟'] },
+    { t: 'الأسرة', q: ['متى تنتهي حضانة الأم في نظام الأحوال الشخصية؟', 'هل يصح الخلع بلا حكم قضائي؟'] },
+    { t: 'البيانات والجرائم والضرائب', q: ['ما حقوق صاحب البيانات الشخصية في طلب إتلافها؟', 'ما الغرامة على مخالفة نظام حماية البيانات الشخصية؟', 'ما عقوبة الابتزاز الإلكتروني؟', 'كم نسبة ضريبة التصرفات العقارية؟'] },
+    { d: 1, t: 'المستندات', q: ['ادرس هذه القضية قبل رفعها، وبيّن مواطن القوة والضعف وما ينقص من البينات.\nموكلي: …\nالخصم: …\nالوقائع: …\nما لدينا من مستندات: …\nما يقوله الخصم: …', 'اكتب مذكرة رد على مذكرة الخصم.\nالدعوى: …\nما أثاره الخصم: …\nما نرد به من وقائع ومستندات: …', 'اكتب صحيفة دعوى أمام …\nالمدعي: …\nالوقائع بتواريخها: …\nالمستندات: …\nالطلبات: …', 'اكتب إنذارًا إلى … بسداد …\nأساس المطالبة: …\nالمهلة: …', 'اكتب رأيًا قانونيًا في …\nالوقائع: …\nالمستندات: …\nالسؤال: …'] }
+  ], field = 0;
   var STAGE = { understand: 'يقرأ طلبك ويحدد المطلوب…', search: 'يبحث في الأنظمة والأحكام والقرارات…', write: 'يكتب من النصوص التي وجدها…', verify: 'يطابق كل استشهاد بنصه الأصلي…' };
   // رفع الوثائق للعموم يتبع upload في content/assistant.json، والعامل يفرضه أيضًا
   var docs = function () { return me.pro || A.upload; }, writes = function () { return me.pro || me.sub; };
@@ -109,8 +119,15 @@
     var m = $('.al-msgs'); top();
     if (!conv || !conv.msgs.length) {
       m.innerHTML = '<div class="al-hi"><h2>اكتب سؤالك' + (writes() ? '، أو اطلب مستندك' : '') + '</h2>' + (A.members && user && me.member === false ? '<p class="note">المساعد للمشتركين. <a href="' + (A.plans || '/subscription') + '">تعرّف إلى الاشتراك</a>، والبحث في الأنظمة والأحكام متاح للجميع.</p>' : '') + '<p>يفهم كلامك كما تكتبه، ويبحث في أنظمة الموقع وأحكامه وقراراته، ويجيب بالمواد وروابطها.' + (priv ? ' <b>هذه المحادثة سرية: لا تُحفظ حتى في متصفحك.</b>' : '') + '</p><div class="al-start">' +
-        START.filter(function (s) { return !s.d || writes(); }).map(function (s) { return '<button type="button" data-v="' + esc(s.v) + '"><b>' + s.t + '</b><small>' + s.s + '</small></button>'; }).join('') + '</div></div>';
-      all('.al-start button').forEach(function (b) { b.onclick = function () { input.text = b.dataset.v; dock(); var t = $('.al-in'), i = t.value.indexOf('…'); t.focus(); if (i >= 0) t.setSelectionRange(i, i + 1); }; });
+        START.filter(function (s) { return !s.d || writes(); }).map(function (s) { return '<button type="button" data-v="' + esc(s.v) + '"><b>' + s.t + '</b><small>' + s.s + '</small></button>'; }).join('') + '</div><details class="al-lib"><summary>أسئلة جاهزة بحسب المجال</summary><div></div></details></div>';
+      var fill = function (v) { input.text = v; dock(); var t = $('.al-in'), i = t.value.indexOf('…'); t.focus(); if (i >= 0) t.setSelectionRange(i, i + 1); };
+      all('.al-start button').forEach(function (b) { b.onclick = function () { fill(b.dataset.v); }; });
+      var L = LIB.filter(function (g) { return !g.d || writes(); }), lib = $('.al-lib div'), shelf = function () {
+        lib.innerHTML = '<p class="al-fields">' + L.map(function (g, i) { return '<button type="button" data-g="' + i + '" aria-pressed="' + (i === field) + '">' + g.t + '</button>'; }).join('') + '</p><ul>' + (L[field] || L[field = 0]).q.map(function (q, i) { return '<li><button type="button" data-i="' + i + '">' + esc(q.split('\n')[0]) + '</button></li>'; }).join('') + '</ul>';
+        all('[data-g]', lib).forEach(function (b) { b.onclick = function () { field = +b.dataset.g; shelf(); $('[data-g="' + field + '"]', lib).focus(); }; });
+        all('[data-i]', lib).forEach(function (b) { b.onclick = function () { fill(L[field].q[+b.dataset.i]); }; });
+      };
+      shelf();
     } else {
       m.innerHTML = ''; conv.msgs.forEach(function (x, i) { m.appendChild(bubble(x, i)); });
       if (JSON.stringify(conv.msgs).match(MASK) && !Object.keys(names(conv)).length) m.insertAdjacentHTML('afterbegin', '<p class="note">الأسماء محجوبة في هذه المحادثة المحفوظة، لأننا لا نحفظ جدولها.</p>');
@@ -125,7 +142,7 @@
       '<div class="al-row">' + (docs() ? '<label class="al-ic">إرفاق ملف<input type="file" class="vh" accept=".pdf,.docx,.txt"></label>' : '') + '<button type="button" class="al-ic" data-a="law">نظام من المكتبة</button>' +
       (SR ? '<button type="button" class="al-ic" data-a="mic" aria-pressed="false">إملاء</button>' : '') +
       (writes() ? '<select class="al-kind" aria-label="المطلوب">' + KINDS.filter(function (k) { return docs() || k[0] !== 'contract' && k[0] !== 'reply'; }).map(function (k) { return '<option value="' + k[0] + '"' + (k[0] === input.kind ? ' selected' : '') + '>' + k[1] + '</option>'; }).join('') + '</select>' : '') +
-      '<label class="al-ic al-det"><input type="checkbox"' + (input.detail ? ' checked' : '') + '> جواب مفصل</label><button type="submit" class="btn sm">إرسال</button></div><p class="ask-msg" role="alert"></p></form>' +
+      '<label class="al-ic al-det"><input type="checkbox"' + (input.detail ? ' checked' : '') + '> ' + (A.deep || me.pro ? 'بحث تفصيلي' : 'جواب مفصل') + '</label><button type="submit" class="btn sm">إرسال</button></div><p class="ask-msg" role="alert"></p></form>' +
       '<p class="al-foot">يجيب ذكاء اصطناعي وقد يخطئ. راجع النص الأصلي بالروابط، ولا تكتب اسمًا ولا رقم هوية ولا بيانات صحية أو جنائية تخص شخصًا.</p>';
     $('.al-main').classList.toggle('talk', !!(conv && conv.msgs.length));
     var t = $('.al-in'); grow(t);
@@ -352,7 +369,7 @@
       return '<li value="' + s.n + '">' + (s.url ? '<a href="' + esc(s.url) + '" target="_blank" rel="noopener">' + esc(s.title) + '</a>' : esc(s.title)) + ' <small>' + KIND[s.kind] + (s.sub ? ' · ' + esc(s.sub) : '') + '</small>' +
         (s.status ? '<span class="ask-st">' + esc(s.status) + '</span>' : '') + (s.origin || s.checked ? '<small>' + (s.origin ? 'نقلًا عن ' + esc(s.origin) : '') + (s.checked ? (s.origin ? '، ' : '') + 'آخر تحديث للنسخة ' + esc(s.checked) : '') + '</small>' : '') + '</li>'; }).join('') + '</ol></details>';
     if ((o.next || []).length) h += '<div class="ask-next"><h3>تابع البحث</h3>' + o.next.map(function (q) { return '<button type="button" class="btn ghost sm" data-next="' + esc(back(q)) + '">' + esc(back(q)) + '</button>'; }).join('') + '</div>';
-    if (o.sections && o.sections.length) h += '<div class="ask-acts">' + (doc ? '<button type="button" class="btn sm" data-a="word">تنزيل Word</button><button type="button" class="btn ghost sm" data-a="edit" aria-pressed="false">تعديل بيدي</button><button type="button" class="btn ghost sm" data-a="ai">اطلب تعديلًا</button><button type="button" class="btn ghost sm" data-a="print">طباعة أو PDF</button>' : '') + '<button type="button" class="btn ghost sm" data-a="copy">نسخ</button>' + (doc && me.office ? '<button type="button" class="btn ghost sm" data-a="office">احفظ في مسودات المكتب</button>' : '') + '</div>';
+    if (o.sections && o.sections.length) h += '<div class="ask-acts">' + (doc ? '<button type="button" class="btn sm" data-a="word">تنزيل Word</button><button type="button" class="btn ghost sm" data-a="edit" aria-pressed="false">تعديل بيدي</button><button type="button" class="btn ghost sm" data-a="ai">اطلب تعديلًا</button><button type="button" class="btn ghost sm" data-a="print">طباعة أو PDF</button>' : '') + '<button type="button" class="btn ghost sm" data-a="copy">نسخ</button>' + (!doc && (A.english || me.pro) ? '<button type="button" class="btn ghost sm" data-a="en" lang="en">English</button>' : '') + (doc && me.office ? '<button type="button" class="btn ghost sm" data-a="office">احفظ في مسودات المكتب</button>' : '') + '</div>';
     el.innerHTML = h;
     var page = $('.al-doc', el), blocks = function () { return D.read(page); };
     if (page) page.innerHTML = D.html(D.each(x.edit || D.build(o), back));
@@ -364,6 +381,7 @@
     on('copy', function () { var b = this; navigator.clipboard.writeText(doc ? D.plain(blocks()) + '\n\nالأسانيد:\n' + refs(src) : text(o)).then(function () { b.textContent = 'نُسخ'; }, function () { b.textContent = 'تعذر النسخ'; }); });
     on('word', function () { ALDOCX.save(title(), blocks()); });
     on('print', function () { if (!ALDOCX.print(title(), blocks())) say('اسمح للموقع بفتح نافذة الطباعة.'); });
+    on('en', function () { english(this, el, x); });
     on('ai', function () { var t = $('.al-in'); if (t) { t.placeholder = 'مثال: قوِّ الدفع الثاني، واختصر الوقائع'; t.focus(); } });
     on('office', function () {
       var s = src.filter(function (s) { return s.url; }).map(function (s) { return { t: s.title, u: s.url }; });
@@ -395,6 +413,29 @@
     return [o.draft ? 'مسودة داخلية أعدها الذكاء الاصطناعي، ولا تُستعمل قبل مراجعة محامٍ مرخص واعتمادها.' : 'معلومة نظامية عامة أعدها الذكاء الاصطناعي، وليست استشارة. دليل الحقوق، arablawyers.xyz', o.title && back(o.title)]
       .concat(o.sections.map(function (s) { return (s.heading ? back(s.heading) + '\n' : '') + s.paragraphs.map(function (p) { return back(p.text) + ' ' + p.cites.map(function (c) { return '[' + c.n + ']'; }).join(''); }).join('\n'); }))
       .concat(o.gaps.length ? [(o.draft ? 'ما ينقص المسودة' : 'ما لم نجد له سندًا') + ':\n' + o.gaps.map(back).join('\n')] : []).concat(['المصادر:\n' + refs(o.sources)]).filter(Boolean).join('\n\n');
+  }
+
+  // ---------- الترجمة إلى الإنجليزية ----------
+  // تُرسل فقرات الجواب كما خرجت من العامل، بأسمائها المحجوبة. وأرقام الأحكام الطويلة تشبه أرقام الهويات فتُستبدل ببدائل ثم تعود
+  function english(b, el, x) {
+    var old = $('.al-en', el), o = x.o, long = [], rows = [];
+    if (old) { old.hidden = !old.hidden; b.setAttribute('aria-pressed', !old.hidden); return; }
+    var put = function (t, k, c) { if (t && t.trim()) rows.push({ k: k, c: c || [], t: t.replace(/\d{9,}/g, function (n) { var i = long.indexOf(n); if (i < 0) i = long.push(n) - 1; return '[حكم ' + (i + 1) + ']'; }) }); };
+    put(o.title, 'h3');
+    o.sections.forEach(function (s) { put((s.kind === 'contrary' ? 'اتجاه مخالف' + (s.heading ? ': ' : '') : '') + (s.heading || ''), 'h4'); s.paragraphs.forEach(function (p) { put(p.text, 'p', p.cites.map(function (c) { return c.n; })); }); });
+    (o.gaps || []).forEach(function (g, i) { if (!i) put(o.draft ? 'ما ينقص المسودة' : 'ما لم نجد له سندًا', 'h4'); put(g, 'p'); });
+    b.disabled = true; b.textContent = 'Translating…';
+    var done = function (t) { b.disabled = false; b.textContent = 'English'; if (t) say(t); };
+    user.getIdToken().then(function (tok) {
+      return fetch(A.endpoint + '/v1/run', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok }, body: JSON.stringify({ task: 'translate', parts: rows.map(function (r) { return r.t; }) }) });
+    }).then(function (r) { return r.text().then(function (t) { var out = t.trim().split('\n').map(function (l) { return JSON.parse(l); }), e = out.filter(function (y) { return y.error; })[0], z = out.filter(function (y) { return y.result; })[0]; if (e || !z) throw { msg: e && e.error }; return z.result.items; }); }).then(function (en) {
+      done();
+      var d = document.createElement('section'), full = function (t) { return esc(back(t.replace(/\[حكم (\d+)\]/g, function (m, i) { return long[i - 1] || m; }))); };
+      d.className = 'al-en'; d.lang = 'en'; d.dir = 'ltr';
+      d.innerHTML = '<p class="al-en-note">AI translation of the Arabic answer above, for convenience only. The Arabic text of the law prevails. General information, not legal advice.</p>' + rows.map(function (r, i) {
+        return en[i] ? '<' + r.k + '>' + full(en[i]) + (r.c.length ? ' <sup>[' + r.c.join(', ') + ']</sup>' : '') + '</' + r.k + '>' : '<p lang="ar" dir="rtl">' + full(r.t) + '</p><p class="al-en-note">Not translated: the figures in the translation did not match the Arabic.</p>'; }).join('');
+      $('.ask-acts', el).insertAdjacentElement('beforebegin', d); b.setAttribute('aria-pressed', 'true'); d.scrollIntoView({ block: 'nearest' });
+    }).catch(function (e) { done((e && e.msg) || 'تعذرت الترجمة الآن. حاول بعد قليل.'); });
   }
 
   // ---------- مستندات المشترك بعد أن يعتمدها محامي المكتب ----------

@@ -2,12 +2,14 @@
 // لا يحفظ السؤال ولا الجواب، ولا يكتب محتواهما في السجلات.
 import AUTH from "../content/auth.json";
 import CFG from "../content/assistant.json";
+import ENGLISH from "../content/laws-en.json";
 import { BadRequest, UNITS, isPro, run, validate } from "./lib/assistant.js";
 import { sha256, verifyUser } from "./lib/auth.js";
 import { claude, cost, outOfCredit } from "./lib/llm.js";
 import { officeOf, seat } from "./lib/office.js";
 import { Library } from "./lib/retrieve.js";
 import { cycle, subOf, toReview } from "./lib/subs.js";
+import { translate } from "./lib/translate.js";
 export { Quota } from "./lib/quota.js";
 
 const SITE = "https://arablawyers.xyz";
@@ -83,6 +85,9 @@ export default {
     // التحليل والصياغة لحالة بعينها: للمحامي المرخص وحده
     if (isPro(req.task) && !pro && !(sub && docs)) return fail(h, 403, "الصياغة ومراجعة العقود للمشتركين");
 
+    // english: ترجمة الجواب، مغلقة للعموم حتى تُقاس
+    if (req.task === "translate" && !pro && !CFG.english) return fail(h, 403, "الترجمة غير متاحة للعموم بعد");
+
     // وثائق العموم: يفتحها upload، ولها حد طول تتيسر معه مراجعة النص قبل إرساله
     if (!pro && req.text && !CFG.upload) return fail(h, 403, "تحليل الوثائق المرفوعة غير متاح للعموم بعد");
     if (!pro && req.text?.length > CFG.limits.text) return fail(h, 413, `الوثيقة أطول من الحد المتاح (${CFG.limits.text} حرف)`);
@@ -115,7 +120,8 @@ export default {
     };
     ctx.waitUntil((async () => {
       try {
-        let result = await run(req, { library, llm, progress: (stage, found) => send({ stage, ...(found && { found }) }), part: (p) => send({ part: p }), gate });
+        if (req.task === "translate") return void (await send({ result: { task: "translate", items: await translate(llm, req.parts, ENGLISH.laws), left: q.left } }));
+        let result = await run(req, { library, llm, progress: (stage, found) => send({ stage, ...(found && { found }) }), part: (p) => send({ part: p }), gate, deep: pro || !!CFG.deep });
         // ما أُعد لحالة بعينها لا يصل إلى غير المحامي قبل أن يراجعه محامٍ (docs/ASSISTANT.md)
         if (result.draft && !pro) {
           const id = await toReview({ uid: user.uid, header: request.headers.get("Authorization"), project: AUTH.firebase.projectId, ask: [req.question, req.facts].filter(Boolean).join("\n"), result });
