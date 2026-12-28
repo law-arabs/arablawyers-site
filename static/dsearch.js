@@ -366,8 +366,8 @@
     return (st > 0 ? '… ' : '') + t.slice(st, st + len) + (st + len < t.length ? ' …' : '');
   }
   // حالة الحكم في الاستئناف كما كتبتها tools/moj_full.py (FATE) في وصف النتيجة: تُعرض شارةً
-  var FT = { 'أُلغي في الاستئناف': 'x', 'أُلغي بعضه في الاستئناف': 'p', 'عُدّل في الاستئناف': 'p', 'أُيّد في الاستئناف': 'k', 'لم يُقبل الاستئناف': 'n', 'رُفض الاستئناف': 'n' };
-  function fate(sub) { var p = String(sub || '').split(' · '), l = p[p.length - 1]; return FT[l] ? { c: FT[l], t: l, sub: p.slice(0, -1).join(' · ') } : null; }
+  var FT = { 'أُلغي في الاستئناف': 'x', 'أُلغي بعضه في الاستئناف': 'p', 'عُدّل في الاستئناف': 'p', 'أُيّد في الاستئناف': 'k', 'لم يُقبل الاستئناف': 'n', 'رُفض الاستئناف': 'n', 'أُلغي وأُثبت صلح الطرفين': 'c', 'أُلغي وأُعيدت القضية إلى الدائرة': 'x' };
+  function fate(sub) { var p = String(sub || '').split(' · '), l = p[p.length - 1]; var c = FT[l] || (/^أُلغي وحُكم مجددًا/.test(l || '') ? (/بالإلزام$/.test(l) && p[p.length - 2] === 'إلزام' ? 'c' : 'x') : ''); return c ? { c: c, t: l, sub: p.slice(0, -1).join(' · ') } : null; }
   // صف نتيجة بصيغة صفحة البحث
   function row(x, ts, R) {
     var ms = R && R.miss && R.miss[x.i], ks = R && R.keys, tw = R && R.twin && R.twin[x.i], pt = false;

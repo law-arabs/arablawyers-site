@@ -107,7 +107,7 @@ def precs(old):
         if r.get("a"):
             it["appeal"] = {"no": r["a"]["n"], "hd": r["a"]["d"], "court": r["a"]["o"], "city": r["a"]["y"], "r": r["a"]["r"]}
         it["fate"] = r["f"]
-        if r["f"][0] in ("x", "p"):
+        if r["f"][0] in ("x", "c", "p"):
             it["why"] = P.scrub_ex(M.why(r, 260))
         for c in r["c"]:
             party, deep, k = talk[id(c)]
@@ -131,7 +131,7 @@ def precs(old):
             v.sort(key=lambda ic: ic[0].get("date") or "", reverse=True)
             v.sort(key=lambda ic: ic[1].get("deep", 1))
             v.sort(key=lambda ic: "العليا" not in (ic[0].get("court") or ""))
-            v.sort(key=lambda ic: (ic[0].get("fate") or "-")[0] == "x")  # ما أُلغي في الاستئناف آخر القائمة
+            v.sort(key=lambda ic: (ic[0].get("fate") or "-")[0] in ("x", "c"))  # ما أُلغي في الاستئناف آخر القائمة
             v.sort(key=lambda ic: bool(ic[1].get("party")))
         for s in [slug] + alias.get(slug, []):
             out[s] = mix
@@ -182,7 +182,7 @@ def build(B):
         if r.get("a"):
             x["a"] = {k: r["a"][k] for k in "ndoyrs"}
         if r["f"][0]:
-            x["f"] = [*r["f"], P.scrub_ex(M.why(r))]
+            x["f"] = [*r["f"], P.scrub_ex(M.why(r)), *([P.scrub_op(w)] if (w := M.anew(r)) else [])]
         sh[slot(r["k"])][r["k"]] = x
     hk = out / "hk"
     hk.mkdir(parents=True, exist_ok=True)
