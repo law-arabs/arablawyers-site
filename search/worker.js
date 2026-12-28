@@ -1,4 +1,4 @@
-// البحث بالمعنى لموقع الطلحي للمحاماة — عامل Cloudflare. الشرح: docs/SEARCH.md («البحث بالمعنى»)
+// البحث بالمعنى لموقع دليل الحقوق — عامل Cloudflare. الشرح: docs/SEARCH.md («البحث بالمعنى»)
 // GET  /q?q=نص&l=8&d=6  (وn=1 بلا ذاكرة مؤقتة) ← أقرب المواد والوثائق في المعنى (لا يحفظ نص البحث ولا يسجله)
 // POST /embed            ← متجهات النصوص لـtools/semantic.py (برمز EMBED_KEY وحده)
 import CONCEPTS from "../content/search-concepts.json";

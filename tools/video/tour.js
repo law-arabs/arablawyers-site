@@ -18,7 +18,7 @@ const stage = (m) => `<!DOCTYPE html><html lang="ar" dir="rtl"><meta charset="ut
 #k img{width:${m ? 92 : 120}px;margin:0 auto ${m ? 18 : 22}px;display:block}#k b{font-family:K;font-weight:700;font-size:${m ? 25 : 46}px;line-height:1.6;color:#F1D27C;text-wrap:balance}#k span{font-size:${m ? 17.5 : 25}px;line-height:1.75;margin-top:8px;text-wrap:balance}
 #p{position:absolute;width:34px;height:34px;margin:-17px;border-radius:50%;background:rgba(244,182,49,.45);border:3px solid #F4B631;box-shadow:0 2px 12px rgba(0,0,0,.35);z-index:5;opacity:0}
 #h{position:absolute;border:3px solid #F4B631;border-radius:12px;box-shadow:0 0 0 5px rgba(244,182,49,.25);z-index:4;opacity:0}
-</style><body><div id="n">الطلحي للمحاماة</div><div id="c"></div><div id="f"><iframe name="app"></iframe></div><div id="h"></div><div id="p"></div><div id="k"><img src="/static/img/emblem.svg" alt=""><b></b><span></span></div>`;
+</style><body><div id="n">دليل الحقوق</div><div id="c"></div><div id="f"><iframe name="app"></iframe></div><div id="h"></div><div id="p"></div><div id="k"><img src="/static/img/emblem.svg" alt=""><b></b><span></span></div>`;
 const srv = http.createServer((q, r) => {
   const u = q.url.split('?')[0]; if (u === '/_stage') { r.writeHead(200, { 'content-type': TY['.html'] }); return r.end(stage(/m=1/.test(q.url))); }
   let f = path.join(SITE, u); if (u.endsWith('/')) f += 'index.html'; else if (!path.extname(f)) f += '.html'; if (!f.startsWith(SITE) || !fs.existsSync(f)) { r.writeHead(404); return r.end(); }

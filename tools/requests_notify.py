@@ -16,7 +16,7 @@ from email.utils import formataddr, make_msgid
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-BRAND = "الطلحي للمحاماة"
+BRAND = "دليل الحقوق"
 
 
 def main():

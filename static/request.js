@@ -1,5 +1,5 @@
 /* نموذج طلب الخدمة (/request) — يكتب الطلب في Firestore requests/{id} باسم المستخدم المسجل، ويعرض له طلباته السابقة وحالتها.
-   الحقول وأطوالها مطابقة لـ validRequest في firestore.rules. لا دفع إلكتروني: الأتعاب والعقد بعد قبول الطلب. — الطلحي للمحاماة */
+   الحقول وأطوالها مطابقة لـ validRequest في firestore.rules. لا دفع إلكتروني: الأتعاب والعقد بعد قبول الطلب. — دليل الحقوق */
 (function () {
   'use strict';
   var R = window.ALREQ || {}, box = document.getElementById('al-req'); if (!box) return;

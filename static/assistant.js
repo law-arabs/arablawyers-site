@@ -1,4 +1,4 @@
-/* صفحة المساعد الذكي (/assistant): محادثة بخانة واحدة — الطلحي للمحاماة. الشرح: docs/ASSISTANT.md
+/* صفحة المساعد الذكي (/assistant): محادثة بخانة واحدة — دليل الحقوق. الشرح: docs/ASSISTANT.md
    الترتيب ملزم: يُحجب ما يدل على الأشخاص داخل المتصفح (redact.js)، ثم يراجعه المستخدم ويقرّ، ثم يُرسل.
    جدول الأسماء المحجوبة يبقى في ذاكرة الصفحة ولا يُرسل ولا يُحفظ، ويُستعمل لإعادة الأسماء إلى الجواب بعد وصوله.
    المحادثات تُحفظ في هذا المتصفح وحده (IndexedDB) وأسماؤها محجوبة، ولا يصل إلينا منها شيء بعد الجواب. */
@@ -392,7 +392,7 @@
   }
   function refs(src) { return src.map(function (s) { return s.n + '. ' + s.title + (s.status ? ' (' + s.status + ')' : '') + (s.url ? ' ' + s.url : ''); }).join('\n'); }
   function text(o) {
-    return [o.draft ? 'مسودة داخلية أعدها الذكاء الاصطناعي، ولا تُستعمل قبل مراجعة محامٍ مرخص واعتمادها.' : 'معلومة نظامية عامة أعدها الذكاء الاصطناعي، وليست استشارة. الطلحي للمحاماة، arablawyers.xyz', o.title && back(o.title)]
+    return [o.draft ? 'مسودة داخلية أعدها الذكاء الاصطناعي، ولا تُستعمل قبل مراجعة محامٍ مرخص واعتمادها.' : 'معلومة نظامية عامة أعدها الذكاء الاصطناعي، وليست استشارة. دليل الحقوق، arablawyers.xyz', o.title && back(o.title)]
       .concat(o.sections.map(function (s) { return (s.heading ? back(s.heading) + '\n' : '') + s.paragraphs.map(function (p) { return back(p.text) + ' ' + p.cites.map(function (c) { return '[' + c.n + ']'; }).join(''); }).join('\n'); }))
       .concat(o.gaps.length ? [(o.draft ? 'ما ينقص المسودة' : 'ما لم نجد له سندًا') + ':\n' + o.gaps.map(back).join('\n')] : []).concat(['المصادر:\n' + refs(o.sources)]).filter(Boolean).join('\n\n');
   }

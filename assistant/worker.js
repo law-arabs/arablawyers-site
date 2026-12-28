@@ -1,4 +1,4 @@
-// المساعد الذكي لموقع الطلحي للمحاماة — عامل Cloudflare. الشرح: docs/ASSISTANT.md
+// المساعد الذكي لموقع دليل الحقوق — عامل Cloudflare. الشرح: docs/ASSISTANT.md
 // لا يحفظ السؤال ولا الجواب، ولا يكتب محتواهما في السجلات.
 import AUTH from "../content/auth.json";
 import CFG from "../content/assistant.json";

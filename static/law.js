@@ -67,7 +67,7 @@ function tools(a) {
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function frame(sub, url) {
     var h = document.createElement('div'); h.className = 'pr-head';
-    var BR = document.documentElement.dataset.brand || 'الطلحي للمحاماة', BL = document.documentElement.dataset.logo || '/static/img/logo-104.png';
+    var BR = document.documentElement.dataset.brand || 'دليل الحقوق', BL = document.documentElement.dataset.logo || '/static/img/logo-104.png';
     h.innerHTML = '<div class="pr-band"><img src="' + BL + '" alt="" width="52" height="52"><div class="pr-brand"><b>' + BR + '</b><span>المحامون العرب · مكتبة الأنظمة</span></div><div class="pr-url">arablawyers.xyz</div></div>' +
       '<div class="pr-t"><b>' + esc(title) + '</b>' + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</div>';
     var f = document.createElement('div'); f.className = 'pr-foot';
