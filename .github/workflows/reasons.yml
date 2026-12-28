@@ -1,0 +1,74 @@
+# فهرس أسباب الأحكام للمساعد (search/reasons وtools/semantic.py). الشرح: docs/SEARCH.md
+# مستقل عن semantic.yml لأن حسابه الأول طويل، فلا يلغيه دمج لاحق. ولا يُعاد حسابه ولا نشره ما لم تتغير نصوص الأحكام أو شيفرته.
+name: Reasons index
+on:
+  push:
+    branches: [main]
+    paths: ["content/moj-full/**", "content/moj-ahkam/**", "content/crsd/**", "tools/semantic.py", "search/lib.js", "search/index.js", "search/reasons/**", ".github/workflows/reasons.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: reasons
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      PYTHONHASHSEED: "0"
+      URL: https://altalhi-reasons.arablawyers-com.workers.dev
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - run: pip install markdown==3.7 pyyaml pillow numpy
+      - run: python build.py > /dev/null
+      - name: Export
+        id: x
+        run: |
+          python tools/semantic.py export reasons
+          echo "key=$(cat .sem/reasons.jsonl tools/semantic.py search/lib.js search/index.js search/reasons/worker.js search/reasons/wrangler.toml | sha256sum | cut -c1-16)" >> "$GITHUB_OUTPUT"
+      # المحفوظ بهذا المفتاح نُشر بنصوصه وشيفرته نفسها، فلا عمل
+      - name: Restore vectors
+        id: had
+        uses: actions/cache/restore@v4
+        with:
+          path: .sem/cache-reasons
+          key: reasons-bge-m3-${{ steps.x.outputs.key }}
+          restore-keys: reasons-bge-m3-
+      - name: Embed
+        id: embed
+        if: steps.had.outputs.cache-hit != 'true'
+        working-directory: search
+        run: |
+          npm ci
+          code=$(curl -s -o /dev/null -w '%{http_code}' -X POST "$URL/embed"); echo "embed endpoint: $code"
+          if [ "$code" != 403 ]; then mkdir -p reasons/assets && echo '{}' > reasons/assets/meta.json && npx wrangler deploy --config reasons/wrangler.toml; fi
+          KEY=$(openssl rand -hex 24); echo "::add-mask::$KEY"
+          printf '%s' "$KEY" | npx wrangler secret put EMBED_KEY --config reasons/wrangler.toml
+          sleep 30
+          cd .. && python tools/semantic.py embed "$URL" "$KEY" reasons
+      # إن انقطع الحساب يُستأنف في التشغيل التالي مما بلغه
+      - name: Keep partial vectors
+        if: always() && steps.embed.conclusion == 'failure'
+        uses: actions/cache/save@v4
+        with:
+          path: .sem/cache-reasons
+          key: reasons-bge-m3-part-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Deploy
+        if: steps.had.outputs.cache-hit != 'true'
+        run: |
+          python tools/semantic.py pack reasons
+          (cd search && npx wrangler deploy --config reasons/wrangler.toml)
+          sleep 20
+          curl -sf --retry 5 --retry-all-errors --retry-delay 10 -G "$URL/r" --data-urlencode "q=تخفيض الشرط الجزائي لأنه مبالغ فيه" | python -c "import json,sys;d=json.load(sys.stdin);assert d;[print(x['sc'],x['t'][:90]) for x in d[:8]]" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Save vectors
+        if: steps.had.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: .sem/cache-reasons
+          key: reasons-bge-m3-${{ steps.x.outputs.key }}

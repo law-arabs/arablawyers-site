@@ -23,3 +23,13 @@ export async function rows(env, idx, ids) {
   await Promise.all([...new Set(ids.map(at))].filter((c) => !idx.chunks.has(c)).map(async (c) => idx.chunks.set(c, await (await env.ASSETS.fetch(new Request(`https://assets.local/r/${c}.json`))).json())));
   return ids.map((i) => idx.chunks.get(at(i))?.[i % idx.meta.chunk]);
 }
+
+export const MODEL = "@cf/baai/bge-m3";
+
+/** POST /embed: متجهات النصوص لـtools/semantic.py، برمز التشغيل EMBED_KEY وحده. */
+export async function embed(request, env) {
+  if (!env.EMBED_KEY || request.headers.get("Authorization") !== "Bearer " + env.EMBED_KEY) return new Response("forbidden", { status: 403 });
+  const { texts } = await request.json();
+  if (!Array.isArray(texts) || !texts.length || texts.length > 100) return new Response("bad", { status: 400 });
+  return Response.json({ v: (await env.AI.run(MODEL, { text: texts })).data });
+}
