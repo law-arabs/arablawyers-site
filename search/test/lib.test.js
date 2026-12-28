@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { concepts, core, norm, topk } from "../lib.js";
+import { distinct, concepts, core, norm, topk } from "../lib.js";
 import TERMS from "./terms.json" with { type: "json" };
 import MAP from "../../content/search-concepts.json" with { type: "json" };
 
@@ -52,4 +52,8 @@ test("قائمة الاختبار: كل مصطلح له مدخل يحيل إلى
 test("لا يتكرر مفتاح في مدخلين", () => {
   const seen = new Set();
   for (const k of MAP.map.flatMap(([k]) => k.split("|"))) { const f = k.replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي"); assert.ok(!seen.has(f), k); seen.add(f); }
+});
+
+test("الحكم الواحد يظهر بأقرب مقاطعه وحده", () => {
+  assert.deepEqual(distinct([{ u: "a", a: 5 }, null, { u: "a", a: 1 }, { u: "b", a: 0 }, { u: "c", a: 0 }], 2), [{ u: "a", a: 5 }, { u: "b", a: 0 }]);
 });
