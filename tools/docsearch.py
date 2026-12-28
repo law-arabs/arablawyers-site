@@ -385,9 +385,13 @@ def families(root):
 
 
 def not_forms(root):
-    """أسطر تبدأ بـ!: لفظان متشابهان لا يجمعهما أصل (الشرط والشرطة)."""
+    """أسطر تبدأ بـ!: لفظان متشابهان لا يجمعهما أصل (الشرط والشرطة)، ومثنى الثاني معه إن كان مؤنثه (الشرطتين)."""
     f = root / "content" / "search-families.txt"
-    return [" ".join(LS.tokens(l[1:])) for l in f.read_text(encoding="utf-8").splitlines() if l.startswith("!")] if f.exists() else []
+    out = []
+    for l in f.read_text(encoding="utf-8").splitlines() if f.exists() else []:
+        if l.startswith("!") and len(p := LS.tokens(l[1:])) > 1:
+            out += [" ".join(p)] + ([f"{p[0]} {p[0]}{x}" for x in ("تين", "تان")] if p[1:] == [p[0] + "ه"] else [])
+    return list(dict.fromkeys(out))
 
 
 def wbuild(base, docs, toks, root):

@@ -150,11 +150,12 @@
     return WS[k];
   }
   // لواحق تتصل بالكلمة ولا تغيّر أصلها: عقد ← عقده، عقدها، عقدين. فلا تُطابق «شرط» «شرطي»، ولا «عقد» «عقديه»
-  var SUF = {}; ' ه ها هم هما نا ك ا ين ان ون ات اته اتها اتهم تين تان'.split(' ').forEach(function (x) { SUF[x] = 1; });
+  var SUF = {}; ' ه ها هم هما نا ا ين ان ون ات اته اتها اتهم تين تان'.split(' ').forEach(function (x) { SUF[x] = 1; });
+  var SH = {}; ' ها هم هما نا ين ان ون ات اته اتها اتهم'.split(' ').forEach(function (x) { SH[x] = 1; }); // ما آخره هاء أو تاء: لا ألف بعدها، فلا تُطابق «بينة» «بينها»
   var TA = {}; 'ه ته تها تهم تهما تي تين تان ات اته اتها اتهم'.split(' ').forEach(function (x) { TA[x] = 1; });
   // صيغ كلمة: [أصل، لواحق مقبولة]
   function bases(w) {
-    var o = [[w, SUF]];
+    var o = [[w, /ه$/.test(w) ? SH : SUF]];
     if (w.length > 3 && /ه$/.test(w)) o.push([w.slice(0, -1), TA]);
     else if (w.length > 4 && /ات$/.test(w)) o.push([w.slice(0, -2), TA]);
     else if (w.length > 5 && /(ين|ون)$/.test(w)) o.push([w.slice(0, -2), SUF]);
@@ -171,14 +172,15 @@
         if (m[x] || !/^[وفبل]/.test(x) || x.length < 4) return x; return pick(x.slice(1)).then(function (y) { return wshard(M, y).then(function (m2) { return m2[y] ? y : x; }); }); });
     }
     return pick(w).then(function (x) {
-      var fam = M.fm[x]; if (!fam) bases(x).some(function (b) { return (fam = M.fm[b[0]] || M.fm[b[0] + 'ه']); });
+      var fam = M.fm[x]; // والأسرة تُؤخذ من الأصل ما لم يُمنع الجمع بينهما (المحكمة ليست من أسرة المحكم)
+      if (!fam) bases(x).some(function (b) { return (fam = (!M.nk[b[0] + ' ' + x] && M.fm[b[0]]) || (!M.nk[b[0] + ' ' + b[0] + 'ه'] && M.fm[b[0] + 'ه']) || null); });
       var all = [[x, 1]].concat((fam || []).filter(function (y) { return y !== x; }).map(function (y) { return [y, 0.8]; }));
       return Promise.all(all.map(function (a) { return wshard(M, a[0]).then(function (m) { return [a, m]; }); })).then(function (rs) {
         var R = { u: new Map(), t: new Map(), keys: {}, w: x };
         rs.forEach(function (z) {
           var bs = bases(z[0][0]), wt = z[0][1], m = z[1];
           for (var k in m) {
-            if (R.keys[k] || M.nk[z[0][0] + ' ' + k] || !bs.some(function (b) { return k.indexOf(b[0]) === 0 && b[1][k.slice(b[0].length)]; })) continue;
+            if (R.keys[k] || M.nk[z[0][0] + ' ' + k] || !bs.some(function (b) { return k.indexOf(b[0]) === 0 && b[1][k.slice(b[0].length)] && (k === z[0][0] || !M.nk[b[0] + ' ' + k]); })) continue;
             R.keys[k] = wt; var v = m[k], s2 = typeof v === 'string' ? v : v[0];
             unv(s2).forEach(function (i) { if (!(R.u.get(i) >= wt)) R.u.set(i, wt); });
             if (typeof v !== 'string') unv(v[1]).forEach(function (i) { R.t.set(i, 1); });
@@ -195,7 +197,7 @@
     var ts = toks(q); if (!ts.length || ts.some(function (w) { return /\d/.test(w); })) return Promise.resolve(null);
     return wmeta().then(function (M) {
       if (!M) return null;
-      ts = ts.filter(function (w, i) { return !M.sk[w] && ts.indexOf(w) === i && !(w === 'اب' && /^و?ا?تس$/.test(ts[i - 1] || '')); }).slice(0, 12);
+      ts = ts.filter(function (w, i) { return !M.sk[w] && !(w.length > 3 && /^[وفبل]/.test(w) && M.sk[w.slice(1)]) && ts.indexOf(w) === i && !(w === 'اب' && /^و?ا?تس$/.test(ts[i - 1] || '')); }).slice(0, 12);
       if (!ts.length) return null;
       return Promise.all(ts.map(function (w) { return forms(M, w); })).then(function (F) {
         var n = F.length, idf = F.map(function (f) { return Math.log(1 + M.n / (1 + f.u.size)); }), tot = idf.reduce(function (a, b) { return a + b; }, 0);
@@ -256,23 +258,45 @@
     }
     return B;
   }
+  // كلام الخصم المنقول في النص (موكلتي، ندفع، فضيلتكم) كما في tools/moj_full.py (PARTY وCOURT): يُوسم ويتأخر، ولا يُعرض كأنه قول المحكمة
+  var PARTY = /موكل(?:ي|نا|تي|تنا)(?![ء-ي])|(?:^|[^ء-ي])[وف]?(?:ندفع|نطلب|نلتمس|نفيد|نوضح|نتمسك|ألتمس|أدفع|أطلب|نرد على|نطعن)(?![ء-ي])|فضيلتكم|أصحاب الفضيلة|دائرتكم الموقرة|سعادتكم|(?:يدفع|دفوع) وكيل/;
+  var COURT = /الأسباب|الاسباب|اهـ|ا\.هـ|(?:ال)?(?:دائرة|محكمة)|أحيلت|رفعت الجلسة|رُفعت|وبسؤال|جرى سؤال|إعادة السؤال|سؤاله|وحيث أجاب|وأجاب|فأجاب|المدعي(?:ة)? (?:يطالب|تطالب)|(?:مبنيًا|مبنياً) على ما يلي/;
+  function party(t, d) {
+    var in_ = t.slice(d.at, d.end), b = t.slice(Math.max(0, d.at - 300), d.at).split(COURT), a = t.slice(d.end, d.end + 220).split(COURT);
+    return PARTY.test(b[b.length - 1]) || PARTY.test(in_) || PARTY.test(a[0]);
+  }
   var READ = 40; // ما يُقرأ نصه من أول النتائج لترتيبه بأقرب موضع
   function phrase(q) {
     var quoted = /^\s*["«“][^"»”]+["»”]/.test(q), neg = /(^|\s)[-–]\s*\S/.test(q), bare = q.replace(/["«»“”]/g, ' ');
     return (quoted || neg ? Promise.resolve(null) : near(bare)).catch(function () { return null; }).then(function (N) {
       if (!N || !N.ids.length) return phrase0(q, quoted, bare);
-      var top = N.ids.slice(0, READ);
+      var top = N.ids.slice(0, READ), top0 = top.slice();
       if (N.ts.length < 2) return N;
       return rows(top).then(function (rs) {
+        var not = []; bare.replace(/(?:^|\s)(?:ال)?غير\s+(\S+)/g, function (m, w) { w = toks(w)[0]; if (w) not.push(w); }); // المنافسة غير المشروعة: ضد المشروعة
         var b = {}, ex = 0, tot = N.idf.reduce(function (a, c) { return a + c; }, 0), all = toks(bare);
         rs.forEach(function (x, k) {
-          var d = x.text ? dense(x.text, N.keys, N.idf) : null; if (d && /(موكل(ي|ت)|يدفع وكيل|دفوع وكيل)/.test(x.text.slice(Math.max(0, d.at - 160), d.end + 80))) d.v *= 0.8; // قول الخصم لا قضاء المحكمة
+          var d = x.text ? dense(x.text, N.keys, N.idf) : null; if (d && party(x.text, d)) d.v *= 0.7; // قول الخصم لا قضاء المحكمة
+          if (d && not.length) { var nt = norm(x.text.slice(Math.max(0, d.at - 60), d.end + 60)); if (!not.every(function (w) { return new RegExp('غير\\s+(?:ال)?' + w).test(nt); })) d.v *= 0.4; }
           var ft = fate(x.sub); if (d && ft && ft.c === 'x') d.v *= 0.7; // أُلغي في الاستئناف: يتأخر ولا يُحذف
           var run = all.length > 1 && runOf((x.title || '') + ' ' + (x.text || x.snip || ''), all) === all.length;
           if (run) ex++;
           b[top[k]] = (N.miss[top[k]] ? 0 : 100) + (run ? 20 : 0) + (d ? 10 * d.v / tot : 0) + N.sc[top[k]];
         });
         top.sort(function (a, c) { return b[c] - b[a] || a - c; });
+        // الحكم الواحد تنشره البوابة أحيانًا مرتين: يُعرض مرة، ويُقدَّم ما ذُكر استئنافه
+        var by = {}, seen = {}, cut = {}; rs.forEach(function (x, k) { by[top0[k]] = x; }); N.twin = {};
+        top.forEach(function (i) {
+          var x = by[i], d = x.text && /^\/hukm\//.test(x.url) ? dense(x.text, N.keys, N.idf) : null; if (!d) return;
+          // الحجب قد يختلف بين النسختين، فيكفي أن تتفق أكثر كلمات الموضع
+          var ws = x.text.slice(Math.max(0, d.at - 80), d.end + 80).split(/[^ء-ي]+/).filter(function (w) { return w.length > 2; }), l = seen[x.title] || (seen[x.title] = []);
+          var o = l.filter(function (y) { var c = ws.filter(function (w) { return y.ws.indexOf(w) > -1; }).length; return c > 0.85 * Math.max(ws.length, y.ws.length); })[0], h = o && o.i;
+          if (!o) { l.push({ i: i, ws: ws }); return; }
+          if (!fate(by[h].sub) && fate(x.sub)) { var p = top.indexOf(h), p2 = top.lastIndexOf(i); cut[h] = 1; top[p] = i; top[p2] = h; o.i = h = i; } else cut[i] = 1;
+          N.twin[h] = (N.twin[h] || 1) + 1;
+        });
+        N.near -= top.filter(function (i) { return cut[i] && !N.miss[i]; }).length; N.more -= top.filter(function (i) { return cut[i] && N.miss[i]; }).length;
+        top = top.filter(function (i) { return !cut[i]; });
         N.exact = ex; N.ids = top.concat(N.ids.slice(READ)); return N;
       });
     });
@@ -335,16 +359,17 @@
   function fate(sub) { var p = String(sub || '').split(' · '), l = p[p.length - 1]; return FT[l] ? { c: FT[l], t: l, sub: p.slice(0, -1).join(' · ') } : null; }
   // صف نتيجة بصيغة صفحة البحث
   function row(x, ts, R) {
-    var ms = R && R.miss && R.miss[x.i], ks = R && R.keys;
+    var ms = R && R.miss && R.miss[x.i], ks = R && R.keys, tw = R && R.twin && R.twin[x.i], pt = false;
     if (x.text && ks) {
       var t = x.text, d = dense(t, ks, R.idf), a = d ? Math.max(0, d.at - 70) : 0, z = d ? Math.min(t.length, Math.max(a + 280, Math.min(d.end + 60, a + 460))) : 260;
+      pt = !!d && party(t, d);
       if (a) { var sp = t.indexOf(' ', a); if (sp > -1 && sp <= d.at) a = sp + 1; }
       if (z < t.length) { var sz = t.lastIndexOf(' ', z); if (sz > a) z = sz; }
       x.snip = (a ? '… ' : '') + t.slice(a, z).replace(/\s+/g, ' ') + (z < t.length ? ' …' : '');
     } else if (x.text) x.snip = around(x.text, ts, 260);
     if (ks) ts = ks;
     var f = fate(x.sub), tgt = x.ext ? ' target="_blank" rel="noopener nofollow"' : '';
-    return '<div class="sr dsr"><a href="' + esc(x.url) + '"' + tgt + '><span class="sr-h"><b>' + esc(x.type) + '</b> · ' + mark(x.sub, ts) + '</span><span class="sr-t"><strong>' + mark(x.title, ts) + '</strong>' + (x.snip ? ' — ' + mark(x.snip, ts) : '') + (x.ext ? ' ↗' : '') + '</span>' + (ms ? '<span class="sr-m">لم ترد قرب هذا الموضع: ' + esc(ms.join('، ')) + '</span>' : '') + '</a>' +
+    return '<div class="sr dsr"><a href="' + esc(x.url) + '"' + tgt + '><span class="sr-h"><b>' + esc(x.type) + '</b> · ' + mark(x.sub, ts) + '</span><span class="sr-t"><strong>' + mark(x.title, ts) + '</strong>' + (x.snip ? ' — ' + mark(x.snip, ts) : '') + (x.ext ? ' ↗' : '') + '</span>' + (ms ? '<span class="sr-m">لم ترد قرب هذا الموضع: ' + esc(ms.join('، ')) + '</span>' : '') + (pt ? '<span class="sr-m">في سياق كلام أحد الخصوم، لا قضاء المحكمة (قراءة آلية)</span>' : '') + (tw ? '<span class="sr-m">منشور في البوابة أكثر من مرة، ويُعرض هنا مرة واحدة</span>' : '') + '</a>' +
       (x.url2 ? '<a class="dsr2" href="' + esc(x.url2) + '">المادة التي استند إليها وأحكامها في الموقع ←</a>' : '') + '</div>';
   }
   // «هل تقصد»: لكل كلمة لا تبدأ بها كلمة في الفهرس، أقرب كلمة بفرق حرف واحد (حذف أو إضافة أو إبدال أو تبديل متجاورين)، والأكثر ورودًا
