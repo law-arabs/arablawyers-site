@@ -185,15 +185,15 @@ export class Library {
     const got = await Promise.all([t, terms.slice(0, 4).join("، ")].filter(Boolean).map((q) => this.reasons(q.slice(0, 600), 24).catch(() => null)));
     if (!got.some((l) => l?.length)) return null;
     const words = [...new Set([t, ...terms].flatMap((x) => tokens(x)).filter((w) => !ASK.has(w)).map(root))], seen = new Set(), list = [];
-    for (const s of have.slice(0, 10)) if (!seen.has(s.url)) { seen.add(s.url); list.push({ s, part: s.text.length > 900 ? passage(s.text, words, 900)?.text || s.text.slice(0, 900) : s.text }); }
+    for (const s of have.slice(0, 6)) if (!seen.has(s.url)) { seen.add(s.url); list.push({ s, part: s.text.length > PART ? passage(s.text, words, PART)?.text || s.text.slice(0, PART) : s.text }); }
     const add = [];
-    for (let i = 0; i < 24 && add.length < 18; i++) for (const l of got) {
+    for (let i = 0; i < 24 && add.length < 12; i++) for (const l of got) {
       const x = l?.[i], url = x && this.site + x.u;
-      if (x && !seen.has(url) && add.length < 18 && (market || !x.u.startsWith("/crsd/"))) { seen.add(url); add.push({ x, url }); }
+      if (x && !seen.has(url) && add.length < 12 && (market || !x.u.startsWith("/crsd/"))) { seen.add(url); add.push({ x, url }); }
     }
     list.push(...(await Promise.all(add.map(async ({ x, url }) => {
       const text = await this.text(x.p).catch(() => "");
-      return text ? { s: clip({ kind: "judgment", title: x.t, sub: x.s, text, url, ...(x.u.startsWith("/ahkam/") && { past: true }) }, 3500, words, x), part: text.slice(x.a, x.a + x.n) } : null;
+      return text ? { s: clip({ kind: "judgment", title: x.t, sub: x.s, text, url, ...(x.u.startsWith("/ahkam/") && { past: true }) }, 3500, words, x), part: text.slice(x.a, x.a + Math.min(x.n, PART)) } : null;
     }))).filter(Boolean));
     const g = await grade(t, list.map((c) => `${c.s.title}\n${c.part}`)).catch(() => null);
     if (!g) return null;
@@ -501,6 +501,8 @@ function passage(text, words, size) {
   const a = text.lastIndexOf(" ", Math.max(0, from - Math.floor(size * 0.15))) + 1, b = text.lastIndexOf(" ", a + size);
   return { from: a, text: text.slice(a, b > a ? b : a + size) };
 }
+/** طول المقتطف الذي يُقدَّر به الحكم (Library.best) */
+const PART = 750;
 /** المادة نفسها في «النظام» وفي «النظام ولائحته» مصدر واحد */
 const FAMILY = / و(?:(?:لائحته|لوائحه)(?: التنفيذية)?|أدلته الإجرائية)$/;
 const twin = (x) => (x.kind === "article" ? x.law.replace(FAMILY, "") + "|" + x.article : x.url || x.title);

@@ -46,7 +46,7 @@ async function one(it) {
   const pool = [...new Map(got.flatMap((a) => a.list).map((x) => [x.text, x])).values()].sort((a, b) => (a.text < b.text ? -1 : 1));
   const g = new Map();
   if (pool.length) {
-    const r = await llm.json({ role: "answer", system: JUDGE, user: `<سؤال>\n${it.q}\n</سؤال>\n${pool.map((x, i) => `<حكم رقم="${i + 1}">\n${x.text}\n</حكم>`).join("\n")}`, schema: GRADE, maxTokens: 8000, effort: "low" });
+    const r = await llm.json({ role: "answer", system: JUDGE, user: `<سؤال>\n${it.q}\n</سؤال>\n${pool.map((x, i) => `<حكم رقم="${i + 1}">\n${x.text}\n</حكم>`).join("\n")}`, schema: { ...GRADE, properties: { grades: { ...GRADE.properties.grades, description: "درجة لكل حكم برقمه، بلا إغفال" } } }, maxTokens: 8000, effort: "low" });
     for (const { n, g: v } of r.grades) if (pool[n - 1]) g.set(pool[n - 1].text, v);
   }
   const sum = (a) => ({ ms: a.ms, grades: a.list.map((x) => g.get(x.text) ?? 0), titles: a.list.map((x) => `${g.get(x.text) ?? 0} ${x.title}`) });
