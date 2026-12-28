@@ -1438,7 +1438,7 @@ def build_docs():
                 parts.append(h + f'<p class="note">ملف هذه الوثيقة كبير ({pg(f["n"])})، ويُقرأ من <a href="{E(f["url"])}" rel="noopener" target="_blank">موقع الجهة</a>. والبحث في الموقع يشمل نصه.</p>')
         if d.get("rel"):  # علاقات الوثيقة وسريانها كما يعلنها المركز
             parts.append('<h2>وثائق مرتبطة بها</h2><ul class="mref">' + "".join(
-                "<li>" + (f'<a href="{u_}">{E(t_)}</a>' if (u_ := rel_url(t_, no_)) else E(t_)) + (f" <small>(رقم {E(no_)}{'، ' + E(st_.replace('الوثيقة ', '')) if st_ else ''})</small>" if no_ else f" <small>({E(st_.replace('الوثيقة ', ''))})</small>" if st_ else "") + "</li>" for t_, no_, st_ in d["rel"]) + "</ul>")
+                (lambda x_, u_: f'<li><a href="{u_}">{x_}</a></li>' if u_ else f"<li>{x_}</li>")(E(t_) + (f" <small>(رقم {E(no_)}{'، ' + E(st_.replace('الوثيقة ', '')) if st_ else ''})</small>" if no_ else f" <small>({E(st_.replace('الوثيقة ', ''))})</small>" if st_ else ""), rel_url(t_, no_)) for t_, no_, st_ in d["rel"]) + "</ul>")
         scan = any(f.get("img") or f.get("str") for f in F)
         g = groups[k, d["kind"], tuple(d.get("sec", []))]
         at = g.index(n)
@@ -1447,6 +1447,7 @@ def build_docs():
         ld = {"@context": "https://schema.org", "@type": "DigitalDocument", "name": d["t"], "inLanguage": "ar", "url": SITE + path, "isBasedOn": F[0]["url"], "creator": {"@type": "GovernmentOrganization", "name": iss, "url": home}}
         body = f"""{cr}<article class="order"><h1>{E(d["t"])}</h1>
 {f'<p class="lead">{E(d["about"])}</p>' if d.get("about") else ""}
+{f'<p class="note"><b>هذه الوثيقة غير سارية</b> كما تعلنها الجهة، وتُعرض للرجوع إليها فيما كان خاضعًا لها.</p>' if d.get("st", "").startswith("غير سارية") else ""}
 <table class="otab">{"".join(f"<tr><th>{a}</th><td>{b}</td></tr>" for a, b in rows if b)}</table>
 {"".join(parts)}
 {f'<h2>وثائق من النوع نفسه</h2><ul class="mref">{near}</ul>' if near else ""}

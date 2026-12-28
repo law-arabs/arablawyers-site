@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """وثائق المركز الوطني للوثائق والمحفوظات: من بيانات الموقع إلى manifest لأداة agency_docs.py.
 
-python3 tools/ncar_docs.py DATA.json LIST.json OUT.json [--ocr DIR] [--files DIR]
+python3 tools/ncar_docs.py DATA.json LIST.json OUT.json [--ocr DIR] [--files DIR] [--word FILE]
 DATA: {"DT": {"d12": تفاصيل الوثيقة}, "TI": [[معرّفات الوثائق], [معرّفات المعاهدات]]}، وLIST: قائمتا الموقع.
 تُعرض بيانات المركز وملخصه، ونص الملف إن سلم أو شرائط صفحاته (agency_docs.strips). والقراءة الضوئية للبحث وحده.
 """
@@ -53,13 +53,25 @@ def paras(h):
     return out
 
 
+def word(h):
+    """نص نسخة الوورد إن كانت عربية وافية، بلا علامات الاتجاه."""
+    if not h:
+        return []
+    h = re.sub(r"(?s)<head>.*?</head>|<(/?)[a-z]+:", lambda m: "" if m[1] is None else "<" + m[1], h)
+    out = paras(re.sub(r"&?#x20[0-2][0-9a-f];?|[\u200b-\u200f\u202a-\u202e]", "", h))
+    t = " ".join(out)
+    return out if len(re.findall("[\u0621-\u064a]", t)) > max(200, 2 * len(re.findall("[A-Za-z]", t))) else []
+
+
 def main():
     ap = argparse.ArgumentParser()
     for a in ("data", "list", "out"):
         ap.add_argument(a)
     ap.add_argument("--ocr")
     ap.add_argument("--files", help="ملفات الوثائق: d12.pdf أو صور صفحاتها d12-1.webp")
+    ap.add_argument("--word", help="نسخ الوورد التي ينشرها المركز محوّلة: {d12: html}؛ العربي منها نص الوثيقة، والإنجليزي ترجمة لا تُعرض")
     a = ap.parse_args()
+    W = json.loads(Path(a.word).read_text(encoding="utf-8")) if a.word else {}
     D, L = json.loads(Path(a.data).read_text(encoding="utf-8")), json.loads(Path(a.list).read_text(encoding="utf-8"))
     pages, pdf, shots = {}, {}, {}
     for f in Path(a.files).iterdir() if a.files else []:
@@ -98,7 +110,7 @@ def main():
             no = ""
         text = paras(v.get("content_ar") or "")
         if sum(map(len, text)) < 80:
-            text = []
+            text = word(W.get(k, ""))
         rel = []
         for r in v.get("documentRelation") or []:
             x = [sp(r.get("title_ar")), sp(r.get("number")).translate(DIGITS), sp((r.get("marker") or {}).get("title_ar"))]
