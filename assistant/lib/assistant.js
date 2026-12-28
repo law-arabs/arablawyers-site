@@ -95,6 +95,9 @@ const quoted = (sources, laws = []) => {
   return [...n].sort((a, b) => b[1] - a[1]).map(([k]) => k);
 };
 
+/** من كل مسألة أولها ثم ثانيها، فلا تستأثر الأولى بالحد */
+const turns = (lists) => Array.from({ length: Math.max(0, ...lists.map((l) => l.length)) }, (_, n) => lists.map((l) => l[n]).filter(Boolean)).flat();
+
 const past = (req) => (req.history?.length ? `<محادثة_سابقة>\n${req.history.map((h) => `المستخدم: ${h.q.slice(0, 1500)}\nالمساعد: ${h.a.slice(0, 2500)}`).join("\n")}\n</محادثة_سابقة>` : "");
 // إن تعذر النموذج: أمر الكتابة ظاهر من فعله، وما سواه سؤال
 const VERB = /(?:^|\s)(?:ا?كتب|أكتب|اكتبي|أعد|اعد|أعدّ|جهز|جهّز|صغ|صُغ|حرر|حرّر|سوي?|سوّ|ابغى|أبغى|ابي|أبي|أريد|اريد)\s+(?:لي\s+|لنا\s+)?(?:ال)?(مذكر|لائح|صحيف|دعوى|إنذار|انذار|خطاب|عقد|اتفاقي|رأي|راي|اعتراض|استئناف)/;
@@ -177,6 +180,9 @@ export async function run(req, { library: base, llm, progress = () => {}, part, 
     else {
       const list = await issues(llm, req);
       sources = list.length ? await library.issues(list, search, { grade: grader(llm) }) : await library.retrieve(search, { laws: 14, judgments: 4, others: 2 });
+      // ما رشحه النموذج لكل مسألة ولم يبلغه البحث: لا يُقبل إلا الموجود النافذ الذي يوافق نصه المسائل
+      const named = turns(list.map((x) => x.articles || [])).concat(search.articles || []);
+      if (named.length && library.suggested) sources = [...sources, ...(await library.suggested([...new Set(named)], { ...search, issues: list }, sources, 8, 16))].map((s, i) => ({ ...s, id: `S${i + 1}` }));
     }
   }
   // المحادثة المتصلة: أسانيد ما سبق تبقى متاحة لما يليه

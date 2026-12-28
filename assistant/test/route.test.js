@@ -107,3 +107,13 @@ test("المسودة: الفقرة المعلقة بنقطتين تُحذف، و
   assert.equal(r.dropped, 1); assert.equal(r.status, "partial");
   assert.ok(r.gaps.some((g) => g.includes("الدفع الثاني")));
 });
+test("المستند: ما يرشحه النموذج لكل مسألة يُضم بنصه إن فات البحث، بالتناوب بين المسائل", async () => {
+  const lib = Object.assign(Object.create(library), { session: null, issues: async () => library.retrieve({ question: "سقوط الشفعة" }, { laws: 1, judgments: 0, others: 0 }) }), asked = [];
+  lib.suggested = async (names, ...a) => { asked.push(...names); return library.suggested(names, ...a); };
+  const llm = mock({ plan: { task: "claim", kind: "صحيفة دعوى", side: "المدعي", articles: ["المادة 75 من نظام العمل"] }, issues: [
+    { t: "تعويض العامل عن إنهاء العقد لسبب غير مشروع", terms: [], laws: [], articles: ["المادة 77 من نظام العمل", "المادة 999 من نظام العمل"] },
+    { t: "إنهاء العقد غير محدد المدة بإشعار", terms: [], laws: [], articles: ["المادة 75 من نظام العمل"] }] });
+  await run(validate({ task: "auto", question: ORDER }), { library: lib, llm });
+  assert.deepEqual(asked, ["المادة 77 من نظام العمل", "المادة 75 من نظام العمل", "المادة 999 من نظام العمل"]);
+  assert.ok(idOf(llm.calls[0].user, A77)); assert.doesNotMatch(llm.calls[0].user, /المادة \(999\)/);
+});
