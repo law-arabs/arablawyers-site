@@ -185,6 +185,160 @@ def surnames(t):
     return "".join(out) + t[last:], n
 
 
+# اسم فرد داخل اسم منشأة: «شركة فلان بن فلان الفلاني وشريكه»، أو سطر كله اسم فرد (بيان الأطراف).
+# لا يسري فيهما استثناء أسماء الفقهاء (SCHOLAR)، وبه فات pairs كثير منها.
+_ENT = re.compile(r"(?<![ء-ي])[وف]?[بلك]?(?:ال|ل)?(?:شرك[ةه]|شركات|مؤسس[ةه]|مؤسسات|مجموع[ةه]|مكتب|مكاتب|مصنع|مصانع|معرض|معارض|محل|محلات|ورش[ةه]|مزرع[ةه]|صيدلي[ةه]|مخبز|مطعم|تضامن|[أا]ولاد|[أا]بناء|ورث[ةه]|[إا]خوان)(?![ء-ي])")
+_ENTX = set("شركة شركه مؤسسة مؤسسه مجموعة مجموعه مكتب مصنع معرض أبناء ابناء أولاد اولاد ورثة ورثه تضامن الشيخ الحاج السيد المهندس الدكتور الأستاذ الاستاذ المحامي المحاسب".split())
+_MATE = re.compile(r"و(?:شريك(?:ه|ته|ها|يه)|شركا(?:ه|ؤه|ئه|ءه)|[إا]خوان[هة]|[أا]ولاد[هة]|[أا]بنا(?:ؤه|ئه|ءه))\Z")
+_LINK = {"بن", "بنت", "ابن", "آل", "ال", "أبو", "ابو", "أبا", "ابا", "با"}
+# لا يكون من الاسم: وصف المنشأة ونشاطها. وما ينتهي به الاسم التجاري: للتجارة، وشركاه، القابضة، سجل…
+_DESC = re.compile(r"(?:[وب]ال|لل|ل[إا]|و[^ء-ي]*(?!هب).)|(?:ال)?(?:تجاري|صناعي|عقاري|دولي|طبي|هندسي|وطني|سعودي|عربي|قانوني|عالمي|زراعي|فني|غذائي|ثاني|حالي|مالك|مدير|شريك|وكيل|كفيل|[أا]مينا?|أصلي|اصلي|نهائي|قضائي|مالي|سياحي|استشاري|خيري|تعاوني|خليجي|إعلامي|اعلامي|رئيسي|شخصي|فرعي|ابتدائي|حديث|متحد|عصري|قابض|محدود|مهني|عام|خاص)[ةه]?\Z|(?:الذي|التي|الموقر)")
+_END = re.compile(r"لل|و(?:شري|شرك|[أا]ولا|[أا]بنا|[إا]خو)|(?:التجاري|القابض|المحدود)[ةه]\Z|سجل\Z|بموجب\Z")
+
+
+_LINE = re.compile(r"^[ \t\d٠-٩().\-–/]*([ء-يﷲ][ء-يﷲ ]{5,70}?)[ .،]*$", re.M)
+_PARTY = re.compile(r"^[ \t\d٠-٩).\-–/]*(?:(?:ضد|المقام[ةه] من)\s*/\s*)?((?:\(\.\.\.\)|[ء-يﷲ])(?:[ء-يﷲ ]|\(\.\.\.\)){2,80}?)[ .،]*(?:(?:رخص[ةه]|هوي[ةه]|سجل|جواز|[إا]قام[ةه]|غير ذلك)(?![ء-ي])[^\n]*)?$", re.M)
+_AFTER = re.compile(r"(?<![ء-ي])(?:و?بحضور|و?حضر|المدعو[ةه]?|السيد[ةه]?|المواطن[ةه]?|المدع[يى][ةه]?(?: عليه[اام]*)?|(?:ال)?شريك[هة]?[ا]?|وشريكه|(?:ال)?شاهد[ةه]?|(?:ال)?مهندس|(?:ال)?محاسب|(?:ال)?مدير|باسم)[ /:(]{1,4}")
+_BODY = re.compile(r"(?<![ء-ي])(?:ال|ل)?(?:شرك|مؤسس|مجموع|مصنع|مكتب|مصرف|بنك|جمعي|وزار|[أا]مان[ةه]|بلدي|هي[ئي]|مستشف|مدرس|مدارس|جامع|معهد|مرك?ز|فرع|صندوق|فندق|صيدلي|مستوصف|مجمع|نادي|غرف|وكال|محل|معرض|دار |بيت |مزرع|مشتل|مخبز|مخابز|حلوي|مطعم|مقاول|تجار|خدم|توري|تأمين|تامين|استثمار|تركة|تصفية|ديوان|إدارة|ادارة|اتحاد|رابطة|مشروع|سجل|هوية|حكم|دعو|محكم|جلس|صندوق|سجن|شرط|[أا]خر)|القابض|المحدود|(?<![ء-ي])لل|وشرك")
+_TITLE = set("القاضي قاضي قاضى القاضى استئناف الاستئناف بالاستئناف بديوان المظالم ﷲ المستشار فضيلة الشيخ الدكتور د رئيسا رئيساً رئيسًا عضوا عضواً عضوًا رئيس عضو وعضوية".split())
+_ROLES = set("المدعي المدعى المدعية عليه عليها عليهم المستأنف المستأنفة ضده ضدها الخلف السلف المدخل المتدخل المعترض وكيل بصفته بصفتها عضو رئيس القاضي الدائرة العضو والده والدته".split())
+
+
+def _kin(w):
+    return bool(NM.match(w) or SUR.match(w) or w[-1:] == "ه" and NM.match(w[:-1] + "ة") or re.match("با(?:لبيد|لشرف|عشن|قادر|جنيد|وزير|خشب|حمدان|صالح)\\Z", w))
+
+
+def _gap(t, ws, i):
+    """الكلمتان i-1 وi متجاورتان بمسافة وحدها."""
+    return 0 < i < len(ws) and bool(re.fullmatch(r"[ \u0640]{1,3}", t[ws[i - 1][2]:ws[i][1]]))
+
+
+def _run(t, ws, i):
+    """آخر كلمة من اسم فرد كامل (اسمان فأكثر) يبدأ عند ws[i]، أو -1."""
+    j, k, last, link = i, 0, -1, False
+    if t.startswith("رياض الصالحين", ws[i][1]):
+        return -1
+    while j < len(ws) and k < 8:
+        w = ws[j][0]
+        if j > i and (not _gap(t, ws, j) or _MATE.match(w)):
+            break
+        if w == "عبد" and _gap(t, ws, j + 1) and re.match("ال|رب", ws[j + 1][0]):
+            j, k, last, link = j + 2, k + 1, j + 1, False
+            continue
+        if w in _LINK and j > i:
+            j, link = j + 1, True
+            continue
+        ok = _kin(w) or link and not _DESC.match(w)
+        if not ok and k and not _DESC.match(w) and not (w[0] == "ل" and (common(w[1:]) or re.search("(?:هم|ها)\\Z", w))):
+            ok = not common(w) or k > 1 and bool(re.fullmatch("ال[ء-ي]{2,}ي", w)) and w not in STOPW
+            if not ok and k > 1 and w not in STOPW and w not in NEU:  # خميس، الراشد: كلمة معتادة يليها ما يتم الاسم أو ينهيه
+                n = [ws[x][0] for x in (j + 1, j + 2) if x < len(ws) and all(_gap(t, ws, y) for y in range(j + 1, x + 1))]
+                ok = bool(n) and (_END.match(n[0]) or n[0] in _LINK or _kin(n[0]) or len(n) > 1 and not _DESC.match(n[0]) and n[0] not in STOPW and not common(n[0]) and bool(_END.match(n[1])))
+        if not ok or not k and not NM.match(w):
+            break
+        k, last, j, link = k + 1, j, j + 1, False
+    return last if k > 1 else -1
+
+
+def firms(t):
+    """يحجب اسم الفرد الوارد داخل اسم منشأة أو في بيان الأطراف والدائرة، وتكراره في الحكم نفسه. يعيد (النص، عدد المحجوب)."""
+    n = 0
+    for _ in range(4):  # ما يكشفه الحجب الأول من بقية الأسماء
+        t, k = _firms(t)
+        n += k
+        if not k:
+            break
+    return t, n
+
+
+def _firms(t):
+    ws = [(m.group(0), m.start(), m.end()) for m in _WD.finditer(t)]
+    at = {a: i for i, (_, a, _) in enumerate(ws)}
+    cut = {}
+    for m in _ENT.finditer(t):
+        i = next((at[a] for a in range(m.start(), m.end()) if a in at), None)
+        if i is None:
+            continue
+        i += 1
+        while i < len(ws) and ws[i][0] in _ENTX and re.fullmatch(r"[\s/:\-–(]{1,3}", t[ws[i - 1][2]:ws[i][1]]):
+            i += 1
+        if i < len(ws) and re.fullmatch(r"[ /:\-–(\"]{1,4}", t[ws[i - 1][2]:ws[i][1]]):
+            e = _run(t, ws, i)
+            if e >= 0:
+                cut[i] = e
+    for i, (w, a, _) in enumerate(ws):  # «فلان الفلاني وشريكه» بلا لفظ شركة
+        if _MATE.match(w):
+            b = next((b for b in range(max(0, i - 6), i - 1) if NM.match(ws[b][0]) and _run(t, ws, b) == i - 1), None)
+            if b is not None:
+                cut.setdefault(b, i - 1)
+    for m in _LINE.finditer(t):  # سطر كله اسم
+        i = at.get(m.start(1))
+        if i is not None and (e := _run(t, ws, i)) >= 0 and ws[e][2] == m.end(1):
+            cut.setdefault(i, e)
+    for m in re.finditer(r"^[^\n]{8,90}?(?=[ ]+(?:عضو|رئيس)[ًاَ ]*(?:$|القاضي))", t, re.M):  # أعضاء الدائرة: القاضي فلان بن فلان عضوًا
+        w = [i for a, i in at.items() if m.start() <= a < m.end()] if len(m.group(0)) else []
+        while w and ws[w[0]][0] in _TITLE:
+            w.pop(0)
+        if 1 < len(w) < 9 and w[-1] - w[0] == len(w) - 1 and any(_kin(ws[i][0]) or ws[i][0] in _LINK for i in w) and not _BODY.search(m.group(0)):
+            cut[w[0]] = w[-1]
+    h = re.search(r"^[ \t(]*(?:ال)?وقائع", t[:6000], re.M)  # بيان الأطراف قبل الوقائع: كل سطر ليس منشأة ولا جهة اسم فرد
+    p = re.search(r"^[ \t]*(?:ال)?(?:مدع|مستأنف|معترض|طالب|مستدع|ملتمس)", t[:h.start()], re.M) if h else None
+    if p:
+        for m in _PARTY.finditer(t, p.end(), h.start()):
+            g = [at[a] for a in (m.start(1) + x.start() for x in _WD.finditer(m.group(1))) if a in at]
+            w = [ws[i][0] for i in g]
+            if not g or _BODY.search(m.group(1)) or any(x in _ROLES or x[0] == "ل" and not _kin(x) and common(x) for x in w):
+                continue
+            hid = "(...)" in m.group(1)
+            if (hid or len(w) > 1) and len(w) < 10 and sum(_kin(x) or x in _LINK or not common(x) for x in w) * 2 >= len(w) + (not hid):
+                for k, i in enumerate(g):  # كل قطعة متصلة من الاسم، قبل موضع الحجب وبعده
+                    if not k or not _gap(t, ws, i):
+                        b = i
+                    cut[b] = i
+    for m in _AFTER.finditer(t):  # بعد صفة أو فعل حضور: وبحضور فلان الفلاني أمينًا للسر
+        i = at.get(m.end())
+        if i is not None and NM.match(ws[i][0]) and (e := _run(t, ws, i)) >= 0 and not HADITH.search(t[max(0, m.start() - 40):ws[e][2] + 40]):
+            cut.setdefault(i, e)
+    for m in re.finditer(r"\(\.\.\.\) +(?=[ء-ي])", t):  # بقية اسم حُجب أوله: (...) جزاء الحربي
+        i = at.get(m.end())
+        for k in range(1, 3):
+            if i is None or not _gap(t, ws, i + k) or ws[i + k - 1][0] in STOPW or ws[i + k - 1][0] in NEU or ws[i + k - 1][0] in _ROLES or _DESC.match(ws[i + k - 1][0]) or re.match("[وبلف]", ws[i + k - 1][0]) and common(ws[i + k - 1][0]) or _BODY.search(ws[i + k - 1][0]) or re.match("تسليم|سداد|دفع|[إا]لزام|مطالب|[إا]عاد|يصل|مطابع|خلف مط|الضلع", ws[i + k - 1][0]):
+                break
+            if SUR.match(ws[i + k][0]) and not (ws[i + k][0] == "الشهري" and (k == 1 or re.match("ال|لل", ws[i + 1][0])) and common(ws[i + k - 1][0])):
+                cut.setdefault(i, i + k)
+                break
+    if not cut:
+        return t, 0
+    names = sorted({re.sub(r"\s+", " ", t[ws[i][1]:ws[e][2]]) for i, e in cut.items()}, key=len, reverse=True)
+    for m in re.finditer(r"(?<![ء-ي])(?:" + "|".join(re.escape(x).replace(r"\ ", r"\s+") for x in names) + r")(?![ء-ي])", t):
+        i = at.get(m.start())
+        if i is None:
+            continue
+        b = i  # ما سبقه من الاسم نفسه: عهود عبدالعزيز (سعد العقيل)
+        while i - b < 5 and _gap(t, ws, b):
+            if ws[b - 1][0] in _LINK and _gap(t, ws, b - 1):
+                b -= 2
+            elif b > 1 and ws[b - 2][0] == "عبد" and _gap(t, ws, b - 1):
+                b -= 2
+            elif NM.match(ws[b - 1][0]):
+                b -= 1
+            else:
+                break
+        e = i
+        while e + 1 < len(ws) and ws[e][2] < m.end():
+            e += 1
+        while _gap(t, ws, e + 1) and (_kin(ws[e + 1][0]) or ws[e + 1][0] in _LINK and _gap(t, ws, e + 2) and not _DESC.match(ws[e + 2][0])):
+            e += 1 if _kin(ws[e + 1][0]) else 2
+        cut[b] = max(cut.get(b, 0), e)
+    out, last, n = [], 0, 0
+    for i, e in sorted(cut.items()):
+        if ws[i][1] < last:
+            continue
+        out += [t[last:ws[i][1]], "(...)"]
+        last, n = ws[e][2], n + 1
+    return re.sub(r"\(\.\.\.\)(?: *\(\.\.\.\))+", "(...)", "".join(out) + t[last:]), n
+
+
 def mask(t):
     """حجب ما بقي في النص من أسماء الأفراد وأرقام هوياتهم. يعيد (النص، عدد المحجوب)."""
     n = 0
@@ -244,7 +398,8 @@ def mask(t):
     t2 = IDM.sub(byid, t2)
     t2, k2 = pairs(t2)
     t2, k3 = surnames(t2)
-    n += k2 + k3
+    t2, k4 = firms(t2)
+    n += k2 + k3 + k4
     return unsign(re.sub(r"\(\.\.\.\)(?:[\s،]*\(\.\.\.\))+", "(...)", t2)), n
 
 
@@ -617,6 +772,23 @@ def renum(r):
     return derive(r) if r.pop("_") else r
 
 
+def rename(r):
+    """حجب الأسماء داخل أسماء المنشآت وفي بيان الأطراف والدائرة وحدها في المحفوظ (آمن للتكرار)."""
+    for x in (r, r.get("a") or {}):
+        if x:
+            x["t"], k = firms(x["t"])
+            r["m"] += k
+            r["_"] = r.get("_", 0) + k
+    if not r.pop("_"):
+        return r
+    was = r["r"], r["p"], (r.get("a") or {}).get("r")  # الحجب لا يغير نتيجة ولا موضوعًا، بل مواضع المواد وحدها
+    derive(r)
+    r["r"], r["p"] = was[:2]
+    if r.get("a"):
+        r["a"]["r"] = was[2]
+    return r
+
+
 def derive(r):
     up = len(r["t"].strip()) < 60 and bool(r.get("a")) and len(r["a"]["t"].strip()) >= 60
     if up:  # نشرت البوابة حكم الاستئناف وحده: يصير هو النص، ولا يُوصف بأنه ابتدائي
@@ -665,10 +837,10 @@ def save(recs):
             f.unlink()
     for k, v in by.items():
         v.sort(key=lambda r: (r["d"], r["n"], r["id"]))
-        b = lzma.compress(json.dumps(v, ensure_ascii=False, separators=(",", ":")).encode(), preset=9 | lzma.PRESET_EXTREME)
+        b = json.dumps(v, ensure_ascii=False, separators=(",", ":")).encode()
         f = DIR / f"{k}.json.xz"
-        if not f.exists() or f.read_bytes() != b:
-            f.write_bytes(b)
+        if not f.exists() or lzma.decompress(f.read_bytes()) != b:
+            f.write_bytes(lzma.compress(b, preset=9 | lzma.PRESET_EXTREME))
 
 
 def read(files):
@@ -709,6 +881,9 @@ if __name__ == "__main__":
     elif a[:1] == ["nums"]:
         with Pool() as pool:
             save(pool.map(renum, list(load()), 200))
+    elif a[:1] == ["names"]:
+        with Pool() as pool:
+            save(pool.map(rename, list(load()), 200))
     elif a[:1] == ["redo"]:
         with Pool() as pool:
             save(pool.map(redo, list(load()), 100))

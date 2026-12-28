@@ -50,6 +50,7 @@ _NEU = ("سعودي|سعودية|سعوديه|الجنسية|الجنسيه|جن
 BYID = re.compile(r"(?<![ء-ي])(?!(?:" + _NEU + r")(?![ء-ي]))[ء-يﷲ]{2,}\s+(?!(?:" + _NEU + r")(?![ء-ي]))[ء-يﷲ]{2,}[\s،,–\-(\[]*(?:رقم )?(?:ب?ال)?(?:هوي[ةه]|سجل[ه]? (?:ال)?مدني|سجل[ه]ا? المدني|إقام[ةه]|اقام[ةه])")
 IDN = re.compile(r"((?:هوي[ةه]|إقام[ةه]|اقام[ةه]|جواز(?: سفر)?|سجل[ه]? (?:ال)?مدني)[^\d٠-٩.،]{0,25})[12١٢][\d٠-٩]{9}(?![\d٠-٩])")
 MASKED = "(حُجب اسم)"
+_FIRMS = None
 # أرقام تخص الأفراد: رقم الهوية بعد لفظه أو بعد اسم محجوب، ورقم الجوال. أرقام الوكالات والفواتير والعلامات والسجلات تبقى
 _D = r"[\d٠-٩]"
 NUMS = re.compile(r"((?:هوي(?:[ةه]|ت(?:ه|ها|هم)?)|إقامت?[ةه]|اقامت?[ةه]|جواز(?: سفر)?|سجل[هة]?ا? (?:ال)?مدني)(?:(?!وكال|بلاغ|تبليغ|قضائي|حكم|صك)[^\d٠-٩]){0,30}?)(\(\s*)?[12١٢]" + _D + r"{8,9}(?!" + _D + r")(?(2)\s*\)|)"
@@ -61,6 +62,18 @@ NUMS = re.compile(r"((?:هوي(?:[ةه]|ت(?:ه|ها|هم)?)|إقامت?[ةه]|�
 def nums(t):
     """يحجب أرقام الهويات والجوالات. يعيد (النص، عدد المحجوب)."""
     return NUMS.subn(lambda m: (m[1] or m[3] or m[6] or "") + "(...)", t or "")
+
+
+def names(t):
+    """يحجب أسماء الأفراد داخل أسماء المنشآت وبعد صفاتهم (القاعدة في moj_full.firms). عند الاستيراد وفي scrub وحدهما، لا عند البناء."""
+    global _FIRMS
+    if _FIRMS is None:
+        import importlib.util
+        m = importlib.util.spec_from_file_location("moj_full", ROOT / "tools" / "moj_full.py")
+        x = importlib.util.module_from_spec(m)
+        m.loader.exec_module(x)
+        _FIRMS = x.firms
+    return _FIRMS(t or "")[0]
 
 
 def scrub_op(op):
@@ -201,14 +214,14 @@ def do_import(files, slug, name, maxn, raw=None, aliases=(), min_date="", nots=(
             if n < 1 or n > maxn or n not in cited(ex, name, nots, decree):
                 dropped += 1
                 continue
-            cites[str(n)] = {"ex": scrub_ex(trim(ex, n)), "via": v.get("h", "x"), "part": v.get("k", "f")}
+            cites[str(n)] = {"ex": names(scrub_ex(trim(ex, n))), "via": v.get("h", "x"), "part": v.get("k", "f")}
         if not cites:
             continue
         op = clean(r.get("op", ""))
         op = re.sub(r"\s*،?\s*(وصلى الله|وبالله التوفيق|والله الموفق).*$", "", op)
         if len(op) > 240:
             op = op[:240].rsplit(" ", 1)[0] + "…"
-        op = scrub_op(op)
+        op = scrub_op(names(op))
         it = {"no": r["no"], "id": r["id"], "date": r["hd"], "court": r["court"], "city": r["city"],
               "level": "first-final" if not r.get("ap") else "appeal", "op": op, "cites": cites}
         if r.get("ap"):
@@ -412,11 +425,11 @@ if __name__ == "__main__":
             k = h = e = 0
             for it in d["items"]:
                 o = it.get("op") or ""
-                it["op"] = scrub_op(o)
+                it["op"] = scrub_op(names(o))
                 k += it["op"] != o
                 h += bool(o and not it["op"])
                 for c in it["cites"].values():
-                    x = scrub_ex(c["ex"])
+                    x = names(scrub_ex(c["ex"]))
                     e += x != c["ex"]
                     c["ex"] = x
             f.write_text(json.dumps(d, ensure_ascii=False, indent=1), encoding="utf-8")
