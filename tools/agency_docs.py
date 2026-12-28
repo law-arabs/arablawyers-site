@@ -29,7 +29,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 DIR = ROOT / "content" / "agency-docs"
 IMG = DIR / "img"
-MAXIMG, GOOD = 45, 0.045
+MAXIMG, GOOD = 130, 0.045
 AGENCIES = {  # المفتاح: (اسم الجهة، موقعها)
     "hrsd": ("وزارة الموارد البشرية والتنمية الاجتماعية", "https://www.hrsd.gov.sa"),
     "cma": ("هيئة السوق المالية", "https://cma.gov.sa"),
@@ -40,6 +40,11 @@ AGENCIES = {  # المفتاح: (اسم الجهة، موقعها)
     "moj": ("وزارة العدل", "https://www.moj.gov.sa"),
     "bog": ("ديوان المظالم", "https://www.bog.gov.sa"),
     "mc": ("وزارة التجارة", "https://mc.gov.sa"),
+    "momah": ("وزارة البلديات والإسكان", "https://momah.gov.sa"),
+    "mof": ("وزارة المالية", "https://www.mof.gov.sa"),
+    "saip": ("الهيئة السعودية للملكية الفكرية", "https://www.saip.gov.sa"),
+    "rega": ("الهيئة العامة للعقار", "https://rega.gov.sa"),
+    "misa": ("وزارة الاستثمار", "https://misa.gov.sa"),
 }
 AR = re.compile(r"[\u0621-\u064A]{2,}")
 HARAKA = re.compile(r"[\u064B-\u0652]")
@@ -100,7 +105,15 @@ def score(t):
 def repair(w):
     """«تر» يرمّزها بعض الخطوط «بخ»: تُصحح متى كانت الكلمة غير معروفة وصارت بالتصحيح معروفة."""
     bare = HARAKA.sub("", w)
-    if bare in vocab() or "بخ" not in bare:
+    if bare in vocab():
+        return w
+    for m in re.finditer("(?=ال)", w):  # «لا» المركبة تُستخرج «ال»: اللالئحة ← اللائحة
+        v = w[:m.start()] + "لا" + w[m.start() + 2:]
+        if (m.start() or w.startswith("اال")) and HARAKA.sub("", v) in vocab():
+            return v
+    if "لال" in w and HARAKA.sub("", w.replace("لال", "لا", 1)) in vocab():
+        return w.replace("لال", "لا", 1)
+    if "بخ" not in bare:
         return w
     return w.replace("بخ", "تر") if bare.replace("بخ", "تر") in vocab() else w
 
@@ -125,7 +138,7 @@ def clean(lines):
         s = re.sub(r"(?<![\u0621-\u064A])هـ(?![\u0621-\u064A])", "ه\ue000", s).replace("ـ", "").replace("\ue000", "ـ")
         s = re.sub(r"[\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff\ufffd\uf000-\uf8ff\x00-\x08]", "", s)
         s = re.sub(r"[\u0621-\u0652]{3,}", lambda m: repair(m.group()), re.sub(r"\s+", " ", s)).strip()
-        if not s or "Classification" in s or re.fullmatch(r"[\W\d_]{1,8}", s):
+        if not s or len(s) == 1 or "Classification" in s or re.fullmatch(r"[\W\d_]{1,8}", s):
             continue
         out.append(rejoin(s))
     n = collections.Counter(out)  # ترويسة الصفحة وذيلها المتكرران
