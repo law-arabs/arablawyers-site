@@ -2,7 +2,7 @@
 // بالرقم أو بجزء منه، وبكلمات العنوان أو النص. التطبيع والتجذيع مطابقان لـ static/lsearch.js وtools/lawsearch.py.
 (function () {
   var PREF = ['وبال', 'وكال', 'فبال', 'فال', 'وال', 'بال', 'كال', 'لل', 'ال'];
-  var STOP = {}; 'في من على الي عن او ان اذا ما لا مع هذا هذه هذي التي الذي الذين ذلك تلك كل اي ثم قد و ب ل ف به بها له لها فيه فيها منه منها عليه عليها اليه عند بعد قبل غير بين حتي كان كانت يكون تكون هو هي هم رقم الرقم برقم وتاريخ تاريخ'.split(' ').forEach(function (w) { STOP[w] = 1; });
+  var STOP = {}; 'في من علي الي عن او ان اذا ما لا مع هذا هذه هذي التي الذي الذين ذلك تلك كل اي ثم قد و ب ل ف به بها له لها فيه فيها منه منها عليه عليها اليه عند بعد قبل غير بين حتي كان كانت يكون تكون هو هي هم رقم الرقم برقم وتاريخ تاريخ'.split(' ').forEach(function (w) { STOP[w] = 1; });
   function norm(s) {
     return (s || '').replace(/[ً-ْٰـ]/g, '').toLowerCase()
       .replace(/[أإآٱ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/ؤ/g, 'و').replace(/ئ/g, 'ي')
@@ -130,9 +130,154 @@
     }
     return best;
   }
+  // ---------- البحث المتقارب (/ds/w/ من wbuild): يُقدَّم المستند الذي اجتمعت الكلمات في فقرة منه أو فقرتين متجاورتين ----------
+  var Wp, WS = {}, VL = {};
+  'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_'.split('').forEach(function (c, i) { VL[c] = i; });
+  function unv(s) { var o = [], p = 0, d = 0, sh = 0; for (var i = 0; i < s.length; i++) { var v = VL[s[i]]; d += (v & 31) << sh; if (v & 32) sh += 5; else { p += d; o.push(p); d = 0; sh = 0; } } return o; }
+  function wmeta() {
+    if (!Wp) Wp = fetch('/ds/w/meta.json').then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (M) {
+      var st = [], u = 0, d = 0, sh = 0;
+      for (var i = 0; i < M.c.length; i++) { var v = VL[M.c[i]]; d += (v & 31) << sh; if (v & 32) sh += 5; else { st.push(u); u += d; d = 0; sh = 0; } }
+      M.st = st; M.sp = {}; M.split.forEach(function (k) { M.sp[k] = 1; }); M.sk = {}; M.skip.forEach(function (w) { M.sk[w] = 1; });
+      M.nk = {}; (M.not || []).forEach(function (x) { M.nk[x] = 1; }); M.fm = {}; M.fam.forEach(function (f) { f.forEach(function (w) { M.fm[w] = f; }); });
+      return M;
+    }).catch(function () { Wp = null; return null; });
+    return Wp;
+  }
+  function wshard(M, w) {
+    var k = w.slice(0, M.sp[w.slice(0, 2)] ? 3 : 2).split('').map(function (c) { return ('000' + c.charCodeAt(0).toString(16)).slice(-4); }).join('-');
+    if (!WS[k]) WS[k] = fetch('/ds/w/' + k + '.json').then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; });
+    return WS[k];
+  }
+  // لواحق تتصل بالكلمة ولا تغيّر أصلها: عقد ← عقده، عقدها، عقدين. فلا تُطابق «شرط» «شرطي»، ولا «عقد» «عقديه»
+  var SUF = {}; ' ه ها هم هما نا ك ا ين ان ون ات اته اتها اتهم تين تان'.split(' ').forEach(function (x) { SUF[x] = 1; });
+  var TA = {}; 'ه ته تها تهم تهما تي تين تان ات اته اتها اتهم'.split(' ').forEach(function (x) { TA[x] = 1; });
+  // صيغ كلمة: [أصل، لواحق مقبولة]
+  function bases(w) {
+    var o = [[w, SUF]];
+    if (w.length > 3 && /ه$/.test(w)) o.push([w.slice(0, -1), TA]);
+    else if (w.length > 4 && /ات$/.test(w)) o.push([w.slice(0, -2), TA]);
+    else if (w.length > 5 && /(ين|ون)$/.test(w)) o.push([w.slice(0, -2), SUF]);
+    return o;
+  }
+  function has(m, bs) { for (var k in m) for (var j = 0; j < bs.length; j++) if (k.indexOf(bs[j][0]) === 0 && bs[j][1][k.slice(bs[j][0].length)]) return true; return false; }
+  // كلمة ← {u: {فقرة: وزن}، t: {مستند: 1}، n: عدد الفقرات، keys: {الصيغة: وزنها}}
+  function forms(M, w) {
+    // ما اتصل به حرف جر أو عطف ولم يرد بصورته يُبحث بما بعده (برسائل ← رسائل)
+    function pick(x) {
+      return wshard(M, x).then(function (m) {
+        // كاف التشبيه (كإقرار ← إقرار) لا تُحذف في الفهرس، فتُحذف هنا متى كان ما بعدها أكثر ورودًا
+        if (x[0] === 'ك' && x.length > 4) return wshard(M, x.slice(1)).then(function (m3) { var l = function (v) { return v ? (typeof v === 'string' ? v : v[0]).length : 0; }; return l(m3[x.slice(1)]) > 3 * l(m[x]) ? x.slice(1) : x; });
+        if (m[x] || !/^[وفبل]/.test(x) || x.length < 4) return x; return pick(x.slice(1)).then(function (y) { return wshard(M, y).then(function (m2) { return m2[y] ? y : x; }); }); });
+    }
+    return pick(w).then(function (x) {
+      var fam = M.fm[x]; if (!fam) bases(x).some(function (b) { return (fam = M.fm[b[0]] || M.fm[b[0] + 'ه']); });
+      var all = [[x, 1]].concat((fam || []).filter(function (y) { return y !== x; }).map(function (y) { return [y, 0.8]; }));
+      return Promise.all(all.map(function (a) { return wshard(M, a[0]).then(function (m) { return [a, m]; }); })).then(function (rs) {
+        var R = { u: new Map(), t: new Map(), keys: {}, w: x };
+        rs.forEach(function (z) {
+          var bs = bases(z[0][0]), wt = z[0][1], m = z[1];
+          for (var k in m) {
+            if (R.keys[k] || M.nk[z[0][0] + ' ' + k] || !bs.some(function (b) { return k.indexOf(b[0]) === 0 && b[1][k.slice(b[0].length)]; })) continue;
+            R.keys[k] = wt; var v = m[k], s2 = typeof v === 'string' ? v : v[0];
+            unv(s2).forEach(function (i) { if (!(R.u.get(i) >= wt)) R.u.set(i, wt); });
+            if (typeof v !== 'string') unv(v[1]).forEach(function (i) { R.t.set(i, 1); });
+          }
+        });
+        return R;
+      });
+    });
+  }
+  function docOf(st, u) { var a = 0, b = st.length - 1; while (a < b) { var c = (a + b + 1) >> 1; if (st[c] <= u) a = c; else b = c - 1; } return a; }
+  /** يعيد {ids، sc، miss: {مستند: [كلمات لم ترد قرب الموضع]}، near: عدد ما جمعها كلها، keys} أو null إذا لم يصلح للبحث المتقارب */
+  function near(q) {
+    var RW = {}; q.split(/\s+/).forEach(function (w) { var k = toks(w)[0]; if (k && !RW[k]) RW[k] = w.replace(/[^ء-يa-zA-Z]+/g, ''); });
+    var ts = toks(q); if (!ts.length || ts.some(function (w) { return /\d/.test(w); })) return Promise.resolve(null);
+    return wmeta().then(function (M) {
+      if (!M) return null;
+      ts = ts.filter(function (w, i) { return !M.sk[w] && ts.indexOf(w) === i && !(w === 'اب' && /^و?ا?تس$/.test(ts[i - 1] || '')); }).slice(0, 12);
+      if (!ts.length) return null;
+      return Promise.all(ts.map(function (w) { return forms(M, w); })).then(function (F) {
+        var n = F.length, idf = F.map(function (f) { return Math.log(1 + M.n / (1 + f.u.size)); }), tot = idf.reduce(function (a, b) { return a + b; }, 0);
+        var best = new Map(), full = (1 << n) - 1;
+        // كل فقرة وردت فيها كلمة، مع الفقرة التي تليها في المستند نفسه، وعنوان المستند وأنظمته
+        var U = new Set(); F.forEach(function (f) { f.u.forEach(function (_, u) { U.add(u); }); });
+        var us = Array.from(U).sort(function (a, b) { return a - b; }), di = 0;
+        us.forEach(function (u) {
+          while (di + 1 < M.st.length && M.st[di + 1] <= u) di++;
+          var end = di + 1 < M.st.length ? M.st[di + 1] : M.n, mask = 0, sc = 0, body = 0;
+          for (var j = 0; j < n; j++) {
+            var a = F[j].u.get(u) || 0, b = u + 1 < end ? (F[j].u.get(u + 1) || 0) * 0.85 : 0, t = F[j].t.get(di) ? 0.6 : 0, x = Math.max(a, b, t);
+            if (x) { mask |= 1 << j; sc += idf[j] * x; } if (a || b) body++;
+          }
+          if (!body) return;
+          var e = best.get(di); if (!e) best.set(di, e = [0, 0, 0]);
+          if (mask === full) e[2]++;
+          if (sc > e[1]) { e[0] = mask; e[1] = sc; }
+        });
+        F.forEach(function (f) { f.t.forEach(function (_, d) { if (!best.has(d)) { var m = 0, s = 0; F.forEach(function (g, j) { if (g.t.get(d)) { m |= 1 << j; s += idf[j]; } }); best.set(d, [m, s, 1]); } }); });
+        var ids = [], some = [], sc = {}, miss = {};
+        best.forEach(function (e, d) {
+          var in_t = 0; F.forEach(function (f, j) { if (f.t.get(d)) in_t += idf[j]; });
+          if (e[0] === full) ids.push(d);
+          else if (n > 2 && e[1] > tot * 0.55) { var ms = ts.filter(function (_, j) { return !(e[0] & (1 << j)); }).map(function (w) { return RW[w] || w; }); if (ms.length > 1) return; some.push(d); miss[d] = ms; }
+          else return;
+          // القرب أولًا، ثم ورودها في العنوان، ثم تكرار اجتماعها في المستند
+          sc[d] = 10 * e[1] / tot + 2 * in_t / tot + Math.min(e[2], 6) * 0.25;
+        });
+        var by = function (a, b) { return sc[b] - sc[a] || a - b; };
+        ids.sort(by); some.sort(by); var nn = ids.length;
+        var keys = F.map(function (f) { return f.keys; });
+        return { ids: ids.concat(some.slice(0, 200)), sc: sc, miss: miss, near: nn, more: Math.min(some.length, 200), partial: !nn && some.length > 0, ts: ts, keys: keys, idf: idf };
+      });
+    });
+  }
+  /** أكثف موضع في النص: أقصر نافذة تجمع أكبر عدد من كلمات البحث. يعيد {at، end، n: عدد الكلمات، len، seq: متصلة بترتيبها} */
+  var WD = /[ء-يً-ْـa-zA-Z]+/g;
+  function which(w, ks) {
+    var x = stem(norm(w).replace(/^اال/, 'الا')); if (x.length < 2 || STOP[x]) return -1;
+    for (var g = 0; g < 4; g++) { for (var j = 0; j < ks.length; j++) if (Object.prototype.hasOwnProperty.call(ks[j], x)) return j; if (!/^[وفبل]/.test(x) || x.length < 4) return -1; x = stem(x.slice(1)); }
+    return -1;
+  }
+  function dense(t, ks, idf) {
+    var P = [], m, i = 0, memo = {}; WD.lastIndex = 0;
+    while ((m = WD.exec(t))) { var w = m[0], j = w in memo ? memo[w] : (memo[w] = which(w, ks)); if (j > -1) P.push([i, j, m.index, m.index + w.length]); i++; }
+    var B = null;
+    for (var a = 0; a < P.length; a++) {
+      var seen = {}, c = 0, s = 0, pair = {};
+      for (var b = a; b < P.length && P[b][0] - P[a][0] < 90; b++) {
+        // كلمتان متتاليتان في السؤال متلاصقتان في النص (الشرط الجزائي): أرجح من تفرقهما
+        var q0 = P[b - 1]; if (b > a && P[b][0] - q0[0] === 1 && P[b][1] === q0[1] + 1 && !pair[q0[1]]) { pair[q0[1]] = 1; s += 0.35 * (idf[q0[1]] + idf[P[b][1]]); }
+        else if (seen[P[b][1]]) continue;
+        if (!seen[P[b][1]]) { seen[P[b][1]] = 1; c++; s += idf[P[b][1]]; }
+        var L = P[b][0] - P[a][0], v = s * (1 - Math.min(L, 90) / 180);
+        if (!B || v > B.v) B = { v: v, at: P[a][2], end: P[b][3], n: c, len: L };
+      }
+    }
+    return B;
+  }
+  var READ = 40; // ما يُقرأ نصه من أول النتائج لترتيبه بأقرب موضع
   function phrase(q) {
-    var quoted = /^\s*["«“][^"»”]+["»”]/.test(q);
-    return search(q.replace(/["«»“”]/g, ' ')).then(function (R) {
+    var quoted = /^\s*["«“][^"»”]+["»”]/.test(q), neg = /(^|\s)[-–]\s*\S/.test(q), bare = q.replace(/["«»“”]/g, ' ');
+    return (quoted || neg ? Promise.resolve(null) : near(bare)).catch(function () { return null; }).then(function (N) {
+      if (!N || !N.ids.length) return phrase0(q, quoted, bare);
+      var top = N.ids.slice(0, READ);
+      if (N.ts.length < 2) return N;
+      return rows(top).then(function (rs) {
+        var b = {}, ex = 0, tot = N.idf.reduce(function (a, c) { return a + c; }, 0), all = toks(bare);
+        rs.forEach(function (x, k) {
+          var d = x.text ? dense(x.text, N.keys, N.idf) : null; if (d && /(موكل(ي|ت)|يدفع وكيل|دفوع وكيل)/.test(x.text.slice(Math.max(0, d.at - 160), d.end + 80))) d.v *= 0.8; // قول الخصم لا قضاء المحكمة
+          var run = all.length > 1 && runOf((x.title || '') + ' ' + (x.text || x.snip || ''), all) === all.length;
+          if (run) ex++;
+          b[top[k]] = (N.miss[top[k]] ? 0 : 100) + (run ? 20 : 0) + (d ? 10 * d.v / tot : 0) + N.sc[top[k]];
+        });
+        top.sort(function (a, c) { return b[c] - b[a] || a - c; });
+        N.exact = ex; N.ids = top.concat(N.ids.slice(READ)); return N;
+      });
+    });
+  }
+  function phrase0(q, quoted, bare) {
+    return search(bare).then(function (R) {
       if (R.ts.length < 2 || !R.ids.length) return R;
       var top = R.ids.slice(0, quoted ? 150 : 60);
       return rows(top).then(function (rs) {
@@ -153,7 +298,7 @@
       return Promise.all(Object.keys(need).map(function (k) { return chunk(k).then(function (c) { return [k, c]; }); })).then(function (all) {
         var C = {}; all.forEach(function (x) { C[x[0]] = x[1]; });
         var FF = Fp && FD;
-        var out = ids.map(function (i) { var r = C[Math.floor(i / M.chunk)][i % M.chunk]; return { type: (FF && FD.s[(FD.d[i] || [])[0]]) || M.types[r[0]], k: r[0], title: r[1], sub: r[2], snip: r[3], url: r[4], ext: r[5], url2: r[6], tp: r[7] }; });
+        var out = ids.map(function (i) { var r = C[Math.floor(i / M.chunk)][i % M.chunk]; return { i: i, type: (FF && FD.s[(FD.d[i] || [])[0]]) || M.types[r[0]], k: r[0], title: r[1], sub: r[2], snip: r[3], url: r[4], ext: r[5], url2: r[6], tp: r[7] }; });
         // نص صفحة PDF للمقتطف
         return Promise.all(out.map(function (x) { return x.tp ? fetch(x.tp).then(function (r) { return r.ok ? r.text() : ''; }).then(function (t) { x.text = t; }).catch(function () {}) : null; })).then(function () { return out; });
       });
@@ -162,6 +307,7 @@
   function esc(s) { return String(s || '').replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function mark(s, ts) {
     var t = esc(s); if (!ts.length) return t;
+    if (typeof ts[0] === 'object') return t.replace(/[ء-يً-ْـa-zA-Z]+/g, function (w) { return which(w, ts) > -1 ? '<mark>' + w + '</mark>' : w; });
     return t.replace(/[ء-يً-ْـ]+|[0-9٠-٩]+/g, function (w) {
       var n = norm(w), isd = /^\d+$/.test(n);
       if (!isd) n = stem(n);
@@ -184,10 +330,17 @@
     return (st > 0 ? '… ' : '') + t.slice(st, st + len) + (st + len < t.length ? ' …' : '');
   }
   // صف نتيجة بصيغة صفحة البحث
-  function row(x, ts) {
-    if (x.text) x.snip = around(x.text, ts, 260);
+  function row(x, ts, R) {
+    var ms = R && R.miss && R.miss[x.i], ks = R && R.keys;
+    if (x.text && ks) {
+      var t = x.text, d = dense(t, ks, R.idf), a = d ? Math.max(0, d.at - 70) : 0, z = d ? Math.min(t.length, Math.max(a + 280, Math.min(d.end + 60, a + 460))) : 260;
+      if (a) { var sp = t.indexOf(' ', a); if (sp > -1 && sp <= d.at) a = sp + 1; }
+      if (z < t.length) { var sz = t.lastIndexOf(' ', z); if (sz > a) z = sz; }
+      x.snip = (a ? '… ' : '') + t.slice(a, z).replace(/\s+/g, ' ') + (z < t.length ? ' …' : '');
+    } else if (x.text) x.snip = around(x.text, ts, 260);
+    if (ks) ts = ks;
     var tgt = x.ext ? ' target="_blank" rel="noopener nofollow"' : '';
-    return '<div class="sr dsr"><a href="' + esc(x.url) + '"' + tgt + '><span class="sr-h"><b>' + esc(x.type) + '</b> · ' + mark(x.sub, ts) + '</span><span class="sr-t"><strong>' + mark(x.title, ts) + '</strong>' + (x.snip ? ' — ' + mark(x.snip, ts) : '') + (x.ext ? ' ↗' : '') + '</span></a>' +
+    return '<div class="sr dsr"><a href="' + esc(x.url) + '"' + tgt + '><span class="sr-h"><b>' + esc(x.type) + '</b> · ' + mark(x.sub, ts) + '</span><span class="sr-t"><strong>' + mark(x.title, ts) + '</strong>' + (x.snip ? ' — ' + mark(x.snip, ts) : '') + (x.ext ? ' ↗' : '') + '</span>' + (ms ? '<span class="sr-m">لم ترد قرب هذا الموضع: ' + esc(ms.join('، ')) + '</span>' : '') + '</a>' +
       (x.url2 ? '<a class="dsr2" href="' + esc(x.url2) + '">المادة التي استند إليها وأحكامها في الموقع ←</a>' : '') + '</div>';
   }
   // «هل تقصد»: لكل كلمة لا تبدأ بها كلمة في الفهرس، أقرب كلمة بفرق حرف واحد (حذف أو إضافة أو إبدال أو تبديل متجاورين)، والأكثر ورودًا
@@ -214,5 +367,5 @@
       });
     })).then(function (ws) { return changed ? ws.join(' ') : null; });
   }
-  window.DocSearch = { suggest: suggest, search: phrase, rawSearch: search, refine: refine, facets: facets, rows: rows, row: row, mark: mark, esc: esc, toks: toks, meta: meta };
+  window.DocSearch = { suggest: suggest, search: phrase, rawSearch: search, far: function (q) { return phrase0(q, false, q); }, near: near, dense: dense, refine: refine, facets: facets, rows: rows, row: row, mark: mark, esc: esc, toks: toks, meta: meta };
 })();

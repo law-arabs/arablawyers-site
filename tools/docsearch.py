@@ -8,10 +8,12 @@
   n.json      أرقام المستندات (رقم القرار أو الحكم أو الاستئناف): [[الرقم، "ترحيلات"], ...] للبحث بالرقم أو بجزء منه
   f.json      بيانات التصفية لكل مستند: {"s": أنواع، "o": جهات، "c": مدن، "l": أنظمة، "d": [[نوع، سنة، جهة، مدينة، سريان، [أنظمة]], ...]}
   m.json      الأرقام الواردة في النصوص (5 خانات فأكثر، مثل رقم الدعوى في المنطوق): [[الرقم، "ترحيلات"], ...]
+  w/          فهرس الفقرات (wbuild): موضع الكلمة داخل المستند، وصيغها ومرادفاتها من content/search-families.txt
 المستندات مرتبة من الأحدث، فالمعرّف الأصغر أحدث. التطبيع والتجذيع من tools/lawsearch.py (مطابقان لـ static/lsearch.js وstatic/dsearch.js).
 """
-import json, re, html, gzip, hashlib
-from collections import defaultdict
+import json, re, html, gzip, hashlib, os, sys
+from collections import Counter, defaultdict
+from multiprocessing import Pool
 from pathlib import Path
 from urllib.parse import quote
 import importlib.util as _iu
@@ -327,6 +329,118 @@ def collect(root, madda, hukm=None):
     return docs
 
 
+# ---------- فهرس الفقرات /ds/w/: أين ترد الكلمة داخل المستند، ليُقدَّم ما تقاربت فيه كلمات البحث ----------
+UNIT = 60  # كلمات الفقرة الواحدة (بلا أدوات الربط)
+WSPLIT = 120_000  # جزء الكلمات الأكبر من هذا يُقسم بالحرف الثالث
+# ألفاظ ربط لا تفيد في البحث داخل الفقرات (بعد التطبيع)
+WSKIP = set("انه انها لم وحيث بان فان كما بما مما حيث معه وبما وذلك لما ولما وقد لدي ولم الا وبعد ولا وان دون فا وفي وقدره فقد وما اما وعليه وهو وهي ومن جاء تم تمت يتم ذي ذات فانه فانها بانه لان لانه لذا لذلك لهذه نبينا وصحبه وسلم وصلي اله تي اتي يلي يها زي فيما خلال ايضا سبق كذلك وكذلك او ام لن ليس لكن بل لو كلا وبناء فيه فيها هنا هناك نحن انا اني".split())
+# حرف جر أو عطف متصل بالكلمة (برسائل، لتخفيض، ورفض): يُحذف إذا كان ما بعده أكثر ورودًا بثلاثة أمثال. وهذه مستثناة لأنها كلمات بذاتها
+WKEEP = set("بلديه كميه بنيه بليه لولا والا وله ولي وليد فهد بدر فلان فرد فروع كلام لجان بحر بحري بحث بخار بشر بشري فنان فني فنيه لغه لغوي لقب لوحه لوحات فيلا فحص".split())
+
+
+def canon_map(cnt):
+    m = {}
+    for w, k in cnt.items():
+        if len(w) >= 4 and w[0] in "وفبل" and w not in WKEEP:
+            r = w[1:]
+            if cnt.get(r, 0) >= max(20, 3 * k):
+                m[w] = r
+    for w in m:  # ولتخفيض ← لتخفيض ← تخفيض
+        r = m[w]
+        while r in m:
+            r = m[r]
+        m[w] = r
+    return m
+
+
+_VL = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_"
+
+
+def vlq(ids):
+    """فروق متتالية بلا فاصل: خمس خانات في كل محرف، وما زاد فمحرف بعده."""
+    o, p = [], 0
+    for i in ids:
+        d = i - p
+        p = i
+        while d > 31:
+            o.append(_VL[32 | (d & 31)])
+            d >>= 5
+        o.append(_VL[d])
+    return "".join(o)
+
+
+def families(root):
+    f = root / "content" / "search-families.txt"
+    out = []
+    for l in f.read_text(encoding="utf-8").splitlines() if f.exists() else ():
+        ws = [] if l[:1] in "#!" else list(dict.fromkeys(LS.tokens(l)))
+        if len(ws) > 1:
+            out.append(ws)
+    return out
+
+
+def not_forms(root):
+    """أسطر تبدأ بـ!: لفظان متشابهان لا يجمعهما أصل (الشرط والشرطة)."""
+    f = root / "content" / "search-families.txt"
+    return [" ".join(LS.tokens(l[1:])) for l in f.read_text(encoding="utf-8").splitlines() if l.startswith("!")] if f.exists() else []
+
+
+def wbuild(base, docs, toks, root):
+    """/ds/w/<حرفان أو ثلاثة>.json: {كلمة: "فقرات"} أو {كلمة: ["فقرات"، "مستندات العنوان"]}؛ وmeta.json: عدد فقرات كل مستند، والأجزاء المقسومة، والمتروك، والأسر."""
+    cnt = Counter()
+    for t in toks:
+        cnt.update(t)
+    m = canon_map(cnt)
+    ok = lambda w: not w.isdigit() and w not in WSKIP and w not in LS.STOP
+    post, tpost, u, starts = defaultdict(list), defaultdict(list), 0, []
+    for i, (d, t) in enumerate(zip(docs, toks)):
+        starts.append(u)
+        for a in range(0, max(1, len(t)), UNIT if isinstance(t, list) else max(1, len(t))):
+            for w in {m.get(w, w) for w in (t[a:a + UNIT] if isinstance(t, list) else t)}:
+                post[w].append(u)
+            u += 1
+        for w in {m.get(w, w) for w in LS.tokens(d[2])}:
+            tpost[w].append(i)
+    sh = defaultdict(dict)
+    for w in post.keys() | tpost.keys():
+        p, t = post.get(w, ()), tpost.get(w, ())
+        if ok(w) and (len(p) > 1 or t):  # ما ورد مرة واحدة يجده الفهرس الأول
+            sh[w[:2]][w] = [vlq(p), vlq(t)] if t else vlq(p)
+    dst = base / "w"
+    dst.mkdir(parents=True, exist_ok=True)
+    split, total = [], 0
+    name = lambda k: "-".join(f"{ord(c):04x}" for c in k)
+    for k, v in sorted(sh.items()):
+        parts = {k: v}
+        if sum(len(w) + (len(x) if isinstance(x, str) else len(x[0]) + len(x[1])) for w, x in v.items()) > WSPLIT:
+            split.append(k)
+            parts = defaultdict(dict)
+            for w, x in v.items():
+                parts[w[:3]][w] = x
+        for q, x in parts.items():
+            s = json.dumps(x, ensure_ascii=False, separators=(",", ":"))
+            total += len(s)
+            (dst / f"{name(q)}.json").write_text(s, encoding="utf-8")
+    n = [b - a for a, b in zip(starts, starts[1:] + [u])]
+    skip = sorted(WSKIP)
+    (dst / "meta.json").write_text(json.dumps({"n": u, "c": "".join(vlq([x]) for x in n), "split": split, "skip": skip, "fam": families(root), "not": not_forms(root)}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    print(f"فهرس الفقرات: {u:,} فقرة، {total / 1e6:.0f} م.ب")
+
+
+def tokens_all(docs):
+    """كلمات كل المستندات على كل أنوية الجهاز: أطول خطوات بناء الفهرس. وصفحات الملفات مجموعات كلمات جاهزة."""
+    if str(Path(__file__).parent) not in sys.path:
+        sys.path.insert(0, str(Path(__file__).parent))
+    import lawsearch  # باسمها في sys.modules لتصل إلى العمليات الأخرى
+    txt = [d[3] for d in docs if not isinstance(d[3], set)]
+    try:
+        with Pool(os.cpu_count() or 1) as p:
+            it = iter(p.map(lawsearch.tokens, txt, chunksize=200))
+    except OSError:
+        it = map(LS.tokens, txt)
+    return [d[3] if isinstance(d[3], set) else next(it) for d in docs]
+
+
 def build(root, out, madda=None, hukm=None):
     """madda: {(slug, رقم المادة): مسار صفحة المادة}"""
     docs = collect(Path(root), madda or {}, hukm)
@@ -337,6 +451,8 @@ def build(root, out, madda=None, hukm=None):
     post, tpost, nums, ment = defaultdict(list), defaultdict(list), defaultdict(list), defaultdict(list)
     cnt = [0] * len(TYPES)
     (base / "p").mkdir(parents=True, exist_ok=True)
+    toks = tokens_all(docs)
+    wbuild(base, docs, toks, Path(root))
     for i, d in enumerate(docs):
         _, rec, title, words, ns = d[:5]
         cnt[rec[0]] += 1
@@ -352,7 +468,7 @@ def build(root, out, madda=None, hukm=None):
                 rec.append(None)
             rec[7:] = [f"/ds/p/{hk}/{n}.txt"]
         tw = set(wtoks(title))
-        for w in (words if isinstance(words, set) else set(wtoks(words))) | tw:
+        for w in (words if isinstance(words, set) else {w for w in toks[i] if not w.isdigit() or (len(w) == 4 and w.startswith("14"))}) | tw:
             post[w].append(i)
         for w in tw:
             tpost[w].append(i)
