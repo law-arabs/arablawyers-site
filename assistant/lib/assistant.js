@@ -78,9 +78,9 @@ async function plan(llm, req) {
   } catch { return { terms: [], laws: [] }; } // البحث بألفاظ السائل يبقى متاحًا
 }
 
-/** يقدّر صلة كل حكم بالمسألة من موضعه في الأسباب (Library.best) */
+/** يقدّر نموذج الجواب صلة كل حكم بالمسألة من موضعه في الأسباب (Library.best). ونموذج الخطة أرخص لكنه يُبقي كثيرًا مما لا يفصل فيها (eval/rulings.js) */
 const grader = (llm) => async (issue, parts) => {
-  const r = await llm.json({ role: "plan", system: GRADE_SYSTEM, user: `<مسألة>\n${issue.slice(0, 1200)}\n</مسألة>\n${parts.map((p, i) => `<حكم رقم="${i + 1}">\n${p.slice(0, 1100)}\n</حكم>`).join("\n")}`, schema: GRADE, maxTokens: 6000, effort: "low" });
+  const r = await llm.json({ role: "answer", system: GRADE_SYSTEM, user: `<مسألة>\n${issue.slice(0, 1200)}\n</مسألة>\n${parts.map((p, i) => `<حكم رقم="${i + 1}">\n${p.slice(0, 1100)}\n</حكم>`).join("\n")}`, schema: GRADE, maxTokens: 6000, effort: "low" });
   const out = parts.map(() => 0);
   for (const { n, g } of r.grades || []) if (n >= 1 && n <= out.length) out[n - 1] = g;
   return out;
