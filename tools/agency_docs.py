@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """وثائق الجهات الحكومية بنصوصها أو بصور صفحاتها الأصلية (content/agency-docs/<الجهة>.json.xz → /docs/).
 
-الاستعمال: python3 tools/agency_docs.py import <مفتاح الجهة> manifest.json [--ocr DIR]
+الاستعمال: python3 tools/agency_docs.py import <مفتاح الجهة> manifest.json [--ocr DIR] [--add]
            python3 tools/agency_docs.py stats
+--add يضيف وثائق القائمة إلى المنشور للجهة، وبدونه تحل القائمة محل كل وثائقها.
 manifest.json قائمة: {"id","t","kind","no","h","g","pub","st","sec":[],"page","about","files":[{"name","url","path"}]}
   وللوثيقة التي تنشر الجهة نصها في صفحتها: "text":[فقرات] بدل "path"، و"src" وصف مصدر النص يظهر في الصفحة.
     والفقرة التي تبدأ بـ"## " عنوان، والتي تبدأ بـ"|" صف جدول خلاياه مفصولة بـ"|".
@@ -416,6 +417,7 @@ def main():
     ap.add_argument("key", nargs="?")
     ap.add_argument("manifest", nargs="?")
     ap.add_argument("--ocr")
+    ap.add_argument("--add", action="store_true")
     a = ap.parse_args()
     if a.cmd == "import":
         assert a.key in AGENCIES
@@ -425,6 +427,9 @@ def main():
         vocab()
         with ProcessPoolExecutor(os.cpu_count()) as p:
             R = list(p.map(job, [(a.key, d, a.ocr) for d in M]))
+        if a.add:
+            new = {d["id"] for d in R}
+            R = [d for d in load(a.key) if d["id"] not in new] + R
         keep = {f"{d['id']}-{i}-{k}.webp" for d in R for i, f in enumerate(d["files"]) for k in range(1, len(f.get("img", [])) + 1)}
         for f in (IMG / a.key).glob("*.webp"):
             if f.name not in keep:

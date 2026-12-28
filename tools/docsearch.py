@@ -11,7 +11,7 @@
   w/          فهرس الفقرات (wbuild): موضع الكلمة داخل المستند، وصيغها ومرادفاتها من content/search-families.txt
 المستندات مرتبة من الأحدث، فالمعرّف الأصغر أحدث. التطبيع والتجذيع من tools/lawsearch.py (مطابقان لـ static/lsearch.js وstatic/dsearch.js).
 """
-import json, re, html, gzip, hashlib, os, sys
+import json, re, html, gzip, hashlib, lzma, os, sys
 from collections import Counter, defaultdict
 from functools import partial
 from multiprocessing import Pool
@@ -275,6 +275,16 @@ def collect(root, madda, hukm=None):
             rec = [2, p["title"], f"مبدأ قررته المحكمة الإدارية العليا (ديوان المظالم) · مجموعة {p['yearLabel']}، {p['vol']}، رقم {p['no']}", "",
                    "https://www.bog.gov.sa" + quote(p["pdf"]), 1]
             docs.append((p["year"] + "0000", rec, p["title"], "مبدا قضائي ديوان المظالم المحكمه الاداريه العليا " + p["title"], [], None, None, F("مبدأ المحكمة الإدارية العليا", "ديوان المظالم")))
+
+    # أحكام ديوان المظالم: العناوين الرسمية وروابط ملفاتها (content/bog-ahkam.json.xz)
+    f = C / "bog-ahkam.json.xz"
+    if f.exists():
+        G = json.loads(lzma.decompress(f.read_bytes()))
+        for p in G["items"]:
+            col = G["cols"][p["c"]]
+            sub = " · ".join(filter(None, ["ديوان المظالم", col["name"], p["s"], f"رقم {p['no']}" if p["no"] else ""]))
+            docs.append(((str(col["y"]) + "0000") if col["y"] else "", [0, p["t"], sub, "", "https://www.bog.gov.sa" + quote(p["p"]), 1], p["t"], " ".join(["حكم قضائي سابقه ديوان المظالم", "المحكمه", p["b"], p["s"], p["u"], p["t"]]),
+                         [], None, None, F("حكم ديوان المظالم", "ديوان المظالم")))
 
     # مدونات اللجان الزكوية والضريبية والجمركية
     f = C / "gstc-codices.json"
