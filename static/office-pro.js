@@ -205,7 +205,7 @@ window.OFPRO = function (X) {
   // ================= البحث في كل شيء =================
   A.find = function () {
     if (document.querySelector('dialog[open]')) return; var d = dlg('البحث في المكتب', '<input type="search" class="big" data-s placeholder="اسم أو رقم قضية أو جوال أو كلمة من مذكرة" aria-label="ابحث" autocomplete="off"><div data-l style="margin-top:10px"></div>'), q = d.querySelector('[data-s]'), box = d.querySelector('[data-l]'), T = ['client', 'case', 'event', 'task', 'draft', 'doc', 'time'].concat(X.canFin() ? ['fee', 'pay', 'exp', 'trust'] : []);
-    function text(r) { return nz(X.vals(X.strip(r)).map(function (v) { return typeof v === 'object' ? JSON.stringify(v) : v; }).join(' ')); }
+    function text(r) { return nz(X.vals(X.strip(r)).map(function (v) { return Array.isArray(v) && v[0] && v[0].k && v[0].c ? v.map(function (f) { return f.n; }).join(' ') : typeof v === 'object' ? JSON.stringify(v) : v; }).join(' ')); }
     q.oninput = function () {
       var w = nz(q.value).split(' ').filter(Boolean), out = []; if (nz(q.value).length < 2) { box.innerHTML = ''; return; }
       T.forEach(function (t) { all(t).forEach(function (r) { var l = nz(X.label(r)), x = text(r); if (w.every(function (y) { return x.indexOf(y) > -1; })) out.push({ r: r, s: (w.every(function (y) { return l.indexOf(y) > -1; }) ? 0 : 10) + T.indexOf(t) }); }); }); out.sort(function (a, b) { return a.s - b.s; });
@@ -263,6 +263,22 @@ window.OFPRO = function (X) {
     }
     return h;
   }
+  // سجل تدريب المتدرب في مدة يختارها المشرف: مما سُجّل في البرنامج وحده، ويراجعه المشرف ويوقعه
+  A.trep = function () {
+    var S = X.S, T = {}, t0 = today(); S.off.uids.forEach(function (u) { if (X.isL() || u === S.uid) T[u] = who(u); }); var first = Object.keys(T).filter(function (u) { return S.off.roles[u] === 'trainee'; })[0] || S.uid;
+    var d = dlg('سجل أعمال التدريب', '<form class="f"><label class="w">العضو<select name="u">' + X.opts(T, first) + '</select></label><label>من' + X.DI('a', addD(t0, -90), 1) + '</label><label>إلى' + X.DI('b', t0, 1) + '</label><p class="em w">يجمع ما سُجّل باسمه في المدة: الجلسات والإجراءات والمهام المنجزة والمسودات وساعات العمل. راجعه قبل توقيعه، فهو كشف داخلي ولا يغني عن نماذج الجهة المختصة.</p>' + acts('<button class="b">Word</button><button type="button" class="b g" data-p>اطبعه</button>') + '</form>', 'sm'), f = d.querySelector('form').elements;
+    function blocks() {
+      var u = f.u.value, a = f.a.value, b = f.b.value, o = [{ k: 'title', r: [{ t: 'سجل أعمال التدريب' }] }], sup = (S.off.sup || {})[u], inn = function (x) { return x && x >= a && x <= b; }, dt = function (x) { return U.iso(new Date(U.ms(x))); }, n = 0; if (!a || !b || a > b) return null;
+      function part(t, l) { if (!l.length) return; n += l.length; o.push({ k: 'h1', r: [{ t: t + ' (' + l.length + ')' }] }); l.sort(function (x, y) { return x[0].localeCompare(y[0]); }).forEach(function (x) { put(o, 'li', x[1], fmt(x[0])); }); }
+      put(o, 'p', who(u), 'الاسم'); if (sup) put(o, 'p', who(sup), 'المحامي المشرف'); put(o, 'p', S.name, 'المكتب'); put(o, 'p', fmt(a) + ' إلى ' + fmt(b), 'المدة'); var tm = all('time').filter(function (x) { return x.who === u && inn(x.date); }); put(o, 'p', X.hrs(sum(tm, function (x) { return x.min; })), 'مجموع ساعات العمل المسجلة');
+      var ev = all('event').filter(function (e) { return e.who === u && e.done && inn(e.date); }), cs = function (r) { return r['case'] ? '، ' + lab(r['case']) : ''; };
+      part('الجلسات', ev.filter(function (e) { return e.kind === 'hearing'; }).map(function (e) { return [e.date, e.title + cs(e)]; })); part('الاجتماعات والإجراءات', ev.filter(function (e) { return e.kind !== 'hearing' && e.kind !== 'deadline'; }).map(function (e) { return [e.date, e.title + cs(e)]; }));
+      part('المسودات', all('draft').filter(function (r) { return r.cr === u && inn(dt(r.at)); }).map(function (r) { return [dt(r.at), r.title + cs(r) + (r.st === 'ok' ? '، اعتمدها ' + (r.apBy || who(r.ok)) : '')]; })); part('المهام المنجزة', all('task').filter(function (r) { return r.who === u && r.done && inn(dt(r.upd)); }).map(function (r) { return [dt(r.upd), r.title + cs(r)]; }));
+      part('ساعات العمل', tm.map(function (x) { return [x.date, x.desc + cs(x) + '، ' + X.hrs(x.min)]; })); if (!n) return 0; put(o, 'p', 'توقيع المتدرب: ....................          توقيع المحامي المشرف: ....................'); return o;
+    }
+    function go(fn) { var o = blocks(); if (!o) { d.querySelector('.er').textContent = o === 0 ? 'لا أعمال مسجلة باسمه في هذه المدة.' : 'راجع تاريخي المدة.'; return; } fn(o); d.close(); }
+    onForm(d, async function () { go(function (o) { window.ALDOCX.save('سجل أعمال التدريب ' + who(f.u.value), o); X.log('export', 'training'); }); }); d.querySelector('[data-p]').onclick = function () { go(function (o) { setTimeout(function () { X.print(window.ALDOCX.html(o)); }, 50); }); };
+  };
   A.crep = function (b) {
     var k = get(b.dataset.id), d = dlg('تقرير قضايا العميل', '<form class="f"><label class="w">الملفات<select name="s">' + X.opts({ open: 'القائمة وحدها', all: 'كلها' }, 'open') + '</select></label><label class="ck w"><input type="checkbox" name="i"><span>أدرج ما تم داخليًا في الجلسات (للمكتب، لا للعميل)</span></label><div class="ac w"><p class="er" role="alert"></p><button class="b">Word</button><button type="button" class="b g" data-p>اطبعه</button></div></form>', 'sm'), f = d.querySelector('form');
     function blocks() {

@@ -125,7 +125,7 @@ SEC_HEAD = ('<meta http-equiv="Content-Security-Policy" content="object-src \'no
 _iadx = __import__("importlib.util").util
 _spa = _iadx.spec_from_file_location("agency_docs", Path(__file__).parent / "tools/agency_docs.py"); AD = _iadx.module_from_spec(_spa); _spa.loader.exec_module(AD)
 CHECKED_DOCS = "2026-12-28"  # تاريخ نقل وثائق الجهات من مواقعها
-VER = __import__("hashlib").md5(b"".join((ROOT / "static" / f).read_bytes() for f in sorted(["style.css", "report.css", "eos.js", "mawarith.js", "mawarith-engine.js", "calc-tools.js", "bk.js", "law.js", "tpl.js", "lib.js", "orders.js", "docs.js", "projects.js", "lsearch.js", "dsearch.js", "auth.js", "desk.js", "docx.js", "deadlines.js", "pwa.js", "owner.js", "request.js", "redact.js", "redact-vocab.txt", "assistant.js", "assistant-doc.js", "assistant.css", "fx.js", "about-motion.js", "office.js", "office-pro.js", "office-lib.js", "deadline-core.js", "office-core.js", "office-ui.js", "client.js", "office.css", "home.css", "office-page.css", "home.js", "tour.js", "support.js", "support-ui.js", "support-core.js", "support.css", "support-model.json", "img/logo-104.png"]) if (ROOT / "static" / f).exists())).hexdigest()[:8]
+VER = __import__("hashlib").md5(b"".join((ROOT / "static" / f).read_bytes() for f in sorted(["style.css", "report.css", "eos.js", "mawarith.js", "mawarith-engine.js", "calc-tools.js", "bk.js", "law.js", "tpl.js", "lib.js", "orders.js", "docs.js", "projects.js", "lsearch.js", "dsearch.js", "auth.js", "desk.js", "docx.js", "deadlines.js", "pwa.js", "owner.js", "request.js", "redact.js", "redact-vocab.txt", "assistant.js", "assistant-doc.js", "assistant.css", "fx.js", "about-motion.js", "office.js", "office-pro.js", "office-lib.js", "deadline-core.js", "office-core.js", "office-ui.js", "file-core.js", "office-files.js", "client.js", "office.css", "home.css", "office-page.css", "home.js", "tour.js", "support.js", "support-ui.js", "support-core.js", "support.css", "support-model.json", "img/logo-104.png"]) if (ROOT / "static" / f).exists())).hexdigest()[:8]
 AR_MONTHS = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"]
 urls = []
 images = {}
@@ -1639,7 +1639,7 @@ def owner_stats(arts, cats, laws, precs):
 
 def office_app(path, title, scripts, body=""):
     """صفحة مستقلة لبرنامج المكتب أو صفحة العميل: بلا رأس الموقع ولا سكربت خارجي ولا إحصاءات، وبسياسة محتوى صارمة."""
-    csp = ("default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self'; font-src 'self'; manifest-src 'self'; worker-src 'self'; "
+    csp = ("default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; frame-src blob:; object-src blob:; media-src 'self'; font-src 'self'; manifest-src 'self'; worker-src 'self'; "
            "connect-src 'self' https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com; base-uri 'none'; form-action 'none'")
     cfg = {"name": OF["name"], "short": OF["short"], "hours": OF["trial_hours"], "seats": OF["trial_seats"], "terms": OF["ver"], "v": VER, "ai": bool(json.loads((ROOT / "content/assistant.json").read_text(encoding="utf-8")).get("offices"))}
     js = "".join(f'<script src="/static/{f}?v={VER}" defer></script>\n' for f in ["vendor/firebase/firebase-app-compat.js", "vendor/firebase/firebase-auth-compat.js", "vendor/firebase/firebase-firestore-compat.js", "office-core.js", "office-ui.js"] + scripts)
@@ -1704,10 +1704,10 @@ def build_office():
                               jsonld=ld, extra_head=OP_CSS))
     terms = "".join(f"<h2>{i}. {E(h)}</h2><p>{E(t)}</p>" for i, (h, t) in enumerate(OF["terms"], 1))
     write("/office-terms", page("/office-terms", f"شروط {OF['name']} ومعالجة البيانات", f'<h1>شروط {n} ومعالجة البيانات</h1>{terms}<p class="meta">إصدار النص: {OF["ver"]}</p>', "شروط استعمال برنامج إدارة مكاتب المحاماة واتفاق معالجة البيانات بين المكتب والمشغّل."))
-    office_app("/office", OF["name"], ["deadline-core.js", "office-lib.js", "docx.js", "office-pro.js", "tour.js", "office.js"])
+    office_app("/office", OF["name"], ["deadline-core.js", "office-lib.js", "docx.js", "file-core.js", "office-pro.js", "office-files.js", "tour.js", "office.js"])
     office_data("tours", json.loads((ROOT / "content/tours.json").read_text(encoding="utf-8")))
     office_help(n)
-    office_app("/client", "متابعة قضيتي", ["client.js"])
+    office_app("/client", "متابعة قضيتي", ["file-core.js", "client.js"])
     (OUT / "office.webmanifest").write_text(json.dumps({
         "id": "/office", "name": OF["name"], "short_name": OF["short"], "lang": "ar", "dir": "rtl", "start_url": "/office", "scope": "/", "display": "standalone",
         "background_color": "#0A2350", "theme_color": "#0A2350", "categories": ["business", "productivity"],

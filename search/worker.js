@@ -2,11 +2,11 @@
 // GET  /q?q=نص&l=8&d=6  (وn=1 بلا ذاكرة مؤقتة) ← أقرب المواد والوثائق في المعنى (لا يحفظ نص البحث ولا يسجله)
 // POST /embed            ← متجهات النصوص لـtools/semantic.py (برمز EMBED_KEY وحده)
 import CONCEPTS from "../content/search-concepts.json";
+import { MODEL, embed } from "./index.js";
 import { concepts, core, norm, topk } from "./lib.js";
 
 const EXPAND = concepts(CONCEPTS.map);
 
-const MODEL = "@cf/baai/bge-m3";
 const ORIGINS = new Set(["https://arablawyers.xyz", "https://www.arablawyers.xyz", "https://arablawyers-site.arablawyers-com.workers.dev"]);
 let IDX = null; // يبقى في ذاكرة العامل بين الطلبات
 
@@ -41,13 +41,7 @@ export default {
     const url = new URL(request.url), origin = request.headers.get("Origin") || "", h = cors(origin);
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: h });
 
-    if (url.pathname === "/embed" && request.method === "POST") {
-      if (!env.EMBED_KEY || request.headers.get("Authorization") !== "Bearer " + env.EMBED_KEY) return new Response("forbidden", { status: 403 });
-      const { texts } = await request.json();
-      if (!Array.isArray(texts) || !texts.length || texts.length > 100) return new Response("bad", { status: 400 });
-      const r = await env.AI.run(MODEL, { text: texts });
-      return Response.json({ v: r.data });
-    }
+    if (url.pathname === "/embed" && request.method === "POST") return embed(request, env);
 
     if (url.pathname !== "/q" || request.method !== "GET") return Response.json({ error: "غير موجود" }, { status: 404, headers: h });
     const q = norm(url.searchParams.get("q") || "").slice(0, 300);

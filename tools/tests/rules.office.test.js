@@ -113,6 +113,42 @@ const fb = require('firebase/compat/app').default || require('firebase/compat/ap
   await t('المكتب يوافق عن العميل', no(L.collection('portal').doc('s1').update({ ok: true, seen: at })));
   await t('المكتب يحدّث', ok(L.collection('portal').doc('s1').update({ d: 'c2', nt: at, by: 'law' })));
   await t('المكتب يستعلم مشاركاته', ok(L.collection('portal').where('oid', '==', 'adm').get()));
+  // الملفات: أجزاء معمّاة ومجموع مساحتها يتحركان معًا
+  const bytes = (n) => fb.firestore.Blob.fromUint8Array(new Uint8Array(n)), bl = (db, id) => O(db).collection('blobs').doc(id), use = (db) => O(db).collection('usage').doc('files');
+  const up = (db, uid, id, s, x = {}, add = s, l = id) => { const b = db.batch(); b.set(bl(db, id), { d: bytes(s), s, x: false, sh: [], u: uid, at, ...x }); b.set(use(db), { b: FV.increment(add), l }, { merge: true }); if (x.sid) b.update(db.collection('portal').doc(x.sid), { cb: FV.increment(s), seen: at }); return b.commit(); };
+  const rm = (db, id, s) => { const b = db.batch(); b.delete(bl(db, id)); b.set(use(db), { b: FV.increment(-s), l: id }, { merge: true }); return b.commit(); };
+  await t('متدرب يرفع ملفًا', ok(up(T, 'tra', 'b1', 1000)));
+  await t('محامٍ يرفع مقيّدًا', ok(up(L, 'law', 'b2', 2000, { x: true })));
+  await t('جزء بلا مجموع', no(bl(L, 'b3').set({ d: bytes(10), s: 10, x: false, sh: [], u: 'law', at })));
+  await t('مجموع أقل من الحجم', no(up(L, 'law', 'b3', 1000, {}, 1)));
+  await t('حجم كاذب', no(up(L, 'law', 'b3', 1000, { s: 10 }, 10)));
+  await t('تصفير المجموع', no(use(A).set({ b: 0, l: 'b1' })));
+  await t('مجموع بلا جزء', no(use(L).set({ b: FV.increment(-1000), l: 'zz' }, { merge: true })));
+  await t('متدرب يرفع مقيّدًا', no(up(T, 'tra', 'b4', 10, { x: true })));
+  await t('محاسب يرفع', no(up(F, 'fin', 'b4', 10)));
+  await t('غريب يرفع', no(up(B, 'other', 'b4', 10)));
+  await t('جزء أكبر من الحد', no(up(L, 'law', 'b4', 950001)));
+  await t('متدرب يقرأ المقيّد', no(bl(T, 'b2').get())); await t('متدرب يقرأ غيره', ok(bl(T, 'b1').get()));
+  await t('غريب يقرأ ملفًا', no(bl(B, 'b1').get())); await t('العميل يقرأ ما لم يُتح', no(bl(C, 'b1').get()));
+  await t('متدرب يتيح ملفًا', no(bl(T, 'b1').update({ sh: ['cli@x.com'] }))); await t('محامٍ يتيح ملفًا', ok(bl(L, 'b1').update({ sh: ['cli@x.com'] })));
+  await t('العميل يقرأ المتاح', ok(bl(C, 'b1').get())); await t('محامٍ يبدل المحتوى', no(bl(L, 'b1').update({ d: fb.firestore.Blob.fromUint8Array(new Uint8Array(1000).fill(1)) })));
+  await t('العميل يرفع', ok(up(C, 'cli', 'u1', 500, { sid: 's1', x: true }))); await t('العميل يرفع غير مقيّد', no(up(C, 'cli', 'u2', 500, { sid: 's1' })));
+  await t('غير العميل يرفع من بوابته', no(up(B, 'other', 'u2', 500, { sid: 's1', x: true })));
+  await t('العميل يرفع دون احتساب', no((() => { const b = C.batch(); b.set(bl(C, 'u3'), { d: bytes(50), s: 50, x: true, sh: [], u: 'cli', sid: 's1', at }); b.set(use(C), { b: FV.increment(50), l: 'u3' }, { merge: true }); return b.commit(); })()));
+  await t('العميل يخفض احتسابه', no(C.collection('portal').doc('s1').update({ cb: 0, seen: at })));
+  await t('العميل يقرأ ما رفعه', ok(bl(C, 'u1').get())); await t('متدرب يقرأ ما رفعه العميل', no(bl(T, 'u1').get())); await t('محامٍ يقرأ ما رفعه العميل', ok(bl(L, 'u1').get()));
+  await t('المكتب يحفظه', ok(bl(L, 'u1').update({ x: false, ad: true }))); await t('العميل يحذفه بعد حفظه', no(rm(C, 'u1', 500)));
+  await t('العميل يرفع ويتراجع', ok(up(C, 'cli', 'u4', 40, { sid: 's1', x: true }).then(() => rm(C, 'u4', 40))));
+  await t('متدرب يحذف ملف غيره', no(rm(T, 'b2', 2000))); await t('متدرب يحذف ملفه', ok(rm(T, 'b1', 1000))); await t('حذف بلا خصم', no(bl(A, 'b2').delete())); await t('محامٍ يحذف', ok(rm(L, 'b2', 2000)));
+  await t('المجموع صحيح', use(A).get().then((d) => { if (d.data().b !== 500) throw new Error(d.data().b); }));
+  await t('المكتب يرفع مساحته', no(O(A).update({ fq: 9999 })));
+  await env.withSecurityRulesDisabled(c => O(c.firestore()).update({ fq: 0 })); await t('تجاوز المساحة', no(up(L, 'law', 'b5', 10))); await env.withSecurityRulesDisabled(c => O(c.firestore()).update({ fq: FV.delete() }));
+  // المراسلة
+  const ms = (db, id) => db.collection('portal').doc('s1').collection('msgs').doc(id), say = (db, uid, id, fr, cm = fr === 'c') => { const b = db.batch(); b.set(ms(db, id), { d: 'c', fr, by: uid, at }); if (cm) b.update(db.collection('portal').doc('s1'), { cm: at, seen: at }); return b.commit(); };
+  await t('العميل يراسل', ok(say(C, 'cli', 'm1', 'c'))); await t('رسالتان في لحظة', no(say(C, 'cli', 'm2', 'c'))); await t('رسالة بلا إشارة', no(say(C, 'cli', 'm2', 'c', false)));
+  await t('العميل باسم المكتب', no(say(C, 'cli', 'm2', 'o'))); await t('المكتب يرد', ok(say(L, 'law', 'm3', 'o'))); await t('متدرب يرد', no(say(T, 'tra', 'm4', 'o'))); await t('غريب يراسل', no(say(B, 'other', 'm4', 'c')));
+  await t('غريب يقرأ الرسائل', no(ms(B, 'm1').get())); await t('العميل يقرأ الرد', ok(C.collection('portal').doc('s1').collection('msgs').get())); await t('المكتب يقرأ الرسائل', ok(L.collection('portal').doc('s1').collection('msgs').get()));
+  await t('تعديل رسالة', no(ms(C, 'm1').update({ d: 'x' }))); await t('العميل يحذف رسالة', no(ms(C, 'm1').delete())); await t('المكتب يسجل الاطلاع', ok(L.collection('portal').doc('s1').update({ ord: at }))); await t('العميل يسجل اطلاع المكتب', no(C.collection('portal').doc('s1').update({ ord: at, seen: at })));
   // انتهاء الاشتراك: القراءة والتصدير باقيان، والكتابة تتوقف
   await env.withSecurityRulesDisabled(c => O(c.firestore()).update({ until: inD(-1) }));
   await t('كتابة بعد الانتهاء', no(w(L, 'law', 'recs', 'c7', { t: 'case' })));
@@ -129,6 +165,7 @@ const fb = require('firebase/compat/app').default || require('firebase/compat/ap
   await t('إغلاق', ok(O(A).update({ closing: at })));
   await t('حذف السجل بعد الإغلاق', ok(O(A).collection('log').doc('l1').delete()));
   await t('حذف سجل بعد الإغلاق', ok(O(A).collection('recs').doc('cx').delete()));
+  await t('حذف الملفات بعد الإغلاق', ok(bl(A, 'u1').delete())); await t('حذف المجموع بعد الإغلاق', ok(use(A).delete()));
   await t('حذف المكتب', ok(O(A).delete()));
   await env.cleanup(); console.log('نجح', n);
 })();

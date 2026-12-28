@@ -273,19 +273,24 @@
       box.innerHTML = '<p>جارٍ تحميل المكاتب…</p>';
       // ومعها طلبات الاشتراك القائمة: كل طلب بجانب مكتب صاحبه، ومن سدد ولم ينشئ مكتبًا يظهر وحده
       Promise.all([ctx.db.collection('offices').get(), ctx.db.collection('requests').get().catch(function () { return { forEach: function () {} }; })]).then(function (two) {
+        // مساحة ملفات كل مكتب من usage/files، ومجموعها أمام حد الخطة المجانية (1 غيغابايت للقاعدة كلها)
+        return Promise.all(two[0].docs.map(function (d) { return d.ref.collection('usage').doc('files').get().then(function (f) { return [d.id, f.exists ? f.data().b || 0 : 0]; }).catch(function () { return [d.id, 0]; }); })).then(function (f) { two.push(f); return two; });
+      }).then(function (two) {
+        var FS = {}, FT = 0, mb = function (b) { return (b / 1048576).toFixed(1); }; two[2].forEach(function (f) { FS[f[0]] = f[1]; FT += f[1]; });
         var s = two[0], RQ = {}, PL = { 'plan-office-m': 'الشهري للبرنامج', 'plan-office-y': 'السنوي للبرنامج', 'plan-monthly': 'الشهري مع الاستشارات', 'plan-yearly': 'السنوي مع الاستشارات' }, RS = { 'new': 'جديد', review: 'قيد المراجعة', accepted: 'مقبول، بانتظار السداد', paid: 'وصل السداد: فعّل الاشتراك ثم اجعل الطلب «مكتمل»' };
         two[1].forEach(function (d) { var x = d.data(), o = RQ[x.uid]; if (/^plan-/.test(x.svc) && RS[x.status] && !x.withdrawn && (!o || (toDate(x.at) || 0) > (toDate(o.at) || 0))) RQ[x.uid] = x; });
         var R = [], by = {}, now = Date.now(); U.forEach(function (u) { by[u.uid] = u; }); s.forEach(function (d) { var x = d.data(); x.id = d.id; x.u = toDate(x.until) || new Date(0); R.push(x); });
         R.sort(function (a, b) { return (toDate(b.at) || 0) - (toDate(a.at) || 0); });
         var nm = function (id) { var u = by[id] || {}; return esc(u.name || '') + ' <span dir="ltr">' + esc(u.email || id) + '</span>'; }, n = function (f) { return R.filter(f).length; };
         var lone = Object.keys(RQ).filter(function (u) { return !R.some(function (x) { return x.id === u; }); });
-        box.innerHTML = '<div class="ow-kpis">' + kpi(num(R.length), 'مكتبًا', '') + kpi(num(n(function (x) { return x.plan === 'sub' && x.u > now; })), 'اشتراكًا ساريًا', '') + kpi(num(n(function (x) { return x.plan === 'trial' && x.u > now; })), 'في التجربة', '') + kpi(num(n(function (x) { return x.u <= now; })), 'انتهت مدته', '') + '</div>' +
+        box.innerHTML = '<div class="ow-kpis">' + kpi(num(R.length), 'مكتبًا', '') + kpi(num(n(function (x) { return x.plan === 'sub' && x.u > now; })), 'اشتراكًا ساريًا', '') + kpi(num(n(function (x) { return x.plan === 'trial' && x.u > now; })), 'في التجربة', '') + kpi(num(n(function (x) { return x.u <= now; })), 'انتهت مدته', '') + kpi(mb(FT), 'ميغابايت ملفات من 1024', FT > 600 * 1048576 ? 'اقتربت القاعدة من حد الخطة المجانية' : '') + '</div>' +
           (lone.length ? card('طلبات اشتراك لم يُنشئ أصحابها مكتبًا', '<p class="ow-mu">لا يُفعَّل الاشتراك إلا على مكتب قائم. اطلب من صاحب الطلب إنشاء مكتبه من /office بالحساب نفسه.</p><ul>' + lone.map(function (u) { return '<li>' + nm(u) + ': ' + esc((PL[RQ[u].svc] || '') + '، ' + RS[RQ[u].status]) + '</li>'; }).join('') + '</ul>') : '') +
           (R.length ? R.map(function (x) {
             return '<section class="acc-card ow-c" data-id="' + esc(x.id) + '"><h2>' + nm(x.id) + '</h2><p class="ow-mu">أُنشئ ' + esc(fmt(x.at)) + (x.closing ? ' · قيد الإغلاق' : '') + '</p>' + (RQ[x.id] ? '<p><b>طلب الاشتراك ' + esc(PL[RQ[x.id].svc] || '') + ':</b> ' + esc(RS[RQ[x.id].status]) + '</p>' : '') +
               '<label>الخطة <select class="of-p"><option value="trial">تجربة</option><option value="sub"' + (x.plan === 'sub' ? ' selected' : '') + '>اشتراك</option></select></label>' +
               '<label>سارٍ حتى <input type="date" class="of-u" value="' + esc(iso(x.u).slice(0, 10)) + '"></label><label>المستخدمون <input type="number" min="1" max="60" class="of-s" value="' + esc(x.seats) + '"></label>' +
               '<label>حصة الاشتراك من المساعد في الشهر، بالدولار (0: الحصة العامة للأسئلة، ولا صياغة) <input type="number" min="0" class="of-a" value="' + esc(x.ai || 0) + '"></label>' +
+              '<label>مساحة الملفات بالميغابايت (المستعمل ' + mb(FS[x.id] || 0) + ') <input type="number" min="0" max="100000" class="of-f" placeholder="' + (x.plan === 'sub' ? 100 : 20) + '" value="' + esc(x.fq == null ? '' : x.fq) + '"></label>' +
               '<p>الأعضاء (علّم من تحققت من ترخيصه):</p>' + x.uids.map(function (u) { return '<label class="ow-sw"><input type="checkbox" class="of-v" value="' + esc(u) + '"' + ((x.ver || []).indexOf(u) > -1 ? ' checked' : '') + '> ' + nm(u) + ' (' + esc({ admin: 'مدير', lawyer: 'محامٍ', trainee: 'متدرب', staff: 'إداري', finance: 'محاسب' }[x.roles[u]] || '') + ')</label>'; }).join('') +
               '<button type="button" class="btn sm of-m" data-n="1" data-s="3">فعّل الاشتراك الشهري</button> <button type="button" class="btn sm of-m" data-n="12" data-s="6">فعّل الاشتراك السنوي</button> <button type="button" class="btn ghost of-w">حفظ</button> <small class="rq-m" aria-live="polite"></small></section>';
           }).join('') : card('المكاتب', '<p class="ow-mu">لا مكاتب بعد.</p>'));
@@ -294,7 +299,8 @@
           // التفعيل يملأ الخانات من آخر المدة السارية أو من اليوم، ثم يُضغط «حفظ»
           Array.prototype.forEach.call(c.querySelectorAll('.of-m'), function (b) { b.onclick = function () { var d = new Date(Math.max(now, g('.of-p').value === 'sub' && g('.of-u').value ? new Date(g('.of-u').value + 'T12:00') : 0)); var dd = d.getDate(); d.setMonth(d.getMonth() + +b.dataset.n); if (d.getDate() !== dd) d.setDate(0); g('.of-u').value = iso(d).slice(0, 10); g('.of-p').value = 'sub'; g('.of-s').value = Math.max(+b.dataset.s, c.querySelectorAll('.of-v').length); g('.rq-m').textContent = 'راجع المدة ثم اضغط «حفظ».'; }; });
           g('.of-w').onclick = function () {
-            ctx.db.collection('offices').doc(c.getAttribute('data-id')).update({ plan: g('.of-p').value, until: new Date(g('.of-u').value + 'T23:59:59'), seats: Math.round(+g('.of-s').value), ai: +g('.of-a').value || 0, ver: Array.prototype.map.call(c.querySelectorAll('.of-v:checked'), function (i) { return i.value; }) })
+            var q = g('.of-f').value;
+            ctx.db.collection('offices').doc(c.getAttribute('data-id')).update(Object.assign(q === '' ? {} : { fq: Math.round(+q) }, { plan: g('.of-p').value, until: new Date(g('.of-u').value + 'T23:59:59'), seats: Math.round(+g('.of-s').value), ai: +g('.of-a').value || 0, ver: Array.prototype.map.call(c.querySelectorAll('.of-v:checked'), function (i) { return i.value; }) }))
               .then(function () { g('.rq-m').textContent = 'حُفظ.'; }).catch(function () { g('.rq-m').textContent = 'تعذر الحفظ. راجع القيم.'; });
           };
         });
