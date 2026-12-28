@@ -385,6 +385,14 @@ def shots(path, base, n):
 STRIP, SMAX = 8, 40
 
 
+def crisp(t):
+    """نص ملف سليم يصلح للعرض: كلماته معروفة، بلا حروف مفردة متناثرة ولا مكررة ولا رموز خط غير عربية ولا أرقام فارسية من قراءة ضوئية."""
+    w = max(1, len(t.split()))
+    bare = re.sub(r"[\s.\-_ـ…*=]", "", t)
+    return (score(t) <= .022 and not re.search(r"[۰-۹]|[\u0250-\u02ff\u0870-\u089f]", t) and len(re.findall(r"([^\d.])\1{3,}", bare)) <= w / 300
+            and len(re.findall(r"(?<!\S)[\u0621-\u063a\u0641-\u0647\u0649\u064a](?!\S)", t)) <= w / 150)
+
+
 def page_image(path, k):
     from io import BytesIO
 
@@ -408,7 +416,7 @@ def strips(pages, base):
                 y += im.size[1] + 8
             if H > 16000:
                 c = c.resize((round(1000 * 16000 / H), 16000), Image.LANCZOS)
-            c.save(f, quality=34, method=5)
+            c.save(f, quality=28, method=5)
         with Image.open(f) as im:
             out.append(list(im.size))
     return out
@@ -429,12 +437,15 @@ def job(a):
         if "link" in f:  # وثيقة تُقرأ في موقع الجهة: بياناتها هنا، والقراءة الضوئية للبحث وحده
             x.update(n=f["link"], lnk=1, **({"ocr": f["ocr"]} if f.get("ocr") else {}))
             base = IMG / key / f"{d['id']}-{i}"
-            if f.get("path"):  # ملف نصه سليم يُنشر نصه، وغيره صور
+            if f.get("path"):  # حتى 40 صفحة صورًا، والأطول بنصه إن سلم
                 mode, text, x["n"] = read(f["path"], ocr)
-                if mode == "text" and text and glued(text) <= GLUED:
+                good = mode == "text" and text and glued(text) <= GLUED and crisp("\n".join(text))
+                if good and x["n"] > SMAX:
                     x["text"] = text
                     x.pop("ocr", None)
-                elif x["n"] <= SMAX:
+                elif x["n"] <= SMAX:  # الصور أوفى من النص لأن الاستخراج يخلط خلايا الجداول، والنص السليم للبحث
+                    if good:
+                        x["ocr"] = text
                     x["str"] = strips([lambda k=k: page_image(f["path"], k) for k in range(1, x["n"] + 1)], base)
             elif f.get("shots") and x["n"] <= SMAX:
                 from PIL import Image

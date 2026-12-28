@@ -1391,6 +1391,19 @@ def build_docs():
         return " · ".join(filter(None, [d["kind"], AD.AGENCIES[k][0], f"رقم {d['no']}" if d.get("no") else "", hdate(d["h"]) if d.get("h") else ("نُشر في موقعها " + hdate(d["pub"])) if d.get("pub") else d["g"].replace("-", "/") + "م" if d.get("g") else f"نُشر في موقعها {d['gp'].replace('-', '/')}م" if d.get("gp") else ""]))
     idx, same, groups = [], collections.Counter(d["t"][:90] for _, d in D), collections.defaultdict(list)
     rel_at = {(d["t"], d.get("no", "")): f"/docs/{k}/{d['id']}" for k, d in D if k == "ncar"}
+    law_at, flat = collections.defaultdict(list), lambda t: re.sub(r"\W", "", re.sub("[أإآ]", "ا", re.sub(r"\s*(لعام|عام)?\s*1[34]\d\dهـ", "", t))).replace("ة", "ه").replace("ى", "ي")
+    for L_ in (x_["meta"] for x_ in LX.by_slug.values()) if LX else []:
+        law_at[flat(L_["titleAr"])].append(L_)
+
+    def rel_url(t_, no_):
+        """صفحة الوثيقة المرتبطة عندنا: من وثائق المركز، أو من المكتبة إن طابق العنوان ورقم الأداة وسنتها (فلا تُربط نسخة ملغاة بنص خلفها)."""
+        if (t_, no_) in rel_at:
+            return rel_at[t_, no_]
+        y_, n_ = re.search(r"1[34]\d\d", t_), re.search(r"\d+", no_)
+        for L_ in law_at.get(flat(t_), []) if y_ and n_ else []:
+            nums = re.findall(r"\d+", str(L_.get("boeDecree") or ""))
+            if nums and nums[0] == n_[0] and y_[0] in nums:
+                return "/saudi-laws/" + enc(L_["slug"])
     for n, (k, d) in enumerate(D):
         groups[k, d["kind"], tuple(d.get("sec", []))].append(n)
     for n, (k, d) in enumerate(D):
@@ -1425,7 +1438,7 @@ def build_docs():
                 parts.append(h + f'<p class="note">ملف هذه الوثيقة كبير ({pg(f["n"])})، ويُقرأ من <a href="{E(f["url"])}" rel="noopener" target="_blank">موقع الجهة</a>. والبحث في الموقع يشمل نصه.</p>')
         if d.get("rel"):  # علاقات الوثيقة وسريانها كما يعلنها المركز
             parts.append('<h2>وثائق مرتبطة بها</h2><ul class="mref">' + "".join(
-                "<li>" + (f'<a href="{rel_at[t_, no_]}">{E(t_)}</a>' if (t_, no_) in rel_at else E(t_)) + (f" <small>(رقم {E(no_)}{'، ' + E(st_.replace('الوثيقة ', '')) if st_ else ''})</small>" if no_ else f" <small>({E(st_.replace('الوثيقة ', ''))})</small>" if st_ else "") + "</li>" for t_, no_, st_ in d["rel"]) + "</ul>")
+                "<li>" + (f'<a href="{u_}">{E(t_)}</a>' if (u_ := rel_url(t_, no_)) else E(t_)) + (f" <small>(رقم {E(no_)}{'، ' + E(st_.replace('الوثيقة ', '')) if st_ else ''})</small>" if no_ else f" <small>({E(st_.replace('الوثيقة ', ''))})</small>" if st_ else "") + "</li>" for t_, no_, st_ in d["rel"]) + "</ul>")
         scan = any(f.get("img") or f.get("str") for f in F)
         g = groups[k, d["kind"], tuple(d.get("sec", []))]
         at = g.index(n)
