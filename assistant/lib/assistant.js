@@ -172,7 +172,7 @@ export async function run(req, { library: base, llm, progress = () => {}, part, 
       // مواد رشحتها الخطة ولم يبلغها البحث: تُضم إن وُجدت في المكتبة ووافق نصها السؤال
       if (search.articles?.length && library.suggested) sources = [...sources, ...(await library.suggested(search.articles, q, sources))].map((s, i) => ({ ...s, id: `S${i + 1}` }));
       // والمواد التي طبقتها الأحكام المختارة تُضم بنصها النافذ، فلا تُنقل المادة من حكم
-      if (library.reasons) sources = [...sources, ...(await library.suggested(quoted(sources, search.laws), q, sources, 3, 12))].map((s, i) => ({ ...s, id: `S${i + 1}` }));
+      if (library.reasons) sources = [...sources, ...(await library.suggested(quoted(sources, search.laws), q, sources, 6, 12))].map((s, i) => ({ ...s, id: `S${i + 1}` }));
     }
     else {
       const list = await issues(llm, req);
