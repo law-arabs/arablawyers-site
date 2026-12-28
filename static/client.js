@@ -16,7 +16,7 @@
     function chip(f, a) { return '<button type="button" class="fc" ' + a + '><span>' + esc(f.n) + '</span><small>' + DF.size(f.s) + '</small></button>'; }
     var ui = {
       sum: function (j) { o.j = j; J.innerHTML = U.clientHtml(j); },
-      msgs: function (a) { msgs = a; l.innerHTML = a.length ? a.map(function (m) { return '<div class="ms ' + (m.fr === 'c' ? 'o' : 'c') + '"><b>' + (m.fr === 'c' ? 'أنت' : 'المكتب') + '</b><p>' + esc(m.t) + '</p>' + (m.files || []).map(function (f, i) { return chip(f, 'data-m="' + m.id + '" data-n="' + i + '"'); }).join('') + '<small>' + esc(new Date(U.ms(m.at)).toLocaleString('ar-SA-u-ca-gregory-nu-latn', { dateStyle: 'medium', timeStyle: 'short' })) + '</small></div>'; }).join('') : '<p class="em">لا رسائل بعد.</p>'; l.scrollTop = l.scrollHeight; }
+      msgs: function (a) { msgs = a; l.innerHTML = a.length ? a.map(function (m) { return '<div class="ms' + (m.fr === 'c' ? ' o' : '') + '"><b>' + (m.fr === 'c' ? 'أنت' : 'المكتب') + '</b><p>' + esc(m.t) + '</p>' + (m.files || []).map(function (f, i) { return chip(f, 'data-m="' + m.id + '" data-n="' + i + '"'); }).join('') + '<small>' + esc(new Date(U.ms(m.at)).toLocaleString('ar-SA-u-ca-gregory-nu-latn', { dateStyle: 'medium', timeStyle: 'short' })) + '</small></div>'; }).join('') : '<p class="em">لا رسائل بعد.</p>'; l.scrollTop = l.scrollHeight; }
     };
     ui.sum(o.j); ui.msgs([]);
     J.onclick = function (e) { var b = e.target.closest('[data-jf]'), f = b && o.j.files[+b.dataset.jf]; if (f) open(f, b); };
