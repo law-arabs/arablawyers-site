@@ -21,12 +21,15 @@
   async function unwrap(w, secret, aad) { var o = JSON.parse(w); if (!(o.i >= 100000 && o.i <= 5000000)) throw new Error('fmt'); return un64(await dec(await kek(secret, un64(o.s), o.i), o.c, aad)); }
 
   var fb = null;
-  function connect() {
+  // keep: نسخة قراءة على الجهاز لمن فعّلها (of_off)، ويُحفظ فيها النص المعمّى كما يصل من الخادم
+  function connect(keep) {
     if (fb) return fb;
     var m = document.querySelector('meta[name="al-fb"]'), cfg = JSON.parse(m.content);
     firebase.initializeApp(cfg); var auth = firebase.auth(), db = firebase.firestore();
-    if (cfg.emu && /^(localhost|127\.0\.0\.1)$/.test(location.hostname)) { auth.useEmulator('http://127.0.0.1:9099', { disableWarnings: true }); db.useEmulator('127.0.0.1', 8080); }
-    return (fb = { auth: auth, db: db, now: firebase.firestore.FieldValue.serverTimestamp, F: firebase.firestore });
+    var emu = !!cfg.emu && /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+    if (emu) { auth.useEmulator('http://127.0.0.1:9099', { disableWarnings: true }); db.useEmulator('127.0.0.1', 8080); }
+    if (keep) db.enablePersistence({ synchronizeTabs: true }).catch(function () {});
+    return (fb = { pid: cfg.projectId, emu: emu, auth: auth, db: db, now: firebase.firestore.FieldValue.serverTimestamp, F: firebase.firestore });
   }
   window.DW = { rnd: rnd, b64: b64, un64: un64, code: code, normCode: normCode, id: id, aes: aes, enc: enc, dec: dec, wrap: wrap, unwrap: unwrap, connect: connect };
 })();

@@ -172,7 +172,7 @@ service cloud.firestore {
     // ===== برنامج إدارة المكتب (static/office.js، صفحة /office): offices/{oid}، ومعرّف المكتب هو uid منشئه =====
     // المحتوى كله معمّى في متصفح المكتب (n وd وk)، ولا تملك المنصة مفتاحه. والظاهر هنا ما تحتاجه القواعد وحدها:
     // الأدوار والأعضاء ومدة الاشتراك، ونوع السجل ووقته وكاتبه، وتاريخ التذكير إن فعّله المكتب.
-    // plan وuntil وseats وver (المحامون المتحقق من تراخيصهم) وai (حد الصياغة الذكية) لا يكتبها إلا مالك الموقع.
+    // plan وuntil وseats وver (المحامون المتحقق من تراخيصهم) وai (حد الصياغة الذكية) وfq (مساحة الملفات بالميغابايت) لا يكتبها إلا مالك الموقع.
     function off(oid) { return get(/databases/$(database)/documents/offices/$(oid)).data; }
     function offAfter(oid) { return getAfter(/databases/$(database)/documents/offices/$(oid)).data; }
     function role(o) { return request.auth != null && request.auth.uid in o.uids ? o.roles[request.auth.uid] : 'none'; }
@@ -180,7 +180,7 @@ service cloud.firestore {
     function aRole(r) { return r in ['admin', 'lawyer', 'trainee', 'staff', 'finance']; }
     function sameUids(d) { return d.uids is list && d.roles is map && d.uids.toSet() == d.roles.keys().toSet() && d.uids.size() == d.roles.size(); }
     function validOffice(d) {
-      return d.keys().hasOnly(['uid', 'n', 'roles', 'uids', 'sup', 'plan', 'until', 'seats', 'ver', 'ai', 'at', 'terms', 'ji', 'closing', 'rem', 'pub'])
+      return d.keys().hasOnly(['uid', 'n', 'roles', 'uids', 'sup', 'plan', 'until', 'seats', 'ver', 'ai', 'fq', 'at', 'terms', 'ji', 'closing', 'rem', 'pub'])
         && str(d, 'n', 2000) && str(d, 'terms', 20) && str(d, 'ji', 40) && str(d, 'pub', 80) && sameUids(d)
         && (!('rem' in d) || d.rem is bool) && (!('sup' in d) || (d.sup is map && d.sup.size() <= 60));
     }
@@ -237,10 +237,11 @@ service cloud.firestore {
         && request.resource.data.roles.diff(resource.data.roles).affectedKeys().hasOnly([request.auth.uid])
         && !(request.auth.uid in request.resource.data.uids);
       // مالك الموقع: الاشتراك والمقاعد والتحقق من التراخيص وحد الصياغة فقط
-      allow update: if isOwner() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['plan', 'until', 'seats', 'ver', 'ai'])
+      allow update: if isOwner() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['plan', 'until', 'seats', 'ver', 'ai', 'fq'])
         && request.resource.data.plan in ['trial', 'sub'] && request.resource.data.until is timestamp
         && request.resource.data.seats is int && request.resource.data.seats >= 1 && request.resource.data.seats <= 60
-        && (!('ver' in request.resource.data) || request.resource.data.ver is list) && (!('ai' in request.resource.data) || request.resource.data.ai is number);
+        && (!('ver' in request.resource.data) || request.resource.data.ver is list) && (!('ai' in request.resource.data) || request.resource.data.ai is number)
+        && (!('fq' in request.resource.data) || (request.resource.data.fq is int && request.resource.data.fq >= 0 && request.resource.data.fq <= 100000));
       allow delete: if request.auth != null && request.auth.uid == oid && 'closing' in resource.data;
 
       function joinOk(oid, inv, r) {
@@ -288,6 +289,48 @@ service cloud.firestore {
           && !('st' in request.resource.data) && !('ok' in request.resource.data);
         allow delete: if role(off(oid)) == 'admin' && (resource.data.del == true || 'closing' in off(oid));
       }
+      // ملفات المكتب: أجزاء معمّاة (d) بمفتاح لكل ملف محفوظ داخل سجله المعمّى. s حجم الجزء، وu من رفعه، وsh بريد من أُتيح له من العملاء،
+      // وsid بوابة العميل الذي رفعه، وad حفظه المكتب في مستنداته. ولا يُكتب جزء ولا يُحذف إلا ومعه تحديث مجموع المساحة في العملية نفسها
+      match /blobs/{id} {
+        allow get: if resource == null && role(off(oid)) != 'none';
+        allow read: if sees(resource.data, role(off(oid))) || (verified() && (myEmail() in resource.data.sh || ('sid' in resource.data && resource.data.u == request.auth.uid)));
+        allow create: if verified() && live(off(oid)) && validBlob(request.resource.data) && counted(oid, id, request.resource.data.s)
+          && used(oid, true) <= quota(off(oid)) && (!('sid' in request.resource.data)
+            ? role(off(oid)) in ['admin', 'lawyer', 'trainee', 'staff'] && sees(request.resource.data, role(off(oid)))
+            : clientUp(oid, request.resource.data));
+        allow update: if role(off(oid)) in ['admin', 'lawyer'] && live(off(oid)) && validBlob(request.resource.data)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['x', 'sh', 'ad']);
+        allow delete: if (role(off(oid)) == 'admin' && 'closing' in off(oid))
+          || (counted(oid, id, 0 - resource.data.s) && (role(off(oid)) in ['admin', 'lawyer']
+            || (request.auth != null && resource.data.u == request.auth.uid && (role(off(oid)) != 'none'
+              || (!('ad' in resource.data) && request.time < resource.data.at + duration.value(1, 'h'))))));
+      }
+      // مجموع مساحة الملفات (b)، وl آخر جزء تغيّر: لا يتغير المجموع إلا بمقدار ذلك الجزء
+      match /usage/files {
+        allow read: if role(off(oid)) != 'none' || isOwner();
+        allow create, update: if verified() && request.resource.data.keys().hasOnly(['b', 'l']) && request.resource.data.b is int && request.resource.data.b >= 0
+          && request.resource.data.l is string && request.resource.data.l.size() <= 40 && moved(oid, request.resource.data.l, request.resource.data.b - used(oid, false));
+        allow delete: if role(off(oid)) == 'admin' && 'closing' in off(oid);
+      }
+      function blobP(id) { return /databases/$(database)/documents/offices/$(oid)/blobs/$(id); }
+      function useP() { return /databases/$(database)/documents/offices/$(oid)/usage/files; }
+      function used(o, after) { return after ? getAfter(useP()).data.b : exists(useP()) ? get(useP()).data.b : 0; }
+      function counted(o, id, n) { return getAfter(useP()).data.l == id && getAfter(useP()).data.b == used(o, false) + n; }
+      function moved(o, id, n) {
+        return exists(blobP(id)) ? !existsAfter(blobP(id)) && n == 0 - get(blobP(id)).data.s : existsAfter(blobP(id)) && n == getAfter(blobP(id)).data.s;
+      }
+      function quota(o) { return ('fq' in o ? o.fq : o.plan == 'sub' ? 100 : 20) * 1048576; }
+      function validBlob(d) {
+        return d.keys().hasOnly(['d', 's', 'x', 'sh', 'u', 'sid', 'ad', 'at']) && d.d is bytes && d.d.size() == d.s && d.s > 0 && d.s <= 950000
+          && d.x is bool && d.sh is list && d.sh.size() <= 20 && (request.method != 'create' || (d.u == request.auth.uid && d.at == request.time && !('ad' in d)))
+          && (!('ad' in d) || d.ad == true);
+      }
+      // ما يرفعه العميل من بوابته: مقيّد إلى أن يحفظه المكتب، وبحد 30 ميغابايت لكل بوابة (cb في بوابته)
+      function clientUp(o, d) {
+        let p = get(/databases/$(database)/documents/portal/$(d.sid)).data;
+        return p.oid == o && p.email == myEmail() && d.x == true && d.sh.size() == 0
+          && getAfter(/databases/$(database)/documents/portal/$(d.sid)).data.cb == ('cb' in p ? p.cb : 0) + d.s;
+      }
       match /log/{id} {
         allow read: if role(off(oid)) == 'admin';
         allow create: if role(off(oid)) != 'none' && request.resource.data.keys().hasOnly(['uid', 'act', 't', 'rec', 'n', 'at'])
@@ -299,22 +342,35 @@ service cloud.firestore {
     }
     // بوابة عميل المكتب (/client): ملخص القضية الذي اختاره المكتب، معمّى بمفتاح في الرابط الذي يسلّمه المكتب لعميله.
     // rd مواعيد الجلسات لتذكير العميل، وon الاسم الظاهر للمكتب في الرسالة، وok موافقة العميل على الرسائل، وnt وقت آخر مستجد.
+    // cm وقت آخر رسالة من العميل، وord آخر اطلاع للمكتب عليها، وcb مجموع ما رفعه العميل بالبايت.
     match /portal/{sid} {
       function shareRole(d) { return role(off(d.oid)) in ['admin', 'lawyer']; }
       function validShare(d) {
-        return d.keys().hasOnly(['oid', 'email', 'd', 'rd', 'on', 'at', 'nt', 'by', 'ok', 'seen']) && d.email is string && d.email.size() <= 254 && d.email == d.email.lower()
+        return d.keys().hasOnly(['oid', 'email', 'd', 'rd', 'on', 'at', 'nt', 'by', 'ok', 'seen', 'cm', 'cb', 'ord']) && d.email is string && d.email.size() <= 254 && d.email == d.email.lower()
           && d.d is string && d.d.size() <= 200000 && d.rd is list && d.rd.size() <= 60 && str(d, 'on', 80) && d.by == request.auth.uid && d.nt is timestamp;
       }
-      allow create: if request.auth != null && validShare(request.resource.data) && !('ok' in request.resource.data) && !('seen' in request.resource.data)
+      allow create: if request.auth != null && validShare(request.resource.data) && !('ok' in request.resource.data) && !request.resource.data.keys().hasAny(['seen', 'cm', 'cb', 'ord'])
         && shareRole(request.resource.data) && live(off(request.resource.data.oid)) && request.resource.data.at == request.time;
       allow get: if verified() && (resource.data.email == myEmail() || shareRole(resource.data));
       allow list: if request.auth != null && ((verified() && resource.data.email == myEmail()) || shareRole(resource.data));
       allow update: if request.auth != null && shareRole(resource.data) && live(off(resource.data.oid)) && validShare(request.resource.data)
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['d', 'rd', 'on', 'nt', 'by']);
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['d', 'rd', 'on', 'nt', 'by', 'ord']) && (!('ord' in request.resource.data) || request.resource.data.ord is timestamp);
       allow update: if verified() && resource.data.email == myEmail()
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ok', 'seen'])
-        && (!('ok' in request.resource.data) || request.resource.data.ok is bool) && request.resource.data.seen == request.time;
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ok', 'seen', 'cm', 'cb'])
+        && (!('ok' in request.resource.data) || request.resource.data.ok is bool) && request.resource.data.seen == request.time
+        && (request.resource.data.get('cm', null) == resource.data.get('cm', null) || (request.resource.data.cm == request.time && (!('cm' in resource.data) || request.time > resource.data.cm + duration.value(3, 's'))))
+        && request.resource.data.get('cb', 0) is int && request.resource.data.get('cb', 0) >= resource.data.get('cb', 0) && request.resource.data.get('cb', 0) <= 31457280;
       allow delete: if verified() && (resource.data.email == myEmail() || shareRole(resource.data));
+      // المراسلة بين المكتب وعميله، معمّاة بمفتاح الرابط. fr: c من العميل، وo من المكتب. لا تُعدَّل الرسالة بعد إرسالها
+      match /msgs/{id} {
+        function share() { return get(/databases/$(database)/documents/portal/$(sid)).data; }
+        allow read: if verified() && (share().email == myEmail() || shareRole(share()));
+        allow create: if verified() && request.resource.data.keys().hasOnly(['d', 'fr', 'by', 'at']) && request.resource.data.d is string && request.resource.data.d.size() <= 30000
+          && request.resource.data.by == request.auth.uid && request.resource.data.at == request.time && live(off(share().oid))
+          && (request.resource.data.fr == 'o' ? shareRole(share())
+            : request.resource.data.fr == 'c' && share().email == myEmail() && getAfter(/databases/$(database)/documents/portal/$(sid)).data.cm == request.time);
+        allow delete: if shareRole(share());
+      }
     }
     match /users/{uid} {
       allow read: if isSelf(uid) || isOwner();

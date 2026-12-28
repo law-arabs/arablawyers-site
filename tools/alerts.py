@@ -294,6 +294,11 @@ def client_mail(office, dates, fresh):
             "", "", "وصلتك هذه الرسالة لأنك وافقت عليها من صفحة قضيتك."))
 
 
+def msg_mail(n):
+    return ("رسالة جديدة من عميل", *office_mail("رسائل العملاء", ["في مكتبك " + cnt(n, "محادثة", "محادثتان", "محادثات", "محادثة") + " فيها رسائل من عملاء لم تُقرأ بعد."],
+            G.SITE + "/office", "افتح المكتب", "وصلتك هذه الرسالة لأن مكتبك فعّل تذكير أعضائه، وأنت من نشر صفحة العميل."))
+
+
 def office_jobs(owners_only, today):
     """[(الاسم، البريد، العنوان، html، نص)]، ودالة تثبّت وقت آخر إرسال للمستجدات (system/alerts، لا يقرؤه أحد من المتصفح)."""
     from firebase_admin import auth as fauth, firestore
@@ -302,7 +307,7 @@ def office_jobs(owners_only, today):
     dates = {(today + datetime.timedelta(days=n)).isoformat(): n for n in WHEN}
     off = {d.id for d in db.collection("users").select(["alerts"]).stream() if (d.to_dict() or {}).get("alerts") is False}
     owners = set(json.loads((G.ROOT / "content/auth.json").read_text(encoding="utf-8")).get("owners") or [])
-    jobs, live = [], {}
+    jobs, live, team, msgs = [], {}, {}, {}
 
     def person(get, key):
         try:
@@ -317,6 +322,7 @@ def office_jobs(owners_only, today):
         live[o.id] = bool(x.get("until") and x["until"] > now and not x.get("closing"))
         if not live[o.id] or not x.get("rem"):
             continue
+        team[o.id] = x["uids"]
         per = {}
         for r in o.reference.collection("recs").where("rd", "in", list(dates)).select(["t", "rd", "ru", "del"]).stream():
             d = r.to_dict()
@@ -330,13 +336,20 @@ def office_jobs(owners_only, today):
                 jobs.append((*p, *member_mail(c)))
     st = db.collection("system").document("alerts")
     last = (st.get().to_dict() or {}).get("last") or now
-    for s in db.collection("portal").where("ok", "==", True).select(["oid", "email", "rd", "on", "nt"]).stream():
+    for s in db.collection("portal").where("ok", "==", True).select(["oid", "email", "rd", "on", "nt", "by", "cm", "ord"]).stream():
         d = s.to_dict()
         due = sorted((dates[x], x) for x in d.get("rd") or [] if x in dates)
         fresh = bool(d.get("nt") and d["nt"] > last)
         p = person(fauth.get_user_by_email, d["email"]) if (due or fresh) and live.get(d["oid"]) else None
         if p:
             jobs.append((*p, *client_mail(d.get("on"), due, fresh)))
+        # رسالة من العميل بعد آخر إرسال ولم يفتحها المكتب: تنبيه واحد لناشر الصفحة بعدد المحادثات وحده
+        if d.get("cm") and d["cm"] > last and not (d.get("ord") and d["ord"] >= d["cm"]) and d.get("by") in team.get(d["oid"], []):
+            msgs[d["by"]] = msgs.get(d["by"], 0) + 1
+    for uid, n in msgs.items():
+        p = person(fauth.get_user, uid)
+        if p:
+            jobs.append((*p, *msg_mail(n)))
     return jobs, lambda: st.set({"last": now})
 
 
