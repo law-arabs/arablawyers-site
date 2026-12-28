@@ -13,7 +13,7 @@ global.fetch = async (u) => {
 };
 vm.runInThisContext(fs.readFileSync(path.join(__dirname, "../../static/dsearch.js"), "utf8"));
 (async () => {
-  const DS = window.DocSearch, { cases } = JSON.parse(fs.readFileSync(path.join(__dirname, "search-cases.json"), "utf8"));
+  const DS = window.DocSearch, { cases, apart, same } = JSON.parse(fs.readFileSync(path.join(__dirname, "search-cases.json"), "utf8"));
   let bad = 0;
   const check = (ok, msg) => { if (!ok) bad++; console.log((ok ? "✓ " : "✗ ") + msg); };
   for (const c of cases) {
@@ -24,9 +24,15 @@ vm.runInThisContext(fs.readFileSync(path.join(__dirname, "../../static/dsearch.j
     if (c.near) check(R.near >= c.near, `  عدد المتقارب ${R.near} ≥ ${c.near}`);
     check(rows.every((x) => /<mark>/.test(DS.row(x, R.ts, R))), "  كل نتيجة فيها كلمات مظللة");
   }
-  // لا تُعد الشرطة صيغة للشرط، ولا الجزائية صيغة للجزائي
-  const N = await DS.near("الشرط الجزائي"), ks = N.keys.map((k) => Object.keys(k));
-  check(!ks[0].includes("شرطه") && !ks[1].includes("جزاييه"), "الشرط الجزائي لا يطابق الشرطة ولا الجزائية");
+  // كلمات من أصل واحد ومعناها مختلف لا تجتمع (التحكيم والمحكمة، المدين والمدينة)، وأخرى يجب أن تبقى مجتمعة
+  const keys = async (w) => Object.keys((await DS.near(w)).keys[0]);
+  for (const [w, ...no] of apart) { const k = await keys(w), hit = no.filter((x) => k.includes(x)); check(k.length && !hit.length, `${w} لا يطابق ${no.join("، ")}${hit.length ? " (طابق " + hit.join("، ") + ")" : ""}`); }
+  for (const [w, ...yes] of same) { const k = await keys(w), out = yes.filter((x) => !k.includes(x)); check(!out.length, `${w} يطابق ${yes.join("، ")}${out.length ? " (فات " + out.join("، ") + ")" : ""}`); }
+  // الحكم المنشور في البوابة مرتين يُعرض مرة، وكلام الخصم يُوسم
+  const tw = await DS.search("رد المبيع المعيب"), tr = (await DS.rows(tw.ids.slice(0, 20))).map((x) => [x, DS.row(x, tw.ts, tw)]);
+  check(tr.filter(([x]) => /4430884163/.test(x.url)).length === 1 && tr.some(([, h]) => /منشور في البوابة أكثر من مرة/.test(h)), "الحكم المكرر يُعرض مرة واحدة");
+  const pr = await DS.search("بطلان شرط التحكيم لعدم الكتابة"), pp = (await DS.rows(pr.ids.slice(0, 10))).map((x) => [x.title, DS.row(x, pr.ts, pr)]);
+  check(!/كلام أحد الخصوم/.test(pp[0][1]) && pp.every(([t, h]) => !/3890/.test(t) || /كلام أحد الخصوم/.test(h)), "كلام الخصم موسوم ولا يتصدر");
   // الرقم والاستبعاد والعبارة بين علامتي تنصيص على طريقتها السابقة
   const n = await DS.search("4830447879"); check((await DS.rows(n.ids.slice(0, 1)))[0].url.endsWith("4830447879"), "البحث بالرقم");
   const q = await DS.search('"مصادقة الرصيد"'); check(q.ids.length > 0 && q.near == null, `العبارة الحرفية: ${q.ids.length}`);
