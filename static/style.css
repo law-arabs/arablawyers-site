@@ -2016,3 +2016,8 @@ b,strong{font-weight:700}
 body:has(.al-dock) .sc-btn{bottom:150px}
 body:has(.sc-btn) .foot{padding-bottom:88px} /* لا يغطي الزر روابط آخر الصفحة */
 @media print{.sc-btn,.sc{display:none!important}}
+
+/* وثائق الجهات: صور صفحات الوثيقة الأصلية */
+.dpgs{display:grid;gap:14px;margin:18px 0}
+.dpgs a{display:block;border:1px solid #d9dde6;border-radius:6px;overflow:hidden;background:#fff}
+.dpgs img{display:block;width:100%;height:auto}
