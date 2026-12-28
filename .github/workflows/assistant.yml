@@ -16,7 +16,7 @@ on:
         description: "أرقام أسئلة بعينها، بينها فاصلة (فارغ: الكل)"
         default: ""
       what:
-        description: "run للأسئلة، وcompound للمركبة، وdrafts للمستندات، وdocs لتحليل الوثائق"
+        description: "run للأسئلة، وcompound للمركبة، وdrafts للمستندات، وsources لأسانيدها قبل الكتابة، وdocs لتحليل الوثائق، وdeep للبحث التفصيلي، وenglish للترجمة"
         default: "run"
       budget:
         description: "سقف الإنفاق بالدولار (فارغ: سقف الملف)"
@@ -46,6 +46,8 @@ jobs:
       BUDGET: ${{ inputs.budget || (github.event.label.name == 'assistant-eval-compound-models' && '9') || (endsWith(github.event.label.name, '-semantic') && '7') || '' }}
       # وسم assistant-eval-compound يقيس الأسئلة المركبة (eval/compound.json)
       ANSWER: ${{ endsWith(github.event.label.name, '-fast') && 'claude-sonnet-5-5' || '' }}
+      DEEP: ${{ inputs.what == 'deep' && '1' || '' }}
+      SOURCES: ${{ inputs.what == 'sources' && '1' || '' }}
       SET: ${{ (inputs.what == 'compound' || startsWith(github.event.label.name, 'assistant-eval-compound')) && 'compound' || '' }}
       SEMANTIC: https://altalhi-search.arablawyers-com.workers.dev
       REASONS: https://altalhi-reasons.arablawyers-com.workers.dev
@@ -62,7 +64,7 @@ jobs:
       - run: pip install markdown==3.7 pyyaml pillow && python build.py
       # وسم assistant-eval-drafts يقيس المستندات (eval/drafts.js)، ومعه أرقام بعضها إن لزم
       # وسم assistant-eval-docs يقيس تحليل الوثائق وحده (eval/docs.js)
-      - run: npm ci && node eval/${{ github.event.label.name == 'assistant-eval-rulings' && 'rulings' || (inputs.what == 'docs' || github.event.label.name == 'assistant-eval-docs') && 'docs' || (inputs.what == 'drafts' || startsWith(github.event.label.name, 'assistant-eval-drafts')) && 'drafts' || 'run' }}.js
+      - run: npm ci && node eval/${{ github.event.label.name == 'assistant-eval-rulings' && 'rulings' || inputs.what == 'english' && 'english' || (inputs.what == 'docs' || github.event.label.name == 'assistant-eval-docs') && 'docs' || (inputs.what == 'drafts' || inputs.what == 'sources' || startsWith(github.event.label.name, 'assistant-eval-drafts')) && 'drafts' || 'run' }}.js
         working-directory: assistant
       - if: always()
         run: cat assistant/eval/out/summary.md >> "$GITHUB_STEP_SUMMARY"

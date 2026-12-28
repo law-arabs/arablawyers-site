@@ -1,16 +1,16 @@
 // مسار الطلب: فحص الحجب ← خطة بحث ← استرجاع ← جواب ← تحقق (مع إعادة واحدة) ← حذف ما لم يثبت ← درجة السند.
 import "../../static/redact.js";
 import { articleRefs } from "./refs.js";
-import { ANSWER, GRADE, GRADE_SYSTEM, ISSUES, ISSUES_SYSTEM, PLAN, PLAN_SYSTEM, ROUTE, ROUTE_SYSTEM, TASKS, TOOLS, sourceBlock, status } from "./prompts.js";
+import { ANSWER, DEEP_SYSTEM, GRADE, GRADE_SYSTEM, ISSUES, ISSUES_SYSTEM, PLAN, PLAN_SYSTEM, ROUTE, ROUTE_SYSTEM, TASKS, TOOLS, sourceBlock, status } from "./prompts.js";
 import { paragraphs } from "./partial.js";
 import { plainOk, problems, strength } from "./verify.js";
 
 export const LIMITS = { question: 2000, text: 120000, facts: 30000, prev: 60000 };
 // auto: يكتب المستخدم طلبه في خانة واحدة، ويحدد النموذج الخدمة (route)
-const PUBLIC = new Set(["auto", "ask", "summary", "compare"]);
-const PRO = new Set(["contract", "defence", "reply", "claim", "appeal", "notice", "opinion", "draft", "revise"]);
+const PUBLIC = new Set(["auto", "ask", "summary", "compare", "translate"]);
+const PRO = new Set(["contract", "defence", "reply", "claim", "appeal", "notice", "opinion", "study", "draft", "revise"]);
 /** كلفة كل خدمة من حصة المستخدم اليومية */
-export const UNITS = { auto: 1, ask: 1, summary: 2, compare: 4, contract: 5, defence: 5, reply: 5, claim: 5, appeal: 5, notice: 3, opinion: 5, draft: 5, revise: 4 };
+export const UNITS = { auto: 1, ask: 1, summary: 2, compare: 4, contract: 5, defence: 5, reply: 5, claim: 5, appeal: 5, notice: 3, opinion: 5, study: 5, draft: 5, revise: 4, translate: 1 };
 
 // مخاطبة السائل بحكم في حالته: مشورة لا تصدر إلا عن محامٍ مرخص
 const ADVICE = /(?:^|[\s،.(])(?:و|ف)?(?:يحق لك|من حقك|لك الحق|لك أن|يجب عليك|عليك أن|أنصحك|ننصحك|أوصيك|نوصيك|ستكسب|ستربح|تستحق أنت|ارفع دعوى|بادر إلى|موقفك قوي|موقفك ضعيف)(?=$|[\s،.:)])/;
@@ -46,9 +46,16 @@ export function validate(input) {
     if (typeof input.ref.law === "string" && input.ref.law.length < 300) clean.ref = { law: input.ref.law };
     else if (typeof input.ref.order === "string" && input.ref.order.length < 60) clean.ref = { order: input.ref.order };
   }
+  // الترجمة: فقرات جواب سابق كما خرجت من العامل
+  if (task === "translate") {
+    if (!Array.isArray(input.parts) || !input.parts.length || input.parts.length > 80) throw new BadRequest("حقل غير صالح");
+    const parts = input.parts.map((p) => str(p, 4000));
+    if (parts.some((p) => !p) || parts.join("").length > 40000) throw new BadRequest("النص أطول من حد الترجمة");
+    return { task, parts };
+  }
   // المستند يُكتب من الأمر نفسه إن لم تُفرد وقائعه
   if (PRO.has(task) && !clean.facts && !["contract", "revise"].includes(task) && clean.question) { clean.facts = clean.question; delete clean.question; }
-  const need = { auto: clean.question, defence: clean.facts, appeal: clean.facts || clean.text, notice: clean.facts, opinion: clean.facts || clean.text, revise: clean.question && clean.prev, ask: clean.question, summary: clean.ref || clean.text, compare: clean.ref?.law && clean.text, contract: clean.text, reply: clean.text || clean.facts, claim: clean.facts, draft: clean.facts }[task];
+  const need = { auto: clean.question, defence: clean.facts, appeal: clean.facts || clean.text, notice: clean.facts, opinion: clean.facts || clean.text, study: clean.facts || clean.text, revise: clean.question && clean.prev, ask: clean.question, summary: clean.ref || clean.text, compare: clean.ref?.law && clean.text, contract: clean.text, reply: clean.text || clean.facts, claim: clean.facts, draft: clean.facts }[task];
   if (!need) throw new BadRequest("بيانات الطلب ناقصة");
   if (["ask", "auto"].includes(task) && clean.question.length < 6 && !clean.history?.length) throw new BadRequest("اكتب السؤال كاملًا");
   return clean;
@@ -95,6 +102,9 @@ const quoted = (sources, laws = []) => {
   return [...n].sort((a, b) => b[1] - a[1]).map(([k]) => k);
 };
 
+/** من كل مسألة أولها ثم ثانيها، فلا تستأثر الأولى بالحد */
+const turns = (lists) => Array.from({ length: Math.max(0, ...lists.map((l) => l.length)) }, (_, n) => lists.map((l) => l[n]).filter(Boolean)).flat();
+
 const past = (req) => (req.history?.length ? `<محادثة_سابقة>\n${req.history.map((h) => `المستخدم: ${h.q.slice(0, 1500)}\nالمساعد: ${h.a.slice(0, 2500)}`).join("\n")}\n</محادثة_سابقة>` : "");
 // إن تعذر النموذج: أمر الكتابة ظاهر من فعله، وما سواه سؤال
 const VERB = /(?:^|\s)(?:ا?كتب|أكتب|اكتبي|أعد|اعد|أعدّ|جهز|جهّز|صغ|صُغ|حرر|حرّر|سوي?|سوّ|ابغى|أبغى|ابي|أبي|أريد|اريد)\s+(?:لي\s+|لنا\s+)?(?:ال)?(مذكر|لائح|صحيف|دعوى|إنذار|انذار|خطاب|عقد|اتفاقي|رأي|راي|اعتراض|استئناف)/;
@@ -122,9 +132,9 @@ export async function route(llm, req) {
 }
 
 /** مسائل المستند من النموذج الأقوى: جودة الأسانيد تتوقف على حسن تقسيمها. */
-async function issues(llm, req) {
+async function issues(llm, req, system = ISSUES_SYSTEM) {
   const about = [req.kind && `المستند: ${req.kind}`, req.side && `لمصلحة: ${req.side}`, req.question && `الطلب: ${req.question}`, req.facts && `<وقائع>\n${req.facts.slice(0, 20000)}\n</وقائع>`, req.text && `<مرفق>\n${req.text.slice(0, 40000)}\n</مرفق>`, req.prev && `<مسودة>\n${req.prev.slice(0, 20000)}\n</مسودة>`].filter(Boolean).join("\n");
-  try { return ((await llm.json({ role: "answer", system: ISSUES_SYSTEM, user: about, schema: ISSUES, maxTokens: 8000, effort: "low" })).issues || []).slice(0, 6); } catch { return []; }
+  try { return ((await llm.json({ role: "answer", system, user: about, schema: ISSUES, maxTokens: 8000, effort: "low" })).issues || []).slice(0, 6); } catch { return []; }
 }
 
 /**
@@ -132,7 +142,7 @@ async function issues(llm, req) {
  * part({start} أو {section, heading, kind, paragraph}) يستقبل فقرات جواب السؤال فور ثبوت كل منها، والنتيجة الكاملة بعدها هي المعتمدة.
  * gate(خدمة) يُستدعى بعد معرفة الخدمة في الطلب المفتوح: يعيد null للإذن، أو نتيجة تُعرض مكانها (بلا صلاحية أو حصة).
  */
-export async function run(req, { library: base, llm, progress = () => {}, part, gate = async () => null }) {
+export async function run(req, { library: base, llm, progress = () => {}, part, gate = async () => null, deep = false }) {
   const library = base.session ? base.session() : base;
   if (req.task === "auto") {
     progress("understand");
@@ -158,9 +168,13 @@ export async function run(req, { library: base, llm, progress = () => {}, part, 
     progress("search");
     // السؤال بلفظ صاحبه يُبحث مع صياغته الفصيحة، فقد يسمي مادة أو نظامًا
     if (req.task === "ask") {
-      const q = { ...search, question: [...new Set([search.question, req.question])].join(" ").slice(0, 2400), near: [search.question, req.question] }, parts = (search.issues || []).filter((x) => x?.t).slice(0, 5);
+      const q = { ...search, question: [...new Set([search.question, req.question])].join(" ").slice(0, 2400), near: [search.question, req.question] }, wide = deep && req.detail;
+      // البحث التفصيلي: يخطط له النموذج الأقوى، وتُضم مواد كل مسألة كالمستند. وإن تعذر بقيت خطة السؤال
+      const planned = wide ? await issues(llm, { question: search.question + "\n" + req.question }, DEEP_SYSTEM) : [];
+      const parts = (planned.length ? planned : search.issues || []).filter((x) => x?.t).slice(0, planned.length ? 6 : 5);
+      if (planned.length) search = { ...search, issues: planned, articles: [...new Set([...turns(planned.map((x) => x.articles || [])), ...(search.articles || [])])] };
       // السؤال الذي يجمع مسائل يُبحث مسألةً مسألة، وإلا غلبت ألفاظ إحداها على سائرها
-      sources = parts.length > 1 ? await library.issues(parts, q, { laws: 5, others: 1, max: req.detail ? 26 : 18, cases: req.detail ? 10 : 8, grade: grader(llm) })
+      sources = parts.length > 1 ? await library.issues(parts, q, { laws: 5, others: 1, max: wide ? 34 : req.detail ? 26 : 18, cases: req.detail ? 10 : 8, grade: grader(llm) })
         : await library.retrieve(q, req.detail ? { laws: 12, judgments: 6, others: 5 } : {});
       if (parts.length < 2 && library.applied) {
         // أحكام طبّقت أقرب المواد إلى السؤال: صلتها أوثق مما وافق ألفاظه وحدها
@@ -170,13 +184,16 @@ export async function run(req, { library: base, llm, progress = () => {}, part, 
         if (best) sources = [...sources.filter((s) => s.kind !== "judgment"), ...best].map((s, i) => ({ ...s, id: `S${i + 1}` }));
       }
       // مواد رشحتها الخطة ولم يبلغها البحث: تُضم إن وُجدت في المكتبة ووافق نصها السؤال
-      if (search.articles?.length && library.suggested) sources = [...sources, ...(await library.suggested(search.articles, q, sources))].map((s, i) => ({ ...s, id: `S${i + 1}` }));
+      if (search.articles?.length && library.suggested) sources = [...sources, ...(await (wide ? library.suggested(search.articles, { ...q, issues: search.issues }, sources, 8, 16) : library.suggested(search.articles, q, sources)))].map((s, i) => ({ ...s, id: `S${i + 1}` }));
       // والمواد التي طبقتها الأحكام المختارة تُضم بنصها النافذ، فلا تُنقل المادة من حكم
       if (library.reasons) sources = [...sources, ...(await library.suggested(quoted(sources, search.laws), q, sources, 6, 12))].map((s, i) => ({ ...s, id: `S${i + 1}` }));
     }
     else {
       const list = await issues(llm, req);
       sources = list.length ? await library.issues(list, search, { grade: grader(llm) }) : await library.retrieve(search, { laws: 14, judgments: 4, others: 2 });
+      // ما رشحه النموذج لكل مسألة ولم يبلغه البحث: لا يُقبل إلا الموجود النافذ الذي يوافق نصه المسائل
+      const named = turns(list.map((x) => x.articles || [])).concat(search.articles || []);
+      if (named.length && library.suggested) sources = [...sources, ...(await library.suggested([...new Set(named)], { ...search, issues: list }, sources, 8, 16))].map((s, i) => ({ ...s, id: `S${i + 1}` }));
     }
   }
   // المحادثة المتصلة: أسانيد ما سبق تبقى متاحة لما يليه

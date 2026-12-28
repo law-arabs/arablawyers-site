@@ -16,8 +16,8 @@
   var ASKS = /الطلبات|المطلوب$/, UNIT = /^\s*(?:\d+\s*[-.)–]\s*|[-•]\s*)/;
   var WARN = 'مسودة أعدها الذكاء الاصطناعي من نصوص موقع دليل الحقوق. لا تُستعمل قبل أن يراجعها محامٍ مرخص ويعتمدها.';
 
-  /** هل يُعرض مستندًا قائمًا بذاته؟ مراجعة العقد تعليق على بنوده لا مستند. */
-  function is(o) { return !!(o && o.draft && o.task !== 'contract' && (o.sections || []).length); }
+  /** هل يُعرض مستندًا قائمًا بذاته؟ مراجعة العقد تعليق على بنوده، ودراسة القضية تقييم داخلي، فلا يُعرضان مستندًا. */
+  function is(o) { return !!(o && o.draft && o.task !== 'contract' && o.task !== 'study' && (o.sections || []).length); }
   function build(o) {
     var f = FRAME[o.task] || (o.task === 'revise' && o.was && FRAME[o.was]) || [[], []], S = {}, one = function (x) { return { k: x[0], r: [{ t: x[1] }] }; };
     (o.sources || []).forEach(function (s) { S[s.n] = s; });

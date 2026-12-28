@@ -2599,7 +2599,7 @@ def main():
         if not json.loads((ROOT / "content/legal.json").read_text(encoding="utf-8")).get("privacy_assistant"):
             raise SystemExit("content/assistant.json: لا يُطلق المساعد قبل إضافة بيانه إلى سياسة الخصوصية (docs/ASSISTANT.md)")
     if AUTH_ON:
-        ask_cfg = json.dumps({"live": ASK["live"], "offices": bool(ASK.get("offices")), "subs": ASK.get("subs") is True, "mic": bool(ASK.get("mic")), "keep": bool(ASK.get("keep")), "members": bool(ASK.get("members")), "upload": bool(ASK.get("upload")), "text": ASK["limits"]["text"], "endpoint": ASK["endpoint"], **({"plans": "/assistant-plans"} if SV and (SV.get("ai") or {}).get("live") else {}), "v": VER, "pro": sorted(set(ASK["pro"]) | set(_A.get("owners") or []))})
+        ask_cfg = json.dumps({"live": ASK["live"], "offices": bool(ASK.get("offices")), "subs": ASK.get("subs") is True, "mic": bool(ASK.get("mic")), "keep": bool(ASK.get("keep")), "members": bool(ASK.get("members")), "upload": bool(ASK.get("upload")), "deep": bool(ASK.get("deep")), "english": bool(ASK.get("english")), "text": ASK["limits"]["text"], "endpoint": ASK["endpoint"], **({"plans": "/assistant-plans"} if SV and (SV.get("ai") or {}).get("live") else {}), "v": VER, "pro": sorted(set(ASK["pro"]) | set(_A.get("owners") or []))})
         write("/assistant", page("/assistant", "المساعد النظامي", '<h1 class="al-h1">المساعد النظامي</h1>'
                                  '<div id="al-ask"><p>جارٍ التحميل…</p><noscript>يتطلب المساعد تفعيل JavaScript.</noscript></div>'
                                  f'<script>window.ALASK={ask_cfg}</script>' + "".join(f'<script src="/static/{f}?v={VER}" defer></script>' for f in ("redact.js", "docx.js", "assistant-doc.js", "assistant.js")),
