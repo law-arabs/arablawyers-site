@@ -267,7 +267,11 @@ def li(it, c):
         ref = "، ".join(filter(None, [f"رقمه {ap['no']}" if ap.get("no") and ap["no"] != it.get("no") else "", f"تاريخه {hdate(ap['hd'])}" if ap.get("hd") else ""]))
         src = "والاستناد إلى المادة ورد في أسباب حكم الاستئناف. " if c.get("part") == "a" else ""
         apn = f'<p class="pap"><b>صدر في القضية حكم استئناف{" (" + E(ref) + ")" if ref else ""}.</b> {src}{"نتيجته: " + E(ap["r"]) + " (قراءة آلية لمنطوقه)." if ap.get("r") else "راجع نتيجته في النص الكامل قبل الاحتجاج بالحكم."}{f" ومما جاء في أسبابه: \"{E(it["why"])}\"" if it.get("why") else ""}</p>'
-    via = ' <span class="pv" title="ذكرت المحكمة النظام صراحة قبلها ثم أحالت إليه بعبارة «النظام ذاته»">بإحالة «النظام ذاته»</span>' if c.get("via") == "r" else ""
+    if c.get("reg") and c.get("via") == "r":
+        c = {**c, "via": "g"}
+    via = ' <span class="pv">بإحالة إلى اللائحة أو نظامها المذكور قبلها</span>' if c.get("via") == "g" else ' <span class="pv" title="ذكرت المحكمة النظام صراحة قبلها ثم أحالت إليه بعبارة «النظام ذاته»">بإحالة «النظام ذاته»</span>' if c.get("via") == "r" else ""
+    if c.get("party"):
+        via += ' <span class="pv">في سياق كلام أحد الخصوم</span>'
     op = f'<p class="pop"><b>المنطوق:</b> {E(it["op"])}</p>' if it.get("op") else ""
     return (f'<li class="pc"><div class="prh"><span class="prt">{lvl}</span> <b>{E(it.get("court") or "")}{(" – " + E(it["city"])) if it.get("city") else ""}</b>'
             f' · رقم {E(it.get("no") or "")} · {E(hdate(it.get("date") or ""))}{fb}{via}</div>'
@@ -276,7 +280,8 @@ def li(it, c):
 
 
 NOTE = (f'<p class="pnote">مصدر الأحكام: <a href="{SRC_URL}" rel="nofollow noopener" target="_blank">{SRC_NAME}</a> (منشورة رسميًا مع حجب أسماء الأطراف). '
-        'الربط بالمادة آلي من «أسباب الحكم» نفسها، ولا يُعرض إلا ما ذكرت فيه المحكمة رقم المادة واسم النظام صراحة. '
+        'الربط بالمادة آلي من «أسباب الحكم» نفسها، ولا يُعرض إلا ما ذُكر فيه رقم المادة واسم النظام أو اللائحة صراحة أو بإحالة إليه. '
+        'والترتيب آلي: ما توسّعت المحكمة في الكلام عن المادة فيه أولًا ثم الأحدث، وآخره ما أُلغي في الاستئناف وما جاء في سياق كلام أحد الخصوم. وحالة الحكم في الاستئناف قراءة آلية لمنطوقه المنشور. '
         'الحكم يُطبّق المادة على وقائعه، ولا يُغني عن الرجوع إلى نصه الكامل.</p>')
 
 
@@ -358,7 +363,7 @@ def render_law(items, n, more_url=None, top=1):
 def render_madda(items, n, top=25, slug=None):
     if not items:
         return ""
-    more = (f'<p class="pmore">يُعرض هنا أحدث {top} حكمًا. <a href="/hukm/?l={quote(slug)}&amp;art={n}">تصفّح الأحكام التي طبّقت المادة ({n}) بنصوصها الكاملة، وصفّها بالنتيجة والمدينة والسنة ←</a></p>'
+    more = (f'<p class="pmore">يُعرض هنا {top} حكمًا، ويُقدَّم ما توسّعت المحكمة في الكلام عن المادة فيه. <a href="/hukm/?l={quote(slug)}&amp;art={n}">تصفّح الأحكام التي طبّقت المادة ({n}) بنصوصها الكاملة، وصفّها بالنتيجة والمدينة والسنة ←</a></p>'
             if slug and any(it.get("k") for it, _ in items) else "") if len(items) > top else ""
     return (analysis(items, n) + samples(items, n) + f'<h2 id="prec">أحكام قضائية استندت إلى المادة ({n}) <small>({len(items)})</small></h2>'
             f'<ul class="plist">{"".join(li(it, c) for it, c in items[:top])}</ul>{more}{NOTE}')

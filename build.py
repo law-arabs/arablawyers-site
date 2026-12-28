@@ -2032,9 +2032,9 @@ def main():
             pitems = precs.get(L["slug"], {}).get(n) if isinstance(n, int) else None
             mk = MADDA_KEYS.get(L["slug"])
             if pitems:
-                more = f'/madda/{mk}/{n}#prec' if mk else None
+                more = f'/madda/{mk}/{n}#prec' if mk else f'/hukm/?l={quote(L["slug"])}&amp;art={n}' if any(i.get("k") for i, _ in pitems) else None
                 lst = "".join(PREC.li(it, c) for it, c in pitems[:3])
-                more_a = f'<a class="pmore" href="{more}">كل الأحكام ({len(pitems)}) في صفحة المادة ←</a>' if more and len(pitems) > 3 else ""
+                more_a = f'<a class="pmore" href="{more}">كل الأحكام ({len(pitems):,}){" في صفحة المادة" if mk else " التي ذكرت هذه المادة"} ←</a>' if more and len(pitems) > 3 else ""
                 panels.append(("prec", "أحكام قضائية", len(pitems), f'<ul class="plist">{lst}</ul>{more_a}{PREC.NOTE}'))
             if plain:
                 rel = sorted(xr_out.get(n, set()) | xr_in.get(n, set()))
