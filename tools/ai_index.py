@@ -16,7 +16,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 SITE = "https://arablawyers.xyz"
 SRC = {"boe": "هيئة الخبراء بمجلس الوزراء", "uqn": "جريدة أم القرى", "ncar": "المركز الوطني للوثائق والمحفوظات",
-       "moj": "البوابة القانونية لوزارة العدل"}
+       "moj": "البوابة القانونية لوزارة العدل", "mawani": "الهيئة العامة للموانئ", "tga": "الهيئة العامة للنقل"}
 
 
 def clean(t):
