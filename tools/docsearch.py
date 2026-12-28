@@ -237,6 +237,8 @@ def collect(root, madda, hukm=None):
 
     # وثائق الجهات الحكومية (content/agency-docs، tools/agency_docs.py): النص المعروض، ومعه القراءة الضوئية للملف المصوَّر بحثًا لا عرضًا
     for k, d in AD.everything():
+        if k == "gstc":  # المدونات لها أدناه سجل بالعنوان وسجل لكل صفحة من ملفها
+            continue
         iss, day = AD.AGENCIES[k][0], hsort(d.get("h") or d.get("pub") or "")
         sub = " · ".join(filter(None, [d["kind"] + (f" رقم {d['no']}" if d.get("no") else ""), iss, hfmt(d.get("h", "")) or ("نُشر في موقعها " + hfmt(d["pub"]) if d.get("pub") else "")]))
         shown = AD.body_text(d)
@@ -276,9 +278,11 @@ def collect(root, madda, hukm=None):
     f = C / "gstc-codices.json"
     if f.exists():
         G = json.loads(f.read_text(encoding="utf-8"))
+        own = {d["id"] for k, d in AD.everything() if k == "gstc" and AD.body_text(d)}
         for p in G["items"]:
+            slug = AD.gstc_id(p)
             y = re.sub(r"\D", "", str(p.get("year") or ""))
-            rec = [3, p["title"], f"مدونة {p.get('kind') or ''} · الأمانة العامة للجان الزكوية والضريبية والجمركية", "", G["base"] + quote(p["file"]), 1]
+            rec = [3, p["title"], f"مدونة {p.get('kind') or ''} · الأمانة العامة للجان الزكوية والضريبية والجمركية", "", "/docs/gstc/" + quote(slug) if slug in own else G["base"] + quote(p["file"]), 0 if slug in own else 1]
             docs.append(((str(int(y) - 579) + "0000") if y else "", rec, p["title"], "مدونه اللجان الزكويه الضريبيه الجمركيه " + p["title"] + " " + (p.get("kind") or ""), [], None, None, F("مدونة", "اللجان الزكوية والضريبية والجمركية")))
 
     # نصوص ملفات المدونات صفحةً صفحة (content/pdf-text/gstc، tools/pdf_text.py)

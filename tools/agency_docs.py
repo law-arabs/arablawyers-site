@@ -80,6 +80,17 @@ def covered():
     return {d["cid"]: f"/docs/{k}/{d['id']}" for k, d in everything() if d.get("cid")}
 
 
+# اسم فرد لم تحجبه الأمانة: قبل رقم هويته، أو بعد صفته وفيه «بن» أو «بنت»
+GNAME = re.compile(r"((?:حضر|حضرت|حضرها|من|عن|المدعي|المدعية|المستأنف|المستأنفة|المواطن|المواطنة|لمالكها|لمالكتها)\s*/\s*)(?!المكلف)"
+                   r"(?:[\u0621-\u064A]+ ){0,3}?(?:[\u0621-\u064A]+ (?:بن|بنت) [\u0621-\u064A]+(?: (?!ضد)[\u0621-\u064A]+)?|[\u0621-\u064A ]{5,50}(?=،? ?\(?هوية وطنية))")
+
+
+def gstc_id(p):
+    """معرّف صفحة المدونة من سطرها في content/gstc-codices.json."""
+    stem = Path(p["file"]).stem
+    return "gstc-" + (stem if stem.isascii() else f"Codex-{p['year']}")
+
+
 def body_text(d, search=False):
     """نص الوثيقة: المعروض وحده، أو معه القراءة الضوئية للبحث."""
     return "\n".join("\n".join(p for p in f.get("text", []) + (f.get("ocr", []) if search else [])) for f in d["files"]).strip()
@@ -123,9 +134,36 @@ def repair(w):
             return v
     if "لال" in w and HARAKA.sub("", w.replace("لال", "لا", 1)) in vocab():
         return w.replace("لال", "لا", 1)
+    # تنوين النصب مرمَّز ألفًا: قبوالا ← قبولًا، ثانياا ← ثانيًا
+    if bare.endswith("الا") and bare[:-3] + "لا" in vocab():
+        return bare[:-3] + "لًا"
+    if bare.endswith("اا") and bare[:-1] in vocab():
+        return bare[:-2] + "ًا"
+    for m in re.finditer("[رز](?=..)", bare[:-1]):  # فراغ أضيق من أن يُرصد بعد حرف لا يتصل: القراررقم ← القرار رقم
+        x, y = bare[:m.end()], bare[m.end():]
+        if len(x) > 2 and x in vocab() and y in vocab():
+            return x + " " + y
     if "بخ" not in bare:
         return w
     return w.replace("بخ", "تر") if bare.replace("بخ", "تر") in vocab() else w
+
+
+def mend(s):
+    """عيوب ترميز في خطوط المدونات: «ضي» تُستخرج «غ ي» أو «/ي»، و«لًا» تُستخرج «ً الا»، ولفظ الجلالة «للها». ولا تُصحح الضاد إلا متى صارت الكلمة معروفة."""
+    V = vocab() | {"أفضى", "افضى"}
+
+    def dad(m):
+        w = HARAKA.sub("", m[1]) + "ض" + m[2]
+        return w if w in V or w[1:] in V and w[0] in "وفبل" else m[0]
+
+    s = re.sub(r"(?<![\u0621-\u064A])([\u0621-\u0652]*)(?:غ |[ ]?/ ?)([ىي])(?![\u0621-\u064A])", dad, s)
+    s = re.sub(r"(?<![\u0621-\u064A])([\u0621-\u064A]+)ً ?الا(?![\u0621-\u064A])", r"\1لًا", s)
+
+    def move(m):  # تنوين النصب في غير موضعه: نظًاما ← نظامًا، بنًاء ← بناءً، ريًالاا ← ريالًا
+        w = re.sub("االا$|الاا$", "الا", m[1] + m[2])
+        return w[:-1] + "ًا" if w[-1] == "ا" else w + "ً" if w[-1] == "ء" else w
+    s = re.sub(r"(?<![\u0621-\u0652])([\u0621-\u064A]+)ً(ا[\u0621-\u064A]+)(?![\u0621-\u0652])", move, s)
+    return re.sub(r"(?<![\u0621-\u064A])(عبد|[وفب])?للها(?![\u0621-\u064A])", lambda m: (m[1] or "") + "الله", s)
 
 
 def rejoin(s):
@@ -150,7 +188,7 @@ def clean(lines):
         s = re.sub(r"[\u0621-\u0652]{3,}", lambda m: repair(m.group()), re.sub(r"\s+", " ", s)).strip()
         if not s or len(s) == 1 or "Classification" in s or re.fullmatch(r"[\W\d_]{1,8}", s) or re.search(r"[.…·]{6,}\s*[\d٠-٩]+$", s):  # آخرها: سطر فهرس محتويات
             continue
-        out.append(rejoin(s))
+        out.append(rejoin(mend(s)))
     n = collections.Counter(out)  # ترويسة الصفحة وذيلها المتكرران
     return [s for i, s in enumerate(out) if not (n[s] > 3 and len(s) < 90 and out.index(s) != i)]
 
@@ -219,7 +257,7 @@ def reconcile(path, ocr, n):
 def glued(paragraphs):
     """أرقام ملتصقة بالكلمات أو أقواس فارغة لكل ألف كلمة: علامة على أن الملف يخزّن الأرقام في غير مواضعها."""
     t = " ".join(paragraphs)
-    n = len(re.findall(r"[\d٠-٩][\u0621-\u064A]{2,}|[\u0621-\u064A]{2,}[\d٠-٩]", t)) + len(re.findall(r"\(\s*\)|\)\s*[\d٠-٩,.]+\s*\(", t))
+    n = len(re.findall(r"[\d٠-٩](?!هـ)[\u0621-\u064A]{2,}|[\u0621-\u064A]{2,}[\d٠-٩]", t)) + len(re.findall(r"\(\s*\)|\)\s*[\d٠-٩,.]+\s*\(", t))
     return n / max(1, len(t.split())) * 1000
 
 
@@ -228,6 +266,43 @@ def word(path):
     with tempfile.TemporaryDirectory() as t:
         subprocess.run(["soffice", f"-env:UserInstallation=file://{t}/u", "--headless", "--convert-to", "txt:Text (encoded):UTF8", "--outdir", t, path], check=True, capture_output=True, timeout=170)
         return clean(next(Path(t).glob("*.txt")).read_text(encoding="utf-8-sig").split("\n"))
+
+
+def majalla(D):
+    """يصحح ترميز خط Sakkal Majalla في الملف المفتوح: بعض الملفات ترمّز «لا» لامًا وحدها، والتنوين ألفًا (خلل بدل خلال، ثانياا بدل ثانيًا).
+    رقم شكل الحرف ثابت في الخط، فيُعتمد معناه الغالب في 43 مدونة رسمية (majalla-cmap.json). ويعيد هل صحّح شيئًا."""
+    import pymupdf
+    T, seen, done = {int(k): v for k, v in json.loads((ROOT / "tools/majalla-cmap.json").read_text(encoding="utf-8")).items()}, set(), False
+    hexs = lambda c: c.encode("utf-16-be").hex().upper()
+    for pno in range(len(D)):
+        for f in D.get_page_fonts(pno):
+            if f[0] in seen or f[2] != "Type0" or "Majalla" not in f[3].replace(" ", ""):
+                continue
+            seen.add(f[0])
+            k = D.xref_get_key(f[0], "ToUnicode")
+            if k[0] != "xref":
+                continue
+            u = int(k[1].split()[0])
+            s = D.xref_stream(u).decode("latin1")
+            M = {}
+            for b in re.findall(r"beginbfchar(.*?)endbfchar", s, re.S):
+                M.update((int(a, 16), c.replace(" ", "")) for a, c in re.findall(r"<([0-9A-Fa-f]+)>\s*<([0-9A-Fa-f ]+)>", b))
+            for b in re.findall(r"beginbfrange(.*?)endbfrange", s, re.S):
+                for a, z, l in re.findall(r"<([0-9A-Fa-f]+)>\s*<([0-9A-Fa-f]+)>\s*\[(.*?)\]", b, re.S):
+                    M.update((int(a, 16) + i, c.replace(" ", "")) for i, c in enumerate(re.findall(r"<([0-9A-Fa-f ]+)>", l)))
+                for a, z, c in re.findall(r"<([0-9A-Fa-f]+)>\s*<([0-9A-Fa-f]+)>\s*<([0-9A-Fa-f]+)>", b):
+                    if int(z, 16) - int(a, 16) <= 255:
+                        M.update((int(a, 16) + i, c[:-4] + f"{int(c[-4:], 16) + i:04X}") for i in range(int(z, 16) - int(a, 16) + 1))
+            if M.get(614, "").upper() != hexs("ل") or M.get(516, "").upper() != hexs("ا"):  # ترقيم غير ترقيم الخط الأصلي
+                continue
+            M.update((g, hexs(c)) for g, c in T.items())
+            E = [f"<{g:04X}> <{c}>" for g, c in sorted(M.items())]
+            body = "\n".join(f"{len(E[i:i + 100])} beginbfchar\n" + "\n".join(E[i:i + 100]) + "\nendbfchar" for i in range(0, len(E), 100))
+            D.update_stream(u, ("/CIDInit /ProcSet findresource begin\n12 dict begin\nbegincmap\n/CMapName /Majalla def\n/CMapType 2 def\n"
+                                "1 begincodespacerange\n<0000> <FFFF>\nendcodespacerange\n" + body + "\nendcmap\nend\nend").encode())
+            done = True
+    pymupdf.TOOLS.store_shrink(100)
+    return done
 
 
 def read(path, ocr=None):
@@ -241,6 +316,18 @@ def read(path, ocr=None):
         D = pymupdf.open(path)
     except Exception:
         return "bad", [], 0
+    if majalla(D):
+        with tempfile.TemporaryDirectory() as t:
+            D.save(t + "/f.pdf")
+            D.close()
+            return read_pdf(t + "/f.pdf", path, ocr)
+    return read_pdf(path, path, ocr)
+
+
+def read_pdf(path, src, ocr):
+    import import_pdf
+    import pymupdf
+    D = pymupdf.open(path)
     n = len(D)
     raw = "\n".join(p.get_text() for p in D)
     if len(re.findall(r"[\u0621-\u064A\ufb50-\ufeff]", raw)) < 100 * n:
@@ -260,7 +347,7 @@ def read(path, ocr=None):
         if best is None or s < best[0] - .004:
             best = (s, c)
     if best[0] > GOOD and ocr:
-        c, sure = reconcile(path, ocr, n)
+        c, sure = reconcile(src, ocr, n)
         if score("\n".join(c)) <= (GOOD if sure < .9 else .08) and sure >= SURE:
             return "text", paras(c), n
     return ("text", paras(best[1]), n) if best[0] <= GOOD else ("scan", [], n)
@@ -291,6 +378,9 @@ def job(a):
             r["files"].append({**x, "text": f["text"], "n": 0})
             continue
         mode, text, x["n"] = read(f["path"], ocr)
+        if key == "gstc":  # المدونات قرارات في خصومات: يُحجب ما فات الأمانة حجبه من أرقام الهويات والجوالات
+            import precedents
+            text = [GNAME.sub(lambda m: m[1] + "(...)", precedents.nums(p)[0]) for p in text]
         if mode == "text" and x["n"] and glued(text) > GLUED:  # النص مقروء لكن أرقامه مزاحة: تُعرض الصور ويبقى النص للبحث
             x["ocr"] = text
             if x["n"] <= MAXIMG:

@@ -58,12 +58,17 @@ def is_mark(t):
 def page_lines(pg, small=0.8, thr=0.15, thr2=0.4, ys=None):
     """يعيد بناء الأسطر من مواضع الحروف في الصفحة (لا من ترتيب طبقة النص الذي يفسده الضبط والمحاذاة)،
     ويُسقط الحروف الأصغر من 80% من الحجم الغالب (الحواشي وأرقام الإحالة إليها)."""
-    chars = []
+    chars, seen = [], set()  # seen: خط Lotus في مدونات 2025 مرسوم مرتين في الموضع نفسه (تثخين)
     for b in pg.get_text("rawdict")["blocks"]:
         for l in b.get("lines", []):
             for sp in l["spans"]:
                 pb = None
                 for c in sp["chars"]:
+                    if c["c"].strip():
+                        k = (c["c"], *(round(v, 1) for v in c["bbox"]))
+                        if k in seen:
+                            continue
+                        seen.add(k)
                     t = (*c["bbox"], GLYPH_FIX.get(c["c"], c["c"]), round(sp["size"], 1), (sp.get("color"), sp.get("font")))
                     if STREAM_MARKS and is_mark(c["c"]) and pb is not None:
                         t = t + (pb,)  # الحرف السابق في طبقة النص: حامل الحركة منطقيًا
