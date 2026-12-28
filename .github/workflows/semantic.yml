@@ -29,7 +29,7 @@ jobs:
     if: github.event_name != 'pull_request'
     needs: test
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 180
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       PYTHONHASHSEED: "0"
@@ -80,3 +80,32 @@ jobs:
         run: |
           sleep 15
           curl -s -G "$URL/q" -A altalhi-check --data-urlencode "q=الفصل التعسفي" -H 'Origin: https://arablawyers.xyz' | python -c "import json,sys;d=json.load(sys.stdin);[print(x['sc'],x['t'],x['a']) for x in d['l']];[print(x['sc'],x['t'][:80]) for x in d['d']]" | tee -a "$GITHUB_STEP_SUMMARY"
+      # أسباب الأحكام (search/reasons، للمساعد): لا يُعاد حسابها ولا نشرها ما لم تتغير نصوصها أو شيفرتها
+      - name: Export rulings' reasons
+        id: reasons
+        run: |
+          python tools/semantic.py export reasons
+          echo "key=$(cat .sem/reasons.jsonl tools/semantic.py search/lib.js search/index.js search/reasons/worker.js search/reasons/wrangler.toml | sha256sum | cut -c1-16)" >> "$GITHUB_OUTPUT"
+      - name: Restore reasons' vectors
+        id: had
+        uses: actions/cache/restore@v4
+        with:
+          path: .sem/cache-reasons
+          key: reasons-bge-m3-${{ steps.reasons.outputs.key }}
+          restore-keys: reasons-bge-m3-
+      - if: steps.had.outputs.cache-hit != 'true'
+        run: python tools/semantic.py embed "$URL" "$EMBED_KEY" reasons && python tools/semantic.py pack reasons
+      - name: Deploy reasons
+        if: steps.had.outputs.cache-hit != 'true'
+        working-directory: search
+        run: |
+          npx wrangler deploy --config reasons/wrangler.toml
+          sleep 15
+          curl -sf -G "https://altalhi-reasons.arablawyers-com.workers.dev/r" --data-urlencode "q=تخفيض الشرط الجزائي لأنه مبالغ فيه" | python -c "import json,sys;d=json.load(sys.stdin);assert d;[print(x['sc'],x['t'][:90]) for x in d[:8]]" | tee -a "$GITHUB_STEP_SUMMARY"
+      # بعد النشر، فإخفاقه يعيد المحاولة في التشغيل التالي بالمتجهات نفسها
+      - name: Save reasons' vectors
+        if: steps.had.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: .sem/cache-reasons
+          key: reasons-bge-m3-${{ steps.reasons.outputs.key }}
