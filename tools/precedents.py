@@ -258,17 +258,19 @@ def li(it, c):
         lvl = "قرار " + ("الهيئة الدائمة" if "الدائمة" in court else "المحكمة العليا")
     else:
         lvl = "حكم ابتدائي" if it.get("level") == "first-final" else "حكم صدر فيه استئناف"
+    f = it.get("fate") or (("q", "صدر فيه حكم استئناف، فراجع منطوقه") if it.get("appeal") else ("-", "لا نعلم باستئناف") if lvl == "حكم ابتدائي" else ("", ""))
+    fb = f' <span class="hks {f[0] if f[0] != "-" else "u"}">{E(f[1])}</span>' if f[0] else ""
     # نتيجة الاستئناف تُذكر إن قُرئت من منطوقه (content/moj-full)، وإلا نُبّه القارئ إلى مراجعتها
     apn = ""
     if it.get("appeal"):
         ap = it["appeal"]
         ref = "، ".join(filter(None, [f"رقمه {ap['no']}" if ap.get("no") and ap["no"] != it.get("no") else "", f"تاريخه {hdate(ap['hd'])}" if ap.get("hd") else ""]))
         src = "والاستناد إلى المادة ورد في أسباب حكم الاستئناف. " if c.get("part") == "a" else ""
-        apn = f'<p class="pap"><b>صدر في القضية حكم استئناف{" (" + E(ref) + ")" if ref else ""}.</b> {src}{"نتيجته: " + E(ap["r"]) + " (قراءة آلية لمنطوقه)." if ap.get("r") else "راجع نتيجته في النص الكامل قبل الاحتجاج بالحكم."}</p>'
+        apn = f'<p class="pap"><b>صدر في القضية حكم استئناف{" (" + E(ref) + ")" if ref else ""}.</b> {src}{"نتيجته: " + E(ap["r"]) + " (قراءة آلية لمنطوقه)." if ap.get("r") else "راجع نتيجته في النص الكامل قبل الاحتجاج بالحكم."}{f" ومما جاء في أسبابه: \"{E(it["why"])}\"" if it.get("why") else ""}</p>'
     via = ' <span class="pv" title="ذكرت المحكمة النظام صراحة قبلها ثم أحالت إليه بعبارة «النظام ذاته»">بإحالة «النظام ذاته»</span>' if c.get("via") == "r" else ""
     op = f'<p class="pop"><b>المنطوق:</b> {E(it["op"])}</p>' if it.get("op") else ""
     return (f'<li class="pc"><div class="prh"><span class="prt">{lvl}</span> <b>{E(it.get("court") or "")}{(" – " + E(it["city"])) if it.get("city") else ""}</b>'
-            f' · رقم {E(it.get("no") or "")} · {E(hdate(it.get("date") or ""))}{via}</div>'
+            f' · رقم {E(it.get("no") or "")} · {E(hdate(it.get("date") or ""))}{fb}{via}</div>'
             f'<blockquote>«{E(c["ex"])}»</blockquote>{op}{apn}'
             + (f'<a class="psrc" href="{url(it)}">اقرأ نص الحكم كاملًا ←</a></li>' if it.get("k") else f'<a class="psrc" href="{E(url(it))}" rel="nofollow noopener" target="_blank">نص الحكم كاملًا في {SRC_NAME} ↗</a></li>'))
 
@@ -329,6 +331,8 @@ def samples(items, n, least=10):
         if not it.get("k"):
             continue
         ap = (it.get("appeal") or {}).get("r")
+        if ap and ap.startswith(("قرار في", "عدول", "عدم قبول التماس")):
+            continue  # قرار لاحق لا يدل على مصير الحكم
         keys = ["استئناف: " + ap] if ap else [] if it.get("appeal") else [outcome(it)]
         for x in keys:
             if x and not x.startswith("منطوق"):

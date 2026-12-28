@@ -252,6 +252,46 @@ def consolidate(x, lid=None):
     return {"state": "repealed", "cur": "", "events": r["events"] + [(note[0], note[0], "repeal")], "by": note[1:]} if note else r
 
 
+_KIND = r"(?:ال)?(?:مرسوم|أمر|امر) (?:ال)?(?:ملكي|سامي)|قرار(?: [ء-ي]+){0,8}?"
+TOOL = re.compile(r"(?:(?:بموجب|بمقتضى|صدر|وفق[ًا]*|بناء[ً]? على)\s+|(?<!الصادر )(?<!الصادرة )(?<![ء-ي])ب)(" + _KIND + r")\s*(?:(?:ذي )?(?:ال)?رقم\s*[:：]?\s*\(?|\()\s*([^()،؛:\n]{1,22}?)\s*\)?\s*(?:و|في |ب)?\s*(?:ال)?(?:تاريخ|بتاريخ)\s*[:：]?\s*\(?\s*(\d{1,4}\s*/\s*\d{1,2}\s*/\s*\d{1,4})\s*(هـ|م(?![ء-ي]))?")
+PUB = re.compile(r"بموجب (قرار(?: [ء-ي]+){0,10}?) (المنشور في أم القرى)(?: بتاريخ (\d{4})/(\d\d?)/(\d\d?)م)?")
+VIA = re.compile(r"بالمادة \((\d+)\) من (نظام(?: [ء-ي]+){1,6}?)(?=[:،.\"]|$)")
+
+
+def _tool(ev):
+    """أداة التعديل وتاريخها من سطر الحاشية نفسه: «المرسوم الملكي رقم (م/93) وتاريخ 1441/8/15هـ». فراغ إذا لم تُقرأ، فلا تُكمل من عندنا."""
+    h = re.sub("[\u064B-\u0652]", "", ev[0].translate(NUM_AR)).replace("ملكى", "ملكي")
+    h = re.split(r"[\"“”«]", h)[0] if ev[2] == "repeal" else re.sub(r"[\"“”«][^\"“”»]*(?:[\"“”»]|$)", " ", h)
+    v = VIA.search(h)
+    if v:
+        return f"المادة ({v[1]}) من {v[2]}"
+    m = TOOL.search(h)
+    if m:
+        k = m[1] if m[1].startswith(("ال", "قرار")) else re.sub(r"(^| )", r"\1ال", m[1])
+        y = [p.strip() for p in m[3].split("/")]
+        d = "/".join(y if len(y[0]) == 4 else y[::-1])
+        return f"{k} رقم ({re.sub(r' */ *', '/', m[2].strip())}) وتاريخ {d}" + (m[4] or ("هـ" if re.match("1[34]", d) else "م"))
+    m = PUB.search(h)
+    return f"{m[1]} {m[2]}" + (f" بتاريخ {m[3]}/{m[4]}/{m[5]}م" if m[3] else "") if m else ""
+
+
+def status(cs):
+    """(الرمز، الجملة) لحالة المادة تُعرض فوق نصها: x ملغاة، p معدلة أو مضافة. وفراغ لما لم يتغير."""
+    if cs["state"] not in ("merged", "repealed", "unmerged"):
+        return ("", "")
+    if cs.get("gone"):
+        return ("p", cs["gone"])
+    evs = cs.get("events") or [("", "", "")]
+    if cs["state"] == "repealed":
+        t = _tool(next((e for e in reversed(evs) if e[2] == "repeal"), evs[-1]))
+        return ("x", "أُلغيت هذه المادة" + (f" بموجب {t}" if t else "، وأداة الإلغاء في حاشيتها"))
+    t = _tool(evs[-1])
+    if all(e[2] == "add" for e in evs):
+        return ("p", "أُضيفت هذه المادة" + (f" بموجب {t}" if t else " بعد صدور النظام"))
+    p = next(filter(None, map(_tool, reversed(evs[:-1]))), "")
+    return ("p", "عُدّلت هذه المادة" + (f"، وآخر تعديل عليها بموجب {t}" if t else f"، ومن أدوات تعديلها {p}" if p else ""))
+
+
 def _consolidate(x, lid=None):
     """يرجع dict: state (orig|merged|repealed|unmerged|info)، وcur (النص الساري)، وevents [(سطر الأداة، النص كاملًا، النوع)]."""
     amend = x.get("amendAr") or ""

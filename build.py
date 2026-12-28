@@ -12,7 +12,7 @@ import markdown
 import yaml
 import sys as _sys
 _sys.path.insert(0, str(Path(__file__).resolve().parent / "tools"))
-from consolidate import consolidate, notes_of  # noqa: E402
+from consolidate import consolidate, notes_of, status as art_status  # noqa: E402
 import legal_links as LLK  # noqa: E402
 import project_links as PLK  # noqa: E402
 
@@ -644,6 +644,12 @@ def ll_ref(kind, i):
         return enc("/saudi-laws/" + LL.laws[i]["slug"]), law_title(LL.laws[i]["titleAr"])
     d = LL.orders[i]
     return f"/orders/{i}", (d["type"] + (f" رقم {d['number']}" if i in LL.okey else "") + ": " + d["title"])
+
+
+def astat(cs, skip=False):
+    """سطر بارز فوق نص المادة: أُلغيت أو عُدّلت، وبأي أداة ومتى، كما في حاشيتها (tools/consolidate.py)."""
+    k, t = ("", "") if skip else art_status(cs)
+    return f'<p class="astat {k}">{E(t)}.</p>' if k else ""
 
 
 def amend_source(cs, later=None):
@@ -2071,7 +2077,8 @@ def main():
                     f'<section class="ap" data-k="{k}"><h{min(hl + 1, 6)} class="apt">{lab}{f" <span>{c}</span>" if c else ""}</h{min(hl + 1, 6)}><div class="apb">{h}</div></section>'
                     for k, lab, c, h in panels) + "</div>"
             gcls = " gated" if (AUTH_GATE == "full" or (AUTH_GATE == "partial" and ai >= AUTH_FREE)) else ""
-            out.append(f'<section class="law-art{gcls}" id="{aid}"{mlink}><div class="ahd">{chips_html}<h{hl} class="ah"><a href="#{aid}">{alab}</a>{t}{badge}</h{hl}></div>'
+            ast = astat(cs, bool(x.get("dup")))
+            out.append(f'<section class="law-art{gcls}" id="{aid}"{mlink}><div class="ahd">{chips_html}<h{hl} class="ah"><a href="#{aid}">{alab}</a>{t}{badge}</h{hl}></div>{ast}'
                        f'<div class="abody">{body_html}</div>{notes}{rel_html}</section>')
         L2, consol_banner = L, ""
         if nmerged or nunmerged:
@@ -3689,8 +3696,10 @@ fetch('/search-index.json').then(function(r){return r.json();}).then(function(d)
             cs = consolidate(x, L["id"]) if L.get("importedFrom") == "boe" or x.get("amendAr") else {"state": "orig"}
             cur = cs["cur"] if cs["state"] == "merged" else (cs.get("gone") or "أُلغيت هذه المادة") + "." if cs["state"] == "repealed" else x["contentAr"]
             amd = ""
+            if cs["state"] == "repealed" and (x.get("contentAr") or "").strip():
+                amd = f'<details class="notes"><summary>نص المادة الأصلي قبل إلغائها</summary><p>{para(x["contentAr"])}</p></details>'
             if cs["state"] in ("merged", "repealed"):
-                amd = f'<p class="note">النص بعد دمج {'التعديلات التي أوردتها هيئة الخبراء' if L.get("importedFrom") == "boe" else 'التعديلات المنشورة رسميًا'} (صيغة موحدة غير رسمية)، ونصوص التعديلات في <a href="{enc(lawp)}#a{n}">صفحة النظام</a>.</p>' + amend_source(cs, x.get("amendLaterSrc"))
+                amd += f'<p class="note">النص بعد دمج {'التعديلات التي أوردتها هيئة الخبراء' if L.get("importedFrom") == "boe" else 'التعديلات المنشورة رسميًا'} (صيغة موحدة غير رسمية)، ونصوص التعديلات في <a href="{enc(lawp)}#a{n}">صفحة النظام</a>.</p>' + amend_source(cs, x.get("amendLaterSrc"))
             elif cs["state"] == "unmerged":
                 amd = f'<div class="notes amend"><b>تعديل لم يُدمج في النص أعلاه (كما نُشر رسميًا):</b><br>{para(notes_of(x))}</div>'
             if cs["state"] != "unmerged" and cs.get("pend"):
@@ -3712,7 +3721,7 @@ fetch('/search-index.json').then(function(r){return r.json();}).then(function(d)
             cr, crld = crumbs([("الرئيسية", "/"), ("الأنظمة السعودية", "/saudi-laws/"), (ltitle, lawp), (f"المادة ({n})", None)])
             body = f"""{cr}<h1>المادة ({n}) من {E(short)}</h1>
 <p class="lead">نص المادة ({n}) من {E(ltitle)} كما في مكتبة الأنظمة{"، مع روابط ما يشرحها في الموقع" if refl else ""}{("، " + PREC.count_phrase(len(lprec[n]))) if lprec.get(n) else ""}.</p>
-<section class="law-art madda"><h2 class="ah">نص المادة ({n}){t}</h2><p>{para(cur)}</p>{amd}</section>
+<section class="law-art madda"><h2 class="ah">نص المادة ({n}){t}</h2>{astat(cs)}{"" if cs["state"] == "repealed" and not cs.get("gone") else f"<p>{para(cur)}</p>"}{amd}</section>
 {notes}
 {prech}
 {f'<h2>تشرحها على الموقع</h2><ul class="mref">{refl}</ul>' if refl else ""}
