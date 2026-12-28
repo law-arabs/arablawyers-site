@@ -27,6 +27,12 @@ const near = async (q, l, d) => {
   if (r && !r.ok) await r.body?.cancel();
   return r?.ok ? r.json() : null;
 };
+let REASONS = null; // أسباب الأحكام من عامل search/reasons
+const reasons = async (q, k) => {
+  const r = await REASONS.fetch(`https://reasons/r?k=${k}&q=${encodeURIComponent(q)}`);
+  if (!r.ok) await r.body?.cancel();
+  return r.ok ? r.json() : null;
+};
 const library = new Library(file("json"), file("text"), SITE, near);
 
 const plainResult = (status, message) => ({ status, message, personal: false, title: "", sections: [], gaps: [], sources: [], tools: [], dropped: 0 });
@@ -45,7 +51,9 @@ export default {
     const path = new URL(request.url).pathname;
     if (request.method !== "POST" || (path !== "/v1/run" && path !== "/v1/me")) return fail(h, 404, "غير موجود");
     if (!ORIGINS.has(origin)) return fail(h, 403, "الطلب من غير الموقع");
-    SEARCH = (CFG.semantic && env.SEARCH) || null; // semantic: مغلق حتى يشمله تقويم الأثر
+    // semantic: مغلق حتى يشمله تقويم الأثر
+    SEARCH = (CFG.semantic && env.SEARCH) || null; REASONS = (CFG.semantic && env.REASONS) || null;
+    library.reasons = REASONS ? reasons : null;
     if (!env.ANTHROPIC_API_KEY) return fail(h, 503, "المساعد غير مفعّل بعد");
 
     const user = await verifyUser(request.headers.get("Authorization"), AUTH.firebase.projectId);

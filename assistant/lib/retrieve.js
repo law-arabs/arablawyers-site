@@ -77,8 +77,10 @@ export function bareLaw(laws, tail) {
 
 export class Library {
   /** get(path) يعيد JSON أو null، وtext(path) يعيد نصًا أو "" */
-  constructor(get, text, site, near) {
+  constructor(get, text, site, near, reasons) {
     this.site = site; this.text = text;
+    /** reasons(نص، عدد) يعيد أقرب الأحكام بأقرب مقطع من أسبابها (search/reasons/worker.js). وبدونه لا يُعمل best */
+    this.reasons = reasons;
     /** near(نص، عدد المواد، عدد الوثائق) يعيد نتائج البحث بالمعنى {l, d} (search/worker.js). وبدونه يبقى البحث باللفظ وحده */
     this.near = near || (async () => null);
     this.get = get;
@@ -141,7 +143,7 @@ export class Library {
   }
 
   /** مسائل المستند: لكل مسألة بحثها، ثم تُضم النتائج بلا تكرار، ومعها أحكام طبّقت مواد المسألة نفسها أو وافقت واقعتها. */
-  async issues(list, base, { laws = 5, others = 1, max = 34, cases = 8 } = {}) {
+  async issues(list, base, { laws = 5, others = 1, max = 34, cases = 8, grade } = {}) {
     const direct = base ? await this.named(base.question) : []; // المسمى برقمه لا يخضع لحصة ولا لترتيب
     const all = await Promise.all([base && { x: { t: base.question, terms: base.terms }, got: await this.retrieve(base, { laws: 8, judgments: 4, others: 2 }) }, ...list.slice(0, 6).map(async (x) => {
       const got = await this.retrieve({ question: x.t, terms: x.terms, laws: x.laws }, { laws, judgments: 10, others });
@@ -165,8 +167,37 @@ export class Library {
         return { s, v: 0.3 * said(F, words) + share(W, T) + 0.7 * share(topic, T) + (done.has(s.url) ? 0.25 : 0) - (s.past ? 0.2 : 0) };
       }).filter((r) => r.v >= min).sort((a, b) => b.v - a.v).map((r) => r.s);
     };
+    // ومع البحث في أسباب الأحكام يقرؤها النموذج ويقدّر صلتها، وإلا فالترتيب باللفظ
+    const rulings = await Promise.all(all.map(async (l) => {
+      const old = rank(l, "judgment", 0.75), x = l.x?.t && { t: l.x.t, terms: l.x.terms };
+      return (grade && this.reasons && x && (await this.best(x, old.length ? old : l.got.filter((s) => s.kind === "judgment"), grade, cases))) || old;
+    }));
     const arts = turn(all.map((l) => l.got.filter((s) => s.kind === "article" || s.kind === "absent")), max);
-    return [...direct, ...arts, ...turn(all.map((l) => rank(l, "judgment", 0.75)), cases), ...turn(all.map((l) => rank(l, "other", 1)), 4)].map((s, i) => ({ ...s, id: `S${i + 1}` }));
+    return [...direct, ...arts, ...turn(rulings, cases), ...turn(all.map((l) => rank(l, "other", 1)), 4)].map((s, i) => ({ ...s, id: `S${i + 1}` }));
+  }
+
+  /**
+   * أقرب k أحكام إلى المسألة: ما وُجد باللفظ (have) وما وافق المعنى من أسباب الأحكام، يقرأ النموذج موضع كل منها ويقدّره (grade).
+   * grade(مسألة، [مقتطف]) يعيد درجات 0–3 بترتيب المقتطفات. وnull إن تعذر البحث أو التقدير، فيبقى الترتيب السابق.
+   */
+  async best({ t, terms = [] }, have, grade, k) {
+    const market = /سوق مالي|السوق المالي|أوراق مالي|الأوراق المالي/.test([t, ...terms].join(" "));
+    const got = await Promise.all([t, terms.slice(0, 4).join("، ")].filter(Boolean).map((q) => this.reasons(q.slice(0, 600), 24).catch(() => null)));
+    if (!got.some((l) => l?.length)) return null;
+    const words = [...new Set([t, ...terms].flatMap((x) => tokens(x)).filter((w) => !ASK.has(w)).map(root))], seen = new Set(), list = [];
+    for (const s of have.slice(0, 6)) if (!seen.has(s.url)) { seen.add(s.url); list.push({ s, part: s.text.length > PART ? passage(s.text, words, PART)?.text || s.text.slice(0, PART) : s.text }); }
+    const add = [];
+    for (let i = 0; i < 24 && add.length < 12; i++) for (const l of got) {
+      const x = l?.[i], url = x && this.site + x.u;
+      if (x && !seen.has(url) && add.length < 12 && (market || !x.u.startsWith("/crsd/"))) { seen.add(url); add.push({ x, url }); }
+    }
+    list.push(...(await Promise.all(add.map(async ({ x, url }) => {
+      const text = await this.text(x.p).catch(() => "");
+      return text ? { s: clip({ kind: "judgment", title: x.t, sub: x.s, text, url, ...(x.u.startsWith("/ahkam/") && { past: true }) }, 3500, words, x), part: text.slice(x.a, x.a + Math.min(x.n, PART)) } : null;
+    }))).filter(Boolean));
+    const g = await grade(t, list.map((c) => `${c.s.title}\n${c.part}`)).catch(() => null);
+    if (!g) return null;
+    return list.map((c, i) => ({ s: c.s, v: Number(g[i]) || 0 })).filter((c) => c.v >= 2).sort((a, b) => b.v - a.v || (a.s.past ? 1 : 0) - (b.s.past ? 1 : 0)).slice(0, k).map((c) => c.s);
   }
 
   async meaning(plan, nj, no) {
@@ -256,10 +287,11 @@ export class Library {
   }
 
   /** مواد رشحها النموذج بأرقامها: الرقم قد يخطئ، فلا يُقبل منها إلا الموجود النافذ الذي يشترك نصه مع السؤال في لفظين فأكثر. */
-  async suggested(list, plan, have, k = 5) {
+  async suggested(list, plan, have, k = 5, look = 6) {
     const W = new Set([plan.question, ...(plan.terms || []), ...(plan.issues || []).flatMap((x) => [x?.t, ...(x?.terms || [])])].flatMap((t) => tokens(t || "")).filter((w) => !ASK.has(w)).map(root)), seen = new Set(have.map(twin));
-    const got = await this.named(list.slice(0, 6).join("\n"));
-    return got.filter((x) => x.kind === "article" && x.validity.state !== "repealed" && !seen.has(twin(x)) && seen.add(twin(x)) && new Set(roots(x.text).filter((w) => W.has(w))).size >= 2).slice(0, k).map((x) => clip(x, 5000));
+    const got = await this.named(list.slice(0, look).join("\n"));
+    const ok = got.filter((x) => x.kind === "article" && x.validity.state !== "repealed" && !seen.has(twin(x)) && seen.add(twin(x))).map((x) => ({ x, v: new Set(roots(x.text).filter((w) => W.has(w))).size })).filter((r) => r.v >= 2);
+    return (ok.length > k ? ok.sort((a, b) => b.v - a.v) : ok).slice(0, k).map((r) => clip(r.x, 5000));
   }
 
   /** المواد المسماة برقمها ونظامها في السؤال. فإن لم توجد مادة بالرقم عاد بيان بذلك حتى لا يُخترع نصها. */
@@ -433,9 +465,10 @@ function rerank(s, text, idfs) {
 }
 /** مقتطف الحكم الطويل: أوله (الموضوع والأسانيد)، ثم ما حول آخر عبارة نطق بالحكم، فلا يصل إلى النموذج كلام الخصوم دون التسبيب والمنطوق. */
 export const GAP = "\n[حُذف هنا جزء من نص الحكم]\n";
-export function ruling(text, max, words = []) {
+export function ruling(text, max, words = [], hit = null) {
   // ألفاظ المسألة إن عُرفت: يُضم موضعها من التسبيب، فقد تكون العلة بعيدة عن المنطوق
-  const spot = words.length ? passage(text, words, Math.floor(max * 0.4)) : null;
+  // وhit موضع عُرف بالبحث في الأسباب {a، n}: هو أولى مما دلت عليه الألفاظ
+  const size = Math.floor(max * 0.4), spot = hit ? { from: hit.a, text: text.slice(hit.a, hit.a + Math.min(hit.n, size)) } : words.length ? passage(text, words, size) : null;
   if (spot) {
     const rest = ruling(text, max - spot.text.length), at = rest.indexOf(GAP), cut = at < 0 ? rest.length : at;
     const tail = rest.slice(cut + GAP.length), end = text.indexOf(tail);
@@ -469,11 +502,13 @@ function passage(text, words, size) {
   const a = text.lastIndexOf(" ", Math.max(0, from - Math.floor(size * 0.15))) + 1, b = text.lastIndexOf(" ", a + size);
   return { from: a, text: text.slice(a, b > a ? b : a + size) };
 }
+/** طول المقتطف الذي يُقدَّر به الحكم (Library.best) */
+const PART = 750;
 /** المادة نفسها في «النظام» وفي «النظام ولائحته» مصدر واحد */
 const FAMILY = / و(?:(?:لائحته|لوائحه)(?: التنفيذية)?|أدلته الإجرائية)$/;
 const twin = (x) => (x.kind === "article" ? x.law.replace(FAMILY, "") + "|" + x.article : x.url || x.title);
 /** النص بالحد الذي يصل إلى النموذج، مع بيان أنه مقتطع */
-const clip = (x, max = x.kind === "judgment" ? 3500 : 5200, words = []) => (x.text.length > max ? { ...x, text: x.kind === "judgment" ? ruling(x.text, max, words) : x.text.slice(0, max), truncated: true } : x);
+const clip = (x, max = x.kind === "judgment" ? 3500 : 5200, words = [], at = null) => (x.text.length > max ? { ...x, text: x.kind === "judgment" ? ruling(x.text, max, words, at) : x.text.slice(0, max), truncated: true } : x);
 /** أول k نتيجة بعد حذف الضعيف (دون minShare من أعلى نتيجة في مجموعتها) والمكرر (وثيقتان في المكتبة لنص واحد). */
 function cut(list, k, max, minCover = 0, minShare = 0, words = []) {
   const sets = [], out = [], top = list[0]?.score || 0;
