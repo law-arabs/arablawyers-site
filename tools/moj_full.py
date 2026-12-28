@@ -4,6 +4,7 @@
 الجمع: tools/moj_full.js في متصفح المالك. ثم:
   python3 tools/moj_full.py import <ملفات الناتج...>   يحجب الأسماء، ويستخرج المواد والنتيجة، ويدمج (المفتاح معرّف الحكم في البوابة)
   python3 tools/moj_full.py redo                       يعيد استخراج المواد والنتيجة على المحفوظ بعد تعديل القواعد
+  python3 tools/moj_full.py nums                       يحجب أرقام الهويات والجوالات وحدها في المحفوظ
   python3 tools/moj_full.py stats
 
 السند: سياسة البيانات المفتوحة للوزارة تشمل «الأحكام والسوابق القضائية»، بشرط ذكر الوزارة وعدم التعديل. فلا يُغيَّر النص إلا بالحجب،
@@ -227,7 +228,7 @@ def mask(t):
         k = _grab(tail, 2)
         n += 1
         return "(...)" + (" " + " ".join(tail[k:]) if tail[k:] else "")
-    t = untail(unsign(t))
+    t, n = P.nums(untail(unsign(t)))
     t2 = P.IDN.sub(r"\1(...)", t)
     t2 = CHAIN.sub(chain, t2)
     # ما لم يُحجب بعد صفة لا يستهلك ما يليها: «وكيلة عن المدعى عليه فلان»
@@ -445,6 +446,16 @@ def redo(r):
     return derive(r)
 
 
+def renum(r):
+    """حجب أرقام الهويات والجوالات وحدها في المحفوظ (آمن للتكرار)."""
+    for x in (r, r.get("a") or {}):
+        if x:
+            x["t"], k = P.nums(x["t"])
+            r["m"] += k
+            r["_"] = r.get("_", 0) + k
+    return derive(r) if r.pop("_") else r
+
+
 def derive(r):
     up = len(r["t"].strip()) < 60 and bool(r.get("a")) and len(r["a"]["t"].strip()) >= 60
     if up:  # نشرت البوابة حكم الاستئناف وحده: يصير هو النص، ولا يُوصف بأنه ابتدائي
@@ -534,6 +545,9 @@ if __name__ == "__main__":
                 have[r["id"]] = r
         save(have.values())
         print("وصل", len(raw), "والمجموع", len(have))
+    elif a[:1] == ["nums"]:
+        with Pool() as pool:
+            save(pool.map(renum, list(load()), 200))
     elif a[:1] == ["redo"]:
         with Pool() as pool:
             save(pool.map(redo, list(load()), 100))

@@ -19,6 +19,7 @@ OUT = ROOT / "content" / "pdf-text"
 CACHE = Path("/tmp/pdf-cache")
 sys.path.insert(0, str(ROOT / "tools"))
 import lawsearch as LS  # noqa: E402
+from precedents import nums  # noqa: E402
 
 _VOCAB = None
 
@@ -121,7 +122,7 @@ def run(kind, force=False):
         if f.exists() and not force:
             continue
         try:
-            ps = (glyph_pages if kind == "bfc" else pages)(fetch(url))
+            ps = [nums(x)[0] for x in (glyph_pages if kind == "bfc" else pages)(fetch(url))]
         except Exception as e:
             print("تعذر:", url, e); fail += 1
             continue
