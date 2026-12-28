@@ -476,6 +476,106 @@ def cites(t, a, date, part):
     return list(out.values())
 
 
+# ---------- مواد اللوائح التنفيذية ----------
+_REGS = None
+
+
+def regs():
+    """اللوائح التي تُربط موادها بالأحكام (content/regs-cited.json): [(الاسم، ملفها، أعلى مادة، أول تاريخ، صيغة اسمها، نظامها)]."""
+    global _REGS
+    if _REGS is None:
+        d = json.loads((ROOT / "content/regs-cited.json").read_text(encoding="utf-8"))
+        _REGS = [(k, v["slug"], v["max"], v["minDate"], re.compile(v["re"]), v.get("law")) for k, v in d.items() if k != "_"]
+    return _REGS
+
+
+# «المادة (90) من اللائحة …»: لا يُقبل بين الرقم و«من» ذكر مادة أخرى ولا إحالة أخرى
+RCITE = re.compile(r"(?:الماد[ةه]ّ?|المواد|المادتين|المادتان|للماد[ةه]|بالماد[ةه]|للمادتين|بالمادتين|والماد[ةه]|المادَّة)\s*(?:رقم\s*)?((?:(?!\sمن\s|الماد)[^.؛:\n]){1,70}?)\s*من\s+(?=((?:ال)?(?:لائح[ةه]|لوائح|لائحته|لوائحه)(?![ء-ي])[^\n؛:]{0,75}|(?:ذات|نفس) اللائح[ةه]))")
+SAME = re.compile(r"(?:ذات|نفس) اللائح[ةه]|اللائح[ةه](?: التنفيذي[ةه])? (?:ذاتها|نفسها|المذكور[ةه]|المشار|آنف[ةه]|السالف[ةه]|سالف[ةه])")
+OWN = re.compile(r"لائحته|لوائحه|(?:ال)?لائح[ةه](?: التنفيذي[ةه])? (?:لذات|لنفس|ذات|للنظام|النظام(?! ال?[ء-ي]+ي[ةه]?))")
+NAMED_LAW = re.compile(r"نظام(?: [ء-ي]+){1,3}")
+
+
+def regcites(t, a, date, part):
+    """مواد اللوائح التي ذكرتها المحكمة: باسمها، أو بإحالة إلى لائحة أو نظام سُمّي قبلها مباشرة. وما لم تُعرف لائحته يُترك."""
+    out = {}
+    if "لائح" not in t and "لوائح" not in t:
+        return []
+    for m in RCITE.finditer(t, a):
+        grp, tgt = m.group(1), m.group(2)
+        reg, how = next((R for R in regs() if R[4].match(tgt)), None), "x"
+        if not reg:
+            how = "r"
+            near = t[max(a, m.start() - 900):m.start()]
+            if SAME.match(tgt):  # آخر لائحة سُميت قبلها
+                hits = [(x.start(), R) for R in regs() for x in R[4].finditer(near)]
+                other = [x.start() for x in re.finditer(r"لائح[ةه] (?:التنفيذي[ةه] )?(?:ل|نظام)|لوائح", near)]
+                if hits and max(h[0] for h in hits) >= max(other, default=-1):
+                    reg = max(hits, key=lambda h: h[0])[1]
+            elif OWN.match(tgt):  # «لائحته التنفيذية» بعد تسمية النظام
+                laws = [re.sub("ه(?= |$)", "ة", x.group(0)) for x in NAMED_LAW.finditer(t[max(a, m.start() - 400):m.start()])]
+                reg = next((R for R in regs() if laws and R[5] and laws[-1].startswith(R[5])), None)
+        if not reg or date < reg[3] or re.search(r"فقر[ةه]", grp):
+            continue
+        g = re.sub(r"(\d+)\s*/\s*(\d+)", lambda x: P._slash(int(x.group(1)), int(x.group(2))), grp.translate(P.AR))
+        nums = [int(x) for x in re.findall(r"\d+", g)]
+        if not nums:
+            o = P.ordinal(grp)
+            nums = [o] if o else []
+        for n in nums:
+            if 1 <= n <= reg[2] and (reg[1], n) not in out:
+                out[(reg[1], n)] = [reg[1], n, how, part, *span(t, m)]
+    return list(out.values())
+
+
+def span(t, m):
+    """موضع المقتطف حول الاستناد: من أول الجملة إلى ما بعده بنحو 190 حرفًا في الفقرة نفسها."""
+    b = max(t.rfind(c, 0, m.start()) for c in ("،", ". ", "؛", ":", "\n"))
+    b = b + 1 if m.start() - b < 160 else max(0, t.rfind(" ", 0, max(1, m.start() - 110)))
+    e = min(len(t), m.end() + 190)
+    if e < len(t):
+        e = max(m.end(), t.rfind(" ", m.end(), e))
+    nl = t.find("\n", m.end(), e)
+    return [b, nl if nl > 0 else e]
+
+
+# كلام الخصم المنقول في الأسباب (موكلتي، ندفع، فضيلتكم): لا يُعرض كأنه قول المحكمة. والحد: عبارة ينتقل بها الحكم إلى كلام المحكمة
+PARTY = re.compile(r"موكل(?:ي|نا|تي|تنا)(?![ء-ي])|(?<![ء-ي])[وف]?(?:ندفع|نطلب|نلتمس|نفيد|نوضح|نتمسك|ألتمس|أدفع|أطلب|نرد على|نطعن)(?![ء-ي])|فضيلتكم|أصحاب الفضيلة|دائرتكم الموقرة|سعادتكم")
+COURT = re.compile(r"الأسباب|الاسباب|اهـ|ا\.هـ|(?:ال)?(?:دائرة|محكمة)|أحيلت|رفعت الجلسة|رُفعت|وبسؤال|جرى سؤال|إعادة السؤال|سؤاله|وحيث أجاب|وأجاب|فأجاب|المدعي(?:ة)? (?:يطالب|تطالب)|(?:مبنيًا|مبنياً) على ما يلي")
+INTERP = re.compile(r"مفاد|يستفاد|مؤد[ىي]|يُ?فهم|المراد (?:ب|من)|المقصود|دلت|دلالة|يتبين من|اشترط|المنظم|تفسير|بمفهوم|مفهوم المخالفة|يتضح|لا ينال|(?<![ء-ي])[وفي]*(?:ت|ي)?نطبق|انطباق|مناط|علة|شروط|أركان|لا يسوغ|لا يسلم|تطبيق|يعني|لازم ذلك|يشمل|يدخل في|يخرج")
+TURN = re.compile(r"(?:عن|ناحية|حيث|في|بخصوص) (?:ال)?موضوع|نص الحكم|منطوق|(?<![ء-ي])و?أما |وفيما يتعلق|(?:ولما كان|وبما أن|وحيث إن) (?:وكيل(?:ة)? )?المدع|يهدف|تهدف")
+_NX = re.compile(r"\n|(?:الماد[ةه]|للماد[ةه])\s*(?:رقم\s*)?\(?[ء-ي\d٠-٩]")
+_WS = re.compile(r"[ء-ي]+")
+EAST = str.maketrans("0123456789", "٠١٢٣٤٥٦٧٨٩")
+
+
+def talk(r, c):
+    """(من كلام خصم؟، مقدار كلام المحكمة عن المادة بعد ذكرها، بصمة العبارة التالية لتمييز الصيغ المكررة)."""
+    t = r["a"]["t"] if c[3] == "a" else r["t"]
+    p = t.find("ماد", c[4])
+    p = p if 0 <= p < c[5] else c[4]
+    before, after = re.split(COURT, t[max(0, p - 300):p])[-1], re.split(COURT, t[p + 40:p + 260])[0]
+    q = max(p, t.find("من ", p, p + 90))
+    nx = _NX.search(t, min(len(t), q + 30), min(len(t), p + 750))
+    reg = t[p:max(nx.start(), p + 60)] if nx else t[p:p + 750]
+    z = TURN.search(reg, 40)
+    reg = reg[:z.start()] if z else reg
+    k = str(c[1])
+    n = len(re.findall(rf"الماد[ةه]\s*(?:رقم\s*)?\(?\s*(?:{k}|{k.translate(EAST)})(?![\d٠-٩])", t)) if len(reg) > 200 else 1
+    return (bool(PARTY.search(before) or PARTY.search(after)),
+            min(max(n - 1, 0), 3) + 1.5 * min(len({x[0] for x in INTERP.finditer(reg)}), 4) + min(len(reg) / 300, 2.5),
+            " ".join(_WS.findall(t[q:q + 400])[8:22]))
+
+
+def allcites(r):
+    """المواد المحفوظة في السجل، ومعها مواد اللوائح (تُستخرج عند البناء، فلا يُعاد كتابة المحفوظ)."""
+    c = regcites(r["t"], reasons(r["t"])[0], r["d"], "f")
+    if r.get("a"):
+        have = {(x[0], x[1]) for x in c}
+        c += [x for x in regcites(r["a"]["t"], 0, r["a"]["d"] or r["d"], "a") if (x[0], x[1]) not in have]
+    return r["c"] + c
+
+
 # موضوع النزاع: كلمات الموضوع في الوقائع والأسباب، ولا يُثبت إلا إذا غلب غيره
 TOPICS = [
     ("توريد وبيع بضائع", r"توريد|(?<![ء-ي])بضاع|بضائع|فواتير|مبيعات|(?<![ء-ي])(?:ت|ي|ا)?بيع(?![ء-ي])|(?<![ء-ي])(?:ال)?(?:بيع|مبيع|شراء|ثمن)(?![ء-ي])"), ("مقاولة وإنشاء", r"مقاول|مقاولات|تنفيذ (?:ال)?(?:اعمال|مشروع)|مستخلص|تشطيب|انشاء مبني"),

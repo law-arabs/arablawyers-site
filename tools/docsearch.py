@@ -105,6 +105,7 @@ def collect(root, madda, hukm=None):
     full = hukm.load() if hukm else []
     done = {r["id"] for r in full}
     lt = {L[1]: L[0] for L in hukm.M.lawtable()} if full else {}
+    lt.update({R[1]: R[0] for R in hukm.M.regs()} if full else {})
     for r in full:
         a, sup = r.get("a") or {}, "العليا" in r["o"]
         title = hukm.name(r) + (f" في {r['p']}" if r["p"] else "") + (f" رقم {r['n']}" if r["n"] else "")

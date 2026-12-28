@@ -2,7 +2,7 @@
 name: Search tests
 on:
   pull_request:
-    paths: ["static/dsearch.js", "tools/docsearch.py", "tools/lawsearch.py", "content/search-families.txt", "tools/tests/search*", "tools/tests/test_status.py", "tools/moj_full.py", "tools/hukm.py", "tools/precedents.py", "tools/consolidate.py", ".github/workflows/search-test.yml"]
+    paths: ["static/dsearch.js", "tools/docsearch.py", "tools/lawsearch.py", "content/search-families.txt", "content/regs-cited.json", "tools/tests/search*", "tools/tests/test_status.py", "tools/moj_full.py", "tools/hukm.py", "tools/precedents.py", "tools/consolidate.py", ".github/workflows/search-test.yml"]
   workflow_dispatch:
 permissions:
   contents: read

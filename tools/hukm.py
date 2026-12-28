@@ -67,6 +67,8 @@ def load():
                 r["a"]["s"] = parts(r["a"]["t"])
                 r["a"]["r"] = M.appeal_outcome(r["a"]["t"])  # تُقرأ عند البناء، فيسري تصحيح القواعد بلا إعادة كتابة المحفوظ
             r["f"] = M.fate(r)
+            r["c"] = M.allcites(r)
+            r["k2"] = [M.talk(r, c) for c in r["c"]]  # بترتيب r["c"]
             out.append(r)
     out.sort(key=lambda r: (r["d"], r["k"]), reverse=True)
     _C = out
@@ -92,6 +94,9 @@ def precs(old):
     for v in json.loads((ROOT / "content/precedents/laws.json").read_text(encoding="utf-8")).values():
         if isinstance(v, dict):
             alias[v["slugs"][0]] = v["slugs"][1:]
+    # الترتيب تحت المادة: العليا، ثم ما توسع فيه كلام المحكمة عنها، ثم الأحدث. ويتأخر ما هو من كلام خصم وما أُلغي في الاستئناف
+    talk = {id(c): t for r in D for c, t in zip(r["c"], r["k2"])}
+    same = collections.Counter((c[0], c[1], talk[id(c)][2]) for r in D for c in r["c"])
     new, key = collections.defaultdict(lambda: collections.defaultdict(list)), {r["id"]: r["k"] for r in D}
     for r in D:
         if not r["c"]:
@@ -105,7 +110,11 @@ def precs(old):
         if r["f"][0] in ("x", "p"):
             it["why"] = P.scrub_ex(M.why(r, 260))
         for c in r["c"]:
-            x = {"ex": P.scrub_ex(P.trim(excerpt(r, c), c[1])), "via": c[2], "part": c[3]}
+            party, deep, k = talk[id(c)]
+            x = {"ex": P.scrub_ex(P.trim(excerpt(r, c), c[1])), "via": c[2], "part": c[3], "party": party,
+                 "deep": 3 if party else 2 if deep < 1.2 or len(k) > 20 and same[(c[0], c[1], k)] >= 6 else 0 if deep >= 4 else 1}
+            if "لائحة" in c[0]:
+                x["reg"] = 1
             it["cites"][str(c[1])] = x
             new[c[0]][c[1]].append((it, x))
     out = dict(old)
@@ -120,8 +129,10 @@ def precs(old):
                     mix.setdefault(n, []).append((it, c))
         for v in mix.values():
             v.sort(key=lambda ic: ic[0].get("date") or "", reverse=True)
+            v.sort(key=lambda ic: ic[1].get("deep", 1))
             v.sort(key=lambda ic: "العليا" not in (ic[0].get("court") or ""))
             v.sort(key=lambda ic: (ic[0].get("fate") or "-")[0] == "x")  # ما أُلغي في الاستئناف آخر القائمة
+            v.sort(key=lambda ic: bool(ic[1].get("party")))
         for s in [slug] + alias.get(slug, []):
             out[s] = mix
     return out
@@ -166,7 +177,7 @@ def build(B):
     sh = collections.defaultdict(dict)
     for i, r in enumerate(D):
         x = {"n": r["n"], "d": r["d"], "o": r["o"], "y": r["y"], "p": r["p"], "r": r["r"], "s": r["s"], "id": r["id"], "m": r["m"],
-             "c": [[li[c[0]], c[1], c[2], c[3], P.scrub_ex(P.trim(excerpt(r, c), c[1]))] for c in r["c"] if c[0] in li],
+             "c": [[li[c[0]], c[1], c[2], c[3], P.scrub_ex(P.trim(excerpt(r, c), c[1]))] + ([1] if t[0] else []) for c, t in zip(r["c"], r["k2"]) if c[0] in li],
              "z": [[D[j]["k"], name(D[j]), D[j]["n"], D[j]["d"], D[j]["p"]] for j in sim[i]]}
         if r.get("a"):
             x["a"] = {k: r["a"][k] for k in "ndoyrs"}
