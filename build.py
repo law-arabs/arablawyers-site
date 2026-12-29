@@ -778,7 +778,8 @@ def law_status(L):
         rows.append("<li><b>المصدر:</b> نسخة من أرشيف الموقع.</li>")
     for k, lab in (("noteAr", "ملاحظة"), ("effectAr", "النفاذ")):
         if L.get(k):
-            rows.append(f"<li><b>{lab}:</b> {E(L[k])}</li>")
+            more = f' <a href="{E(L["noteUrl"])}">الوثيقة الرسمية</a>' if k == "noteAr" and L.get("noteUrl") else ""
+            rows.append(f"<li><b>{lab}:</b> {E(L[k])}{more}</li>")
     if L.get("updatedAt"):
         rows.append(f"<li><b>آخر تحديث للنسخة في المكتبة:</b> {ardate(L['updatedAt'])}م.</li>")
     ts = L.get("textStatus")
