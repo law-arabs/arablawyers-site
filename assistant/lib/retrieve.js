@@ -126,7 +126,7 @@ export class Library {
    * ذاكرة العامل 128 م.ب، والمستند يقرأ نحو 600 ملف. فلا يُحتفظ من كل نوع إلا بآخر ما استُعمل، ولا تُقرأ إلا ملفات قليلة معًا.
    */
   session() {
-    const line = gate(6), few = gate(2), kept = {};
+    const line = gate(6), few = gate(4), kept = {};
     const once = (fn) => (p) => {
       const kind = p.split("/").slice(1, 3).join("/"), seen = (kept[kind] ||= new Map()), hit = seen.get(p);
       if (hit) { seen.delete(p); seen.set(p, hit); return hit; }

@@ -3,6 +3,7 @@ import "../../static/redact.js";
 import { articleRefs } from "./refs.js";
 import { ANSWER, DEEP_SYSTEM, GRADE, GRADE_SYSTEM, ISSUES, ISSUES_SYSTEM, PLAN, PLAN_SYSTEM, ROUTE, ROUTE_SYSTEM, TASKS, TOOLS, sourceBlock, status } from "./prompts.js";
 import { paragraphs } from "./partial.js";
+import { sums } from "./sums.js";
 import { plainOk, problems, strength } from "./verify.js";
 
 export const LIMITS = { question: 2000, text: 120000, facts: 30000, prev: 60000 };
@@ -234,7 +235,9 @@ export async function run(req, { library: base, llm, progress = () => {}, part, 
   progress("verify");
   let checked = check(out, all, given, req.task);
   if (checked.rejected.length) {
-    const again = quick && checked.kept ? await repair(llm, T, req, all, docTitle, out, checked.rejected) : await write(llm, T, req, all, docTitle, { rejected: checked.rejected });
+    // والمستند كذلك إن قلّ المردود منه: إعادته كلها تضاعف مدته
+    const few = checked.rejected.length <= Math.max(1, checked.kept / 5);
+    const again = checked.kept && (quick || few) ? await repair(llm, T, req, all, docTitle, out, checked.rejected) : await write(llm, T, req, all, docTitle, { rejected: checked.rejected });
     const second = check(again, all, given, req.task);
     // تُعتمد الجولة الأسلم: الأقل رفضًا، ثم الأكثر فقرات ثابتة
     if (second.kept && (second.rejected.length < checked.rejected.length || second.kept > checked.kept)) { checked = second; out = again; }
@@ -291,6 +294,7 @@ function faults(p, byId, given, task) {
 function check(out, all, given, task) {
   const byId = new Map(all.map((s) => [s.id, s])), rejected = [];
   let kept = 0;
+  if (isPro(task)) given += "\n" + sums((out.sections || []).flatMap((s) => (s.paragraphs || []).map((p) => p.text)), given).join(" ؛ ");
   const sections = (out.sections || []).map((sec, si) => ({
     ...sec,
     heading: plainOk(sec.heading || "", given) ? sec.heading || "" : "",
@@ -310,6 +314,8 @@ async function repair(llm, T, req, all, docTitle, out, rejected) {
   const fix = await write(llm, T, req, src.length ? src : all, docTitle, { fix: rejected }).catch(() => null);
   const good = (fix?.sections || []).flatMap((s) => s.paragraphs || []);
   if (!good.length) return out;
+  // في المستند ترتيب الدفوع جزء منه: إن اختلف العدد لم يُعرف مثيل كل فقرة
+  if (isPro(req.task) && good.length !== rejected.length) return out;
   const sections = out.sections.map((s) => ({ ...s, paragraphs: [...s.paragraphs] }));
   // المردود يُستبدل بمثيله ترتيبًا، وما نقص يبقى كما كان فيُحذف في الفحص الأخير
   rejected.forEach((r, i) => { if (good[i]) sections[r.at[0]].paragraphs[r.at[1]] = good[i]; });
