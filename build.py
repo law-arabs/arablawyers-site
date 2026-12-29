@@ -1084,6 +1084,8 @@ def build_orders():
             vtxt = f'{E(vst or "غير محدد")} <small>({why}: ' + '<a href="{}">{}</a>'.format(*map(E, ll_ref(*vsrc))) + ")</small>"
         else:
             vtxt = "غير محدد <small>(لم نجد في المصادر الرسمية المنشورة ما يثبت الإلغاء أو يؤكد السريان)</small>"
+        if d.get("newer"):  # وثيقة أحدث في الموضوع نفسه لا نص فيها يلغي هذه صراحة: {t, url}
+            vtxt += f'<br><small>صدر بعدها في الموضوع نفسه: <a href="{E(d["newer"]["url"])}">{E(d["newer"]["t"])}</a>، ولم نجد فيها نصًا صريحًا بإلغاء هذه.</small>'
         meta = "".join(f"<tr><th>{E(k)}</th><td>{vtxt if k == 'النفاذ' else E(v)}</td></tr>" for k, v in rows if v or k == "النفاذ")
         sub = f'<p class="lead">{E(d["uqnTitle"])}</p>' if d["uqnTitle"] != d["title"] else ""
         ld = {"@context": "https://schema.org", "@type": "Legislation", "name": d["title"], "legislationType": d["type"],
