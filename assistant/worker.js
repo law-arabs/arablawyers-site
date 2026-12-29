@@ -104,6 +104,8 @@ export default {
     // سطر لكل مرحلة ثم النتيجة، حتى لا يبدو الانتظار توقفًا
     const { readable, writable } = new TransformStream(), w = writable.getWriter(), enc = new TextEncoder();
     const send = (x) => w.write(enc.encode(JSON.stringify(x) + "\n")).catch(() => {});
+    // الكتابة قد تطول دقائق بلا مرحلة جديدة، والاتصال الصامت يُقطع: سطر فارغ كل عشر ثوان يتخطاه المتصفح
+    const beat = setInterval(() => { w.write(enc.encode("\n")).catch(() => {}); }, 10000);
     let spent = 0;
     const llm = claude({ apiKey: env.ANTHROPIC_API_KEY, models: CFG.models, onUsage: (u) => { spent += cost(u); } });
     // الطلب المفتوح: تُعرف خدمته بعد قراءته، فتُفحص الصلاحية ويُحجز ما بقي من وحداتها
@@ -132,7 +134,7 @@ export default {
         await Promise.all([mine.give(day, units), shared && site.give(day, shared)]);
         console.error("run", req.task, e?.kind || e?.status || e?.name); // نوع الخطأ وحده
         send({ error: e instanceof BadRequest ? e.message : outOfCredit(e) ? PAUSED : e?.kind === "refusal" ? "تعذر الجواب عن هذا الطلب" : "تعذر إتمام الطلب الآن. حاول بعد قليل" });
-      } finally { if (spent) await Promise.all([site.spend(month, spent), purse?.spend(term, spent)]); await w.close().catch(() => {}); }
+      } finally { clearInterval(beat); if (spent) await Promise.all([site.spend(month, spent), purse?.spend(term, spent)]); await w.close().catch(() => {}); }
     })());
     return new Response(readable, { headers: { ...h, "Content-Type": "application/x-ndjson; charset=utf-8" } });
   },
