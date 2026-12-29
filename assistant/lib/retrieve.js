@@ -75,6 +75,41 @@ export function bareLaw(laws, tail) {
   return best;
 }
 
+/** أكبر الملفات: سجلات الوثائق ونصوص الأنظمة ونصوص الأحكام */
+const KEEP = { "ds/r": 16, "ls/t": 30, "ds/p": 12 };
+/** مجموع الأوزان لكل موضع في مصفوفة ثابتة الحجم، بدل خريطة بعشرات الآلاف من المداخل لكل بحث */
+class Scores {
+  constructor(n) { this.v = new Float32Array(n + 1); }
+  add(i, x) { if (i < this.v.length) this.v[i] += x; }
+  has(i) { return this.v[i] > 0; }
+  /** أعلى k موضعًا بعد الترجيح، والمتساويان بترتيب الفهرس */
+  top(k, by = () => 1) {
+    const out = [];
+    const low = (a, b) => b[1] - a[1] || a[0] - b[0];
+    let min = 0;
+    for (let i = 0; i < this.v.length; i++) {
+      if (!this.v[i]) continue;
+      const s = this.v[i] * by(i);
+      if (out.length >= k && s <= min) continue;
+      out.push([i, s]);
+      if (out.length >= 4 * k) { out.sort(low).length = k; min = out[k - 1][1]; }
+    }
+    return out.sort(low).slice(0, k);
+  }
+}
+
+/** لا يعمل أكثر من n معًا، ومن بعدهم ينتظر دوره */
+export function gate(n) {
+  const wait = [];
+  let busy = 0;
+  const next = () => { busy--; wait.shift()?.(); };
+  return async (fn) => {
+    if (busy >= n) await new Promise((ok) => wait.push(ok));
+    busy++;
+    try { return await fn(); } finally { next(); }
+  };
+}
+
 export class Library {
   /** get(path) يعيد JSON أو null، وtext(path) يعيد نصًا أو "" */
   constructor(get, text, site, near, reasons) {
@@ -86,31 +121,52 @@ export class Library {
     this.get = get;
   }
 
-  /** نسخة لطلب واحد: الملف الذي يتكرر طلبه في مسائل المستند يُجلب مرة. */
+  /**
+   * نسخة لطلب واحد: الملف الذي يتكرر طلبه في مسائل المستند يُجلب مرة ما دام في الذاكرة.
+   * ذاكرة العامل 128 م.ب، والمستند يقرأ نحو 600 ملف. فلا يُحتفظ من كل نوع إلا بآخر ما استُعمل، ولا تُقرأ إلا ملفات قليلة معًا.
+   */
   session() {
-    const once = (fn) => { const seen = new Map(); return (p) => { if (!seen.has(p)) seen.set(p, fn(p)); return seen.get(p); }; };
-    return Object.assign(Object.create(this), { get: once(this.get), text: once(this.text) });
+    const line = gate(6), few = gate(2), kept = {};
+    const once = (fn) => (p) => {
+      const kind = p.split("/").slice(1, 3).join("/"), seen = (kept[kind] ||= new Map()), hit = seen.get(p);
+      if (hit) { seen.delete(p); seen.set(p, hit); return hit; }
+      const got = line(() => fn(p));
+      seen.set(p, got);
+      if (seen.size > (KEEP[kind] || 30)) seen.delete(seen.keys().next().value);
+      return got;
+    };
+    // أجزاء الفهرس لا تُحفظ، وتُحفظ منها مواضع الكلمات المطلوبة
+    const raw = once(this.get), get = (p) => (/^\/[ld]s\/i\//.test(p) ? few(() => this.get(p)) : raw(p)), words = new Map();
+    const me = Object.assign(Object.create(this), { get, text: once(this.text) });
+    me.posting = (base, w) => { const k = base + w; if (!words.has(k)) words.set(k, this.posting.call(me, base, w)); return words.get(k); };
+    return me;
   }
 
   today() { return new Date(Date.now() + 3 * 36e5).toISOString().slice(0, 10); } // بتوقيت الرياض
 
+  /** مواضع الكلمة في الفهرس ووزن كل موضع. يُحتفظ بها وحدها لا بجزء الفهرس كله، فالجزء يبلغ ميغابايت */
+  async posting(base, w) {
+    const shard = await this.get(`/${base}/i/${key(w)}.json`);
+    if (!shard) return null;
+    const best = new Map();
+    let df = 0;
+    for (const [k, f] of forms(shard, w)) {
+      const v = shard[k], all = decode(typeof v === "string" ? v : v[0]);
+      df += all.length;
+      for (const i of all) best.set(i, Math.max(best.get(i) || 0, f));
+      if (typeof v !== "string") for (const i of decode(v[1])) best.set(i, Math.max(best.get(i) || 0, f * 1.6));
+    }
+    return df ? { df, ids: Uint32Array.from(best.keys()), fs: Float32Array.from(best.values()) } : null;
+  }
+
   async score(base, words, N) {
-    const sc = new Map(), idfs = new Map();
+    const sc = new Scores(N), idfs = new Map();
     await Promise.all(words.map(async ({ w, weight }) => {
-      const shard = await this.get(`/${base}/i/${key(w)}.json`);
-      if (!shard) return;
-      const best = new Map();
-      let df = 0;
-      for (const [k, f] of forms(shard, w)) {
-        const v = shard[k], all = decode(typeof v === "string" ? v : v[0]);
-        df += all.length;
-        for (const i of all) best.set(i, Math.max(best.get(i) || 0, f));
-        if (typeof v !== "string") for (const i of decode(v[1])) best.set(i, Math.max(best.get(i) || 0, f * 1.6));
-      }
-      if (!df) return;
-      const idf = Math.log(1 + N / df) * weight;
+      const p = await this.posting(base, w);
+      if (!p) return;
+      const idf = Math.log(1 + N / p.df) * weight;
       idfs.set(root(w), Math.max(idfs.get(root(w)) || 0, idf));
-      for (const [i, f] of best) sc.set(i, (sc.get(i) || 0) + f * idf);
+      p.ids.forEach((i, n) => sc.add(i, p.fs[n] * idf));
     }));
     return { sc, idfs };
   }
@@ -145,10 +201,11 @@ export class Library {
   /** مسائل المستند: لكل مسألة بحثها، ثم تُضم النتائج بلا تكرار، ومعها أحكام طبّقت مواد المسألة نفسها أو وافقت واقعتها. */
   async issues(list, base, { laws = 5, others = 1, max = 34, cases = 8, grade } = {}) {
     const direct = base ? await this.named(base.question) : []; // المسمى برقمه لا يخضع لحصة ولا لترتيب
-    const all = await Promise.all([base && { x: { t: base.question, terms: base.terms }, got: await this.retrieve(base, { laws: 8, judgments: 4, others: 2 }) }, ...list.slice(0, 6).map(async (x) => {
+    const two = gate(2); // مسألتان معًا لا أكثر: كل مسألة تقرأ عشرات النصوص الكاملة
+    const all = await Promise.all([base && { x: { t: base.question, terms: base.terms }, got: await two(() => this.retrieve(base, { laws: 8, judgments: 4, others: 2 })) }, ...list.slice(0, 6).map((x) => two(async () => {
       const got = await this.retrieve({ question: x.t, terms: x.terms, laws: x.laws }, { laws, judgments: 10, others });
       return { x, got, applied: await this.applied(got.filter((s) => s.kind === "article").slice(0, 8), x, 4) };
-    })].filter(Boolean));
+    }))].filter(Boolean));
     const seen = new Set(direct.map(twin)), turn = (lists, k) => {
       // بالتناوب بين المسائل حتى لا تستأثر الأولى بالحد
       const out = [];
@@ -257,7 +314,7 @@ export class Library {
 
   /** حكم من صفحات /hukm برقمه في الفهرس (tools/hukm.py). note: ما يُذكر معه في بياناته. */
   async ruling(key, note = "") {
-    const idx = await this.get("/hukm/index.json"), at = idx ? [...idx.d[0]].findIndex((k) => String(k) === String(key)) : -1;
+    const idx = await this.get("/hukm/index.json"), at = idx ? idx.d[0].findIndex((k) => String(k) === String(key)) : -1;
     const text = at >= 0 && (await this.text(`/ds/p/j/${idx.d[0][at]}.txt`));
     if (!text) return null;
     const d = String(idx.d[1][at]), court = idx.o[idx.d[2][at]] || "المحكمة";
@@ -340,7 +397,7 @@ export class Library {
       if (frac(q) >= 0.99) asked.add(L);
       return base * (1 + 0.9 * h + (frac(q) >= 0.99 ? 0.5 : 0));
     });
-    const pool = [...sc].map(([g, s]) => [g, s * boost[lawOf(g)]]).sort((a, b) => b[1] - a[1]).slice(0, size);
+    const pool = sc.top(size, (g) => boost[lawOf(g)]);
     const need = [...new Set(pool.map(([g]) => lawOf(g)))];
     const status = await this.get("/ls/c/meta.json");
     const [T, C] = await Promise.all([
@@ -382,7 +439,7 @@ export class Library {
     const meta = await this.get("/ds/meta.json");
     if (!meta) return [];
     const { sc, idfs } = await this.score("ds", words, meta.n);
-    const pool = [...sc].sort((a, b) => b[1] - a[1] || a[0] - b[0]).slice(0, 60);
+    const pool = sc.top(60);
     const chunks = new Map(await Promise.all([...new Set(pool.map(([i]) => Math.floor(i / meta.chunk)))].map(async (c) => [c, await this.get(`/ds/r/${c}.json`)])));
     const rows = pool.map(([i, s]) => ({ i, r: chunks.get(Math.floor(i / meta.chunk))?.[i % meta.chunk], s })).filter((x) => x.r);
     const full = await Promise.all(rows.map(async ({ i, r, s }) => {

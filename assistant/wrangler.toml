@@ -6,6 +6,10 @@ compatibility_date = "2026-12-01"
 compatibility_flags = ["nodejs_compat"]
 workers_dev = true
 
+# المستند يقرأ مئات الملفات ويرتبها، والحد التلقائي 30 ثانية من المعالج
+[limits]
+cpu_ms = 300000
+
 # لا سجلات للطلبات: السؤال لا يُحفظ
 [observability]
 enabled = false
