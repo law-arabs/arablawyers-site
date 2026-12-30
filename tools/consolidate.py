@@ -202,6 +202,8 @@ def _parts():
     names = {x["id"]: (x.get("titleAr") or "").replace("_", " ") for x in json.loads((root / "laws-index.json").read_text(encoding="utf-8"))}
     out = {}
     for p in json.loads((root / "repealed-parts.json").read_text(encoding="utf-8"))["parts"]:
+        if p["by"] not in names:  # سُحب نص النظام الملغي (tools/withdraw.py)
+            continue
         arts = json.loads((root / f"laws/{p['by']}.json").read_text(encoding="utf-8"))["getArticles"]
         txt = next(a["contentAr"] for a in arts if str(a["articleNumber"]) == str(p["art"]))
         for n in range(p["from"], p["to"] + 1):
