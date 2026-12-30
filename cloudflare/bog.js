@@ -5,7 +5,7 @@ const HEAD = { b: "ملخص الحكم", l: "مستند الحكم", p: "أحك�
 export const bogText = (r) => [r.i.t, ...r.t, ...r.s.filter((x) => x[0] !== "f").flatMap((x) => x[1])].join("\n");
 
 /** «أنظمة أخرى ذكرها الحكم»: ما لم يُربط بمادة في المكتبة. يطابق others_html في tools/rulaws.py */
-export const othersHtml = (rows, esc) => (rows || []).map(([n, u, w, a, m, v]) => `<li>${a ? `المادة (${esc(a)}) من ` : ""}${u ? `<a href="${u}">${esc(n)}</a>` : esc(n)}${w ? ` <small>(${esc(w)})</small>` : ""}${v ? `<br><small>${w ? "نص سابق" : "لم يتبين من الحكم أي نسخة طبّق"}، والأحدث في المكتبة: <a href="${v}">${esc(m)}</a>. وقد يختلف ترقيم المواد بينهما.</small>` : ""}</li>`).join("");
+export const othersHtml = (rows, esc) => (rows || []).map(([n, u, w, a, m, v]) => `<li>${a ? `المادة (${u ? a.split("، ").map((x) => `<a href="${u}#a${x}">${x}</a>`).join("، ") : esc(a)}) من ` : ""}${u ? `<a href="${u}">${esc(n)}</a>` : esc(n)}${w ? ` <small>(${esc(w)})</small>` : ""}${v ? `<br><small>${w ? "نص سابق" : u ? "النص القائم وقت الحكم بحسب تاريخه" : "لم يتبين من الحكم أي نسخة طبّق"}، والأحدث في المكتبة: <a href="${v}">${esc(m)}</a>. وقد يختلف ترقيم المواد بينهما.</small>` : ""}</li>`).join("");
 
 export function renderBog(tpl, k, r, esc, html) {
   const i = r.i, row = (a, b) => (b ? `<tr><th>${a}</th><td>${b}</td></tr>` : "");
