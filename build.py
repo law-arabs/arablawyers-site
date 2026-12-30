@@ -203,6 +203,8 @@ if ASK_LIVE:
 # (السجل التجاري، الأسعار، مدد التسليم، اسم المنصة...) حتى لا يُطلق الموقع ببيانات ناقصة.
 _SVF = Path(__file__).parent / "content/services.json"
 SV = json.loads(_SVF.read_text(encoding="utf-8")) if _SVF.exists() else None
+if SV:  # on=false يخفي الخدمة كليًا (الصفحات ونموذج الطلب والدردشة)
+    SV["services"] = [x for x in SV["services"] if x.get("on", True)]
 SV_LIVE = bool(SV and SV.get("live"))
 # دردشة خدمة العملاء (tools/support.py، docs/SUPPORT.md): زرها في كل صفحة، وأجوبتها من بيانات الموقع
 SUP = json.loads((Path(__file__).parent / "content/support.json").read_text(encoding="utf-8"))
@@ -675,6 +677,44 @@ def amend_source(cs, later=None):
     return f'<p class="note">{" ".join(t)}</p>' if t else ""
 
 
+def begins_txt(b, pub):
+    """بيان موعد بدء العمل من ناتج Links.begins."""
+    A = lambda kind, i: '<a href="{}">{}</a>'.format(*map(E, ll_ref(kind, i)))
+    on = LLK.ar_date(b["from"])
+    if b["k"] == "days":
+        return f"يبدأ العمل به في {on}، بعد مضي ({b['days']}) يومًا من {pub} في {LLK.ar_date(b['pub'])}."
+    if b["k"] == "law":
+        return f"يبدأ العمل به في {on} مع بدء العمل بنظامه: {A('law', b['law'])}."
+    return f"نُص على أن يبدأ العمل به في {on}."
+
+
+def ar_count(n):
+    return "مادة واحدة" if n == 1 else "مادتان" if n == 2 else f"{n} مواد" if n <= 10 else f"{n} مادة"
+
+
+def runs(a):
+    """[38..57، 60] ← «المواد (38 إلى 57) و(60)» بروابط إلى أول كل مجموعة."""
+    ns = sorted({int(x) for x in a if str(x).isdigit()})
+    g = []
+    for n in ns:
+        if g and n == g[-1][1] + 1:
+            g[-1][1] = n
+        else:
+            g.append([n, n])
+    ln = lambda x, y: f'(<a href="#a{x}">{x}</a>)' if x == y else f'(<a href="#a{x}">{x}</a> إلى {y})'
+    return ("المادة " if len(ns) == 1 else "المادتان " if len(ns) == 2 else "المواد ") + " و".join(ln(*x) for x in g)
+
+
+def law_state(i):
+    """حالة السريان المعروضة في البطاقات والتصفية: (الاسم، هل تُبرز). ما لا دليل عليه «غير محدد»."""
+    m = LL.meta(i) or {}
+    st = m.get("st")
+    if st in ("ساري", "معدل"):
+        return ("سارٍ جزئيًا", True) if m.get("part") else ("صدر بديله", True) if m.get("by") else ("سارٍ", False)
+    return {"ملغى": ("غير سارٍ", True), "لم ينفذ بعد": ("مؤجل النفاذ", True),
+            "تحقق": ("صدر أحدث منه" if m.get("by") else "تحقق من سريانه", True)}.get(st, ("", False))
+
+
 def law_validity(L):
     """لافتة سريان النظام: ما حلّ محله بنص صريح، أو ما هو أحدث منه، أو أنه لم يبدأ العمل به بعد."""
     if not LL:
@@ -694,6 +734,8 @@ def law_validity(L):
             return box("vx", "غير سارٍ بحسب المركز الوطني للوثائق والمحفوظات.", f"{E(v['cond'])} {ref}{'.' if ref else ''} ويبقى النص هنا للوقائع السابقة.")
         if k == "conf":
             return box("vw", "حالة السريان مختلف فيها بين مصدرين رسميين:", "تدرج هيئة الخبراء هذه الوثيقة سارية، ويوردها المركز الوطني للوثائق والمحفوظات غير سارية؛ فتحقق قبل الاستناد إليها.")
+        if k == "wait":
+            return box("vw", "موعد بدء العمل بها غير محسوم:", f"{E(v['cond'])} {ref}.")
         if k == "newer":
             return box("vw", "صدر في الموضوع نفسه ما هو أحدث:", f"{ref}. " + (E(v["cond"]) if v.get("cond") else "ولم نجد نصًا صريحًا بإلغاء هذه الوثيقة، فتحقق قبل الاستناد إليها."))
         if k == "cond":
@@ -703,8 +745,16 @@ def law_validity(L):
         when = (f" وبدأ العمل بالجديد بانقضاء ({v['days']}) يومًا من نشره في {LLK.ar_date(v['pubd'])}، أي بنهاية {LLK.ar_date(v['end'])}." if v.get("end") else "")
         return box("vx", "غير سارٍ: أُلغي أو حلّ محله غيره.", f"{ref}.{when} ويبقى النص هنا للوقائع السابقة ومراجعة ما كان نافذًا وقتها.{q}")
     if p:
-        end = p[0] + datetime.timedelta(days=p[1])
-        return box("vw", "لم يبدأ العمل به بعد.", f"يُعمل به بعد مضي ({p[1]}) يومًا من نشره في {LLK.ar_date(p[0])}، وينقضي الأجل في {LLK.ar_date(end)}.")
+        return box("vw", "مؤجل النفاذ: لم يبدأ العمل به بعد.", begins_txt(p, "نشره"))
+    hold = LL.extra["notes"].get(f'law:{L["id"]}')
+    if hold:
+        return box("vw", "إلغاء معلّق على شرط:", E(hold["t"]) + f' {A(*hold["by"])}.')
+    pt = (LL.meta(L["id"]) or {}).get("part") and LL.partial("law", L["id"])
+    if pt and pt.get("arts"):
+        a = [str(x) for x in pt["arts"]]
+        return box("vw", "سارٍ جزئيًا.", f"أُلغيت منه {ar_count(len(a))} وبقي سائره ساريًا: {runs(pt['arts'])}. وسند الإلغاء تحت كل مادة منها.")
+    if pt:
+        return box("vw", "سارٍ جزئيًا.", f'{E(pt["what"])}: {A(*pt["by"])}{" (المادة " + str(pt["art"]) + ")" if pt.get("art") else ""}. وبقي سائره ساريًا.')
     par = LX.parent.get(L["slug"]) if LX else None
     pv = LL.law(LL.by_slug[par]) if par in LL.by_slug else None
     if pv and pv["k"] == "repealed":
@@ -712,11 +762,22 @@ def law_validity(L):
     return ""
 
 
+# خانات التصفية بالحالة في المكتبة، بمفتاح ما يعيده law_state
+FST = {"سارٍ": "سارٍ", "سارٍ جزئيًا": "سارٍ جزئيًا", "مؤجل النفاذ": "مؤجل النفاذ", "صدر بديله": "سارٍ وصدر بديله", "صدر أحدث منه": "يلزم التحقق", "تحقق من سريانه": "يلزم التحقق", "غير سارٍ": "غير سارٍ"}
+STATES_NOTE = """<details class="toc" id="states"><summary>معنى حالات السريان</summary><ul>
+<li><b>سارٍ:</b> أوردته هيئة الخبراء بمجلس الوزراء أو المركز الوطني للوثائق والمحفوظات ساريًا، هو أو الأداة الصادرة به، ولم نقف على أداة لاحقة تلغيه.</li>
+<li><b>سارٍ جزئيًا:</b> أُلغيت مواد أو بنود منه بأداة لاحقة وبقي سائره. والملغى منه وسنده مبينان في صفحته.</li>
+<li><b>مؤجل النفاذ:</b> نُشر ونص على أن يبدأ العمل به في موعد لم يحل بعد. والموعد مبين في صفحته، وتتغير الحالة بحلوله.</li>
+<li><b>غير سارٍ:</b> أُلغي أو حلّ محله غيره بنص نافذ، أو أورده المركز الوطني للوثائق والمحفوظات غير سارٍ.</li>
+<li><b>يلزم التحقق:</b> صدر ما هو أحدث منه في موضوعه بلا نص صريح بإلغائه، أو اختلف فيه مصدران رسميان، أو لم يُحسم موعد نفاذه.</li>
+<li><b>محدد الأثر:</b> قرار يخص حالة أو جهة أو سنة مالية بعينها، فلا يُسأل عن سريانه كقاعدة عامة.</li>
+<li><b>غير محدد:</b> لم نجد في المصادر الرسمية المنشورة ما يثبت سريانه أو إلغاءه.</li></ul></details>"""
+
+
 def vtag(i):
     """وسم السريان في بطاقة النظام بالمكتبة، لما ليس ساريًا أو لم ينفذ أو صدر أحدث منه."""
-    m = LL.meta(i) or {}
-    t = {"ملغى": "غير سارٍ", "لم ينفذ بعد": "لم ينفذ بعد", "تحقق": "صدر أحدث منه" if m.get("by") else "تحقق من سريانه"}.get(m.get("st")) or ("صدر بديله" if m.get("st") == "ساري" and m.get("by") else "")
-    return f'<span class="tag vt">{t}</span>' if t else ""
+    t, mark = law_state(i)
+    return f'<span class="tag vt">{t}</span>' if mark else ""
 
 
 REL_IN = {"repeal": "ألغاها أو حلّ محلها", "part": "ألغى أو استبدل جزءًا منها", "amend": "عدّلها", "extend": "مدّد العمل بها أو مهلة فيها"}
@@ -1062,7 +1123,10 @@ def build_orders():
             if vsrc:
                 vtxt += f"<br><small>وصدر ما يحل محلها، ولم يثبت بدء العمل به: {A(vsrc)}</small>"
         elif vwhy == "pend":
-            vtxt = f"لم يبدأ العمل به بعد <small>(موعد النفاذ في صفحة: {A(vsrc)})</small>"
+            b0 = LL.begins(vsrc if vsrc[0] == "law" else ("ord", vsrc[1])) or LL.begins(("ord", d["uid"]))
+            vtxt = f"مؤجلة النفاذ <small>(يبدأ العمل بما صدرت به في {LLK.ar_date(b0['from'])}: {A(vsrc)})</small>"
+        elif vwhy == "self":
+            vtxt = f'مؤجلة النفاذ <small>({begins_txt(LL.begins(("ord", d["uid"])), "نشره").rstrip(".")})</small>'
         elif vwhy == "conf":
             vtxt = f"غير محدد <small>(يوردها المركز الوطني للوثائق والمحفوظات غير سارية، والنص الصادر بها مدرج ساريًا لدى هيئة الخبراء: {A(vsrc)})</small>"
         elif vwhy == "new":
@@ -1084,6 +1148,12 @@ def build_orders():
             vtxt = f'{E(vst or "غير محدد")} <small>({why}: ' + '<a href="{}">{}</a>'.format(*map(E, ll_ref(*vsrc))) + ")</small>"
         else:
             vtxt = "غير محدد <small>(لم نجد في المصادر الرسمية المنشورة ما يثبت الإلغاء أو يؤكد السريان)</small>"
+        pt = vst == "سارية جزئيًا" and LL.partial("ord", d["uid"])
+        if pt:
+            vtxt += f'<br><small>{E(pt["what"])}: {A(pt["by"])}. وبقي سائرها.</small>'
+        hold = LL.extra["notes"].get(f'ord:{d["uid"]}')
+        if hold:
+            vtxt += f'<br><small>{E(hold["t"])}{" " + A(hold["by"]) if hold.get("by") else ""}</small>'
         if d.get("newer"):  # وثيقة أحدث في الموضوع نفسه لا نص فيها يلغي هذه صراحة: {t, url}
             vtxt += f'<br><small>صدر بعدها في الموضوع نفسه: <a href="{E(d["newer"]["url"])}">{E(d["newer"]["t"])}</a>، ولم نجد فيها نصًا صريحًا بإلغاء هذه.</small>'
         meta = "".join(f"<tr><th>{E(k)}</th><td>{vtxt if k == 'النفاذ' else E(v)}</td></tr>" for k, v in rows if v or k == "النفاذ")
@@ -1092,7 +1162,7 @@ def build_orders():
               "legislationJurisdiction": "SA", "inLanguage": "ar", "isBasedOn": d["url"],
               **({"legislationIdentifier": d["number"]} if d["number"] else {}), **({"datePublished": d["greg"]} if d.get("greg") else {}),
               **({"legislationPassedBy": {"@type": "Organization", "name": d["issuer"]}} if d["issuer"] else {})}
-        vcls = {"سارية": "dm-ok", "سارٍ": "dm-ok", "ساري": "dm-ok"}.get(vst or "", "dm-w" if vst == "غير سارية" else "")
+        vcls = {"سارية": "dm-ok", "سارٍ": "dm-ok", "ساري": "dm-ok"}.get(vst or "", "dm-w" if vst in ("غير سارية", "سارية جزئيًا", "مؤجلة النفاذ") else "")
         dmeta = ('<div class="dmeta">' + f'<span class="dm-k">{E(d["type"])}</span>'
                  + (f'<span>رقم {E(d["number"])}</span>' if d["number"] else '') + (f'<span>{E(d["docDate"])}هـ</span>' if d["docDate"] else '')
                  + (f'<span>{E(d["issuer"])}</span>' if d["issuer"] else '')
@@ -1127,10 +1197,11 @@ def build_orders():
 <label>المصدر (الجهة)<input id="oi" list="oil" placeholder="ابحث باسم الجهة"><datalist id="oil">{"".join(f'<option value="{E(x)}">' for x in issuers)}</datalist></label>
 <label>الموضوع الرئيسي<select id="op"><option value="">كل الموضوعات</option>{"".join(f'<option>{E(t)}</option>' for t in tops)}</select></label>
 <label>رقم المستند<input id="on" inputmode="text" placeholder="مثال: م/151"></label>
-<label>النفاذ<select id="ov"><option value="">الكل</option><option value="سارية">سارية</option><option value="غير سارية">غير سارية</option><option value="محددة الأثر">محددة الأثر (تخص حالة بعينها)</option><option value="غير محدد">غير محدد</option></select></label>
+<label>النفاذ<select id="ov"><option value="">الكل</option><option value="سارية">سارية</option><option value="سارية جزئيًا">سارية جزئيًا</option><option value="مؤجلة النفاذ">مؤجلة النفاذ</option><option value="غير سارية">غير سارية</option><option value="محددة الأثر">محددة الأثر (تخص حالة بعينها)</option><option value="غير محدد">غير محدد</option></select></label>
 <label>السنة (هجري)<select id="oy"><option value="">كل السنوات</option>{"".join(f'<option value="{y}">{y}هـ</option>' for y in years)}</select></label>
 <label>نوع الملف<select id="of"><option value="">الكل</option><option>نص</option><option>نص وجداول</option></select></label>
 </div><p id="oc" class="meta" aria-live="polite"></p></div>
+{STATES_NOTE}
 <ol id="ol" class="olist">{first}</ol>
 <p><button type="button" id="om" class="btn" hidden>عرض المزيد</button></p>
 <p class="note">المصادر: <a href="https://www.uqn.gov.sa/decisions" rel="noopener" target="_blank">جريدة أم القرى</a>، قسم القرارات والأنظمة (المنشور منذ 1442هـ)؛ و<a href="https://ncar.gov.sa/rules-regulations" rel="noopener" target="_blank">المركز الوطني للوثائق والمحفوظات</a> (قاعدة الأنظمة واللوائح والاتفاقيات). وحالة النفاذ من المركز، أو من نص أداة لاحقة ذكرت الوثيقة برقمها وتاريخها، أو من قائمة هيئة الخبراء، ومستندها مبيّن في صفحة كل وثيقة؛ وما لا دليل عليه «غير محدد». يُصنَّف الموضوع والجهة آليًا من عنوان المستند ومطلعه، والعبرة بنص المستند. والتعاميم المنشورة هنا هي ما نشرته الجريدة الرسمية؛ وتعاميم البنك المركزي ووزارة العدل في <a href="/circulars/">فهرس التعاميم</a>. والنص النافذ بعد التعديلات يُراجع في هيئة الخبراء بمجلس الوزراء.</p>
@@ -2228,7 +2299,7 @@ def main():
         dmeta = ('<div class="dmeta">' + f'<span class="dm-k">{E(KIND_LABEL[kind_l])}</span><span>{nunits}</span>'
                  + (f'<span>{n_prec:,} حكمًا قضائيًا مرتبطًا</span>' if n_prec else '')
                  + (f'<span>{nmerged} مادة معدّلة مدموجة</span>' if nmerged else '')
-                 + (f'<span class="dm-w">{E(vt)}</span>' if vt else '<span class="dm-ok">لم نقف على ما يلغيه</span>') + '</div>')
+                 + (f'<span class="dm-w">{E(vt)}</span>' if vt else f'<span class="dm-ok">{law_state(L["id"])[0] or "لم نقف على ما يلغيه"}</span>') + '</div>')
         toc_h = ('<details class="toc" open><summary>فهرس الأبواب</summary><ol>' + ''.join(toc) + '</ol></details>') if toc else ''
         body = f"""{cr}<h1>{E(title)}</h1><p class="lead">{E(L.get('descriptionAr') or '')}</p>{dmeta}
 <div class="dview"><aside class="dside" aria-label="بطاقة الوثيقة"><div class="dsin">
@@ -2249,7 +2320,7 @@ def main():
             ld.update({"isAccessibleForFree": False, "hasPart": {"@type": "WebPageElement", "isAccessibleForFree": False, "cssSelector": ".gated"}})
         write(path, page(path, L.get("seoTitle") or title, body, desc, jsonld=[ld, crld]), (L.get("updatedAt") or "")[:10] or None)
         kind = L.get("boeKind") or law_kind(title)
-        lcard_list.append(f'<a class="card law-c" data-k="{KIND_KEY[kind]}" data-t="{E(title)}" href="{enc(path)}"><span class="ph-i">§</span><h3>{E(title)}</h3><p>{E((L.get("descriptionAr") or "")[:160])}</p><span class="tags"><span class="tag">{nunits}</span><span class="tag kt">{KIND_LABEL[kind]}</span>{vtag(L["id"])}</span></a>')
+        lcard_list.append(f'<a class="card law-c" data-k="{KIND_KEY[kind]}" data-v="{FST.get(law_state(L["id"])[0], "غير محدد")}" data-t="{E(title)}" href="{enc(path)}"><span class="ph-i">§</span><h3>{E(title)}</h3><p>{E((L.get("descriptionAr") or "")[:160])}</p><span class="tags"><span class="tag">{nunits}</span><span class="tag kt">{KIND_LABEL[kind]}</span>{vtag(L["id"])}</span></a>')
         lfold.setdefault(L.get("boeFolder") or guess_folder(title), []).append(lcard_list[-1])
     otops = sorted({t for f in (ROOT / "content/orders").glob("*.json") for t in json.loads(f.read_text(encoding="utf-8")).get("topics") or []})
     (OUT / "data/topics.json").write_text(json.dumps({"folders": sorted(f for f in lfold if f != PDF_FOLDER), "topics": otops}, ensure_ascii=False), encoding="utf-8")
@@ -2259,6 +2330,11 @@ def main():
     kc = {k: sum(1 for d in laws if (d["meta"].get("boeKind") or law_kind(law_title(d["meta"]["titleAr"]))) == k) for k in KIND_LABEL}
     ktabs = f'<button type="button" class="chip on" data-k="">الكل ({len(laws)})</button>' + "".join(
         f'<button type="button" class="chip" data-k="{KIND_KEY[k]}">{KIND_LABEL[k]} ({n})</button>' for k, n in kc.items() if n)
+    vc = {}
+    for d in laws:
+        v0 = FST.get(law_state(d["meta"]["id"])[0], "غير محدد")
+        vc[v0] = vc.get(v0, 0) + 1
+    vsel = '<option value="">كل الحالات</option>' + "".join(f'<option value="{v0}">{v0} ({vc[v0]})</option>' for v0 in dict.fromkeys([*FST.values(), "غير محدد"]) if vc.get(v0))
     fsecs, ftoc = [], []
     for i, f in enumerate([f for f in BOE_FOLDERS if f in lfold] + [f for f in lfold if f not in BOE_FOLDERS and f != PDF_FOLDER] + ([PDF_FOLDER] if PDF_FOLDER in lfold else [])):
         cards_f = lfold[f]
@@ -2267,7 +2343,8 @@ def main():
                      + (f'<p class="note">{PDF_FOLDER_NOTE}</p>' if f == PDF_FOLDER else "") + f'<div class="grid">{"".join(reversed(cards_f))}</div></section>')
     write("/saudi-laws/", page("/saudi-laws/", "مكتبة الأنظمة السعودية مصنفة كتصنيف هيئة الخبراء",
                                f"""{cr}<h1>مكتبة الأنظمة السعودية</h1><p class="lead">{len(laws)} نظامًا ولائحة مرتبة بالأبواب والمواد، ومقسمة على مجالات التصنيف المعتمد في موقع هيئة الخبراء بمجلس الوزراء، ونوع الوثيقة: أنظمة، ولوائح وما في حكمها، وتنظيمات.</p>
-<div class="libbar" role="search"><input id="lf" type="search" data-ls placeholder="ابحث باسم النظام أو بكلمات من نص المادة" aria-label="بحث في الأنظمة"><div class="ktabs" role="group" aria-label="نوع الوثيقة">{ktabs}</div></div>
+<div class="libbar" role="search"><input id="lf" type="search" data-ls placeholder="ابحث باسم النظام أو بكلمات من نص المادة" aria-label="بحث في الأنظمة"><div class="ktabs" role="group" aria-label="نوع الوثيقة">{ktabs}</div><label class="lvl">حالة السريان <select id="lv">{vsel}</select></label></div>
+{STATES_NOTE}
 <p class="hero-tools"><a href="/en/laws">🌐 الأنظمة بالإنجليزية (ترجمات رسمية)</a><a href="/orders/">📜 الأوامر الملكية والمراسيم والقرارات والتعاميم</a><a href="/law-projects/">📝 مشاريع الأنظمة المطروحة لأخذ المرئيات</a><a href="/bog-ahkam/">🏛️ أحكام ديوان المظالم</a><a href="/bog-principles/">⚖️ مبادئ المحكمة الإدارية العليا</a><a href="/gstc-codices/">🧾 مدونات اللجان الزكوية والضريبية والجمركية</a>{'<a href="#pdf">📄 ' + PDF_FOLDER + '</a>' if PDF_FOLDER in lfold else ''}</p>
 <details class="toc ftoc" open><summary>المجالات ({len(fsecs)})</summary><div class="chips">{"".join(ftoc)}</div></details>
 <p id="lfc" class="meta" aria-live="polite"></p>
@@ -3702,7 +3779,7 @@ q.addEventListener('input',function(){{var w=n(q.value).split(/\\s+/).filter(Boo
 <p id="more-w" hidden><button type="button" class="btn ghost" id="more">عرض مزيد من المواد</button></p>
 <script src="/static/dsearch.js?v=VERX" defer></script><script src="/static/lsearch.js?v=VERX" defer></script>
 <script>
-document.addEventListener('DOMContentLoaded',function(){var S=window.LawSearch,DS=window.DocSearch,q=document.getElementById('q'),D=[],R=null,DR=null,DV=[],RV=[],LC=null,dnote='',dshown=0,shown=0,seq=0,tab='law',ltab=0;
+document.addEventListener('DOMContentLoaded',function(){var S=window.LawSearch,DS=window.DocSearch,q=document.getElementById('q'),D=[],R=null,DR=null,DV=[],RV=[],dnote='',dshown=0,shown=0,seq=0,tab='law',ltab=0;
 var rl=document.getElementById('r-law'),rn=document.getElementById('r-lawn'),rs=document.getElementById('r-site'),mw=document.getElementById('more-w'),dir=document.getElementById('sdir'),rd=document.getElementById('r-doc'),dw=document.getElementById('dmore-w');
 function setTab(t){tab=t;[].forEach.call(document.querySelectorAll('.stabs .chip'),function(x){x.classList.toggle('on',x.dataset.t===t);x.setAttribute('aria-pressed',x.dataset.t===t);});rl.hidden=t!=='law';rn.hidden=t!=='lawn';rs.hidden=t!=='site';rd.hidden=t!=='doc';document.getElementById('lflt').hidden=t!=='law'||!R||R.ids.length<2;document.getElementById('dflt').hidden=t!=='doc'||!DR||!DR.ids.length;mw.hidden=t!=='law'||!R||shown>=R.ids.length;dw.hidden=t!=='doc'||!DR||dshown>=DR.ids.length;}
 function dmore(){var ids=DV.slice(dshown,dshown+20);dshown+=ids.length;DS.rows(ids).then(function(rows){rd.insertAdjacentHTML('beforeend',rows.map(function(x){return DS.row(x,DR.ts,DR);}).join(''));dw.hidden=dshown>=DV.length||tab!=='doc';});}
@@ -3721,9 +3798,9 @@ document.getElementById('r-doc').addEventListener('click',function(e){if(e.targe
 function site(v){var w=n(v).split(/\s+/).filter(Boolean);if(!w.length)return[];return D.filter(function(x){var h=n(x.t+' '+x.d+' '+x.c);return w.every(function(k){return h.indexOf(k)>-1;});});}
 function more(){var ids=RV.slice(shown,shown+20);shown+=ids.length;S.rows(ids,R.ts).then(function(rows){rl.insertAdjacentHTML('beforeend',rows.map(function(x){return '<a class="sr" href="'+S.url(x.L,x.a)+'"><span class="sr-h"><b>'+(/^\\d/.test(x.lab)?'المادة ('+S.esc(x.lab)+')':S.esc(x.lab))+'</b> · '+S.esc(x.L[1])+(x.title?' · '+S.esc(x.title):'')+'</span><span class="sr-t">'+S.snip(x.body,R.ts,260)+'</span></a>';}).join(''));mw.hidden=shown>=RV.length||tab!=='law';});}
 var LK={'أساسي':'نظام أساسي','نظام':'نظام','لائحة':'لائحة','تنظيم':'تنظيم'};
-function lstat(li){var c=LC&&LC[li]||{};if(c.lx&&c.lx[0]==='ملغى')return 'ملغى';if(c.st)return c.st==='ساري'?'ساري':c.st;return 'غير محدد';}
-function applyL(){if(!R)return;var my3=seq;Promise.all([S.meta(),LC?null:fetch('/ls/c/meta.json').then(function(r){return r.ok?r.json():[];}).then(function(d){LC=d;}).catch(function(){LC=[];})]).then(function(z){if(my3!==seq)return;var M=z[0],k=document.getElementById('lk').value,l=document.getElementById('ll').value,st=document.getElementById('lst').value;
-var ck={},cl={},cs={};RV=R.ids.filter(function(i){var li=S.lawOf(i),L=M.laws[li],a=!k||L[2]===k,b=!l||String(li)===l,c=!st||lstat(li)===st;if(b&&c)ck[L[2]]=(ck[L[2]]||0)+1;if(a&&c)cl[li]=(cl[li]||0)+1;if(a&&b)cs[lstat(li)]=(cs[lstat(li)]||0)+1;return a&&b&&c;});
+function lstat(L){var s=L[5]||{};return s.st==='ملغى'?'غير سارٍ':s.st==='لم ينفذ بعد'?'مؤجل النفاذ':s.st==='تحقق'?'يلزم التحقق':s.st==='ساري'||s.st==='معدل'?(s.part?'سارٍ جزئيًا':s.by?'سارٍ وصدر بديله':'سارٍ'):'غير محدد';}
+function applyL(){if(!R)return;var my3=seq;S.meta().then(function(M){if(my3!==seq)return;var k=document.getElementById('lk').value,l=document.getElementById('ll').value,st=document.getElementById('lst').value;
+var ck={},cl={},cs={};RV=R.ids.filter(function(i){var li=S.lawOf(i),L=M.laws[li],a=!k||L[2]===k,b=!l||String(li)===l,c=!st||lstat(L)===st;if(b&&c)ck[L[2]]=(ck[L[2]]||0)+1;if(a&&c)cl[li]=(cl[li]||0)+1;if(a&&b)cs[lstat(L)]=(cs[lstat(L)]||0)+1;return a&&b&&c;});
 function fill(id,c,name,all){var el=document.getElementById(id),cur=el.value,ks=Object.keys(c).sort(function(x,y){return c[y]-c[x];}).slice(0,id==='ll'?60:20);el.innerHTML='<option value="">'+all+'</option>'+ks.map(function(v){return '<option value="'+S.esc(v)+'"'+(v===cur?' selected':'')+'>'+S.esc(name(v))+' ('+c[v].toLocaleString('ar')+')</option>';}).join('');el.parentNode.hidden=ks.length<2&&!cur;}
 fill('lk',ck,function(v){return LK[v]||v;},'كل الأنواع');fill('ll',cl,function(v){return M.laws[+v][1];},'كل الأنظمة واللوائح');fill('lst',cs,function(v){return v;},'كل الحالات');
 document.getElementById('lflt').hidden=tab!=='law'||R.ids.length<2;document.getElementById('c1').textContent='('+(RV.length===R.ids.length?'':RV.length.toLocaleString('ar')+' من ')+R.ids.length.toLocaleString('ar')+')';

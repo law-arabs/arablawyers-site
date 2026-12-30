@@ -935,6 +935,7 @@
   "sortOrder": 156,
   "updatedAt": "2026-12-16T06:35:13Z",
   "importedFrom": "boe",
+  "boeStatus": "ساري",
   "boeFolder": "السلطة القضائية وحقوق الإنسان",
   "boeKind": "نظام",
   "textStatus": {
@@ -954,6 +955,7 @@
   "sortOrder": 157,
   "updatedAt": "2026-12-16T06:38:37Z",
   "importedFrom": "boe",
+  "boeStatus": "ساري",
   "boeFolder": "الأمن الداخلي والأحوال المدنية والأنظمة الجنائية",
   "boeKind": "نظام",
   "textStatus": {
@@ -973,6 +975,7 @@
   "sortOrder": 158,
   "updatedAt": "2026-12-16T06:42:08Z",
   "importedFrom": "boe",
+  "boeStatus": "ساري",
   "boeFolder": "السلطة القضائية وحقوق الإنسان",
   "boeKind": "نظام",
   "textStatus": {
@@ -992,6 +995,7 @@
   "sortOrder": 159,
   "updatedAt": "2026-12-16T06:43:33Z",
   "importedFrom": "boe",
+  "boeStatus": "ساري",
   "boeFolder": "السلطة القضائية وحقوق الإنسان",
   "boeKind": "نظام",
   "textStatus": {
@@ -1011,6 +1015,7 @@
   "sortOrder": 160,
   "updatedAt": "2026-12-16T06:46:20Z",
   "importedFrom": "boe",
+  "boeStatus": "ساري",
   "boeFolder": "السلطة القضائية وحقوق الإنسان",
   "boeKind": "نظام",
   "textStatus": {
@@ -1030,6 +1035,7 @@
   "sortOrder": 161,
   "updatedAt": "2026-12-16T06:53:28Z",
   "importedFrom": "boe",
+  "boeStatus": "ساري",
   "boeFolder": "السلطة القضائية وحقوق الإنسان",
   "boeKind": "نظام",
   "textStatus": {
@@ -1049,6 +1055,7 @@
   "sortOrder": 162,
   "updatedAt": "2026-12-16T06:55:14Z",
   "importedFrom": "boe",
+  "boeStatus": "ساري",
   "boeFolder": "السلطة القضائية وحقوق الإنسان",
   "boeKind": "نظام",
   "textStatus": {
@@ -1068,6 +1075,7 @@
   "sortOrder": 163,
   "updatedAt": "2026-12-16T06:56:03Z",
   "importedFrom": "boe",
+  "boeStatus": "ساري",
   "boeFolder": "السلطة القضائية وحقوق الإنسان",
   "boeKind": "نظام",
   "textStatus": {
@@ -1087,6 +1095,7 @@
   "sortOrder": 164,
   "updatedAt": "2026-12-16T06:56:25Z",
   "importedFrom": "boe",
+  "boeStatus": "ساري",
   "boeFolder": "التجارة والاقتصاد والاستثمار",
   "boeKind": "نظام",
   "textStatus": {
@@ -1106,6 +1115,7 @@
   "sortOrder": 165,
   "updatedAt": "2026-12-16T06:57:12Z",
   "importedFrom": "boe",
+  "boeStatus": "ساري",
   "boeFolder": "الأمن الداخلي والأحوال المدنية والأنظمة الجنائية",
   "boeKind": "نظام",
   "textStatus": {
@@ -1125,6 +1135,7 @@
   "sortOrder": 166,
   "updatedAt": "2026-12-16T06:57:35Z",
   "importedFrom": "boe",
+  "boeStatus": "ساري",
   "boeFolder": "الأمن الداخلي والأحوال المدنية والأنظمة الجنائية",
   "boeKind": "نظام",
   "textStatus": {
@@ -1144,6 +1155,7 @@
   "sortOrder": 167,
   "updatedAt": "2026-12-16T06:58:18Z",
   "importedFrom": "boe",
+  "boeStatus": "ساري",
   "hasAnnex": true,
   "boeFolder": "الأمن الداخلي والأحوال المدنية والأنظمة الجنائية",
   "boeKind": "نظام",
@@ -1164,6 +1176,7 @@
   "sortOrder": 168,
   "updatedAt": "2026-12-16T06:59:07Z",
   "importedFrom": "boe",
+  "boeStatus": "ساري",
   "boeFolder": "التجارة والاقتصاد والاستثمار",
   "boeKind": "نظام",
   "textStatus": {
@@ -1183,6 +1196,7 @@
   "sortOrder": 169,
   "updatedAt": "2026-12-16T06:59:40Z",
   "importedFrom": "boe",
+  "boeStatus": "ساري",
   "boeFolder": "التجارة والاقتصاد والاستثمار",
   "boeKind": "نظام",
   "textStatus": {
@@ -1202,6 +1216,7 @@
   "sortOrder": 170,
   "updatedAt": "2026-12-16T07:00:03Z",
   "importedFrom": "boe",
+  "boeStatus": "ساري",
   "boeFolder": "العمل والرعاية الاجتماعية",
   "boeKind": "نظام",
   "textStatus": {
@@ -1221,6 +1236,7 @@
   "sortOrder": 171,
   "updatedAt": "2026-12-16T07:01:52Z",
   "importedFrom": "boe",
+  "boeStatus": "ساري",
   "boeFolder": "الأنظمة الأساسية",
   "boeKind": "أساسي",
   "textStatus": {
@@ -1240,6 +1256,7 @@
   "sortOrder": 172,
   "updatedAt": "2026-12-16T07:02:20Z",
   "importedFrom": "boe",
+  "boeStatus": "ساري",
   "boeFolder": "السلطة القضائية وحقوق الإنسان",
   "boeKind": "نظام",
   "textStatus": {
@@ -1259,6 +1276,7 @@
   "sortOrder": 173,
   "updatedAt": "2026-12-16T07:03:08Z",
   "importedFrom": "boe",
+  "boeStatus": "ساري",
   "boeFolder": "السلطة القضائية وحقوق الإنسان",
   "boeKind": "نظام",
   "textStatus": {
@@ -1278,6 +1296,7 @@
   "sortOrder": 174,
   "updatedAt": "2026-12-16T07:04:10Z",
   "importedFrom": "boe",
+  "boeStatus": "ساري",
   "boeFolder": "السلطة القضائية وحقوق الإنسان",
   "boeKind": "نظام",
   "textStatus": {
@@ -1297,6 +1316,7 @@
   "sortOrder": 175,
   "updatedAt": "2026-12-16T07:04:34Z",
   "importedFrom": "boe",
+  "boeStatus": "ساري",
   "boeFolder": "السلطة القضائية وحقوق الإنسان",
   "boeKind": "نظام",
   "textStatus": {
@@ -1316,6 +1336,7 @@
   "sortOrder": 176,
   "updatedAt": "2026-12-16T07:05:01Z",
   "importedFrom": "boe",
+  "boeStatus": "ساري",
   "boeFolder": "الأمن الداخلي والأحوال المدنية والأنظمة الجنائية",
   "boeKind": "نظام",
   "textStatus": {
@@ -1335,6 +1356,7 @@
   "sortOrder": 177,
   "updatedAt": "2026-12-16T07:06:59Z",
   "importedFrom": "boe",
+  "boeStatus": "ساري",
   "boeFolder": "الأمن الداخلي والأحوال المدنية والأنظمة الجنائية",
   "boeKind": "نظام",
   "textStatus": {
@@ -1354,6 +1376,7 @@
   "sortOrder": 178,
   "updatedAt": "2026-12-16T07:07:26Z",
   "importedFrom": "boe",
+  "boeStatus": "ساري",
   "boeFolder": "الأمن الداخلي والأحوال المدنية والأنظمة الجنائية",
   "boeKind": "نظام",
   "textStatus": {
@@ -1373,6 +1396,7 @@
   "sortOrder": 179,
   "updatedAt": "2026-12-16T07:07:37Z",
   "importedFrom": "boe",
+  "boeStatus": "ساري",
   "boeFolder": "الأمن الداخلي والأحوال المدنية والأنظمة الجنائية",
   "boeKind": "نظام",
   "textStatus": {
@@ -1392,6 +1416,7 @@
   "sortOrder": 180,
   "updatedAt": "2026-12-16T07:07:48Z",
   "importedFrom": "boe",
+  "boeStatus": "ساري",
   "boeFolder": "الأمن الداخلي والأحوال المدنية والأنظمة الجنائية",
   "boeKind": "نظام",
   "textStatus": {
@@ -1411,6 +1436,7 @@
   "sortOrder": 181,
   "updatedAt": "2026-12-16T07:08:12Z",
   "importedFrom": "boe",
+  "boeStatus": "ساري",
   "boeFolder": "الأمن الداخلي والأحوال المدنية والأنظمة الجنائية",
   "boeKind": "نظام",
   "textStatus": {
@@ -1430,6 +1456,7 @@
   "sortOrder": 182,
   "updatedAt": "2026-12-16T07:08:30Z",
   "importedFrom": "boe",
+  "boeStatus": "ساري",
   "boeFolder": "الأمن الداخلي والأحوال المدنية والأنظمة الجنائية",
   "boeKind": "لائحة",
   "textStatus": {
@@ -1449,6 +1476,7 @@
   "sortOrder": 183,
   "updatedAt": "2026-12-16T07:08:40Z",
   "importedFrom": "boe",
+  "boeStatus": "ساري",
   "boeFolder": "السلطة القضائية وحقوق الإنسان",
   "boeKind": "لائحة",
   "textStatus": {
@@ -1468,6 +1496,7 @@
   "sortOrder": 184,
   "updatedAt": "2026-12-16T07:08:50Z",
   "importedFrom": "boe",
+  "boeStatus": "ساري",
   "boeFolder": "السلطة القضائية وحقوق الإنسان",
   "boeKind": "نظام",
   "textStatus": {
@@ -1487,6 +1516,7 @@
   "sortOrder": 185,
   "updatedAt": "2026-12-16T07:09:22Z",
   "importedFrom": "boe",
+  "boeStatus": "ساري",
   "boeFolder": "السلطة القضائية وحقوق الإنسان",
   "boeKind": "تنظيم",
   "textStatus": {
@@ -1506,6 +1536,7 @@
   "sortOrder": 186,
   "updatedAt": "2026-12-16T07:09:31Z",
   "importedFrom": "boe",
+  "boeStatus": "ساري",
   "boeFolder": "الأنظمة الأساسية",
   "boeKind": "أساسي",
   "textStatus": {
@@ -1525,6 +1556,7 @@
   "sortOrder": 187,
   "updatedAt": "2026-12-16T07:09:46Z",
   "importedFrom": "boe",
+  "boeStatus": "ساري",
   "boeFolder": "الأنظمة الأساسية",
   "boeKind": "أساسي",
   "textStatus": {
@@ -1544,6 +1576,7 @@
   "sortOrder": 188,
   "updatedAt": "2026-12-16T07:09:56Z",
   "importedFrom": "boe",
+  "boeStatus": "ساري",
   "boeFolder": "الأنظمة الأساسية",
   "boeKind": "أساسي",
   "textStatus": {
@@ -1563,6 +1596,7 @@
   "sortOrder": 189,
   "updatedAt": "2026-12-16T07:10:06Z",
   "importedFrom": "boe",
+  "boeStatus": "ساري",
   "boeFolder": "الأمن الداخلي والأحوال المدنية والأنظمة الجنائية",
   "boeKind": "نظام",
   "textStatus": {
@@ -1582,6 +1616,7 @@
   "sortOrder": 190,
   "updatedAt": "2026-12-16T07:10:16Z",
   "importedFrom": "boe",
+  "boeStatus": "ساري",
   "boeFolder": "المواصلات والاتصالات",
   "boeKind": "نظام",
   "textStatus": {
@@ -1601,6 +1636,7 @@
   "sortOrder": 191,
   "updatedAt": "2026-12-16T07:10:26Z",
   "importedFrom": "boe",
+  "boeStatus": "ساري",
   "boeFolder": "التجارة والاقتصاد والاستثمار",
   "boeKind": "نظام",
   "textStatus": {
@@ -1620,6 +1656,7 @@
   "sortOrder": 192,
   "updatedAt": "2026-12-16T07:10:35Z",
   "importedFrom": "boe",
+  "boeStatus": "ساري",
   "boeFolder": "المواصلات والاتصالات",
   "boeKind": "نظام",
   "textStatus": {
@@ -18437,5 +18474,29 @@
   "unitCount": 5,
   "unitAr": "أقسام",
   "seqNumbers": true
+ },
+ {
+  "id": 5028662,
+  "slug": "نظام_حماية_المؤشرات_الجغرافية",
+  "titleAr": "نظام حماية المؤشرات الجغرافية",
+  "titleEn": null,
+  "descriptionAr": "نص نظام حماية المؤشرات الجغرافية كما نُشر في جريدة أم القرى بتاريخ 1447-6-07هـ الموافق 28-11-2025م، مرتبًا بالأبواب والمواد (27 مادة).",
+  "sourceUrl": "https://www.uqn.gov.sa/details?p=28662",
+  "uqnDate": "1447-6-07هـ (28-11-2025م)",
+  "sortOrder": 1212,
+  "updatedAt": "2026-12-30T05:22:24Z",
+  "importedFrom": "uqn"
+ },
+ {
+  "id": 5027339,
+  "slug": "نظام_الإحصاء",
+  "titleAr": "نظام الإحصاء",
+  "titleEn": null,
+  "descriptionAr": "نص نظام الإحصاء كما نُشر في جريدة أم القرى بتاريخ 1447-2-21هـ الموافق 15-08-2025م، مرتبًا بالأبواب والمواد (22 مادة).",
+  "sourceUrl": "https://www.uqn.gov.sa/details?p=27339",
+  "uqnDate": "1447-2-21هـ (15-08-2025م)",
+  "sortOrder": 1213,
+  "updatedAt": "2026-12-30T05:22:39Z",
+  "importedFrom": "uqn"
  }
 ]
