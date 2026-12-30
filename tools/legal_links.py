@@ -13,6 +13,8 @@ import json
 import re
 from collections import defaultdict
 
+from consolidate import consolidate, part_repeal
+
 AR = str.maketrans("٠١٢٣٤٥٦٧٨٩", "0123456789")
 CIT = re.compile(r"رقم\s*:?\s*\(?\s*([^\s()][^()]{0,24}?)\s*\)?\s*(?:و\s*تاريخ|بتاريخ|في|،?\s*المؤرخ في)\s*:?\s*\(?\s*"
                  r"(\d{1,4}\s*/\s*\d{1,2}\s*/\s*\d{2,4})")
@@ -102,7 +104,9 @@ def relations(t):
 
 MONTHS = "يناير فبراير مارس أبريل مايو يونيو يوليو أغسطس سبتمبر أكتوبر نوفمبر ديسمبر".split()
 SELF = re.compile(r"^(?:الموافقة على )?(?:إلغاء|تعديل|تمديد|إضافة|استمرار|حذف)")
-DAYS = re.compile(r"(?:يُ?عمل|تُ?نفذ|ينفذ|يسري|تسري)[^.؛]{0,60}?بعد (?:مضي |انقضاء )?\(?(\d+|[^()\d]{3,24})\)?\s*(?:[^()]{0,16}\s)?يوم[^.؛]{0,12} من تاريخ نشر")
+DAYS = re.compile(r"(?:يُ?عمل|تُ?نفذ|ينفذ|يسري|تسري)[^.؛]{0,60}?بعد (?:مضي |انقضاء )?\(?(\d+|[^()\d]{3,24})\)?\s*(?:\(\d+\)\s*)?(?:[^()]{0,16}\s)?يوم[^.؛]{0,12} من (?:تاريخ )?نشر")
+ONDATE = re.compile(r"(?:يُ?عمل|تُ?نفذ|ينفذ|يسري|تسري|ت?ُ?طبق) [^.؛:]{0,70}?من تاريخ (?:\d{1,2}/\d{1,2}/14\d\d\s*هـ?\s*الموافق\s*)?(\d{1,2})/(\d{1,2})/(20\d\d)")
+WITHLAW = re.compile(r"(?:يُ?عمل|تُ?نفذ|ينفذ|يسري|تسري|ت?ُ?طبق) (?:بها|به|بهما|بموجبها|بموجبه|اعتبار|ابتداء)[^.؛:]{0,40}?من تاريخ (?:العمل ب|نفاذ )(?:هذا )?النظام\s*(?:[.؛]|$)")
 WORDS = {"ثلاثين": 30, "خمسة واربعين": 45, "ستين": 60, "تسعين": 90, "مائة": 100, "مائة وعشرين": 120, "مائة وثمانين": 180, "مئة وثمانين": 180, "مئة وعشرين": 120}
 
 
@@ -171,6 +175,8 @@ class Links:
         c = root / "content"
         self.laws = {x["id"]: x for x in json.loads((c / "laws-index.json").read_text(encoding="utf-8"))}
         self.st = {int(k): v for k, v in json.loads((c / "law-status.json").read_text(encoding="utf-8")).items()}
+        self.extra = json.loads((c / "validity-parts.json").read_text(encoding="utf-8"))
+        self._beg, self._part = {}, {}
         f = c / "ncar-validity.json"
         self.ncar = json.loads(f.read_text(encoding="utf-8")) if f.exists() else {}
         self.ncar_date, self.ncar_laws = self.ncar.pop("_date", ""), set(self.ncar.pop("_laws", ()))
@@ -272,6 +278,7 @@ class Links:
                     if u and v not in self.decreed[u] and re.search(r"مجلس الوزراء", b[max(0, m.start() - 40):m.start()]) \
                             and -3 <= (approx(self.okey[v][1]) - approx(k[1])).days <= 70:
                         self.decreed[u].append(v)
+        self.approved.update(self.extra["approves"])
         f = c / "order-effect.json"
         self.effect = json.loads(f.read_text(encoding="utf-8")) if f.exists() else {}
 
@@ -304,19 +311,72 @@ class Links:
         n = delay(t)
         if p and n:
             return self.today > p + datetime.timedelta(days=n), p, n
+        if hasattr(self, "approved") and self.begins(src):
+            return False, p, None
         if re.search(r"(?:يُ?عمل|ينفذ|تنفذ|يسري|تسري) (?:ب[^ .]{1,12} )?(?:اعتبارًا )?من تاريخ (?:نشر|صدور|الموافقة|إصدار)", re.sub("[\u064b-\u0652]", "", t)):
             return True, p, None
         if p and (self.today - p).days < 400 and re.search(r"(?:بعد|عند|تاريخ) نفاذ|بعد [^.]{0,20}(?:يوم|أشهر|شهر|سنة)[^.]{0,20}من تاريخ", t):
             return None, p, None
         return True, p, None
 
+    def begins(self, src):
+        """بدء العمل المؤجل لوثيقة منشورة، من نصها أو نص قرار الموافقة عليها، أو None إذا بدأ العمل بها أو لم يُنص على أجل:
+        {"from": أول يوم عمل, "k": days|date|law, "pub", "days", "law": النظام الذي يبدأ العمل بها بنفاذه, "src": موضع النص}."""
+        if src in self._beg:
+            return self._beg[src]
+        self._beg[src] = None  # يقطع الدور إذا أحال نص إلى نفسه
+        kind, i = src
+        near = [src]
+        if kind == "law":
+            if self.laws[i].get("importedFrom") != "uqn" or i in self.st:
+                return None
+            near += [("ord", u) for u, l in self.approved.items() if l == i]
+        r = None
+        for s in near:
+            r = r or self._begins(s)
+        if r and r["from"] > self.today:
+            self._beg[src] = r
+        return self._beg[src]
+
+    def _begins(self, src):
+        kind, i = src
+        if kind == "law":
+            p, t = pub_date(self.laws[i]), " ".join(clean(a.get("contentAr")) for a in self.arts[i][-4:])
+        else:
+            d = self.orders[i]
+            if (d.get("greg") or "") < "2024":
+                return None
+            p, t = datetime.date.fromisoformat(d["greg"]), clean(d["body"])[-1800:]
+        t = re.sub("[\u064b-\u0652\u200b-\u200f]", "", t)
+        n = delay(t)
+        if p and n:
+            return {"from": p + datetime.timedelta(days=n + 1), "k": "days", "pub": p, "days": n, "src": src}
+        m = ONDATE.search(t)
+        if m:
+            return {"from": datetime.date(int(m[3]), int(m[2]), int(m[1])), "k": "date", "src": src}
+        if WITHLAW.search(t):  # «ويعمل بها من تاريخ العمل بالنظام»: النظام المذكور برقمه وتاريخه في ديباجة القرار، أو في قرار الموافقة
+            for s in [src] if kind == "ord" else [("ord", u) for u, l in self.approved.items() if l == i]:
+                for _, k in cites(clean(self.orders[s[1]]["body"])):
+                    for tk, j, _ in self.key.get(k, ()):
+                        b = tk == "law" and j != i and self.begins(("law", j))
+                        if b:
+                            return {"from": b["from"], "k": "law", "law": j, "src": src}
+        return None
+
     def pending(self, i):
-        """نظام منشور لم يبدأ العمل به بعد: (تاريخ النشر، الأيام)، أو None."""
-        x = self.laws[i]
-        if i in self.st and self.st[i]["k"] == "same" or x.get("importedFrom") != "uqn":
-            return None
-        ok, p, n = self.eff(("law", i))
-        return (p, n) if ok is False else None
+        """نظام أو لائحة في المكتبة نُشرت ولم يبدأ العمل بها بعد (begins)، أو None."""
+        return self.begins(("law", i))
+
+    def partial(self, kind, i):
+        """ما أُلغي من وثيقة بقي سائرها: {"arts": [أرقام المواد الملغاة]} من موادها، أو {"what", "by", "art"} من القائمة المراجعة، أو None."""
+        r = self.extra["partial"].get(f"{kind}:{i}")
+        if kind != "law":
+            return r
+        if i not in self._part:
+            a = [x["articleNumber"] for x in self.arts[i] if (x.get("amendAr") or x.get("amendLater") or part_repeal(i, x))
+                 for c in [consolidate(x, i)] if c["state"] == "repealed" and not c.get("gone")]
+            self._part[i] = {"arts": a} if a and len(a) < len(self.arts[i]) else r
+        return self._part[i]
 
     def law(self, i):
         """حالة نظام المكتبة: {k, by, ord, quote, end, done} أو None. done=False إذا لم ينقضِ أجل نفاذ البديل."""
@@ -335,7 +395,18 @@ class Links:
         return r
 
     def order(self, u):
-        """(الحالة، السبب، المصدر) للوثيقة. الحالة: سارية أو غير سارية أو ''. المصدر: ('law'|'ord', المعرف) أو None.
+        """(الحالة، السبب، المصدر) للوثيقة. الحالة: سارية أو سارية جزئيًا أو مؤجلة النفاذ أو غير سارية أو محددة الأثر أو ''. المصدر: ('law'|'ord', المعرف) أو None."""
+        r = self._order(u)
+        if r[0] == "سارية" and self.partial("ord", u):
+            return "سارية جزئيًا", *r[1:]
+        if r[1] == "pend":
+            return "مؤجلة النفاذ", *r[1:]
+        if r[0] != "غير سارية" and self.begins(("ord", u)):
+            return "مؤجلة النفاذ", "self", None
+        return r
+
+    def _order(self, u):
+        """حالة الوثيقة قبل تمييز الساري جزئيًا والمؤجل.
 
         الإلغاء الصريح النافذ بأداة لاحقة مقدَّم على قائمة المركز، لأنها قد تتأخر عنه. والمركز يصف بعدم السريان أيضًا ما
         نُشر ولم يبدأ العمل به، فلا يُعدّ ذلك إلغاءً."""
@@ -371,7 +442,7 @@ class Links:
         if i:
             return "سارية", "noted", ("law", i)
         for v in self.decreed.get(u, ()):
-            st, why, _ = self.order(v)
+            st, why, _ = self._order(v)
             if st in ("سارية", "غير سارية") or why == "pend":
                 return st, why if why == "pend" else "decree", _ if why == "pend" else ("order", v)
         i = self.approved.get(u)
@@ -390,18 +461,23 @@ class Links:
         return "", "", None
 
     def meta(self, i):
-        """الحقل السادس في /ls/meta.json: {"st": ساري|ملغى|لم ينفذ بعد، "by": البديل، "from": بدء البديل، "chk"}، أو None لما لم يُتحقق منه."""
+        """الحقل السادس في /ls/meta.json: {"st": ساري|ملغى|لم ينفذ بعد، "by": البديل، "from": بدء البديل، "chk"}، أو None لما لم يُتحقق منه. وpart عدد المواد الملغاة من وثيقة بقي سائرها ساريًا."""
         x, v, p = self.laws[i], self.law(i), self.pending(i)
         name = lambda j: (self.laws[j]["titleAr"] or "").replace("_", " ")
         chk = self.today.isoformat()
         if p:
-            return {"st": "لم ينفذ بعد", "from": (p[0] + datetime.timedelta(days=p[1] + 1)).isoformat(), "chk": chk}
+            return {"st": "لم ينفذ بعد", "from": p["from"].isoformat(), "chk": chk}
+        r = self._meta(i, x, v, name, chk)
+        pt = r and r["st"] in ("ساري", "معدل") and "by" not in r and self.partial("law", i)
+        return {**r, "part": len(pt.get("arts", [])) or 1} if pt else r
+
+    def _meta(self, i, x, v, name, chk):
         by = {"by": name(v["by"])} if v and v.get("by") else {}
         if v and v["k"] == "repealed":
             return {"st": "ملغى", **by, "chk": chk} if v["done"] else {"st": "ساري", **by, "from": (v["end"] + datetime.timedelta(days=1)).isoformat(), "chk": chk}
         if v and v["k"] == "ncar":
             return {"st": "ملغى", **by, "chk": self.ncar_date or chk}
-        if v and v["k"] in ("cond", "newer", "conf"):
+        if v and v["k"] in ("cond", "newer", "conf", "wait"):
             return {"st": "تحقق", **by, "chk": chk}
         if v:
             return {"st": "نسخة", **by, "chk": chk}
