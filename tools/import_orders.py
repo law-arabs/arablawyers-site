@@ -267,7 +267,7 @@ def save(raw):
         return None
     if raw["cat"] in RULES and (raw["title"].strip().startswith("مشروع") or "(مشروع)" in raw["title"] or len(" ".join(lines(raw["body"]))) < 80 or raw["uid"] in LIB or bare(raw["title"]) in LIB):
         return None  # المسودات، وصفحات الملف بلا نص، وما في المكتبة
-    if raw["cat"] in ("agreements", "memorandums-of-understanding") and re.search(r"^\s*(<br>\s*)*[^<\n]{0,25}-\s*واس", raw["body"]):
+    if raw["cat"] in ("agreements", "memorandums-of-understanding") and re.search(r"^\s*[^\s]{0,20}\s*-\s*واس", html.unescape(re.sub(r"<[^>]+>", " ", raw["body"]))):
         return None  # خبر وكالة الأنباء المنشور في قسم الاتفاقيات، لا نص اتفاقية
     d = classify(raw)
     (DIR / f"{d['uid']}.json").write_text(json.dumps(d, ensure_ascii=False, indent=0), encoding="utf-8")

@@ -248,6 +248,9 @@ def import_id(uid, quiet=False, rules=False, first=False, anytitle=False, approv
         title = m.group(1).strip()
     if not anytitle and not re.match(r"^(نظام|النظام|اللائحة|لائحة|تنظيم)\b", title) and not (rules and re.match(r"^(القواعد|قواعد)\b", title)):
         return f"ليس نظامًا أو لائحة: {title}"
+    # الوثيقة نفسها قد تُنشر في أم القرى بمعرّفين (details?p=N في الأرشيف، و400xxxx في المسار الجديد)
+    if any(L.get("titleAr") == title and str(L.get("uqnDate", "")).startswith(dates[0]) for L in idx if dates and dates[0]):
+        return "موجود مسبقًا (العنوان وتاريخ النشر نفسهما)"
     secs, chaps, arts = parse(lines_of(body))
     if first:
         arts = first_seq(arts)
