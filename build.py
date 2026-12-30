@@ -75,7 +75,7 @@ AUTH_FREE = int(_A.get("free_articles") or 10)
 AUTH_JS = ('<script>window.ALAUTH=' + json.dumps({"firebase": AUTH_CFG, "facebook": bool(_A.get("facebook")), "tools": bool(_A.get("gate_tools")), "owners": _A.get("owners") or [], "news": _A.get("newsletter") or "off", "ver": "{VER}"}, ensure_ascii=False) + '</script>'
            '<script src="/static/auth.js?v={VER}" defer></script>') if AUTH_ON else ""
 _FOLLOW_ORDER = ("تيليجرام", "يوتيوب", "X", "إنستغرام", "تيك توك", "فيسبوك")
-FOLLOW = ('<aside class="follow"><p><strong>كل يوم كبسولة قانونية تهمك.</strong> تابع "' + BRAND + '" على منصتك المفضلة:</p><div class="fl">'
+FOLLOW = ('<aside class="follow"><p><strong>كل يوم كبسولة قانونية تهمك.</strong> تابع "' + BRAND + '" على منصتك المفضلة (<a href="/follow">كل الحسابات</a>):</p><div class="fl">'
           + "".join(f'<a href="{u}" rel="noopener" target="_blank">{n}</a>' for k in _FOLLOW_ORDER for n, u in SOCIAL if n == k)
           + (f'<a class="wa" href="{WHATSAPP}" rel="noopener" target="_blank">واتساب للتواصل</a>' if WHATSAPP else "") + '</div></aside>')
 TOOLS_HTML = ('<section class="tools" aria-label="الحاسبات القانونية">'
@@ -278,7 +278,7 @@ def build_ticker(arts):
 SOC_ID = {"فيسبوك": "fb", "X": "x", "إنستغرام": "ig", "يوتيوب": "yt", "تيك توك": "tt", "تيليجرام": "tg", "لينكدإن": "li"}
 ico = lambda i, n=18: f'<svg width="{n}" height="{n}" aria-hidden="true"><use href="/static/img/social.svg#{i}"/></svg>'
 EXT = '<svg class="ext" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>'
-FOOT_EXPLORE = [("/", "الرئيسية"), ("/articles/", "الكبسولات القانونية"), ("/categories/", "التصنيفات"), ("/about", "عن المحامي المشرف"), ("/search", "البحث في الموقع"), ("/contact", "تواصل معنا")]
+FOOT_EXPLORE = [("/", "الرئيسية"), ("/articles/", "الكبسولات القانونية"), ("/categories/", "التصنيفات"), ("/about", "عن المحامي المشرف"), ("/search", "البحث في الموقع"), ("/follow", "تابعنا على المنصات"), ("/contact", "تواصل معنا")]
 FOOT_LIB = [("/saudi-laws/", "الأنظمة واللوائح"), ("/hukm/", "أحكام المحاكم"), ("/ahkam/", "مجموعات الأحكام 1434 و1435هـ"), ("/crsd/", "قرارات لجان الأوراق المالية"), ("/orders/", "الأوامر والتعاميم"), ("/circulars/", "فهرس التعاميم"), ("/docs/", "وثائق الجهات الحكومية"), ("/law-projects/", "مشاريع الأنظمة"),
             ("/bog-ahkam/", "أحكام ديوان المظالم"), ("/bog-principles/", "مبادئ الإدارية العليا"), ("/gstc-codices/", "مدونات اللجان الضريبية"), ("/bfc-codex/", "المبادئ المصرفية والتمويلية"), ("/templates/", "النماذج الإرشادية"), ("/en/laws", "الأنظمة بالإنجليزية")]
 FOOT_TOOLS = [("/tools/", "كل الحاسبات"), ("/tools/mawarith", "حاسبة المواريث"), ("/tools/end-of-service", "الحاسبة العمالية"), ("/tools/deadlines", "حاسبة المهل النظامية"),
@@ -2644,6 +2644,23 @@ def main():
 <p class="note">لا ترسل مستندات أو تفاصيل قضيتك من هذه القنوات قبل ما نتفق على الخدمة. ومراسلتنا ما توقف أي ميعاد نظامي.</p>
 <h2>المنصات</h2><ul>{soc_list}</ul>"""
     write("/contact", page("/contact", "تواصل معنا", contact, f"تواصل مع {NAME} عبر منصات التواصل."))
+    fol_all = [(n, u) for n, u in SOCIAL if n != "لينكدإن"] + [("ثريدز", "https://www.threads.com/@arablawyerscom"), ("بنترست", "https://www.pinterest.com/arablawyerscom/")]
+    fol_desc = {"تيليجرام": "الكبسولة اليومية ورابط المقال في قناة عامة، بلا مجموعات ولا تعليقات.", "يوتيوب": "ريلز قصيرة تشرح مادة نظامية في أقل من دقيقة.",
+                "X": "الكبسولة والمستجد النظامي باختصار.", "إنستغرام": "الكبسولات المصورة والريلز.", "تيك توك": "ريلز المواد النظامية.",
+                "فيسبوك": "المنشور اليومي والريلز.", "ثريدز": "نسخة مختصرة من الدروس العملية.", "بنترست": "صور الكبسولات محفوظة في لوحة واحدة."}
+    fol_ld = {"@context": "https://schema.org", "@type": "WebPage", "name": f"تابع {BRAND}", "url": SITE + "/follow",
+              "about": {"@type": "Organization", "name": BRAND, "url": SITE, "telephone": PHONE_INTL, "sameAs": [u for _, u in fol_all]}}
+    folp = f"""<h1>تابع {BRAND}</h1>
+<p class="lead">كبسولة قانونية كل يوم عن الأنظمة السعودية، مع النظام ورقم المادة والمصدر الرسمي. اختر منصتك:</p>
+<ul class="fol">{"".join(f'<li><a href="{E(u)}" rel="noopener" target="_blank"><b>{E(n)}</b></a> <small>{E(fol_desc.get(n, ""))}</small></li>' for n, u in fol_all)}</ul>
+<h2>امسح الباركود</h2>
+<div class="fol-qr"><figure><img src="/static/img/follow-qr-telegram.png" width="200" height="200" alt="باركود قناة {E(BRAND)} على تيليجرام" loading="lazy"><figcaption>قناة تيليجرام</figcaption></figure>
+<figure><img src="/static/img/follow-qr-phone.png" width="200" height="200" alt="باركود رقم التواصل {PHONE}" loading="lazy"><figcaption>رقم التواصل <a href="tel:{PHONE_INTL}" dir="ltr">{PHONE}</a></figcaption></figure></div>
+<p class="note">المنشورات توعية عامة ولا تُعد استشارة في واقعة بعينها. ولا ترسل تفاصيل قضيتك في تعليق عام؛ تواصل معنا عبر <a href="/contact">صفحة التواصل</a>.</p>
+<style>.fol{{list-style:none;padding:0;display:grid;gap:.6rem}}.fol li{{border:1px solid #e3dccb;border-radius:10px;padding:.7rem 1rem}}.fol small{{display:block;color:#555}}.fol-qr{{display:flex;flex-wrap:wrap;gap:1.5rem}}.fol-qr figure{{margin:0;text-align:center}}</style>
+{share(SITE + "/follow", f"تابع {BRAND}", "شارك الصفحة:")}"""
+    write("/follow", page("/follow", f"تابع {BRAND} على تيليجرام ويوتيوب وX وإنستغرام وتيك توك", folp,
+                          f"روابط حسابات {BRAND} الرسمية: تيليجرام ويوتيوب وX وإنستغرام وتيك توك وفيسبوك وثريدز وبنترست، مع باركود القناة ورقم التواصل.", None, fol_ld))
 
     legal = json.loads((ROOT / "content/legal.json").read_text(encoding="utf-8"))
     if AUTH_ON and legal.get("privacy_auth"):
