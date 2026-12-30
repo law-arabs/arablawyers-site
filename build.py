@@ -1271,7 +1271,8 @@ def build_projects():
 
 def bog_url(path):
     """رابط ملف في موقع ديوان المظالم: الحروف العربية كما هي ليصغر حجم الصفحة، ويُرمَّز ما سواها."""
-    return "https://www.bog.gov.sa" + re.sub(r"[\s%#?&\"'<>+\u200b-\u200f\ufeff]", lambda m: quote(m[0], safe=""), path)
+    path, _, page = path.partition("#page=")  # حكم داخل مجلد كامل: رابط المجلد عند صفحته
+    return "https://www.bog.gov.sa" + re.sub(r"[\s%#?&\"'<>+\u200b-\u200f\ufeff]", lambda m: quote(m[0], safe=""), path) + (f"#page={page}" if page else "")
 
 
 def build_bog_ahkam(laws, BOGF, HUKM_M):

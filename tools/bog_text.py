@@ -6,7 +6,7 @@
 أشكاله ثابتة الأرقام، فيُقرأ رقم الشكل (CID) نفسه من الجدول MANAL المستخلص من صور الأشكال، وتُرتب الحروف من مواضعها على الصفحة.
 لا يُستعمل التعرّف الضوئي، ولا يُصحح لفظ. وما فيه شكل غير معروف يُرد «\ufffd» فيُستبعد ملفه ولا يُنشر ناقصًا.
 """
-import collections, json, multiprocessing, pathlib, re, sys, unicodedata
+import collections, json, lzma, multiprocessing, pathlib, re, sys, unicodedata
 
 import pdfminer.pdffont
 from pdfminer.encodingdb import name2unicode
@@ -27,7 +27,8 @@ MANAL.update({93: "د", 95: "ئ", 96: "ئ", 97: "ئ", 98: "ا", 99: "ب", 100: "
               134: "ع", 135: "ع", 136: "ع", 137: "غ", 138: "غ", 140: "ف", 141: "ف", 142: "ف", 143: "ق", 144: "ق", 145: "ق", 146: "ك", 147: "ك", 148: "ك", 149: "ل", 150: "ل", 151: "ل", 152: "م", 153: "م",
               154: "م", 155: "ن", 156: "ن", 157: "ن", 158: "ه", 159: "ه", 160: "ه", 161: "و", 162: "ى", 163: "ي", 164: "ي", 165: "ي", 166: "ض", 167: "بم", 169: "تج", 170: "تج", 171: "تح", 173: "تم",
               174: "تم", 175: "في", 176: "لا", 177: "لج", 178: "لح", 179: "لخ", 180: "لم", 181: "لم", 182: "لى", 183: "لي", 184: "مج", 185: "مح", 186: "مخ", 187: "مم", 191: "نم", 193: "ني", 194: "يم",
-              133: "ظ", 139: "غ", 188: "مم", 189: "نج", 195: "يم", 196: "بر", 197: "بن", 198: "تر", 199: "تن", 202: "نر", 200: "ثر", 201: "لا", 204: "ير", 205: "ين", 209: "لله"})
+              133: "ظ", 139: "غ", 188: "مم", 189: "نج", 195: "يم", 196: "بر", 197: "بن", 198: "تر", 199: "تن", 202: "نر", 200: "ثر", 201: "لا", 204: "ير", 205: "ين", 209: "لله",
+              168: "بم", 172: "تح", 190: "نج", 192: "نم", 203: "نن"})  # صورها الأخيرة، من سياقها: وبم، الفاتح، سامسونج، دونم، السنن
 MANAL.update({83: "\u0651\u064e", 84: "\u0651\u064f", 85: "\u0651\u0650", 86: "\u0651\u064b", 87: "\u0651\u064c", 88: "\u0651\u064d", 89: "»", 90: "«", 91: "﴾", 92: "﴿"})
 # مجموعة 1428هـ بخط Muna: لأشكالها أسماء لاتينية ثابتة في Encoding/Differences، فيُقرأ الاسم
 MUNA = dict(x.split("=", 1) for x in """guillemotleft=ا DC3=ل L=م U=ا O=ي g=ش one=يم W=ة Edieresis=و d=ر K=ل twosuperior=ت emdash=ر u=و Eth=ب onesuperior=ي DLE=ف eth=ت F=ع N=ه radical=أ s=ن t=ه I=ق M=ن DC1=ق r=م threesuperior=ب oe=د v=ى Ecircumflex=ن onequarter=ه onehalf=ن DC2=ك multiply=ح US=س ellipsis=ة Acircumflex=م Yacute=س Scaron=ح approxequal=إ plusminus=1 nbspace=ت J=ك q=ل lslash=ج H=ف AE=. lessequal=2 c=ذ B=ص yen=4 scaron=خ minus=ج dieresis=، ocircumflex=لا Oslash=/ D=ط odieresis=لا A=ش z=ئ C=ض perthousand=ل braceleft=ض V=ب DEL=ص E=ظ X=ت underscore=لأ exclamdown=ء RS=خ endash=ذ p=ك Aacute=ه Q=أ o=ق greaterequal=3 Iacute=ي notequal=- l=ع product=8 Thorn=ط registered=( copyright=) Egrave=ى summation=7 brokenbar=ث partialdiff=6 quotedblleft=ز yacute=ش mu=5 mu1=5 infinity=0 e=ز guillemotright=ب a=خ ugrave=لإ pi=9 Lslash=ث R=ؤ Ydieresis=ع integral=: h=ص S=إ quotesinglbase=ق Y=ث middot=ف periodcentered=ف i=ض m=غ n=ف grave=ح zcaron=غ G=غ f=س threequarters=ئ quoteright=ص divide=ض quotedblright=س lozenge=ط logicalnot=آ j=ط thorn=ظ Atilde=ج Otilde=ح Z=ج Agrave=ث OE=خ fraction=غ florin=ؤ ydieresis=ظ quoteleft=ش T=ش Delta=ئ increment=ئ k=ظ quotedblbase=ك b=د w=ي DC4=م P=آ parenleft=لح quotesingle=لج asterisk=لم parenright=لخ less=لمخ ampersand=تج quotedbl=تج percent=تح uacute=لأ ucircumflex=لإ udieresis=لآ five=ين bracketleft=, backslash=, oslash=؛ ordfeminine=؛ ograve=« aring=» bullet=% currency=ﷺ Zcaron=ع Icircumflex=ً Idieresis=ٌ Igrave=ٍ Oacute=َ Ocircumflex=ُ apple=ِ Ograve=ّ bracketright=َّ asciicircum=ُّ Uacute=ْ question= daggerdbl= ring= g127=% g149=% g140=خ""".split())
@@ -72,12 +73,31 @@ def _uni(k):
         return None
 
 
+SIGN = {"\uf067": "ﷺ", "\uf068": "رضي الله عنه", "\uf069": "رضي الله عنها", "\uf06a": "رضي الله عنهم", "\uf06b": "رضي الله عنهما", "\uf072": "رحمه الله"}  # خط رموز مجمع الملك فهد
+
+
+def mushaf(font, cid):
+    """خط مصحف المدينة: لكل صفحة من المصحف خط ولكل كلمة رمز. لا تُقرأ الكلمة من رتبة رمزها: جُرّب ذلك فانزاحت الآيات في صفحات (29 و83 و93)، فتُترك لنصها في الملف الرسمي."""
+    try:
+        return " " if ord(font.to_unichr(cid)) & 0xFF == 0x20 else "¤"
+    except Exception:
+        return "¤"
+
+
 class Dev(PDFTextDevice):
     def begin_page(self, page, ctm):
-        self.g, self.im, self.bar = [], 0, []
+        self.g, self.im, self.bar, self.pv = [], 0, [], None
 
     def end_page(self, page):
         pass
+
+    def paint_path(self, gstate, stroke, fill, evenodd, path):
+        """شريط عنوان القسم مرسومًا في المجلدات: شكل من 16 نقطة يليه شكل من 13 أسفله بأربعين نقطة."""
+        m = self.ctm
+        v = (len(path), m[4], m[5]) if fill else None
+        if v and self.pv and v[0] == 13 and self.pv[0] == 16 and abs(self.pv[2] - v[2] - 40) < 3 and 0 < v[1] < self.pw:
+            self.bar.append(round(v[2] + 20))
+        self.pv = v
 
     def render_image(self, name, stream):
         m = self.ctm
@@ -94,21 +114,26 @@ class Dev(PDFTextDevice):
         n = re.sub(r"^[A-Z]{6}\+", "", str(font.fontname or ""))
         if n.startswith("AXtManal") and isinstance(font, pdfminer.pdffont.PDFSimpleFont):  # الأرقام والعلامات بخط أحادي البايت في مجلدات 1435 وما حولها
             try:
-                t = {0x60: "", 0x7C: "﴿", 0x7D: "﴾"}.get(cid) if cid in (0x60, 0x7C, 0x7D) else font.to_unichr(cid)
+                t = {0x60: "", 0x7C: "﴾", 0x7D: "﴿"}.get(cid) if cid in (0x60, 0x7C, 0x7D) else font.to_unichr(cid)
             except Exception:
                 t = "\ufffd"
-            cid = 71 if t == "ه" else -1
+            if cid == 71 and t == "\ufffd":  # ألف منفصلة بلا مقابل في ToUnicode (مجلدات 1434)
+                t = "ا"
+            # همزة فوق الألف أو تحتها: علامة بلا عرض تُركَّب على الحرف المجاور
+            cid = {"أ": 38, "إ": 40}[t] if t in ("أ", "إ") and not w else 71 if t == "ه" else -1
         elif n.startswith("AXtManal"):
             t = MANAL.get(cid, "\ufffd")
         elif n.startswith("Muna"):
             t = muna(font, cid)
             cid = 75 if t and "\u064b" <= t[0] <= "\u0652" else 71 if t == "ه" and font.gn.get(cid) == "onequarter" else -1
+        elif n.startswith("QCF_P"):
+            t, cid = mushaf(font, cid), -1
         else:
             try:
                 t = font.to_unichr(cid)
             except Exception:
                 t = "\ufffd"
-            cid = -1
+            t, cid = SIGN.get(t, t), -1
         self.g.append((x, x1, y, abs(h - y), cid, t, n))
         return w
 
@@ -120,7 +145,7 @@ def order(gl):
         if q[5]:
             (marks if q[4] in MARK else base).append(q)
     base.sort(key=lambda q: -(q[0] + q[1]) / 2)
-    cells = [[q, q[5], ""] for q in base]
+    cells = [[q, q[5], "", []] for q in base]
     for q in marks:
         c = q[0] + .12 * q[3]
         best = min(cells, key=lambda z: (abs((z[0][0] + z[0][1]) / 2 - c) - (z[0][1] - z[0][0]) / 2 + (0 if q[4] not in HAMZA or any(k in z[1] for k in HAMZA[q[4]]) else 1e3) + (50 if not z[1].strip() else 0)), default=None)
@@ -135,6 +160,12 @@ def order(gl):
                 best[1] += "\ufffd"
         else:
             best[2] += q[5]
+            best[3].append((q[0], q[5]))
+    for c in cells:  # وصلة من حرفين عليها حركتان: اليمنى للأول (بِمَا، تَمَّ، مُمَثِّل)
+        v = sorted((m for m in c[3] if m[1] != "\u0651" and not (len(c[3]) == 2 and "\u0651" in m[1])), reverse=True)
+        if len(c[3]) > 1 and v and (len(v) > 1 or len(c[3]) == 2 and "\u0651" in "".join(m[1] for m in c[3] if len(m[1]) > 1)) and re.fullmatch("[ء-ي]{2}", c[1]) and c[1] != "لا":
+            c[3].remove(v[0])
+            c[1], c[2] = c[1][0] + v[0][1] + c[1][1], "".join(m[1] for m in c[3])
     # الأرقام وما يصلها تُقرأ من اليسار
     out, i = [], 0
     T = [c[1] + "".join(sorted(c[2], reverse=True)) for c in cells]
@@ -205,19 +236,24 @@ def blocks(P):
     return [b for b in B if b]
 
 
-def read(path):
+def read(path, part=0, of=1):
+    """صفحات الملف، أو جزؤها part من of للمجلدات الكبيرة."""
     with open(path, "rb") as fh:
         doc = PDFDocument(PDFParser(fh))
         rm = PDFResourceManager()
         dev = Dev(rm)
         it = PDFPageInterpreter(rm, dev)
         P = []
-        for p in PDFPage.create_pages(doc):
+        pg = list(PDFPage.create_pages(doc))
+        for p in pg[len(pg) * part // of:len(pg) * (part + 1) // of]:
             dev.g, dev.im, dev.bar = [], 0, []
-            it.process_page(p)
             x0, _, x1, _ = (float(v) for v in p.cropbox or p.mediabox)
+            dev.pw = x1
+            it.process_page(p)
             dev.g = [q for q in dev.g if x0 - 2 <= (q[0] + q[1]) / 2 <= x1 + 2]  # صفحتان متقابلتان في ملف واحد
-            P.append({"l": page(dev.g), "i": dev.im, "h": sorted(set(dev.bar), reverse=True), "b": [round(float(v)) for v in p.mediabox], "u": sorted({q[4] for q in dev.g if q[5] == "\ufffd"})})
+            L = page(dev.g)
+            dev.bar += [l[4] for l in L if "BLac" in l[5] and len(l[0]) < 3]  # عنوان قسم بخط زخرفي لا يُقرأ منه إلا النقطتان
+            P.append({"l": [l for l in L if not ("BLac" in l[5] and len(l[0]) < 3)], "i": dev.im, "h": sorted(set(dev.bar), reverse=True), "b": [round(float(v)) for v in p.mediabox], "u": sorted({q[4] for q in dev.g if q[5] == "\ufffd"})})
     return P
 
 

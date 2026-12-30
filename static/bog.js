@@ -6,7 +6,7 @@
   var nz = function (s) { return (s || '').replace(/[\u064B-\u0652\u0640]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/\s+/g, ' ').toLowerCase(); };
   var esc = function (s) { return (s || '').replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
   function li(d) {
-    var u = 'https://www.bog.gov.sa/knowledge-center/JudicialBlogs/' + d[6].split('/').map(encodeURIComponent).join('/');
+    var u = 'https://www.bog.gov.sa/knowledge-center/JudicialBlogs/' + d[6].split('#page=')[0].split('/').map(encodeURIComponent).join('/') + (d[6].split('#')[1] ? '#' + d[6].split('#')[1] : '');
     return '<li><a href="' + (d[7] ? '/bog/' + d[7] : esc(u) + '" rel="noopener" target="_blank') + '"><b>' + esc(d[0]) + '</b></a><span class="om">' +
       [d[7] ? 'النص الكامل' : 'الملف الرسمي PDF', d[3], C[d[1]], d[4] ? 'المجلد ' + d[4] : '', d[5] ? 'رقم ' + d[5] : ''].filter(Boolean).map(esc).join(' · ') + '</span></li>';
   }
