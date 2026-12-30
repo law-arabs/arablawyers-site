@@ -242,7 +242,23 @@ def record(pdf, it):
     return finish(B, F, P)
 
 
+_PV = re.compile(r"^[(\d\s.\-–]*(?:حكم رقم\s*)?\(?\d+/[^/\s]+/|^\d* ?حكم رقم")
+_LW = re.compile(r"^[(\s\d.\-–]*(?:ال)?(?:مادة|ماداتان|مادتان|مواد|نظام|لائحة|أمر|أمران|مرسوم|قرار|قرارات|تعميم|آلية|قول الله|قوله|قواعد|قاعدة|ضوابط)(?![ء-ي])")
+
+
+def twob(S):
+    """قسمان باسم «ملخص الحكم»: أحدهما أحكام مرتبطة أو مستند الحكم."""
+    if sum(k == "b" for k, _ in S) > 1:
+        for x in S:
+            if x[0] == "b" and sum(len(p) for p in x[1]) < 2500:
+                x[0] = next((k for k, r in (("p", _PV), ("l", _LW)) if all(r.match(_D.sub("", p)) for p in x[1])), "b")
+    return S
+
+
 def finish(B, F, P):
+    for p in P:  # رمز الصلاة على النبي بخط بلا مقابل نصي (مجموعة 1446)
+        for l in p["l"]:
+            l[0] = re.sub(r"((?:الرسول|النبي|رسول الله)) \ufffd(?=\s*[:\s])", r"\1 ﷺ", l[0])
     x = struct(B.blocks(P))
     if not x:
         return None, "بنية"
@@ -256,7 +272,7 @@ def finish(B, F, P):
             t, c = F.mask(t)
             n += c
         out.append([k, [p.strip() for p in t.split("\n") if p.strip()]])
-    r = {"m": meta, "t": title, "s": out}
+    r = {"m": meta, "t": title, "s": twob(out)}
     s = json.dumps(r, ensure_ascii=False)
     if "\ufffd" in s or "¤" in s or re.search("[\u02c6-\u02dd√∞≈∑«»][\u00c0-\u02dd]|[\u00c0-\u00ff\u0131-\u02dd√∞≈]{3}|[\u02da\u02dd]", s) or re.search("[\u0671\u06d6-\u06ed]", re.sub("﴿[^﴾]*﴾", "", s)) or re.search("[\ue000-\uf8ff\ufb50-\ufd3d\ufe70-\ufefc]", s):
         return None, "حرف غير مقروء"
