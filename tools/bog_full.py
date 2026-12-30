@@ -108,6 +108,7 @@ def verses(t):
         n[0 if v else 1] += 1
         return f"﴿{v}﴾" if v else NOV
     # كلمات بخط المصحف لا تُقرأ، بأقواسها أو بلا أقواس
+    t = re.sub(r"\s*\u02da[^\u02da\u02dd]{4,1500}\u02dd\s*", " " + NOV + " ", t)  # آية بخط لا تُقرأ رموزه، بين قوسيها
     t = re.sub(r"\s*[﴿\u02da\u02c6\ufd3f\ufb8b]?\s*¤(?:[^\S\n]*¤)+\s*[﴾\u02dd\u02c7\ufd3e\ufb8a]?", " " + NOV, t)
     t = re.sub(r"﴿([^﴾﴿]{0,1500})﴾", f, t)
     t = re.sub(r"((?:^|[.:]\s+))([^.:﴾﴿\n]{5,500})﴾", lambda m: m[1] + f((0, m[2])), t, flags=re.M)  # سقط قوسها الأول
@@ -257,7 +258,7 @@ def finish(B, F, P):
         out.append([k, [p.strip() for p in t.split("\n") if p.strip()]])
     r = {"m": meta, "t": title, "s": out}
     s = json.dumps(r, ensure_ascii=False)
-    if "\ufffd" in s or "¤" in s or re.search("[\u0671\u06d6-\u06ed]", re.sub("﴿[^﴾]*﴾", "", s)) or re.search("[\ue000-\uf8ff\ufb50-\ufd3d\ufe70-\ufefc]", s):
+    if "\ufffd" in s or "¤" in s or re.search("[\u02c6-\u02dd√∞≈∑«»][\u00c0-\u02dd]|[\u00c0-\u00ff\u0131-\u02dd√∞≈]{3}|[\u02da\u02dd]", s) or re.search("[\u0671\u06d6-\u06ed]", re.sub("﴿[^﴾]*﴾", "", s)) or re.search("[\ue000-\uf8ff\ufb50-\ufd3d\ufe70-\ufefc]", s):
         return None, "حرف غير مقروء"
     if q or bad:
         r["q"] = [q, bad]
@@ -342,6 +343,10 @@ def _vol(a):
     f, n, path = a
     B, F = _mod("bog_text"), _mod("moj_full")
     P = [p for k in range(n) for p in json.loads(f.with_name(f"{f.stem}.{k}-{n}.json").read_text(encoding="utf-8"))]
+    for p in P:  # «القضيَّة رقم: …» في مجلدات 1424–1427 = «رقم القضية: …»
+        for l in p["l"]:
+            if len(l[0]) < 75 and (m := re.match(r"(القضية|الحكم الابتدائي|الحكم|حكم (?:التدقيق|الاستئناف|هيئة التدقيق))\s*رقم\s*:?\s*(\d.*)$", _D.sub("", l[0]))):
+                l[0] = f"رقم {m[1]}: " + re.sub(r"(?<=\d)ه$", "هـ", m[2])
     out, bad = [], []
     for at, x, cut in split(P):
         try:
@@ -357,14 +362,15 @@ def _vol(a):
 def align(A, T):
     """مطابقة أحكام المجلد بعناوين فهرسه مع حفظ الترتيب: {موضع الحكم: موضع العنوان}. وعنوان الفهرس اسم ملف قد يكون مبتورًا أو مختصرًا."""
     k = lambda x: re.sub(r"[^ء-ي0-9]", "", _D.sub("", unicodedata.normalize("NFC", x)).replace("ی", "ي").replace("ک", "ك"))
+    U = [k((re.split(r"[-–]", x, maxsplit=1) + [""])[1]) for x in T]  # الفهرس قد يزيد الباب قبل العنوان («خدمة مدنية - …»)
     A, T = [k(x) for x in A], [k(x) for x in T]
     W = [[0.0] * len(T) for _ in A]
     for i, a in enumerate(A):
-        for j, t in enumerate(T):
+        for j, t, cut in [(j, t, 0) for j, t in enumerate(T)] + [(j, t, .01) for j, t in enumerate(U) if len(t) > 7]:
             if t and a and (a[:6] == t[:6] or t in a):
                 m = difflib.SequenceMatcher(None, a[:len(t) + 8], t, False)
                 if m.quick_ratio() > .8 and (r := sum(z.size for z in m.get_matching_blocks() if z.size > 2) / min(len(t), len(a))) > .88:
-                    W[i][j] = r
+                    W[i][j] = max(W[i][j], r - cut)
     S = [[0.0] * (len(T) + 1) for _ in range(len(A) + 1)]
     for i in range(len(A)):
         for j in range(len(T)):
