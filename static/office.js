@@ -310,7 +310,7 @@
     var ev = all('event').filter(function (e) { return !e.done; }).sort(evd), up = ev.filter(function (e) { var n = days(e.date); return n >= 0 && n <= 14; }), past = ev.filter(function (e) { return days(e.date) < 0; });
     var tk = all('task').filter(function (t) { return !t.done && (isA() || t.who === S.uid); }).sort(function (a, b) { return (a.due || '9').localeCompare(b.due || '9'); }), dl = up.filter(function (e) { return e.kind === 'deadline'; }).length;
     var poa = PRO.poas().filter(function (p) { return p.e && days(p.e) <= 30; }).sort(by('e')), un = isL() ? all('case').filter(dirtyShare) : [], rv = isL() ? all('draft').filter(function (d) { return d.st === 'review'; }) : [];
-    var late = canFin() ? all('fee').map(function (f) { return { f: f, s: feeState(f) }; }).filter(function (x) { return x.s.late > 0; }) : [], lb = +localStorage.getItem('of_bk_' + S.oid) || 0;
+    var late = canFin() ? all('fee').map(function (f) { return { f: f, s: feeState(f) }; }).filter(function (x) { return x.s.late > 0; }) : [], lb = Math.max(bkAt[S.oid] || 0, +localStorage.getItem('of_bk_' + S.oid) || 0);
     return hd(esc(fmt(today(), { weekday: 'long', day: 'numeric', month: 'long' })) + ' <small style="font-weight:400;font-size:15px;color:var(--mut)">' + esc(hij(today())) + '</small>', addB('event', { kind: 'hearing' }) + addB('case')) +
       tour() + PRO.start() +
       '<div class="kp">' + kpi(all('case').filter(isOpen).length, 'ملف قائم', 'cases') + kpi(up.filter(function (e) { return e.kind === 'hearing'; }).length, 'جلسة خلال 14 يومًا', 'cal') + kpi(dl, 'مهلة نظامية خلال 14 يومًا', 'cal', dl) + kpi(tk.length, 'مهمة مفتوحة', 'tasks') + (canFin() ? kpi(mon(sum(late, function (x) { return x.s.late; })), 'دفعات متأخرة', 'fin', late.length) : '') + '</div>' +
@@ -320,7 +320,7 @@
       (late.length ? sec('دفعات متأخرة', UL(late.slice(0, 8), function (x) { return '<li>' + L(x.f.client) + '<span class="m">' + mon(x.s.late) + '</span><small>' + esc(x.f.title) + '</small></li>'; })) : '') +
       (poa.length ? sec('وكالات انتهت أو تنتهي خلال 30 يومًا', UL(poa, function (p) { return '<li>' + L(p.c.id) + '<span class="m">' + tag(when(days(p.e)), days(p.e) < 0 ? 'r' : 'y') + '</span>' + (p.n ? '<small>رقمها ' + esc(p.n) + '</small>' : '') + '</li>'; })) : '') +
       (un.length ? sec('مستجدات لم تُنشر للعملاء', UL(un, function (c) { return '<li>' + L(c.id) + '</li>'; })) : '') + '</div>' +
-      (isA() && !DEMO && all('case').length && Date.now() - lb > 7 * 864e5 ? '<p class="nt">' + (lb ? 'مضى أكثر من أسبوع على آخر نسخة احتياطية من هذا المتصفح.' : 'لم تنزّل نسخة احتياطية من هذا المتصفح بعد.') + ' ' + B('backup', 'نزّل نسخة الآن', 's') + '</p>' : '');
+      (isA() && !DEMO && all('case').length && Date.now() - lb > 7 * 864e5 ? '<p class="nt">' + (lb ? 'آخر نسخة احتياطية للمكتب بتاريخ ' + esc(fmt(new Date(lb).toISOString().slice(0, 10))) + '، ومضى عليها أكثر من أسبوع.' : 'لم تُنزَّل نسخة احتياطية للمكتب بعد.') + ' ' + B('backup', 'نزّل نسخة الآن', 's') + '</p>' : '');
   };
   V.cases = function () {
     var a = all('case').filter(match).filter(function (c) { return (!S.f.st || (c.status || 'open') === S.f.st) && (!S.f.ld || c.lead === S.f.ld) && (!S.f.mk || (c.mk || 'lit') === S.f.mk) && (!S.f.br || c.br === S.f.br); }).sort(by('ref', -1));
@@ -553,7 +553,7 @@
     },
     log: async function () {
       if (DEMO) return toast('سجل العمليات متاح في مكتبك الفعلي.'); var q = await P('log').orderBy('at', 'desc').limit(300).get(), N = { create: 'أضاف', update: 'عدّل', trash: 'نقل إلى السلة', restore: 'استرجع', purge: 'حذف نهائيًا', 'import': 'كتب دفعة', 'export': 'صدّر', open: 'فتح المكتب', invite: 'دعا عضوًا', member: 'غيّر الأعضاء', approve: 'اعتمد', share: 'أضاف عميلًا إلى البوابة', unshare: 'أوقف بوابة عميل' };
-      dlg('سجل العمليات، آخر 300', table(['من', 'العملية', 'السجل', 'الوقت'], q.docs.map(function (x) { var l = x.data(), r = get(l.rec); return [esc(who(l.uid)), N[l.act] || '', esc(l.rec ? (DT[l.t] ? DT[l.t].n + ': ' : '') + (r ? label(r) : 'سجل محذوف') : l.n ? l.n + ' سجلًا' : ''), l.at ? esc(l.at.toDate().toLocaleString('ar-SA-u-ca-gregory-nu-latn', { dateStyle: 'medium', timeStyle: 'short' })) : '']; })));
+      dlg('سجل العمليات، آخر 300', table(['من', 'العملية', 'السجل', 'الوقت'], q.docs.map(function (x) { var l = x.data(), r = get(l.rec); return [esc(who(l.uid)), N[l.act] || '', esc(l.rec ? (DT[l.t] ? DT[l.t].n + ': ' : '') + (r ? label(r) : 'سجل محذوف') : l.n && l.act !== 'open' ? l.n + ' سجلًا' : ''), l.at ? esc(l.at.toDate().toLocaleString('ar-SA-u-ca-gregory-nu-latn', { dateStyle: 'medium', timeStyle: 'short' })) : '']; })));
     },
     invite: function () {
       if (DEMO) return toast('الدعوات متاحة في مكتبك الفعلي.'); if (S.off.uids.length + S.inv.length >= S.off.seats) return toast('بلغت عدد المستخدمين في اشتراكك.');
@@ -566,7 +566,7 @@
     },
     uninv: function (b) { return P('invites').doc(b.dataset.id).delete(); },
     kick: async function (b) { var u = b.dataset.id, o = out(u); if (!await ask('إزالة عضو', '<p>لن يستطيع ' + esc(who(u)) + ' الوصول إلى بيانات المكتب بعد الآن، وتبقى السجلات التي كتبها. ولا تمنع الإزالة بقاء ما نسخه أو صدّره من قبل.</p>', 'أزله', 1)) return; await ofc().update(o); await P('members').doc(u).delete(); log('member'); toast('أُزيل'); },
-    leave: async function () { if (!await ask('مغادرة المكتب', '<p>لن تستطيع الوصول إلى بيانات المكتب إلا بدعوة جديدة.</p>', 'غادر', 1)) return; var r = ofc(), m = P('members').doc(S.uid), o = out(S.uid); delete o['sup.' + S.uid]; await log('member'); await m.delete(); await r.update(o); relock(); },
+    leave: async function () { if (!await ask('مغادرة المكتب', '<p>لن تستطيع الوصول إلى بيانات المكتب إلا بدعوة جديدة.</p>', 'غادر', 1)) return; var r = ofc(), m = P('members').doc(S.uid), o = out(S.uid); delete o['sup.' + S.uid]; await log('member'); await m.delete(); await r.update(o); unfeed(); relock(); },
     pass: function () {
       if (DEMO) return toast('متاح في مكتبك الفعلي.'); var d = dlg('عبارة سر جديدة', '<form class="au" style="margin:0;padding:0">' + PH + '<div class="ac"><p class="er" role="alert"></p><button class="b">حفظ</button></div></form>', 'sm');
       onForm(d, async function (e) { var m = okPass(e); if (m) return m; await P('members').doc(S.uid).update({ k: await DW.wrap(S.raw, e.p.value, S.oid + '/k/' + S.uid) }); d.close(); toast('غُيّرت عبارة السر'); });
@@ -575,7 +575,7 @@
     terms: function () { return ofc().update({ terms: CFG.terms }); }, lock: function () { if (DEMO) location.href = '/law-office'; else relock(); },
     wipe: async function () {
       if (!await ask('إغلاق المكتب', '<p class="nt e">تُحذف كل بيانات المكتب وبوابات عملائه نهائيًا، ولا يستطيع أحد استعادتها إلا من نسخة نزّلتها. وتوجب المادة (43) من قواعد السلوك المهني الاحتفاظ بمستندات التعاملات المالية خمس سنوات على الأقل.</p>', 'أغلق واحذف نهائيًا', 1, S.name)) return;
-      var oid = S.oid; if (!S.off.closing) await ofc().update({ closing: fb.now() }); lock(); wipeAll(oid);
+      var oid = S.oid; if (!S.off.closing) await ofc().update({ closing: fb.now() }); unfeed(); lock(); wipeAll(oid);
     }
   };
   function out(u) { var o = {}; o['roles.' + u] = fb.F.FieldValue.delete(); o.uids = fb.F.FieldValue.arrayRemove(u); if ((S.off.sup || {})[u]) o['sup.' + u] = fb.F.FieldValue.delete(); return o; }
@@ -616,7 +616,19 @@
   // ---- الفتح والقفل ----
   function touch() { clearTimeout(idle); if (S.ready && !DEMO) idle = setTimeout(relock, lockMin * 60000); }
   ['pointerdown', 'keydown'].forEach(function (n) { document.addEventListener(n, touch, true); });
-  function lock() { S.subs.forEach(function (f) { f(); }); clearTimeout(idle); clearTimeout(timer); S = fresh(); [].forEach.call(document.querySelectorAll('dialog'), function (d) { d.close(); d.remove(); }); document.getElementById('pr').innerHTML = ''; root.innerHTML = ''; }
+  // السجلات تصل من الخادم مرة واحدة لكل فتح للصفحة. فإذا قُفلت بقي في الذاكرة نصها المعمّى وحده ومتابعته، ومُحي المفتاح وما فُك،
+  // فلا يُعاد تنزيلها عند إدخال عبارة السر. وكل قراءة من الخادم محسوبة على حد القاعدة اليومي.
+  var feeds = {}, bkAt = {};
+  function feed(k, q, on, err) {
+    var f = feeds[k]; if (f) { f.on = on; f.err = err; if (f.m) on(Object.keys(f.m).map(function (id) { return { id: id, x: f.m[id] }; })); return 0; }
+    f = feeds[k] = { on: on, err: err };
+    f.un = q.onSnapshot(function (s) {
+      var m = f.m = f.m || {}, a = s.docChanges().map(function (c) { var id = c.doc.id; if (c.type === 'removed') { delete m[id]; return { id: id }; } m[id] = c.doc.data({ serverTimestamps: 'estimate' }); return { id: id, x: m[id] }; });
+      if (f.on) f.on(a);
+    }, function (e) { delete feeds[k]; if (f.err) f.err(e); });
+  }
+  function unfeed() { Object.keys(feeds).forEach(function (k) { feeds[k].un(); }); feeds = {}; bkAt = {}; }
+  function lock() { Object.keys(feeds).forEach(function (k) { feeds[k].on = feeds[k].err = null; }); S.subs.forEach(function (f) { f(); }); clearTimeout(idle); clearTimeout(timer); S = fresh(); [].forEach.call(document.querySelectorAll('dialog'), function (d) { d.close(); d.remove(); }); document.getElementById('pr').innerHTML = ''; root.innerHTML = ''; }
   function relock() { lock(); start(fb.auth.currentUser); }
   function card(h) { root.innerHTML = '<div class="au"><a class="br0" href="/law-office">' + esc(CFG.name) + '</a><div class="c">' + h + '</div></div>'; return root.querySelector('.c'); }
   var PH = '<label>عبارة السر<input type="password" name="p" required minlength="12" autocomplete="new-password"></label><label>أعد كتابتها<input type="password" name="q" required autocomplete="new-password"></label><p class="em">اثنا عشر حرفًا أو أكثر، والأفضل أربع كلمات ما لها علاقة ببعض. تفتح بها بيانات المكتب، وما توصلنا وما نقدر نرجّعها لك.</p>';
@@ -634,7 +646,7 @@
   // القراءة دون إنترنت: اختيار لكل جهاز. يُحفظ عليه النص المعمّى وصفحة البرنامج، وتُفتح بعبارة السر. ويُمحى ذلك كله عند إيقافها أو الخروج أو انتهاء العضوية
   async function offline(v) {
     var w = navigator.serviceWorker && await Promise.race([navigator.serviceWorker.ready.then(function (r) { return r.active; }), new Promise(function (r) { setTimeout(r, 5000); })]); if (v && !w) { toast('هذا المتصفح لا يدعم القراءة دون إنترنت.'); return draw(); } if (w) w.postMessage({ office: v ? 1 : 0 });
-    if (v) localStorage.setItem('of_off', 1); else { localStorage.removeItem('of_off'); S.subs.forEach(function (f) { f(); }); try { await fb.db.terminate(); await fb.db.clearPersistence(); } catch (e) {} } location.reload();
+    if (v) localStorage.setItem('of_off', 1); else { localStorage.removeItem('of_off'); unfeed(); S.subs.forEach(function (f) { f(); }); try { await fb.db.terminate(); await fb.db.clearPersistence(); } catch (e) {} } location.reload();
   }
   async function start(u) {
     if (!u) {
@@ -697,25 +709,27 @@
   }
   async function enter(u, oid, raw) {
     var my = S, bad = 0; S.uid = u.uid; S.oid = oid; S.raw = raw; S.key = await DW.aes(raw);
-    function gone() { if (S === my) relock(); }
+    function gone() { if (S === my) { unfeed(); relock(); } }
     async function office(d) {
       if (S !== my) return; if (!d.exists || d.data().uids.indexOf(my.uid) < 0 || d.data().closing) return gone();
       var o = d.data({ serverTimestamps: 'estimate' }), n = {}, r = role(); try { n = await DW.dec(my.key, o.n, oid + '/n'); } catch (e) {} if (S !== my) return;
-      S.off = o; S.name = n.name || ''; S.head = n.head || ''; if (S.ready && role() !== r) return relock(); draw(); // تغيّر الدور يغيّر ما يُقرأ، فيُعاد الفتح
+      S.off = o; S.name = n.name || ''; S.head = n.head || ''; if (S.ready && role() !== r) return gone(); draw(); // تغيّر الدور يغيّر ما يُقرأ، فيُعاد الفتح
     }
+    var cold = 0;
     function sub(c, q) {
       return new Promise(function (ok, no) {
         var chain = Promise.resolve();
-        S.subs.push(q.onSnapshot(function (s) {
+        var k = [u.uid, oid, c, isL() ? 1 : 0].join('/'); if (!feeds[k]) cold = 1;
+        feed(k, q, function (a) {
           chain = chain.then(async function () {
-            for (var ch of s.docChanges()) {
-              if (S !== my) return; var id = ch.doc.id, x, d; if (ch.type === 'removed') { delete my[c][id]; continue; }
-              x = ch.doc.data({ serverTimestamps: 'estimate' }); try { d = await DW.dec(my.key, x.d, oid + '/' + c + '/' + id); } catch (e) { bad++; continue; }
+            for (var ch of a) {
+              if (S !== my) return; var id = ch.id, x = ch.x, d; if (!x) { delete my[c][id]; continue; }
+              try { d = await DW.dec(my.key, x.d, oid + '/' + c + '/' + id); } catch (e) { bad++; continue; }
               my[c][id] = Object.assign(d, { id: id, t: x.t, coll: c, del: x.del, by: x.by, cr: x.cr, at: x.at, upd: x.upd, x: x.x }, x.st ? { st: x.st, ok: x.ok || '' } : {});
             }
             draw(); ok();
           });
-        }, function (e) { if (my.ready) gone(); else no(e); }));
+        }, function (e) { if (my.ready) gone(); else no(e); });
       });
     }
     await office(await ofc().get()); if (S !== my) return;
@@ -727,7 +741,12 @@
       for (var d of q.docs) { var x = d.data({ serverTimestamps: 'estimate' }), o = { seen: x.seen, ok: x.ok, cm: x.cm, ord: x.ord }; if (ks[d.id]) try { o.snap = JSON.stringify(await DW.dec(await DW.aes(DW.un64(ks[d.id])), x.d, 'portal/' + d.id)); } catch (e) {} m[d.id] = o; }
       if (S === my) { S.portal = m; draw(); }
     }, function () {}));
-    lockMin = +localStorage.getItem('of_lock') || 15; S.ready = true; touch(); log('open'); watchInv(); FL.watch(); route(); if (bad) toast('تعذرت قراءة ' + bad + ' سجلًا.'); takeDraft();
+    lockMin = +localStorage.getItem('of_lock') || 15; S.ready = true; touch(); log('open', '', '', cold ? vals(S.recs).length + vals(S.fin).length : 0); watchInv(); lastBk(); FL.watch(); route(); if (bad) toast('تعذرت قراءة ' + bad + ' سجلًا.'); takeDraft();
+  }
+  // آخر نسخة احتياطية نزّلها أحد مديري المكتب من أي جهاز، من سجل العمليات. تُقرأ مرة واحدة لكل فتح للصفحة
+  function lastBk() {
+    var oid = S.oid; if (!isA() || bkAt[oid] != null) return; bkAt[oid] = 0;
+    P('log').where('act', '==', 'export').get().then(function (q) { q.forEach(function (d) { var x = d.data(); if (x.t === 'backup') bkAt[oid] = Math.max(bkAt[oid], ms(x.at)); }); if (S.oid === oid) draw(); }).catch(function () { delete bkAt[oid]; });
   }
   function route() { var h = location.hash.slice(1).split('/'); if (V[h[0]]) { S.view = h[0]; S.arg = h[1] || ''; } paint(); }
   addEventListener('hashchange', function () { if (S.ready) route(); });
@@ -769,5 +788,5 @@
   if (DEMO) return demo();
   if (!window.isSecureContext || !window.crypto || !crypto.subtle) return void card('<h1>المتصفح غير مدعوم</h1><p>افتح الصفحة في متصفح حديث عبر اتصال آمن.</p>');
   ['online', 'offline'].forEach(function (n) { addEventListener(n, draw); });
-  fb = DW.connect(!!localStorage.getItem('of_off')); fb.auth.onAuthStateChanged(function (u) { if (S.ready && u && u.uid === S.uid) return; lock(); start(u); });
+  fb = DW.connect(!!localStorage.getItem('of_off')); fb.auth.onAuthStateChanged(function (u) { if (S.ready && u && u.uid === S.uid) return; unfeed(); lock(); start(u); });
 })();
