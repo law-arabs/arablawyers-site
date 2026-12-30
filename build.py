@@ -722,6 +722,8 @@ def law_validity(L):
     v, p = LL.law(L["id"]), LL.pending(L["id"])
     A = lambda kind, i: '<a href="{}">{}</a>'.format(*map(E, ll_ref(kind, i)))
     box = lambda c, h, t: f'<div class="vst {c}"><p><b>{h}</b> {t}</p></div>'
+    if L.get("boeStatus") == "لاغي" and (not v or v["k"] == "newer"):
+        return box("vx", "غير سارٍ: تدرجه هيئة الخبراء بمجلس الوزراء لاغيًا.", (f"والأحدث في موضوعه: {A('law', v['by'])}. " if v and v.get("by") else "") + "ويبقى النص هنا للوقائع السابقة ولفهم الأحكام التي طبقته.")
     if v:
         k = v["k"]
         ref = " و".join(filter(None, [A("law", v["by"]) if v.get("by") else "", (A("ord", v["ord"]) if v.get("ord") else "")]))
@@ -1170,7 +1172,7 @@ def build_orders():
         body = f"""{cr}<article class="order"><h1>{E(d["title"])}</h1>{sub}{dmeta}
 <table class="otab">{meta}</table>
 {rel_box("ord", d["uid"], "علاقتها بأدوات أخرى")}
-<div class="obody">{LX.link(d["body"], None) if LX else d["body"]}</div>
+<div class="obody">{(lambda b: LX.link(b, None) if LX else b)(RLM.anchors(d["body"]) if RLM and RLM.own(d["title"]) else d["body"])}</div>
 <p class="note"><b>المصدر:</b> <a href="{E(d["url"])}" rel="noopener" target="_blank">{"المركز الوطني للوثائق والمحفوظات (قاعدة الأنظمة واللوائح)" if nc else "جريدة أم القرى (الجريدة الرسمية)"}</a>. النص منقول كما {"ينشره المركز" if nc else "نُشر فيها"}، وقد يكون عُدّل أو أُلغي لاحقًا؛ فارجع إلى <a href="https://laws.boe.gov.sa" rel="nofollow noopener" target="_blank">هيئة الخبراء بمجلس الوزراء</a> للنص النافذ.</p>
 <p><a class="toolcta" href="/orders/">تصفح كل الأوامر والتعاميم حسب النوع والجهة والموضوع ←</a></p></article>"""
         tl = d["title"][:90]
@@ -1503,6 +1505,8 @@ def build_docs():
                         t += '<table>' + "".join("<tr>" + "".join(f"<td>{E(c)}</td>" for c in p[1:].split("|")) + "</tr>" for p in g_) + "</table>"
                     else:
                         t += "".join(f"<h3>{E(p[3:])}</h3>" if p.startswith("## ") else f"<p{' dir=ltr' if len(re.findall('[A-Za-z]', p)) > len(p) / 2 else ''}>{E(p)}</p>" for p in g_)
+                if RLM and i == 0 and RLM.own(d["t"]):
+                    t = RLM.anchors(t)
                 parts.append(h + f'<div class="obody hkm">{LX.link(t, None) if LX else t}</div>')
             elif f.get("img"):
                 parts.append(h + '<div class="dpgs">' + "".join(

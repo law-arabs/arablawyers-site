@@ -477,6 +477,8 @@ class Links:
             return {"st": "ملغى", **by, "chk": chk} if v["done"] else {"st": "ساري", **by, "from": (v["end"] + datetime.timedelta(days=1)).isoformat(), "chk": chk}
         if v and v["k"] == "ncar":
             return {"st": "ملغى", **by, "chk": self.ncar_date or chk}
+        if x.get("boeStatus") == "لاغي" and (not v or v["k"] == "newer"):  # نسخة سابقة تدرجها هيئة الخبراء لاغية
+            return {"st": "ملغى", **by, "chk": (x.get("updatedAt") or "")[:10]}
         if v and v["k"] in ("cond", "newer", "conf", "wait"):
             return {"st": "تحقق", **by, "chk": chk}
         if v:

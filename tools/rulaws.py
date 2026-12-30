@@ -96,6 +96,14 @@ KILL = re.compile(r"(?:يحل|تحل)[^.؛\n]{0,45}محل|[يت]لغ[يى]|أُ?
 _I = None
 
 
+def own(t):
+    """اسم النظام أو اللائحة إن كانت الوثيقة نصه، لا تعديلًا عليه ولا قرارًا فيه."""
+    if not re.match("(?:ال)?" + DOCW + r"\s", t):
+        return []
+    t = re.sub(r"\s*(?:ال)?معدل[ةه]?(?=\s*(?:لعام|$))", "", t)
+    return [re.sub(r"\s*و(?:مذكرته|لائحته|جدول|ملحق)\S*(?: (?!لعام)\S+)*", "", t)]
+
+
 class Index:
     def __init__(self):
         cfg = json.loads((ROOT / "content/precedents/laws.json").read_text(encoding="utf-8"))
@@ -141,14 +149,13 @@ class Index:
         for x in A:
             w = when(x.get("h", "").replace("-", "/"))
             k = {"مرسوم ملكي": "م", "أمر ملكي": "أ", "أمر سامي": "أ", "قرار مجلس الوزراء": "و"}.get(x["by"], "ق")
-            main = bool(re.match("(?:ال)?" + DOCW, x["t"])) and not re.match("تعديل|تفسير|إضافة|إلغاء|استثناء", x["t"]) and "تعديل" not in x.get("kind", "")
-            self._add({"k": "N", "id": x["id"], "t": x["t"], "inst": (k, num(x.get("no") or ""), *w), "since": w, "arts": set(), "names": [x["t"]] if main else [], "off": x.get("st") == "غير سارية"})
+            self._add({"k": "N", "id": x["id"], "t": x["t"], "inst": (k, num(x.get("no") or ""), *w), "since": w, "arts": set(), "names": [] if "تعديل" in x.get("kind", "") else own(x["t"]), "off": x.get("st") == "غير سارية"})
         for f in sorted((ROOT / "content/orders").glob("*.json")):
             d = json.loads(f.read_text(encoding="utf-8"))
             if isinstance(d, dict) and d.get("number") and d.get("type") and d["number"] not in d.get("title", ""):
                 w = when((d.get("docDate") or d.get("hijri") or "").replace("-", "/"))
                 k = {"مرسوم ملكي": "م", "أمر ملكي": "أ", "أمر سامي": "أ", "قرار مجلس الوزراء": "و"}.get(d["type"], "ق")
-                self._add({"k": "O", "id": d["uid"], "t": d.get("title") or d["type"], "inst": (k, num(d["number"]), *w), "since": w, "arts": set(), "names": []})
+                self._add({"k": "O", "id": d["uid"], "t": d.get("title") or d["type"], "inst": (k, num(d["number"]), *w), "since": w, "arts": set(), "names": own(d.get("title") or ""), "off": d.get("valid") == "غير سارية"})
         # ما نص نظام في المكتبة على حلوله محله أو إلغائه: أداته ← (النظام الجديد، مادته)
         self.after = {}
         for e, n, x in ends:
@@ -331,10 +338,12 @@ def resolve(texts, date, bare=True):
         if not i:
             continue
         if i[2]:
-            r["d"] = X.find(i, r["n"])
+            # لوائح تُسمى بقرار المجلس الذي وضعها، ويوردها المركز بأداة الموافقة عليها: الاسم نفسه والسنة نفسها أو تاليتها
+            r["d"] = X.find(i, r["n"]) or next((e for e in X.names.get(r["x"], ()) if e["since"][0] and 0 <= e["since"][0] - i[2] <= (i[0] == "ق")), None)
         if (not r["d"] or r["d"]["k"] != "L") and L and i[1]:
             # الاسم والرقم مطابقان وأخطأ الحكم في السنة أو لم يذكرها، أو نظام لا سابق له
-            r["d"] = next((e for e in L if e["inst"] and e["inst"][:2] == i[:2] and y[0] >= e["inst"][2]), None) or (L[0] if r["x"] in FRESH and len(L) == 1 else r["d"])
+            r["d"] = next((e for e in L if e["inst"] and e["inst"][:2] == i[:2] and y[0] >= e["inst"][2]), None) or (L[0] if r["x"] in FRESH and len(L) == 1 else r["d"]) \
+                or next((e for e in X.names.get(r["x"], ()) if not i[2] and e["inst"] and e["inst"][:2] == i[:2] and y[0] >= e["inst"][2]), None)
         if r["d"] or i[2]:
             vers[r["x"] or nz(r["n"])][(r["d"]["k"], r["d"]["id"]) if r["d"] else i[:3]] = (r["d"], i, r["w"])
         else:
@@ -351,14 +360,20 @@ def resolve(texts, date, bare=True):
             elif v or not bare or not r["x"] or not y[0] or y > UNTIL.get(r["x"], (9999,)):
                 continue
             else:
-                a = [e for e in X.names[r["x"]] if e["since"][0] and not e.get("off")]
+                a = [e for e in X.names[r["x"]] if e["since"][0]]
                 g = 0 if r["x"] in FRESH else WAIT
-                c = [] if r["q"] else [e for e in a if (e["since"][0] + g, *e["since"][1:]) <= y]
-                d = max([e for e in c if e["k"] == "L"] or c, key=lambda e: e["since"], default=None)
+                c = [] if r["q"] else [e for e in a if e["since"] <= y]
+                d = max(c, key=lambda e: e["since"], default=None)  # النسخة القائمة وقت الحكم، ولو أُلغيت بعده
+                if d:  # نسخة المكتبة أولى بالوثيقة نفسها
+                    d = next((e for e in c if e["k"] == "L" and abs(e["since"][0] - d["since"][0]) <= 1), d)
+                if d and (d["since"][0] + g, *d["since"][1:]) > y:  # في السنتين الأوليين قد يكون المطبق ما قبلها
+                    d = None
                 if not d:  # طبّق نسخة سابقة، أو لم يتبين أي النسختين طبّق
                     now = max((e for e in a if e["k"] == "L"), key=lambda e: e["since"], default=None)
                     if not now:
                         continue
+        if not i and d and d["k"] != "L" and d.get("off"):
+            i = d["inst"]
         if i and i[2] and (not d or d["k"] != "L"):
             now = next((e for e, _, n in X.after.get((i[0] if i[0] in "مأو" else "ق", i[1], i[2]), ()) if alike(n, r["n"]) and X.name(n) == X.name(r["n"])), None) or max((e for e in X.names.get(r["x"], ()) if e["k"] == "L" and e["since"][0] > i[2]), key=lambda e: e["since"], default=None) \
                 or next((e for e, _, n in X.after.get((i[0] if i[0] in "مأو" else "ق", i[1], i[2]), ()) if alike(n, r["n"])), None)
@@ -400,17 +415,17 @@ def others(q, arts=False):
         if d and d["k"] == "L" and (o["a"] and not arts):
             continue
         lib = d and d["k"] == "L"
-        w = "" if d and d["k"] == "O" else nice(o["w"])
+        w = "" if d and d["k"] == "O" and not d["names"] else nice(o["w"])
         w = re.sub(r"^(?=مرسوم|أمر|امر)", "ال", re.sub(r"^القرار (?=وزير|مجلس|رئيس|معالي|سمو|هيئة|اللجنة|الهيئة)", "قرار ", w)).replace("الملكي ملكي", "الملكي")
         out.append([nice(d["t"] if d else o["n"]), url(d) if d else "", "" if lib else w, "" if lib else "، ".join(map(str, sorted(o["a"]))),
-                    nice(o["now"]["t"]) if o["now"] else "", url(o["now"]) if o["now"] else ""])
+                    *((nice(o["now"]["t"]), url(o["now"])) if o["now"] and (not d or d["names"]) else ("", ""))])
     return out[:30]
 
 
 def others_html(rows, esc):
     """يطابق othersHtml في cloudflare/bog.js."""
-    return "".join("<li>" + (f'المادة ({esc(a)}) من ' if a else "") + (f'<a href="{u}">{esc(n)}</a>' if u else esc(n)) + (f" <small>({esc(w)})</small>" if w else "")
-                   + (f'<br><small>{"نص سابق" if w else "لم يتبين من الحكم أي نسخة طبّق"}، والأحدث في المكتبة: <a href="{v}">{esc(m)}</a>. وقد يختلف ترقيم المواد بينهما.</small>' if v else "") + "</li>" for n, u, w, a, m, v in rows)
+    return "".join("<li>" + ("المادة (" + ("، ".join(f'<a href="{u}#a{x}">{x}</a>' for x in a.split("، ")) if u else esc(a)) + ") من " if a else "") + (f'<a href="{u}">{esc(n)}</a>' if u else esc(n)) + (f" <small>({esc(w)})</small>" if w else "")
+                   + (f'<br><small>{"نص سابق" if w else "النص القائم وقت الحكم بحسب تاريخه" if u else "لم يتبين من الحكم أي نسخة طبّق"}، والأحدث في المكتبة: <a href="{v}">{esc(m)}</a>. وقد يختلف ترقيم المواد بينهما.</small>' if v else "") + "</li>" for n, u, w, a, m, v in rows)
 
 
 def arts_of(q):
@@ -425,6 +440,21 @@ def excerpt(t, n, b, e):
     z = max(e, t.rfind(" ", e, z)) if z < len(t) else z
     nl = t.find("\n", e, z)
     return P.scrub_ex(P.trim(P.clean(t[c:nl if nl > 0 else z]).strip(" ،.؛"), n))
+
+
+def anchors(h):
+    """معرّفات #aN لمواد نظام منشور وثيقةً: الفقرة التي تبدأ بـ«المادة كذا»، بشرط التسلسل."""
+    last = 0
+
+    def f(m):
+        nonlocal last
+        x = re.match(r"\s*(?:ال)?ماد[ةه]\s*:?\s*\(?\s*(?:رقم\s*)?\(?\s*(?:(\d+)|((?:ال)?[ء-ي]+(?:\s+(?:و?(?:ال)?[ء-ي]+)){0,4}))", re.sub(r"\s+", " ", re.sub("<[^>]+>|&nbsp;", " ", m[2])).translate(_TR))
+        n = x and (int(x[1]) if x[1] else next((v for j in range(len(x[2].split()), 0, -1) if (v := P.ordinal(" ".join(x[2].split()[:j])))), 0))
+        if not n or not last < n <= last + 8 or " id=" in m[1]:
+            return m[0]
+        last = n
+        return f'{m[1]} id="a{n}">{m[2]}'
+    return re.sub(r"(<(?:p|h[1-6]|li|div)\b[^>]*)>((?:\s|&nbsp;|<(?!/?(?:p|div|li|table)\b)[^>]*>|[^<]){0,400})", f, h)
 
 
 # ---------- الاتجاه المقابل: الوثيقة ← الأحكام التي ذكرتها ----------

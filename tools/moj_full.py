@@ -770,7 +770,7 @@ def lawtable():
         m = d["law"][0] if isinstance(d["law"], list) else d["law"]
         name = re.sub(r"\s*\(.*?\)\s*", " ", (m.get("titleAr") or "").replace("_", " ")).strip()
         g = re.fullmatch(r"مرسوم ملكي رقم\s*(م/\d+)\s*بتاريخ\s*(\d+)\s*/\s*(\d+)\s*/\s*(1[34]\d\d)", (m.get("boeDecree") or "").strip())
-        if not name.startswith("نظام ") or name in out or not g or "ملغ" in (m.get("boeStatus") or "") or re.search(r"\d", name) or len(name.split()) < 2:
+        if not name.startswith("نظام ") or name in out or not g or re.search("ملغ|لاغ", m.get("boeStatus") or "") or re.search(r"\d", name) or len(name.split()) < 2:
             continue
         mx = max([a["articleNumber"] for a in d["getArticles"] if isinstance(a.get("articleNumber"), int)] or [0])
         out[name] = (name, m["slug"], mx, f"{g[4]}-{int(g[3]):02d}-{int(g[2]):02d}", (), g[1])
@@ -937,7 +937,11 @@ def widen(r):
     q = _W.resolve([(r["t"][a0:], "f")] + ([(r["a"]["t"], "a")] if r.get("a") else []), r["d"])
     new = _W.arts_of(q)
     ok, named = {(x[0], x[1]) for x in new}, {o["doc"]["id"] for o in q if o["doc"] and o["doc"]["k"] == "L" and o["i"]}
-    old = {o["now"]["id"] for o in q if o["now"] and o["i"] and o["doc"] is None} - named
+    old = {o["now"]["id"] for o in q if o["now"] and o["i"] and (o["doc"] is None or o["doc"]["k"] != "L")}
+    for o in q:  # سمى الحكم نسخة بأداتها، فلا تُنسب مواده إلى نسخة أخرى بالاسم نفسه
+        if o["doc"] and o["i"]:
+            old |= {e["id"] for n in o["doc"]["names"] for e in _W.index().names.get(_W.nz(n), ()) if e["k"] == "L"}
+    old -= named
     c = [x for x in r["c"] if x[0] not in old or (x[0], x[1]) in ok]
     have = {(x[0], x[1]) for x in c}
     for s, n, pt, b, e in new:
