@@ -4,7 +4,7 @@ const root = process.argv[2], T = JSON.parse(fs.readFileSync(path.join(root, "j.
 let bytes = 0;
 global.window = {};
 global.fetch = async (u) => {
-  const m = u.match(/^\/ds\/p\/j\/(.+)\.txt$/);
+  const m = u.match(/^\/ds\/p\/[jb]\/(.+)\.txt$/);
   if (m) return { ok: m[1] in T, text: async () => T[m[1]] || "" };
   const p = path.join(root, u);
   if (!fs.existsSync(p)) return { ok: false, json: async () => ({}), text: async () => "" };
