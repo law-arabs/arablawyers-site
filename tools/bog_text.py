@@ -33,6 +33,10 @@ MANAL.update({83: "\u0651\u064e", 84: "\u0651\u064f", 85: "\u0651\u0650", 86: "\
 # مجموعة 1428هـ بخط Muna: لأشكالها أسماء لاتينية ثابتة في Encoding/Differences، فيُقرأ الاسم
 MUNA = dict(x.split("=", 1) for x in """guillemotleft=ا DC3=ل L=م U=ا O=ي g=ش one=يم W=ة Edieresis=و d=ر K=ل twosuperior=ت emdash=ر u=و Eth=ب onesuperior=ي DLE=ف eth=ت F=ع N=ه radical=أ s=ن t=ه I=ق M=ن DC1=ق r=م threesuperior=ب oe=د v=ى Ecircumflex=ن onequarter=ه onehalf=ن DC2=ك multiply=ح US=س ellipsis=ة Acircumflex=م Yacute=س Scaron=ح approxequal=إ plusminus=1 nbspace=ت J=ك q=ل lslash=ج H=ف AE=. lessequal=2 c=ذ B=ص yen=4 scaron=خ minus=ج dieresis=، ocircumflex=لا Oslash=/ D=ط odieresis=لا A=ش z=ئ C=ض perthousand=ل braceleft=ض V=ب DEL=ص E=ظ X=ت underscore=لأ exclamdown=ء RS=خ endash=ذ p=ك Aacute=ه Q=أ o=ق greaterequal=3 Iacute=ي notequal=- l=ع product=8 Thorn=ط registered=( copyright=) Egrave=ى summation=7 brokenbar=ث partialdiff=6 quotedblleft=ز yacute=ش mu=5 mu1=5 infinity=0 e=ز guillemotright=ب a=خ ugrave=لإ pi=9 Lslash=ث R=ؤ Ydieresis=ع integral=: h=ص S=إ quotesinglbase=ق Y=ث middot=ف periodcentered=ف i=ض m=غ n=ف grave=ح zcaron=غ G=غ f=س threequarters=ئ quoteright=ص divide=ض quotedblright=س lozenge=ط logicalnot=آ j=ط thorn=ظ Atilde=ج Otilde=ح Z=ج Agrave=ث OE=خ fraction=غ florin=ؤ ydieresis=ظ quoteleft=ش T=ش Delta=ئ increment=ئ k=ظ quotedblbase=ك b=د w=ي DC4=م P=آ parenleft=لح quotesingle=لج asterisk=لم parenright=لخ less=لمخ ampersand=تج quotedbl=تج percent=تح uacute=لأ ucircumflex=لإ udieresis=لآ five=ين bracketleft=, backslash=, oslash=؛ ordfeminine=؛ ograve=« aring=» bullet=% currency=ﷺ Zcaron=ع Icircumflex=ً Idieresis=ٌ Igrave=ٍ Oacute=َ Ocircumflex=ُ apple=ِ Ograve=ّ bracketright=َّ asciicircum=ُّ Uacute=ْ question= daggerdbl= ring= g127=% g149=% g140=خ""".split())
 MUNA.update({"space": " ", "y": "\u0651\u064c"})
+# أشكال مجلدات 1428 الكاملة، من سياقها: بما، المحكمة، تقويم، تمديد، مملوك، للآخرين، المجلس، غير، إنما، المفوِّض
+MUNA.update({"zero": "بم", "semicolon": "لمح", "period": "يم", "nine": "تم", "two": "مم", "x": "لآ", "colon": "لمج", "six": "ير", "slash": "نم", "equal": "\u0651\u0650",
+             "Omega": "=", "trademark": "×", "acute": "+", "degree": "!", "questiondown": "•", "guilsinglright": "رضي الله عنه", "hungarumlaut": "˝"})
+MUNA_CODE = {120: "لآ", 141: "%", 144: "%", 145: "ش", 148: "س", 152: "«", 153: "×"}  # رموز بلا أسماء: المهندس، 30%، الحوش
 
 HAMZA = {37: {"ا": "آ"}, 38: {"ا": "أ"}, 39: {"و": "ؤ"}, 40: {"ا": "إ"}}
 MARK = {37, 38, 39, 40, *range(75, 89)}
@@ -62,7 +66,7 @@ def muna(font, cid):
         if cid in (127, 140, 149):
             return MUNA["g%d" % cid]
         c = chr(cid)
-        return next((v for k, v in MUNA.items() if _uni(k) == c), "\ufffd")
+        return next((v for k, v in MUNA.items() if _uni(k) == c), MUNA_CODE.get(cid, "\ufffd"))
     return MUNA.get(n, "\ufffd")
 
 
