@@ -1,7 +1,7 @@
 // يركّب صفحات الأحكام /hukm/<المفتاح> ونصوص بحثها /ds/p/j/<المفتاح>.txt من أجزاء _site/hk/ (يبنيها tools/hukm.py).
 // وصفحات أحكام ديوان المظالم /bog/<المفتاح> في bog.js.
 // ما عدا ذلك ملفات ثابتة تُقدَّم دون هذا العامل (run_worker_first في wrangler.jsonc).
-import { BSLOTS, bogText, renderBog } from "./bog.js";
+import { BSLOTS, bogText, othersHtml, renderBog } from "./bog.js";
 const SLOTS = 4000;
 export const slot = (k, n = SLOTS) => { let h = 0; for (let i = 0; i < k.length; i++) h = (Math.imul(h, 31) + k.charCodeAt(i)) >>> 0; return h % n; };
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
@@ -45,6 +45,7 @@ export function render(tpl, k, r, laws) {
 <h2 id="nass">نص الحكم</h2><div class="obody hkm">${sec(r.s, "")}</div>
 ${ap ? `<h2 id="istinaf">نص حكم الاستئناف</h2><div class="obody hkm" data-ap="1">${sec(ap.s, "a")}</div>` : ""}
 ${cites ? `<h2 id="mawad">المواد النظامية التي استند إليها الحكم</h2><ul class="plist">${cites}</ul>` : ""}
+${r.w?.length ? `<h2 id="ukhra">أنظمة ووثائق أخرى ذكرها الحكم</h2><ul class="plist">${othersHtml(r.w, esc)}</ul>` : ""}
 ${sim ? `<h2>أحكام تشترك معه في المواد المطبقة</h2><ol class="olist">${sim}</ol>` : ""}`;
   const mt = [r.p && `<span class="dm-k">${esc(r.p)}</span>`, r.n && `<span>رقم ${esc(r.n)}</span>`, r.d && `<span>${hd(r.d)}</span>`, r.r && !r.r.startsWith("منطوق") && `<span>${esc(r.r)}</span>`].filter(Boolean).join("");
   const V = {

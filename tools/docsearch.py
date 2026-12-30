@@ -284,12 +284,13 @@ def collect(root, madda, hukm=None):
         BF = _iu.module_from_spec(sp)
         sp.loader.exec_module(BF)
         own = BF.load()
+        rlaws = lambda sec, k: sorted({lt[s] for s, _ in getattr(hukm, "RLP", {}).get((sec, k), {"c": []})["c"] if s in lt})  # ما أثبته tools/rulaws.py
         for p in G["items"]:
             col = G["cols"][p["c"]]
             r = own.get(BF.key(p["p"]))
             if r:  # بنصه الكامل: صفحته ونص بحثه يركبهما العامل من /bk/
                 body, d, ns = BF.search_text(r), BF.when(r), BF.numbers(r)
-                laws = sorted({lt[c[0]] for c in BF.cites(r, hukm.M) if c[0] in lt}) if hukm else []
+                laws = rlaws("bog", BF.key(p["p"]))
                 sub = " · ".join(filter(None, ["ديوان المظالم", "بنصه الكامل", f"القضية {ns[0]}" if ns else "", hfmt(d) if d else "", p["s"]]))
                 docs.append((hsort(d) if d else (str(col["y"]) + "0000" if col["y"] else ""), [0, p["t"], sub, "", f"/bog/{BF.key(p['p'])}", 0], p["t"] + " " + " ".join(laws), "حكم قضائي سابقه ديوان المظالم " + p["b"] + " " + p["s"] + " " + body,
                              ns, ("@b", BF.key(p["p"]), body), mentioned(body), F("حكم ديوان المظالم", "ديوان المظالم", "", laws)))

@@ -530,22 +530,16 @@ def numbers(r):
     return list(dict.fromkeys(out))
 
 
-def cites(r, M):
-    """مواد الأنظمة المذكورة في غير الوقائع: [(ملف النظام، المادة)]."""
-    t = "\n".join(p for x in r["s"] if x[0] in "lsna" for p in x[1])
-    return sorted({(c[0], c[1]) for c in M.cites(t, 0, when(r) or "1400-01-01", "f")})
-
-
 def build(B):
     """أجزاء الأحكام والقالب وخريطة الموقع. group: موضع الملف ← صفحة مجلده، col: رمز المجموعة ← اسمها."""
     R = load()
     if not R:
         return []
-    out, M, L, E = B["out"], B["moj"], B["laws"], html.escape
+    out, L = B["out"], B["laws"]
     sh = collections.defaultdict(dict)
     for k, r in R.items():
         i = r["i"]
-        x = {"m": r["m"], "t": r["t"], "s": r["s"], "c": [[L[s][0], L[s][1], n] for s, n in cites(r, M) if s in L],
+        x = {"m": r["m"], "t": r["t"], "s": r["s"], "c": [[L[s][0], L[s][1], n] for s, n in B["rl"][("bog", k)]["c"] if s in L], "o": B["rl"][("bog", k)]["o"],
              "i": {"t": i["t"], "c": B["col"](i["c"]), "b": i["b"], "v": i["v"], "s": i["s"], "p": B["url"](i["p"]), "g": B["group"](i)}}
         x.update({a: r[a] for a in "qx" if a in r})
         sh[slot(k)][k] = x

@@ -179,6 +179,8 @@ def build(B):
         x = {"n": r["n"], "d": r["d"], "o": r["o"], "y": r["y"], "p": r["p"], "r": r["r"], "s": r["s"], "id": r["id"], "m": r["m"],
              "c": [[li[c[0]], c[1], c[2], c[3], P.scrub_ex(P.trim(excerpt(r, c), c[1]))] + ([1] if t[0] else []) for c, t in zip(r["c"], r["k2"]) if c[0] in li],
              "z": [[D[j]["k"], name(D[j]), D[j]["n"], D[j]["d"], D[j]["p"]] for j in sim[i]]}
+        if r.get("ot"):
+            x["w"] = r["ot"]
         if r.get("a"):
             x["a"] = {k: r["a"][k] for k in "ndoyrs"}
         if r["f"][0]:
