@@ -299,6 +299,53 @@ def msg_mail(n):
             G.SITE + "/office", "افتح المكتب", "وصلتك هذه الرسالة لأن مكتبك فعّل تذكير أعضائه، وأنت من نشر صفحة العميل."))
 
 
+def backup_mail(days):
+    p = f"مضى {cnt(days, 'يوم', 'يومان', 'أيام', 'يومًا')} على آخر نسخة احتياطية لمكتبك." if days else "لم تُنزَّل نسخة احتياطية لمكتبك بعد."
+    return ("تذكير بالنسخة الاحتياطية لمكتبك", *office_mail("النسخة الاحتياطية", [p, "بيانات مكتبك معمّاة، ولا نحتفظ بنسخة أخرى منها. افتح «الإعدادات» ثم «النسخ والاستيراد»، ونزّل نسخة واحفظها في مكان آمن."],
+            G.SITE + "/office#set", "نزّل نسخة", "وصلتك هذه الرسالة لأنك مدير المكتب، والتذكير بالبريد مفعّل فيه."))
+
+
+# حدود خطة Spark المجانية لقاعدة البيانات كلها، ومتوسط حجم السجل المعمّى مع فهارسه (تقدير)
+FREE = {"mb": 1024, "reads": 50000}
+KB = {"recs": 2.5, "fin": 2.5, "log": 1.5, "portal": 6}
+STEPS = (60, 80, 95)
+
+
+def capacity(db, now):
+    """{mb, reads, offices}: تقدير حجم القاعدة، وقراءات فتح المكاتب في آخر 24 ساعة. بالعدّ وحده، دون قراءة السجلات."""
+    kb, by, reads, n = 0.0, 0, 0, 0
+
+    def count(q):
+        return int(q.count().get()[0][0].value)
+    for o in db.collection("offices").select([]).stream():
+        n += 1
+        r = o.reference
+        c = {k: count(r.collection(k)) for k in ("recs", "fin", "log")}
+        kb += sum(c[k] * KB[k] for k in c)
+        by += ((r.collection("usage").document("files").get().to_dict() or {}).get("b")) or 0
+        for d in r.collection("log").where("at", ">=", now - datetime.timedelta(days=1)).select(["act", "n"]).stream():
+            x = d.to_dict()
+            if x.get("act") == "open":  # n: ما نُزّل عند الفتح، وصفر إذا فُتح بعد قفل
+                reads += x["n"] if x.get("n") is not None else c["recs"] + c["fin"]
+    kb += count(db.collection("portal")) * KB["portal"]
+    return {"mb": round(kb / 1024 + by / 1048576, 1), "reads": reads, "offices": n}
+
+
+def capacity_mail(c, step):
+    return (f"قاعدة بيانات الموقع بلغت {step}% من حد الخطة المجانية", *office_mail("سعة قاعدة البيانات", [
+        f"المساحة: نحو {c['mb']} من {FREE['mb']} ميغابايت.", f"قراءات فتح المكاتب في آخر يوم: نحو {c['reads']} من {FREE['reads']}.", f"عدد المكاتب: {c['offices']}.",
+        "الأرقام تقديرية. وعند بلوغ الحد قد يتوقف الحفظ أو فتح المكاتب، فراجع الاستهلاك وقرر الترقية قبل ذلك."],
+        "https://console.firebase.google.com/project/arablawyers-site/usage", "الاستهلاك في Firebase", "رسالة تشغيل لمالك الموقع."))
+
+
+def owner_mails():
+    """بريد مالك الموقع من حسابات الدخول، بمطابقة البصمات في content/auth.json"""
+    from firebase_admin import auth as fauth
+    own = set(json.loads((G.ROOT / "content/auth.json").read_text(encoding="utf-8")).get("owners") or [])
+    return [(u.display_name or "", u.email.strip().lower()) for u in fauth.list_users().iterate_all()
+            if u.email and u.email_verified and not u.disabled and hashlib.sha256(u.email.strip().lower().encode()).hexdigest() in own]
+
+
 def office_jobs(owners_only, today):
     """[(الاسم، البريد، العنوان، html، نص)]، ودالة تثبّت وقت آخر إرسال للمستجدات (system/alerts، لا يقرؤه أحد من المتصفح)."""
     from firebase_admin import auth as fauth, firestore
@@ -317,7 +364,7 @@ def office_jobs(owners_only, today):
         em = (u.email or "").strip().lower()
         ok = em and u.email_verified and not u.disabled and u.uid not in off and (not owners_only or hashlib.sha256(em.encode()).hexdigest() in owners)
         return (u.display_name or "", em) if ok else None
-    for o in db.collection("offices").select(["until", "uids", "rem", "closing"]).stream():
+    for o in db.collection("offices").select(["until", "uids", "roles", "rem", "closing", "at"]).stream():
         x = o.to_dict() or {}
         live[o.id] = bool(x.get("until") and x["until"] > now and not x.get("closing"))
         if not live[o.id] or not x.get("rem"):
@@ -334,8 +381,18 @@ def office_jobs(owners_only, today):
             p = person(fauth.get_user, uid)
             if p:
                 jobs.append((*p, *member_mail(c)))
+        # النسخة الاحتياطية: بعد أسبوعين من آخر نسخة أو من إنشاء المكتب، ثم كل ثلاثين يومًا، لمديري المكتب الذي فيه سجلات
+        ex = [d.to_dict() for d in o.reference.collection("log").where("act", "==", "export").select(["t", "at"]).stream()]
+        bk = max((e["at"] for e in ex if e.get("t") == "backup" and e.get("at")), default=None)
+        days = (now - (bk or x.get("at") or now)).days
+        if (days == 14 or days and days % 30 == 0) and o.reference.collection("recs").limit(1).get():
+            for uid in [u for u in x["uids"] if (x.get("roles") or {}).get(u) == "admin"]:
+                p = person(fauth.get_user, uid)
+                if p:
+                    jobs.append((*p, *backup_mail(days if bk else 0)))
     st = db.collection("system").document("alerts")
-    last = (st.get().to_dict() or {}).get("last") or now
+    sys0 = st.get().to_dict() or {}
+    last = sys0.get("last") or now
     for s in db.collection("portal").where("ok", "==", True).select(["oid", "email", "rd", "on", "nt", "by", "cm", "ord"]).stream():
         d = s.to_dict()
         due = sorted((dates[x], x) for x in d.get("rd") or [] if x in dates)
@@ -350,7 +407,17 @@ def office_jobs(owners_only, today):
         p = person(fauth.get_user, uid)
         if p:
             jobs.append((*p, *msg_mail(n)))
-    return jobs, lambda: st.set({"last": now})
+    # سعة القاعدة: رسالة لمالك الموقع عند تجاوز كل درجة (60 ثم 80 ثم 95 من المئة)، ومرة كل أسبوع ما بقي فوقها
+    c = capacity(db, now)
+    pct = max(c["mb"] / FREE["mb"], c["reads"] / FREE["reads"]) * 100
+    step, cap = max((s for s in STEPS if pct >= s), default=0), {"step": 0, "at": now}
+    old = sys0.get("cap") or {}
+    if step and (step > old.get("step", 0) or (now - old["at"]).days >= 7):
+        jobs += [(*o, *capacity_mail(c, step)) for o in owner_mails()]
+        cap = {"step": step, "at": now}
+    elif step:
+        cap = {"step": step, "at": old["at"]}
+    return jobs, lambda: st.set({"last": now, "cap": cap})
 
 
 def main():
