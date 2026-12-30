@@ -3148,3 +3148,33 @@ NONE	hey can you recommend a good hotel near the haram in makkah for a family of
 NONE	i want to change the email on my account here because i lost access to my old company address, where is that option
 NONE	my najiz login keeps failing and the nafath number never shows up on my phone, can you reset it for me
 NONE	do you have a referral program where i get paid a commission if i send you new clients from my page
+asaneed	ابغى أسانيد لقضيتي
+asaneed	تجهزون أسانيد؟
+asaneed	كم سعر تجهيز الأسانيد
+asaneed	ابي احكام قضائية في موضوع معين
+asaneed	تجمعون لي السوابق القضائية
+asaneed	ابحثوا لي عن أحكام مشابهة لقضيتي
+asaneed	احتاج مواد النظام اللي تخص مسألتي
+asaneed	ابغى المواد والأحكام في موضوع واحد
+asaneed	بحث قانوني في مسألة كم يكلف
+asaneed	تسوون بحث في الأحكام المنشورة
+asaneed	ابغى مراجع قانونية لمذكرتي
+asaneed	ابي سند نظامي لدعواي
+asaneed	كم ياخذ تجهيز الأسانيد من وقت
+asaneed	جمع الأدلة النظامية لموضوعي
+asaneed	ابغى أحكام ديوان المظالم في مسألتي
+asaneed	عندكم خدمة جمع الأحكام والمبادئ
+asaneed	ابي اعرف وش الأحكام اللي صدرت في مثل حالتي
+asaneed	ابغى نصوص الأنظمة واللوائح في موضوع
+asaneed	تبحثون لي عن مبادئ قضائية
+asaneed	ودي بملف فيه المواد والأحكام عن مسألتي
+asaneed	احتاج أسانيد قبل ما اكتب المذكرة
+asaneed	خدمة الأسانيد وش تشمل
+asaneed	هل تعطوني رأي مع الأسانيد
+asaneed	ابي سوابق في قضايا العمل
+asaneed	دوروا لي على أحكام في نزاع إيجار
+asaneed	عايز أحكام في موضوعي بكام
+asaneed	need legal precedents for my case
+asaneed	collect laws and judgments on my issue
+asaneed	ابغى بحث في الأنظمة والأحكام عن مسألة تجارية
+asaneed	كم سعر البحث عن الأحكام
