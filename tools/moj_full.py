@@ -919,7 +919,44 @@ def allcites(r):
     if r.get("a"):
         have = {(x[0], x[1]) for x in c}
         c += [x for x in regcites(r["a"]["t"], 0, r["a"]["d"] or r["d"], "a") if (x[0], x[1]) not in have]
-    return r["c"] + c
+    r["c"] = r["c"] + c
+    return widen(r)
+
+
+_W = None
+
+
+def widen(r):
+    """يضيف ما أثبته tools/rulaws.py بأداة إصداره أو باسمه، ويحذف مادة رُبطت بنظام المكتبة والحكم إنما سمى نسخة سابقة. وr["o"] ما ذُكر بلا ربط بمادة."""
+    global _W
+    if _W is None:
+        s = importlib.util.spec_from_file_location("rulaws", ROOT / "tools/rulaws.py")
+        _W = importlib.util.module_from_spec(s)
+        s.loader.exec_module(_W)
+    a0 = reasons(r["t"])[0]
+    q = _W.resolve([(r["t"][a0:], "f")] + ([(r["a"]["t"], "a")] if r.get("a") else []), r["d"])
+    new = _W.arts_of(q)
+    ok, named = {(x[0], x[1]) for x in new}, {o["doc"]["id"] for o in q if o["doc"] and o["doc"]["k"] == "L" and o["i"]}
+    old = {o["now"]["id"] for o in q if o["now"] and o["i"] and o["doc"] is None} - named
+    c = [x for x in r["c"] if x[0] not in old or (x[0], x[1]) in ok]
+    have = {(x[0], x[1]) for x in c}
+    for s, n, pt, b, e in new:
+        if (s, n) not in have:
+            t, k = (r["t"], a0) if pt == "f" else (r["a"]["t"], 0)
+            c.append([s, n, "x", pt, *_span(t, b + k, e + k)])
+    r["ot"] = _W.others([o for o in q if not (o["now"] and not o["doc"] and not o["i"] and any(x[0] == o["now"]["id"] for x in c))])
+    r["ol"] = [(o["doc"]["k"], o["doc"]["id"]) for o in q if o["doc"] and o["doc"]["k"] != "L"]
+    return c
+
+
+def _span(t, b0, e0):
+    b = max(t.rfind(c, 0, b0) for c in ("،", ". ", "؛", ":", "\n"))
+    b = b + 1 if b0 - b < 160 else max(0, t.rfind(" ", 0, max(1, b0 - 110)))
+    e = min(len(t), e0 + 150)
+    if e < len(t):
+        e = max(e0, t.rfind(" ", e0, e))
+    nl = t.find("\n", e0, e)
+    return [b, nl if nl > 0 else e]
 
 
 # موضوع النزاع: كلمات الموضوع في الوقائع والأسباب، ولا يُثبت إلا إذا غلب غيره

@@ -279,7 +279,7 @@ SOC_ID = {"فيسبوك": "fb", "X": "x", "إنستغرام": "ig", "يوتيو�
 ico = lambda i, n=18: f'<svg width="{n}" height="{n}" aria-hidden="true"><use href="/static/img/social.svg#{i}"/></svg>'
 EXT = '<svg class="ext" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>'
 FOOT_EXPLORE = [("/", "الرئيسية"), ("/articles/", "الكبسولات القانونية"), ("/categories/", "التصنيفات"), ("/about", "عن المحامي المشرف"), ("/search", "البحث في الموقع"), ("/follow", "تابعنا على المنصات"), ("/contact", "تواصل معنا")]
-FOOT_LIB = [("/saudi-laws/", "الأنظمة واللوائح"), ("/hukm/", "أحكام المحاكم"), ("/ahkam/", "مجموعات الأحكام 1434 و1435هـ"), ("/crsd/", "قرارات لجان الأوراق المالية"), ("/orders/", "الأوامر والتعاميم"), ("/circulars/", "فهرس التعاميم"), ("/docs/", "وثائق الجهات الحكومية"), ("/law-projects/", "مشاريع الأنظمة"),
+FOOT_LIB = [("/saudi-laws/", "الأنظمة واللوائح"), ("/citing/", "الأحكام بحسب النظام والمادة"), ("/hukm/", "أحكام المحاكم"), ("/ahkam/", "مجموعات الأحكام 1434 و1435هـ"), ("/crsd/", "قرارات لجان الأوراق المالية"), ("/orders/", "الأوامر والتعاميم"), ("/circulars/", "فهرس التعاميم"), ("/docs/", "وثائق الجهات الحكومية"), ("/law-projects/", "مشاريع الأنظمة"),
             ("/bog-ahkam/", "أحكام ديوان المظالم"), ("/bog-principles/", "مبادئ الإدارية العليا"), ("/gstc-codices/", "مدونات اللجان الضريبية"), ("/bfc-codex/", "المبادئ المصرفية والتمويلية"), ("/templates/", "النماذج الإرشادية"), ("/en/laws", "الأنظمة بالإنجليزية")]
 FOOT_TOOLS = [("/tools/", "كل الحاسبات"), ("/tools/mawarith", "حاسبة المواريث"), ("/tools/end-of-service", "الحاسبة العمالية"), ("/tools/deadlines", "حاسبة المهل النظامية"),
               ("/commercial/", "المركز التجاري"), ("/evidence/", "مركز الإثبات"), ("/labor/", "المركز العمالي"), ("/ports/", "مركز الموانئ"),
@@ -1353,7 +1353,7 @@ def build_bog_ahkam(laws, BOGF, HUKM_M):
     write("/bog-ahkam/", page("/bog-ahkam/", "أحكام ديوان المظالم: فهرس المدونات القضائية بروابطها الرسمية", body,
                               f"{len(I):,} حكمًا ومبدأ لديوان المظالم في القضاء الإداري والتجاري والجزائي، مع بحث في عناوينها وتصفية بالباب والمجموعة وروابط نصوصها الرسمية.",
                               jsonld=[crld]), D["checked"])
-    return BOGF.build({"out": OUT, "moj": HUKM_M, "laws": laws, "col": name, "url": bog_url, "group": lambda i: f"/bog-ahkam/{slug[(i['c'], i['b'], i['v'])]}",
+    return BOGF.build({"out": OUT, "moj": HUKM_M, "laws": laws, "rl": RLP, "col": name, "url": bog_url, "group": lambda i: f"/bog-ahkam/{slug[(i['c'], i['b'], i['v'])]}",
                        "crumbs": crumbs, "page": page, "ver": VER, "site": SITE}) or []
 
 
@@ -1530,6 +1530,7 @@ def build_docs():
 {f'<p class="note"><b>هذه الوثيقة غير سارية</b> كما تعلنها الجهة، وتُعرض للرجوع إليها فيما كان خاضعًا لها.</p>' if d.get("st", "").startswith("غير سارية") else ""}
 <table class="otab">{"".join(f"<tr><th>{a}</th><td>{b}</td></tr>" for a, b in rows if b)}</table>
 {"".join(parts)}
+{rl_box(("N", d["id"])) if k == "ncar" else ""}
 {f'<h2>وثائق من النوع نفسه</h2><ul class="mref">{near}</ul>' if near else ""}
 <p class="note"><b>المصدر:</b> <a href="{E(d.get("page") or F[0]["url"])}" rel="noopener" target="_blank">{E(iss)}</a>. {"الصفحات المعروضة صور الوثيقة الأصلية كما نشرتها الجهة. " if scan else ""}{E(d["src"]) + " " if d.get("src") else "النص مستخرج آليًا من الملف الرسمي وقُسمت فقراته للقراءة، وقد يختلف ترتيب الجداول ومواضع بعض الأرقام والأقواس فيه عن الأصل. " if any(f.get("text") for f in F) else ""}والعبرة بالملف الرسمي، وقد تكون الوثيقة عُدّلت أو أُلغيت بعد نشرها. والموقع غير تابع لأي جهة حكومية.</p>
 <p><a href="/contact" rel="nofollow">أبلغ عن خطأ في هذه الوثيقة أو اطلب إزالتها</a> · <a href="/docs/">كل وثائق الجهات الحكومية ←</a></p></article>"""
@@ -1629,6 +1630,124 @@ def build_circulars():
                               jsonld=[crld]))
 
 
+def load_gz(name):
+    return [d for f in sorted((ROOT / "content" / name).glob("*.json.gz")) for d in json.loads(gzip.decompress(f.read_bytes()))]
+
+
+def ahkam_title(d):
+    ks = d.get("kw") or [d.get("topic") or f"حكم في دعوى {d['cls']}"]
+    t = ks[0]
+    for k in ks[1:]:
+        if len(t) + len(k) > 95:
+            break
+        t += "، " + k
+    return clip(t, 130).rstrip(".")
+
+
+RL, RLP, RLM = {}, {}, None  # الوثيقة ← الأحكام التي ذكرتها، وصفحة الحكم ← ما ذكره (tools/rulaws.py، تُملأ في main)
+RLI = {}  # الوثيقة ← رقم ملفها في /citing/c/
+
+
+def rl_title(k):
+    e = RLM.index().docs[k]
+    return RLM.nice(e["t"])
+
+
+def rl_box(k, i=0):
+    """الأحكام التي ذكرت وثيقة ليست من أنظمة المكتبة (صفحات /docs/ncar/ و/orders/)."""
+    x = RL.get(k)
+    if not x or not (n := RLM.total(x)):
+        return ""
+    rows, seen = [], set()
+    for r in [r for v in x["a"].values() for r in v] + x["g"]:
+        if r[0] not in seen:
+            seen.add(r[0])
+            rows.append(r)
+    rows.sort(key=lambda r: r[3], reverse=True)
+    more = f'<p><a class="pmore" href="/citing/?d={quote(str(k[1]))}">كل الأحكام ({n:,}) موزعة على المواد ←</a></p>' if n > 5 else ""
+    return (f'<h2>أحكام قضائية ذكرت هذه الوثيقة <small>({n:,})</small></h2><ol class="olist">'
+            + "".join(f'<li><a href="{r[0]}"><b>{E(r[1])}</b></a><span class="om">{E(r[2])}</span></li>' for r in rows[:5]) + "</ol>" + more)
+
+
+def rl_section(sec, key):
+    """قسم «الأنظمة التي ذكرها الحكم» في صفحة الحكم (/ahkam/ و/crsd/)."""
+    p = RLP.get((sec, key))
+    if not p or not (p["c"] or p["o"]):
+        return ""
+    li = "".join(f'<li><a href="{enc("/saudi-laws/" + s)}#a{n}">المادة ({n}) من {E(rl_title(("L", s)))}</a></li>' for s, n in p["c"]) + RLM.others_html(p["o"], E)
+    return f'<h2 id="mawad">الأنظمة والمواد المذكورة {"في القرار" if sec == "crsd" else "في الحكم"}</h2><ul class="plist">{li}</ul><p class="note">الربط آلي من نص الحكم. ولا يُربط رقم المادة إلا بالنظام الذي ثبت أن الحكم ذكره بعينه، وما كان نصًا سابقًا يُسمى بأداته.</p>'
+
+
+def rl_panel(slug, n):
+    """أحكام الديوان واللجان ومجموعات الوزارة التي ذكرت المادة: (العدد، المحتوى)."""
+    v = RL.get(("L", slug), {}).get("a", {}).get(n)
+    if not v:
+        return None
+    # ما فيه عبارة الحكم نفسها قبل ما اقتصر على سرد السند، ثم الأحدث
+    top = sorted(v, key=lambda r: len(r[4]) < 120)[:3]
+    lst = "".join(f'<li class="pc"><div class="prh"><a href="{r[0]}"><b>{E(clip(r[1], 150))}</b></a><br><small>{E(r[2])}</small></div>' + (f"<blockquote>«{E(r[4])}»</blockquote>" if r[4] else "") + "</li>" for r in top)
+    more = f'<a class="pmore" href="/citing/?d={quote(slug)}&amp;art={n}">كل الأحكام ({len(v):,}) ←</a>' if len(v) > 3 else ""
+    return len(v), f'<ul class="plist">{lst}</ul>{more}<p class="note">الربط آلي من نص الحكم، ولا يُغني المقتطف عن قراءة الحكم كاملًا.</p>'
+
+
+def rl_lawbox(slug):
+    x = RL.get(("L", slug))
+    if not x:
+        return ""
+    n, p = RLM.total(x), len({r[0] for r in x["p"]})
+    if not n + p:
+        return ""
+    t = f"ذكره {n:,} من أحكام ديوان المظالم وقرارات لجان الأوراق المالية ومجموعات أحكام وزارة العدل" if n else ""
+    q = f"وثمة {p:,} حكمًا ذكر نصًا سابقًا عليه أو لم يتبين أي نسخة طبّق، فلم يُربط بمواده" if p else ""
+    return f'<p class="note rlb">⚖ {"، ".join(filter(None, [t, q]))}. <a href="/citing/?d={quote(slug)}">تصفح هذه الأحكام بحسب المادة ←</a></p>'
+
+
+def build_citing(hukm):
+    """/citing/: الأحكام بحسب النظام والمادة، من كل الأقسام. البيانات في /citing/c/<رقم>.json."""
+    hc = collections.defaultdict(collections.Counter)  # أعداد أحكام المحاكم لكل مادة
+    for r in hukm:
+        for c in r["c"]:
+            hc[c[0]][c[1]] += 1
+    keys = {k for k, x in RL.items() if x["a"] or x["g"] or x["p"]} | {("L", s) for s in hc if ("L", s) in RLM.index().docs}
+    cnt = {k: (RLM.total(RL[k]) if k in RL else 0) for k in keys}
+    keys = sorted(keys, key=lambda k: (k[0] != "L", rl_title(k), str(k[1])))
+    d = OUT / "citing" / "c"
+    d.mkdir(parents=True, exist_ok=True)
+    opts = []
+    for i, k in enumerate(keys):
+        RLI[k] = i
+        x = RL.get(k, {"a": {}, "g": [], "p": []})
+        uq = {r[0]: r for v in [*x["a"].values(), x["g"], x["p"]] for r in v}
+        rows = [[r[0], clip(r[1], 170), r[2]] for r in sorted(uq.values(), key=lambda r: r[3], reverse=True)]  # الأحدث أولًا
+        at = {r[0]: j for j, r in enumerate(rows)}
+        ix = lambda r: at[r[0]]
+        o = {"t": rl_title(k), "u": RLM.url(RLM.index().docs[k]), "a": {n: [ix(r) for r in v] for n, v in sorted(x["a"].items())}, "g": list(dict.fromkeys(ix(r) for r in x["g"])), "p": list(dict.fromkeys(ix(r) for r in x["p"])), "r": rows}
+        if k[0] == "L" and k[1] in hc:
+            o["h"] = dict(sorted(hc[k[1]].items()))
+        (d / f"{i}.json").write_text(json.dumps(o, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+        n = cnt[k] + sum(hc[k[1]].values()) if k[0] == "L" else cnt[k]
+        opts.append((k, i, n))
+    grp = lambda f: "".join(f'<option value="{i}" data-s="{E(str(k[1]))}">{E(clip(rl_title(k), 110))}</option>' for k, i, n in opts if f(k))
+    top = sorted(opts, key=lambda x: -x[2])[:24]
+    lst = "".join(f'<li><a href="/citing/?d={quote(str(k[1]))}"><b>{E(rl_title(k))}</b></a></li>' for k, i, n in top)
+    npg = {s: sum(1 for (z, _), p in RLP.items() if z == s and (p["c"] or p["o"])) for s in ("bog", "ahkam", "crsd")}
+    nh = sum(1 for r in hukm if r["c"] or r.get("ot"))
+    cr, crld = crumbs([("الرئيسية", "/"), ("الأحكام بحسب النظام والمادة", None)])
+    tot = sum(npg.values()) + nh
+    body = f"""{cr}<h1>الأحكام بحسب النظام والمادة</h1>
+<p class="lead">اختر النظام أو اللائحة ورقم المادة لترى الأحكام والقرارات التي ذكرتها في كل أقسام الموقع: {tot:,} حكمًا وقرارًا مربوطة بـ{len(keys):,} وثيقة نظامية.</p>
+<div class="ofilt" role="search"><div class="orow">
+<label>النظام أو اللائحة<select id="cd"><option value="">اختر</option><optgroup label="أنظمة ولوائح في المكتبة">{grp(lambda k: k[0] == "L")}</optgroup><optgroup label="وثائق سابقة وقرارات أخرى">{grp(lambda k: k[0] != "L")}</optgroup></select></label>
+<label>المادة<select id="ca" disabled><option value="">كل المواد</option></select></label>
+</div><p id="cc" class="note" aria-live="polite"></p></div>
+<ol id="cx" class="olist">{lst}</ol>
+<p><button type="button" id="cm" class="btn" hidden>عرض المزيد</button></p>
+<p class="note">الربط آلي من نص الحكم. لا يُربط الحكم برقم مادة إلا إذا ثبت أنه ذكر النظام نفسه المنشور هنا: بأداة إصداره، أو باسمه بعد استقرار العمل به. وما ذكر نصًا سابقًا يظهر في خيار مستقل بلا رقم مادة، لاختلاف الترقيم. والأقسام: <a href="/bog-ahkam/">أحكام ديوان المظالم</a>، و<a href="/hukm/">أحكام المحاكم</a>، و<a href="/ahkam/">مجموعات 1434 و1435هـ</a>، و<a href="/crsd/">قرارات لجان الأوراق المالية</a>.</p>
+<script src="/static/citing.js?v={VER}" defer></script>"""
+    write("/citing/", page("/citing/", "الأحكام القضائية بحسب النظام والمادة", body, f"{tot:,} حكمًا وقرارًا قضائيًا مربوطة بالأنظمة واللوائح ومواد كل منها: ديوان المظالم والمحاكم ولجان الأوراق المالية.", jsonld=[crld]), TODAY)
+    print(f"citing: {len(keys)} وثيقة، صفحات مربوطة {npg}، والمحاكم {nh}")
+
+
 def build_ahkam():
     """مجموعة الأحكام القضائية لوزارة العدل (1434هـ و1435هـ): صفحة لكل حكم بنصه الكامل، وفهرس بالتصفية (content/moj-ahkam، tools/moj_ahkam.py)."""
     files = sorted((ROOT / "content" / "moj-ahkam").glob("*.json.gz"))
@@ -1638,14 +1757,6 @@ def build_ahkam():
     D.sort(key=lambda d: (d.get("apd") or d.get("date") or "", d["id"]), reverse=True)
     CH = "2026-12-23"  # تاريخ النقل من الملفات الرسمية ومطابقتها
 
-    def title(d):
-        ks = d.get("kw") or [d.get("topic") or f"حكم في دعوى {d['cls']}"]
-        t = ks[0]
-        for k in ks[1:]:
-            if len(t) + len(k) > 95:
-                break
-            t += "، " + k
-        return clip(t, 130).rstrip(".")
     # الأحكام المشابهة: أكثرها اشتراكًا في الكلمات الدالة النادرة ضمن نوع القضية نفسه
     norm = lambda x: re.sub("[أإآ]", "ا", re.sub("[\u064B-\u0652\u0640]", "", x)).replace("ة", "ه").replace("ى", "ي")
     words = {d["id"]: {w for w in re.findall(r"[ء-ي]{3,}", norm(" ".join(d.get("kw", []) + [d.get("topic", "")])))} for d in D}
@@ -1662,7 +1773,7 @@ def build_ahkam():
                     if j != i and D[j]["cls"] == D[i]["cls"]:
                         sc[j] += 1 / len(inv[w]) ** .5
         return [D[j] for j, x in sorted(sc.items(), key=lambda x: (-x[1], x[0]))[:5] if x > .25]
-    T = {d["id"]: title(d) for d in D}
+    T = {d["id"]: ahkam_title(d) for d in D}
     idx = []
     for i, d in enumerate(D):
         path, y = f"/ahkam/{d['id']}", d["v"][:4]
@@ -1687,6 +1798,7 @@ def build_ahkam():
 {'<h2>السند الشرعي أو النظامي</h2><ul>' + basis + '</ul>' if basis else ''}
 <h2>نص الحكم</h2>
 {cut}<div class="obody hkm">{"".join(f"<p>{E(p)}</p>" for p in d["text"])}</div>
+{rl_section("ahkam", d["id"])}
 {'<h2>أحكام مشابهة</h2><ol class="olist">' + sim + '</ol>' if sim else ''}
 <p class="note"><b>المصدر:</b> <a href="{E(src)}" rel="noopener" target="_blank">مجموعة الأحكام القضائية لعام {y}هـ، المجلد {d["v"][5:]}، الصفحة {d["p"]} من الملف</a>، وزارة العدل. آخر تحقق: {ardate(CH)}. النص مستخرج آليًا من الملف الرسمي وقُسمت فقراته للقراءة، وأسماء الأطراف محجوبة، والعبرة بالأصل. وأرقام المواد المذكورة هي أرقامها في الأنظمة النافذة وقت نظر الدعوى، وقد صدر نظاما المرافعات الشرعية (م/1) والإجراءات الجزائية (م/2) في 22/1/1435هـ، فقد لا تطابق أرقامها اليوم.</p>
 <p><a href="/contact" rel="nofollow">أبلغ عن خطأ في هذا الحكم أو اطلب حجب بيان فيه</a> · <a href="/ahkam/">كل الأحكام القضائية ←</a></p></article>"""
@@ -1768,6 +1880,7 @@ def build_crsd():
 <table class="otab">{meta}</table>
 <h2>نص القرار</h2>
 <div class="obody hkm">{txt}</div>
+{rl_section("crsd", d["id"])}
 {'<h2>قرارات في الموضوع نفسه</h2><ol class="olist">' + "".join(map(li, sim)) + '</ol>' if sim else ''}
 <p class="note"><b>المصدر:</b> <a href="{src}" rel="noopener" target="_blank">ملف القرار</a> في قسم «البيانات المفتوحة» بموقع الأمانة العامة للجان الفصل في منازعات الأوراق المالية. تاريخ النقل: {ardate(CH)}. حذفت الأمانة العامة أسماء الأطراف وبعض التواريخ قبل النشر، والعلامة (--) من أصل الملف. استُخرج النص آليًا وقُسمت فقراته للقراءة، وحُجب ما بقي فيه من أرقام تدل على أشخاص، وتُقرأ الجداول من الأصل، والعبرة به. وأرقام المواد هي أرقامها في الأنظمة واللوائح السارية وقت نظر الدعوى.</p>
 <p><a href="/contact" rel="nofollow">أبلغ عن خطأ في هذا القرار أو اطلب حجب بيان فيه</a> · <a href="/crsd/">كل قرارات لجان الأوراق المالية ←</a></p></article>"""
@@ -1942,6 +2055,11 @@ def main():
     import importlib.util as _iu0
     _sp0 = _iu0.spec_from_file_location("precedents", ROOT / "tools/precedents.py"); PREC = _iu0.module_from_spec(_sp0); _sp0.loader.exec_module(PREC)
     _sph0 = _iu0.spec_from_file_location("hukm", ROOT / "tools/hukm.py"); HUKM = _iu0.module_from_spec(_sph0); _sph0.loader.exec_module(HUKM)
+    global RL, RLP, RLM
+    RLM = _iu0.module_from_spec(_iu0.spec_from_file_location("rulaws", ROOT / "tools/rulaws.py")); RLM.__spec__.loader.exec_module(RLM)
+    _spb = _iu0.spec_from_file_location("bog_full", ROOT / "tools/bog_full.py"); BOGF = _iu0.module_from_spec(_spb); _spb.loader.exec_module(BOGF)
+    RLP, RL = RLM.collect(BOGF, HUKM.M, [(d, ahkam_title(d)) for d in load_gz("moj-ahkam")], [(d, "قرار " + {"a": "لجنة الاستئناف", "r": "لجنة الفصل"}[d["k"]] + " رقم " + str((d.get("ap") if d["k"] == "a" else d.get("dec")) or d["n"]) + ": " + (d.get("sub") or "منازعة في الأوراق المالية")) for d in load_gz("crsd")], HUKM.load() or [])
+    HUKM.RLP = RLP
     precs = HUKM.precs(PREC.load())  # {slug: {المادة: [(حكم, موضع الاستناد)]}}
     MADDA_KEYS = {"نظام_العمل_ولائحته_التنفيذية": "labor", "نظام_الأحوال_الشخصية": "personal-status", "نظام_المعاملات_المدنية": "civil-transactions", "نظام_الإفلاس_ولائحته_التنفيذية": "bankruptcy",
                   "نظام_الإثبات": "evidence", "نظام_المحاكم_التجارية": "commercial-courts", "نظام_الشركات": "companies", "نظام_المرافعات_الشرعية": "civil-procedure",
@@ -2151,6 +2269,7 @@ def main():
         cd_law = COMM.get(int(L["id"])) if str(L.get("id", "")).isdigit() else None
         if cd_law:
             regs_box += comm_law_box(cd_law)
+        regs_box += rl_lawbox(L["slug"])
         ld_items = law_docs.get(L["slug"], [])
         if ld_items:
             ld_items = sorted(ld_items, key=lambda r: (r[0] != "b", -r[1] if r[0] == "b" else r[1]))
@@ -2239,6 +2358,9 @@ def main():
                         sn = snip.get(m, ""); sn = sn[:110] + "…" if len(sn) > 110 else sn
                         return f'<li><a href="#a{m}">المادة ({m})</a> <small>{k}</small><span>{E(sn)}</span></li>'
                     panels.append(("rel", "مواد مرتبطة", len(rel), '<ul class="rlist">' + "".join(_r(m) for m in rel) + "</ul>"))
+            rp = rl_panel(L["slug"], n) if plain else None
+            if rp:
+                panels.append(("ruls", "أحكام الديوان واللجان", *rp))
             dref = art_docs.get((L["slug"], n)) if plain else None
             if dref:
                 panels.append(("docs", "مبادئ وقرارات", len(dref), '<ul class="rlist">' + "".join(f"<li>{h}</li>" for h in dref[:30]) + "</ul>"
@@ -3930,6 +4052,8 @@ fetch('/search-index.json').then(function(r){return r.json();}).then(function(d)
             _hub = {"labor": ("labor", "المركز العمالي"), "evidence": ("evidence", "مركز الإثبات"), "commercial-courts": ("commercial", "المركز التجاري"), "companies": ("commercial", "المركز التجاري")}.get(key)
             hubl = f'<p><a href="/{_hub[0]}/">{_hub[1]}: كل المواد والأحكام والنماذج ←</a></p>' if _hub else ""
             prech = PREC.render_madda(lprec.get(n), n, slug=L["slug"])
+            if rp := rl_panel(L["slug"], n):
+                prech += f'<h2 id="ruls">أحكام الديوان واللجان التي ذكرت المادة ({n}) <small>({rp[0]:,})</small></h2>{rp[1]}'
             nav = []
             if i > 0:
                 nav.append(f'<a href="/madda/{key}/{nums[i-1]}">→ المادة ({nums[i-1]})</a>')
@@ -3965,7 +4089,7 @@ fetch('/search-index.json').then(function(r){return r.json();}).then(function(d)
     _sph = _iu.spec_from_file_location("hubs", ROOT / "tools/hubs.py"); _hb = _iu.module_from_spec(_sph); _sph.loader.exec_module(_hb)
     _hb.build({"laws": laws, "precs": precs, "arts": arts, "deadlines": json.loads((ROOT / "content/deadlines.json").read_text(encoding="utf-8")), "madda_links": madda_links,
                "prec": PREC, "law_title": law_title, "enc": enc, "crumbs": crumbs, "share": share, "page": page, "write": write, "today": TODAY, "site": SITE, "out": OUT,
-               "later": {"/bfc-codex/", "/bog-ahkam/", "/circulars/", "/ahkam/", "/hukm/", "/crsd/", "/docs/"}})  # صفحات تُبنى بعد هذه
+               "later": {"/citing/", "/bfc-codex/", "/bog-ahkam/", "/circulars/", "/ahkam/", "/hukm/", "/crsd/", "/docs/"}})  # صفحات تُبنى بعد هذه
     _spp = _iu.spec_from_file_location("ports", ROOT / "tools/ports.py"); _pt = _iu.module_from_spec(_spp); _spp.loader.exec_module(_pt)
     _pt.build({"laws": laws, "law_title": law_title, "enc": enc, "crumbs": crumbs, "share": share, "page": page, "write": write, "today": TODAY, "site": SITE}, ROOT)
 
@@ -3974,7 +4098,6 @@ fetch('/search-index.json').then(function(r){return r.json();}).then(function(d)
     _ds.build(ROOT, OUT, madda_links, HUKM)
     build_projects()
     build_bog_principles()
-    _spb = _iu.spec_from_file_location("bog_full", ROOT / "tools/bog_full.py"); BOGF = _iu.module_from_spec(_spb); _spb.loader.exec_module(BOGF)
     bog_maps = build_bog_ahkam({d["meta"]["slug"]: (law_title(d["meta"]["titleAr"]), enc(f"/saudi-laws/{d['meta']['slug']}")) for d in laws}, BOGF, HUKM.M) or []
     build_gstc_codices()
     build_bfc_codex()
@@ -3983,6 +4106,7 @@ fetch('/search-index.json').then(function(r){return r.json();}).then(function(d)
     build_crsd()
     build_circulars()
     build_docs()
+    build_citing(HUKM.load() or [])
 
     if AUTH_ON:
         owner_stats(arts, cats, laws, precs)
