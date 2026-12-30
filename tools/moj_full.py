@@ -300,7 +300,23 @@ def firms(t):
         n += k
         if not k:
             break
-    return t, n
+    t, k = people().hide(t)
+    return t, n + k
+
+
+_PPL = None
+
+
+def people():
+    """قاعدة tools/people.py: ما فات القواعد أعلاه من الأسماء المركبة في المتن."""
+    global _PPL
+    if _PPL is None:
+        import types
+        x = importlib.util.spec_from_file_location("people", ROOT / "tools" / "people.py")
+        _PPL = importlib.util.module_from_spec(x)
+        x.loader.exec_module(_PPL)
+        _PPL.bind(types.SimpleNamespace(**globals()))
+    return _PPL
 
 
 def _firms(t):

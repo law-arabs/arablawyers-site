@@ -374,6 +374,19 @@ def parse(pages, kind, n):
     return rec
 
 
+_PPL = None
+
+
+def _people():
+    global _PPL
+    if _PPL is None:
+        import importlib.util
+        x = importlib.util.spec_from_file_location("people", pathlib.Path(__file__).parent / "people.py")
+        _PPL = importlib.util.module_from_spec(x)
+        x.loader.exec_module(_PPL)
+    return _PPL
+
+
 def tidy(t):
     """يحذف التطويل (ضبط عرض السطر) ويبقيه في «هـ»، ويوحّد علامة الحجب."""
     t = re.sub(r"(?<=[ء-يً-ْ])ـ+(?=[ء-يً-ْ])", "", t)
@@ -383,6 +396,7 @@ def tidy(t):
     t = SUM2.sub(r"\1\3/\2", SUM.sub(r"\2/\1", t))
     t = re.sub(r"(?<!\d)(?:[12١٢]\d{9}|[0٠]?[5٥]\d{8})(?!\d)", lambda m: m[0] if re.search(r"(?:بالغ|قدر|مبلغ|قيم|إجمال|رأس مال)\S* ?\(?$", t[:m.start()]) else "حُجب الرقم", t)  # رقم هوية أو سجل أو محفظة أو جوال فات الأمانة حجبه، لا مبلغ
     t = re.sub("(موكلي|موكلتي|المدعو|المدعوة) [ء-ي]+ (?:بن|بنت) [ء-ي]+ ال[ء-ي]+", r"\1 (--)", t)  # واسم فاتها
+    t = _people().hide(t, "(--)")[0]
     return re.sub(r"\s+", " ", re.sub(r"\(\s*-\s?-\s*\)", "(--)", t)).strip()
 
 
