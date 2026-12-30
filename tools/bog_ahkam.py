@@ -69,6 +69,14 @@ def main(src):
                       "s": topic(rest[0]) if rest else "ملكية فكرية" if col.startswith("intell") else t if col == "A1402-1436" else "", "u": topic(rest[1]) if len(rest) > 1 else "", "p": path})
     cols = {k.split("/")[1]: {"name": clean(v), "y": YEARS.get(k.split("/")[1], k.split("/")[1])} for k, v in D["PG"].items() if k.startswith("Judicial") and any(i["c"] == k.split("/")[1] for i in items)}
     out = {"source": "https://www.bog.gov.sa/knowledge-center/JudicialBlogs/Pages/default.aspx", "checked": "2026-12-28", "cols": cols, "full": full, "items": items}
+    # المجموعات المستخرجة من المجلدات الكاملة (tools/bog_full.py volumes) ليست في الجرد: تبقى كما هي
+    old = json.loads(lzma.decompress((ROOT / "content/bog-ahkam.json.xz").read_bytes()))
+    for i in old["items"]:
+        if "#page=" in i["p"]:
+            items.append(i)
+            cols.setdefault(i["c"], old["cols"][i["c"]])
+    for k, v in old["full"].items():
+        full.setdefault(k, v)
     (ROOT / "content/bog-ahkam.json.xz").write_bytes(lzma.compress(json.dumps(out, ensure_ascii=False, separators=(",", ":")).encode(), preset=9))
     # المبادئ: القديم في موضعه (content/doc-links.json يشير إلى المبدأ بترتيبه)، والجديد بعده
     f = ROOT / "content/bog-principles.json"

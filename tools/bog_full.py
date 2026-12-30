@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
 """نصوص أحكام ديوان المظالم الكاملة: من ملفات المدونات القضائية الرسمية إلى content/bog-text/<المجموعة>.json.xz.
-  python3 tools/bog_full.py import <مجلد فيه رقم الملف.pdf>   (الرقم موضع الملف في items بـcontent/bog-ahkam.json.xz)
+  python3 tools/bog_full.py import unicodedata
+import <مجلد فيه رقم الملف.pdf>   (الرقم موضع الملف في items بـcontent/bog-ahkam.json.xz)
+  python3 tools/bog_full.py volumes <مجلد فيه المجلدات الكاملة وmap.json {اسم الملف: مساره في موقع الديوان}>
   python3 tools/bog_full.py stats
 
 القراءة في tools/bog_text.py. ولا يُحفظ نص فيه حرف غير مقروء، ولا نص لا يطابق العنوان الرسمي للحكم، فيبقى له رابط الديوان وحده.
 السجل (مفتاحه key(مسار الملف)): {m [[البيان، القيمة]]، t عناوين الحكم كما في الملف، s [[النوع، [الفقرات]]]، q عدد الآيات التي أُثبت نصها من المصحف}
 النوع: b ملخص، l المستند، p أحكام مرتبطة، f الوقائع، s الأسباب، j المنطوق، a حكم التدقيق أو الاستئناف، n النص متصلًا.
 """
-import collections, difflib, gzip, hashlib, html, importlib.util, json, lzma, multiprocessing, re, sys
+import collections, difflib, gzip, hashlib, html, importlib.util, json, lzma, multiprocessing, re, sys, unicodedata
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -105,6 +107,8 @@ def verses(t):
         v = verse(m[1])
         n[0 if v else 1] += 1
         return f"﴿{v}﴾" if v else NOV
+    # كلمات بخط المصحف لا تُقرأ، بأقواسها أو بلا أقواس
+    t = re.sub(r"\s*[﴿\u02da\u02c6\ufd3f\ufb8b]?\s*¤(?:[^\S\n]*¤)+\s*[﴾\u02dd\u02c7\ufd3e\ufb8a]?", " " + NOV, t)
     t = re.sub(r"﴿([^﴾﴿]{0,1500})﴾", f, t)
     t = re.sub(r"((?:^|[.:]\s+))([^.:﴾﴿\n]{5,500})﴾", lambda m: m[1] + f((0, m[2])), t, flags=re.M)  # سقط قوسها الأول
     t = re.sub(r"﴿([^﴾﴿\n]*)$", f, t, flags=re.M)
@@ -128,6 +132,11 @@ def struct(b):
     meta = []
     while b and b[0]:
         m = HEAD.match(b[0][0][0])
+        if not m and meta and len(b[0][0][0]) < 60 and re.match(r"(?:لعام\s*1[34]\d\d|\d+/\d+).{0,45}$", b[0][0][0]):  # تتمة البيان في سطر تالٍ
+            meta[-1][1] += " " + re.sub(r"(?<=\d)\s+هـ", "هـ", b[0].pop(0)[0]).strip(" .")
+            if not b[0]:
+                b.pop(0)
+            continue
         if not m and (meta or not any(HEAD.match(t) for t, _ in b[0])):
             break
         if m:
@@ -229,6 +238,10 @@ def record(pdf, it):
     hit = sum(w in norm(full) for w in ws) / max(1, len(ws))
     if hit < .6:
         return None, f"لا يطابق العنوان {hit:.2f}"
+    return finish(B, F, P)
+
+
+def finish(B, F, P):
     x = struct(B.blocks(P))
     if not x:
         return None, "بنية"
@@ -244,7 +257,7 @@ def record(pdf, it):
         out.append([k, [p.strip() for p in t.split("\n") if p.strip()]])
     r = {"m": meta, "t": title, "s": out}
     s = json.dumps(r, ensure_ascii=False)
-    if "\ufffd" in s or re.search("[\ue000-\uf8ff\ufb50-\ufd3d\ufe70-\ufefc]", s):
+    if "\ufffd" in s or "¤" in s or re.search("[\u0671\u06d6-\u06ed]", re.sub("﴿[^﴾]*﴾", "", s)) or re.search("[\ue000-\uf8ff\ufb50-\ufd3d\ufe70-\ufefc]", s):
         return None, "حرف غير مقروء"
     if q or bad:
         r["q"] = [q, bad]
@@ -271,14 +284,170 @@ def imp(d):
                 new[I[i]["c"]][key(I[i]["p"])] = r
             else:
                 why[re.sub(r" [\d.]+$", "", w)].append(i)
+    save(new)
+    print({c: len(v) for c, v in new.items()}, sum(map(len, new.values())))
+    print({k: (len(v), v[:12]) for k, v in why.items()})
+
+
+def save(new):
     DIR.mkdir(exist_ok=True)
     for c, v in new.items():
         f = DIR / f"{c}.json.xz"
         old = json.loads(lzma.decompress(f.read_bytes())) if f.exists() else {}
         old.update(v)
         f.write_bytes(lzma.compress(json.dumps(dict(sorted(old.items())), ensure_ascii=False, separators=(",", ":")).encode(), preset=9))
-    print({c: len(v) for c, v in new.items()}, sum(map(len, new.values())))
-    print({k: (len(v), v[:12]) for k, v in why.items()})
+
+
+# ---------- المجلدات الكاملة ----------
+_MT = re.compile(r"^\s*(?:رقم (?:ال)?(?:قضية|قضيتين|قضايا|حكمين|أحكام|حكم|دعوى|دعويين|اعتراض|استئناف|قرار|طلب)|أرقام|تاريخ (?:ال)?(?:جلسة|حكم))")
+_IX = re.compile(r"رقم الصفحة|^\s*(?:ال)?فهرس|^\s*م\s*الأنظمة واللوائح")
+ORDV = {w: n for n, w in [(n + 11, w + " عشر") for n, w in enumerate("الحادي الثاني الثالث الرابع الخامس السادس السابع الثامن التاسع".split())] + [(n + 1, w) for n, w in enumerate("الأول الثاني الثالث الرابع الخامس السادس السابع الثامن التاسع العاشر".split())]}  # المركب أولًا
+
+
+def vol_info(path):
+    """(رمز المجموعة، نوع القضاء، رقم الجزء) من مسار المجلد."""
+    p = unicodedata.normalize("NFC", path).translate(str.maketrans("٠١٢٣٤٥٦٧٨٩", "0123456789")).split("/")
+    n = p[-1].replace("الاول", "الأول")
+    if p[5].startswith("مجموعة الأحكام"):  # 1432: ملف لكل حكم في مجلد لكل موضوع
+        n = f"{p[5]} {p[6]}".replace("الاول", "الأول")
+    b = next((v for k, v in {"داري": "الإدارية", "Admin": "الإدارية", "تجاري": "التجارية", "trade": "التجارية", "جزائي": "الجزائية"}.items() if k in n), "")
+    m = re.search(r"(?:ج|الجزء|Part_|Volume_)\s*(\d+)\.pdf", n)
+    v = int(m[1]) if m else next((k for w, k in ORDV.items() if w in n), 0)
+    return p[3], b, v
+
+
+def single(path):
+    return path.split("/")[5].startswith("مجموعة الأحكام")
+
+
+def split(P):
+    """صفحات كل حكم في المجلد: يبدأ بصفحة في أعلاها بيانان على الأقل، ولا تدخل فيه الفهارس ولا الصفحات الفارغة بين الأبواب."""
+    st = [n for n, p in enumerate(P) if sum(bool(_MT.match(_D.sub("", l[0]))) for l in p["l"][:9]) >= 2]
+    for a, b in zip(st, st[1:] + [len(P)]):
+        x = P[a:b]
+        e = next((n for n, p in enumerate(x) if not [l for l in p["l"] if "Hacen" not in l[5]] or any(_IX.search(l[0]) for l in p["l"][:3])), len(x))
+        rest = [p for p in x[e:] if len(p["l"]) > 4 and not any(_IX.search(l[0]) for l in p["l"][:3])]
+        yield a, x[:e], bool(rest) and b != len(P)
+
+
+def _pages(a):
+    f, k, n = a
+    o = f.with_name(f"{f.stem}.{k}-{n}.json")
+    if not o.exists():
+        o.write_text(json.dumps(_mod("bog_text").read(f, k, n), ensure_ascii=False), encoding="utf-8")
+    return o
+
+
+def _vol(a):
+    f, n, path = a
+    B, F = _mod("bog_text"), _mod("moj_full")
+    P = [p for k in range(n) for p in json.loads(f.with_name(f"{f.stem}.{k}-{n}.json").read_text(encoding="utf-8"))]
+    out, bad = [], []
+    for at, x, cut in split(P):
+        try:
+            r, w = (None, "صفحة فارغة في وسطه") if cut else finish(B, F, x)
+        except Exception as e:
+            r, w = None, "خطأ " + repr(e)[:80]
+        if r and not {"s", "n", "f"} & {k for k, _ in r["s"]}:
+            r, w = None, "بلا أسباب"
+        (out.append((at + 1, r)) if r else bad.append((at + 1, w)))
+    return path, out, bad
+
+
+def align(A, T):
+    """مطابقة أحكام المجلد بعناوين فهرسه مع حفظ الترتيب: {موضع الحكم: موضع العنوان}. وعنوان الفهرس اسم ملف قد يكون مبتورًا أو مختصرًا."""
+    k = lambda x: re.sub(r"[^ء-ي0-9]", "", _D.sub("", unicodedata.normalize("NFC", x)).replace("ی", "ي").replace("ک", "ك"))
+    A, T = [k(x) for x in A], [k(x) for x in T]
+    W = [[0.0] * len(T) for _ in A]
+    for i, a in enumerate(A):
+        for j, t in enumerate(T):
+            if t and a and (a[:6] == t[:6] or t in a):
+                m = difflib.SequenceMatcher(None, a[:len(t) + 8], t, False)
+                if m.quick_ratio() > .8 and (r := sum(z.size for z in m.get_matching_blocks() if z.size > 2) / min(len(t), len(a))) > .88:
+                    W[i][j] = r
+    S = [[0.0] * (len(T) + 1) for _ in range(len(A) + 1)]
+    for i in range(len(A)):
+        for j in range(len(T)):
+            S[i + 1][j + 1] = max(S[i][j + 1], S[i + 1][j], S[i][j] + W[i][j] if W[i][j] else 0)
+    out, i, j = {}, len(A), len(T)
+    while i and j:
+        if W[i - 1][j - 1] and abs(S[i][j] - S[i - 1][j - 1] - W[i - 1][j - 1]) < 1e-9:
+            i, j = i - 1, j - 1
+            out[i] = j
+        elif S[i][j] == S[i - 1][j]:
+            i -= 1
+        else:
+            j -= 1
+    used = set(out.values())
+    for r, i, j in sorted(((W[i][j], i, j) for i in range(len(A)) for j in range(len(T)) if W[i][j]), reverse=True):  # ما اختلف ترتيبه بين المجلد والفهرس
+        if i not in out and j not in used:
+            out[i] = j
+            used.add(j)
+    return out
+
+
+def volumes(d):
+    """المجلدات الكاملة: حكم مفهرس يُطابق بعنوانه فيأخذ نصه، وما ليس له سجل (مجموعات 1431–1439هـ) يُضاف إلى الفهرس برابط صفحته في المجلد."""
+    d, N = Path(d), 4
+    mp = json.loads((d / "map.json").read_text(encoding="utf-8"))
+    fs = [f for f in sorted(d.glob("*.pdf")) if f.stem in mp]
+    topic = _mod("bog_ahkam").topic
+    X = json.loads(lzma.decompress((ROOT / "content/bog-ahkam.json.xz").read_bytes()))
+    I = X["items"]
+    old = {i["c"] for i in I if "#page=" not in i["p"]}
+    byc = collections.defaultdict(list)
+    for i in I:
+        byc[i["c"]].append(i)
+    new, add = collections.defaultdict(dict), []
+    with multiprocessing.Pool(N) as p:
+        p.map(_pages, [(f, k, N) for f in fs for k in range(N)], 1)
+        for path, out, bad in p.imap_unordered(_vol, [(f, N, mp[f.stem]) for f in fs], 1):
+            c, b, v = vol_info(path)
+            miss = 0
+            I[:] = [i for i in I if not i["p"].startswith(path + "#")]
+            if c in old:
+                its = [i for i in byc[c] if "#page=" not in i["p"] and i["v"] == v and (not b or not i["b"] or i["b"] == b)] or byc[c]
+                got = align([" ".join(r["t"]) for _, r in out], [i["t"] for i in its])
+                for n, (at, r) in enumerate(out):
+                    if n in got:
+                        new[c][key(its[got[n]]["p"])] = r
+                    else:
+                        miss += 1
+                        if len(got) == len(its) and its is not byc[c]:  # حكم في المجلد ليس في فهرس الديوان
+                            q, t = f"{path}#page={at}", re.sub(r"\s+", " ", " ".join(r["t"])).strip(" .")
+                            new[c][key(q)] = r
+                            add.append((its[-1], dict(its[0], no="", t=t, s=topic(re.split(r"\s*[-–]\s*", t)[0]), u="", p=q)))
+            else:
+                for n, (at, r) in enumerate(out, 1):
+                    t = re.sub(r"\s+", " ", " ".join(r["t"])).strip(" .")
+                    s = topic(re.split(r"\s*[-–]\s*", t)[0])
+                    q = f"{path}#page={at}"
+                    I.append({"c": c, "b": b or "الإدارية", "v": v, "no": str(n), "t": t, "s": s if len(s) < 45 else "", "u": "", "p": q})
+                    new[c][key(q)] = r
+                X["cols"].setdefault(c, {"name": f"مجموعة الأحكام والمبادئ لعام {c} هـ", "y": c})
+                if single(path):
+                    I[-1]["s"] = topic(re.sub(r"^\d+-\s*", "", path.split("/")[7]))
+                    continue
+                fl = X["full"].setdefault("JudicialBlogs/" + c, [])
+                if path not in [z[1] for z in fl]:
+                    fl.append([re.sub(r"\.pdf$", "", path.split("/")[-1]).replace("_", " "), path])
+                    fl.sort(key=lambda z: (lambda y: ("أتج".find((y[1] or "الإدارية")[2:3]), y[2]))(vol_info(z[1])))
+            for x, y in add:
+                I.insert(I.index(x) + 1, y)
+            add.clear()
+            print(c, b, v, "قُبل", len(out), "رُفض", len(bad), bad[:6], *(["بلا مطابق", miss] if miss else []), flush=True)
+    save(new)
+    g = collections.defaultdict(list)
+    for i in I:
+        if "#page=" in i["p"] and single(i["p"]):
+            g[i["c"], i["b"], i["v"]].append(i)
+    for x in g.values():  # رقم الحكم في مجلده بترتيب الموضوعات ثم الملفات
+        x.sort(key=lambda i: [int((re.match(r"\d+", y) or [0])[0]) for y in i["p"].split("/")[7:]])
+        for n, i in enumerate(x, 1):
+            i["no"] = str(n)
+    I.sort(key=lambda i: (i["c"], i["b"], i["v"], int(i["no"])) if "#page=" in i["p"] and i["c"] not in old else ("",))
+    (ROOT / "content/bog-ahkam.json.xz").write_bytes(lzma.compress(json.dumps(X, ensure_ascii=False, separators=(",", ":")).encode(), preset=9))
+    print(sum(map(len, new.values())), "حكمًا، والفهرس", len(I))
 
 
 _L = None
@@ -379,6 +548,8 @@ BGBODY
 if __name__ == "__main__":
     if sys.argv[1] == "import":
         imp(sys.argv[2])
+    elif sys.argv[1] == "volumes":
+        volumes(sys.argv[2])
     else:
         R = load()
         print(len(R), collections.Counter("".join(s[0] for s in r["s"]) for r in R.values()).most_common(20))
