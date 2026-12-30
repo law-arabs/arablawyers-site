@@ -52,12 +52,19 @@ def rulings():
     return [ks[0], ks[len(ks) // 2], ks[-1]] if ks else []
 
 
+def bog():
+    """وثلاثة من أحكام ديوان المظالم (tools/bog_full.py)."""
+    f = SITE / "sitemap-bog.xml"
+    ks = re.findall(r"/bog/([0-9a-f]{10})<", f.read_text(encoding="utf-8")) if f.is_file() else []
+    return [ks[0], ks[len(ks) // 2], ks[-1]] if ks else []
+
+
 def manifest(out):
     """بصمة كل صفحة منشورة، ليفحص الموقع الحي في مهمة مستقلة لا تؤخر النشر التالي."""
     ns = "{http://www.sitemaps.org/schemas/sitemap/0.9}loc"
     paths = [urllib.parse.urlsplit(x.text.strip()).path or "/" for x in ET.parse(SITE / "sitemap.xml").iter(ns)]
     paths = list(dict.fromkeys(urllib.parse.quote(urllib.parse.unquote(p)) for p in paths + EXTRA if local(p).is_file()))
-    Path(out).write_text(json.dumps({"home": local("/").read_text(encoding="utf-8"), "hukm": rulings(), "sha": {p: digest(local(p).read_bytes()) for p in paths}}), encoding="utf-8")
+    Path(out).write_text(json.dumps({"home": local("/").read_text(encoding="utf-8"), "hukm": rulings(), "bog": bog(), "sha": {p: digest(local(p).read_bytes()) for p in paths}}), encoding="utf-8")
     print(f"manifest: {len(paths)}")
     return True
 
@@ -88,9 +95,9 @@ def check(base, src, wait=0):
         print(f"home differs at {i}:\n  live:  {got[max(0, i - 80):i + 200]!r}\n  built: {M['home'][max(0, i - 80):i + 200]!r}")
 
     dead = 0
-    for k in M.get("hukm", []):
-        page, text = get(base, f"/hukm/{k}"), get(base, f"/ds/p/j/{k}.txt")
-        ok = page[0] == text[0] == 200 and f"/hukm/{k}".encode() in page[2] and "نص الحكم".encode() in page[2] and len(text[2]) > 100
+    for sec, dir_, mark, k in [("hukm", "j", "نص الحكم", k) for k in M.get("hukm", [])] + [("bog", "b", "المدونات القضائية", k) for k in M.get("bog", [])]:
+        page, text = get(base, f"/{sec}/{k}"), get(base, f"/ds/p/{dir_}/{k}.txt")
+        ok = page[0] == text[0] == 200 and f"/{sec}/{k}".encode() in page[2] and mark.encode() in page[2] and len(text[2]) > 100
         dead += not ok
         print(f"ruling {k}: {'ok' if ok else f'{page[0]} {text[0]}'}")
 
