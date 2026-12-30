@@ -4,6 +4,9 @@ name: Deploy to Cloudflare
 on:
   push:
     branches: [main]
+  # أول يوم العمل بنظام منشور (12:05 صباحًا بتوقيت الرياض)، ليتبدل ما يتوقف على التاريخ في وقته ولو لم يُدمج شيء. 3 يناير 2027: نظام المنافسات والمشتريات الحكومية
+  schedule:
+    - cron: "5 21 2 1 *"
   workflow_dispatch:
 permissions:
   contents: read
@@ -18,6 +21,7 @@ jobs:
       ready: ${{ steps.cfg.outputs.ready }}
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      TZ: Asia/Riyadh # تواريخ بدء العمل بالأنظمة تُحسب بيوم الرياض
       PYTHONHASHSEED: "0" # ترتيب ثابت بين مرات البناء، فلا تُرفع ملفات لم يتغير محتواها
     steps:
       - name: Check secrets
