@@ -1,7 +1,9 @@
 // يركّب صفحات الأحكام /hukm/<المفتاح> ونصوص بحثها /ds/p/j/<المفتاح>.txt من أجزاء _site/hk/ (يبنيها tools/hukm.py).
+// وصفحات أحكام ديوان المظالم /bog/<المفتاح> في bog.js.
 // ما عدا ذلك ملفات ثابتة تُقدَّم دون هذا العامل (run_worker_first في wrangler.jsonc).
+import { BSLOTS, bogText, renderBog } from "./bog.js";
 const SLOTS = 4000;
-export const slot = (k) => { let h = 0; for (let i = 0; i < k.length; i++) h = (Math.imul(h, 31) + k.charCodeAt(i)) >>> 0; return h % SLOTS; };
+export const slot = (k, n = SLOTS) => { let h = 0; for (let i = 0; i < k.length; i++) h = (Math.imul(h, 31) + k.charCodeAt(i)) >>> 0; return h % n; };
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const MON = ["محرم", "صفر", "ربيع الأول", "ربيع الآخر", "جمادى الأولى", "جمادى الآخرة", "رجب", "شعبان", "رمضان", "شوال", "ذو القعدة", "ذو الحجة"];
 const hd = (h) => { const p = (h || "").split("-"); return p.length === 3 && MON[+p[1] - 1] ? `${+p[2]} ${MON[+p[1] - 1]} ${p[0]}هـ` : h || ""; };
@@ -55,9 +57,9 @@ ${sim ? `<h2>أحكام تشترك معه في المواد المطبقة</h2><
 }
 
 const asset = (env, url, p) => env.ASSETS.fetch(new Request(new URL(p, url)));
-async function find(env, url, k) {
+async function find(env, url, k, dir = "hk", n = SLOTS) {
   if (!/^[a-z0-9-]{4,24}$/.test(k)) return null;
-  const f = await asset(env, url, `/hk/${slot(k)}.json.gz`);
+  const f = await asset(env, url, `/${dir}/${slot(k, n)}.json.gz`);
   if (!f.ok) return null;
   const j = await new Response(f.body.pipeThrough(new DecompressionStream("gzip"))).json();
   return Object.hasOwn(j, k) ? j[k] : null;
@@ -67,19 +69,20 @@ export default {
   async fetch(req, env) {
     const url = new URL(req.url);
     if (req.method !== "GET" && req.method !== "HEAD") return env.ASSETS.fetch(req);
-    const t = url.pathname.match(/^\/ds\/p\/j\/([a-z0-9-]+)\.txt$/);
+    const t = url.pathname.match(/^\/ds\/p\/([jb])\/([a-z0-9-]+)\.txt$/);
     if (t) {
-      const r = await find(env, url, t[1]);
-      return r ? new Response(searchText(r), { headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "public, max-age=3600", "x-content-type-options": "nosniff", "x-robots-tag": "noindex" } }) : env.ASSETS.fetch(req);
+      const b = t[1] === "b", r = await (b ? find(env, url, t[2], "bk", BSLOTS) : find(env, url, t[2]));
+      return r ? new Response(b ? bogText(r) : searchText(r), { headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "public, max-age=3600", "x-content-type-options": "nosniff", "x-robots-tag": "noindex" } }) : env.ASSETS.fetch(req);
     }
-    const m = url.pathname.match(/^\/hukm\/([a-z0-9-]+)(\/|\.html)?$/);
+    const g = url.pathname.match(/^\/bog\/([0-9a-f]{10})(\/|\.html)?$/), m = g || url.pathname.match(/^\/hukm\/([a-z0-9-]+)(\/|\.html)?$/);
     if (!m) return env.ASSETS.fetch(req);
-    const r = await find(env, url, m[1]);
+    const r = await (g ? find(env, url, m[1], "bk", BSLOTS) : find(env, url, m[1]));
     if (!r) return env.ASSETS.fetch(req); // صفحة 404 أو ملف القسم الثابت
-    if (m[2]) return Response.redirect(`${url.origin}/hukm/${m[1]}${url.search}`, 301);
-    const [tpl, laws] = await Promise.all([asset(env, url, "/hk/t.txt"), asset(env, url, "/hk/l.json")]);
+    if (m[2]) return Response.redirect(`${url.origin}/${g ? "bog" : "hukm"}/${m[1]}${url.search}`, 301);
     const h = new Headers({ "content-type": "text/html; charset=utf-8", "cache-control": "public, max-age=0, must-revalidate", "x-content-type-options": "nosniff", "x-frame-options": "SAMEORIGIN", "referrer-policy": "strict-origin-when-cross-origin" });
     if (url.hostname.endsWith(".workers.dev")) h.set("x-robots-tag", "noindex");
+    if (g) return new Response(renderBog(await (await asset(env, url, "/bk/t.txt")).text(), m[1], r, esc, html), { headers: h });
+    const [tpl, laws] = await Promise.all([asset(env, url, "/hk/t.txt"), asset(env, url, "/hk/l.json")]);
     return new Response(render(await tpl.text(), m[1], r, await laws.json()), { headers: h });
   },
 };

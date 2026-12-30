@@ -280,8 +280,20 @@ def collect(root, madda, hukm=None):
     f = C / "bog-ahkam.json.xz"
     if f.exists():
         G = json.loads(lzma.decompress(f.read_bytes()))
+        sp = _iu.spec_from_file_location("bog_full", Path(__file__).with_name("bog_full.py"))
+        BF = _iu.module_from_spec(sp)
+        sp.loader.exec_module(BF)
+        own = BF.load()
         for p in G["items"]:
             col = G["cols"][p["c"]]
+            r = own.get(BF.key(p["p"]))
+            if r:  # بنصه الكامل: صفحته ونص بحثه يركبهما العامل من /bk/
+                body, d, ns = BF.search_text(r), BF.when(r), BF.numbers(r)
+                laws = sorted({lt[c[0]] for c in BF.cites(r, hukm.M) if c[0] in lt}) if hukm else []
+                sub = " · ".join(filter(None, ["ديوان المظالم", "بنصه الكامل", f"القضية {ns[0]}" if ns else "", hfmt(d) if d else "", p["s"]]))
+                docs.append((hsort(d) if d else (str(col["y"]) + "0000" if col["y"] else ""), [0, p["t"], sub, "", f"/bog/{BF.key(p['p'])}", 0], p["t"] + " " + " ".join(laws), "حكم قضائي سابقه ديوان المظالم " + p["b"] + " " + p["s"] + " " + body,
+                             ns, ("@b", BF.key(p["p"]), body), mentioned(body), F("حكم ديوان المظالم", "ديوان المظالم", "", laws)))
+                continue
             sub = " · ".join(filter(None, ["ديوان المظالم", col["name"], p["s"], f"رقم {p['no']}" if p["no"] else ""]))
             docs.append(((str(col["y"]) + "0000") if col["y"] else "", [0, p["t"], sub, "", "https://www.bog.gov.sa" + quote(p["p"]), 1], p["t"], " ".join(["حكم قضائي سابقه ديوان المظالم", "المحكمه", p["b"], p["s"], p["u"], p["t"]]),
                          [], None, None, F("حكم ديوان المظالم", "ديوان المظالم")))
@@ -501,8 +513,8 @@ def build(root, out, madda=None, hukm=None):
         if len(d) > 5 and d[5] and d[5][2].strip():
             hk, n, txt = d[5]
             n = str(n) if re.fullmatch(r"[A-Za-z0-9_-]+", str(n)) else hashlib.md5(str(n).encode()).hexdigest()[:12]
-            if hk == "@j":  # نصه في أجزاء /hk/، ويقدمه العامل cloudflare/worker.js
-                hk = "j"
+            if hk in ("@j", "@b"):  # نصه في أجزاء /hk/ أو /bk/، ويقدمه العامل cloudflare/worker.js
+                hk = hk[1]
             else:
                 (base / "p" / hk).mkdir(exist_ok=True)
                 (base / "p" / hk / f"{n}.txt").write_text(txt, encoding="utf-8")

@@ -173,7 +173,7 @@ NAV_MENU = [("/", "الرئيسية"),
                                   ("/circulars/", "فهرس التعاميم", "تعاميم البنك المركزي ووزارة العدل وهيئة السوق"),
                                   ("/docs/", "وثائق الجهات الحكومية", "لوائح وقواعد وتعاميم وأدلة كما نشرتها الجهات"),
                                   ("/law-projects/", "مشاريع الأنظمة", "المشروعات المطروحة لأخذ المرئيات"),
-                                  ("/bog-ahkam/", "أحكام ديوان المظالم", "إدارية وتجارية وجزائية بروابط نصوصها الرسمية"),
+                                  ("/bog-ahkam/", "أحكام ديوان المظالم", "إدارية وتجارية وجزائية، بنصوصها أو روابطها الرسمية"),
                                   ("/bog-principles/", "مبادئ الإدارية العليا", "مبادئ ديوان المظالم بروابطها الرسمية"),
                                   ("/gstc-codices/", "مدونات اللجان الضريبية", "مبادئ وقرارات اللجان الزكوية والضريبية والجمركية"),
                                   ("/bfc-codex/", "المبادئ المصرفية والتمويلية", "مدونة لجان المنازعات المصرفية والتمويلية"),
@@ -1274,13 +1274,14 @@ def bog_url(path):
     return "https://www.bog.gov.sa" + re.sub(r"[\s%#?&\"'<>+\u200b-\u200f\ufeff]", lambda m: quote(m[0], safe=""), path)
 
 
-def build_bog_ahkam():
+def build_bog_ahkam(laws, BOGF, HUKM_M):
     """أحكام ديوان المظالم: فهرس بالعناوين الرسمية وروابط الملفات (content/bog-ahkam.json.xz، tools/bog_ahkam.py)."""
     f = ROOT / "content" / "bog-ahkam.json.xz"
     if not f.exists():
         return
     D = json.loads(lzma.decompress(f.read_bytes()))
     I, cols = D["items"], D["cols"]
+    full = BOGF.load()  # نصوص ما استُخرج من الأحكام (content/bog-text، tools/bog_full.py)، وصفحاتها /bog/<المفتاح> يركبها العامل
     BR = {"الإدارية": "a", "التجارية": "t", "الجزائية": "j"}
     VN = [""] + "الأول الثاني الثالث الرابع الخامس السادس السابع الثامن التاسع العاشر".split() + [w + " عشر" for w in "الحادي الثاني الثالث الرابع الخامس السادس السابع الثامن التاسع".split()]
     name = lambda c: re.sub(r"\s*هـ", "هـ", re.sub(r"\s*-\s*(?=\d)", "–", cols[c]["name"])) + ("هـ" if cols[c]["name"][-1].isdigit() else "")
@@ -1289,15 +1290,17 @@ def build_bog_ahkam():
         groups[(i["c"], i["b"], i["v"])].append(i)
     multi = {c for c in cols if len({g[1] for g in groups if g[0] == c}) > 1}
     first = {}  # المجموعة ← أول صفحاتها
-    link = lambda i: (f'<li><a href="{E(bog_url(i["p"]))}" rel="noopener" target="_blank">{E(i["t"])}</a>'
-                      f'<small class="meta"> · {"رقم " + E(i["no"]) + " · " if i["no"] else ""}الملف الرسمي PDF</small></li>')
+    own = lambda i: k if (k := BOGF.key(i["p"])) in full else ""
+    num = lambda i: "رقم " + E(i["no"]) + " · " if i["no"] else ""
+    link = lambda i: (f'<li><a href="/bog/{own(i)}">{E(i["t"])}</a><small class="meta"> · {num(i)}النص الكامل · <a href="{E(bog_url(i["p"]))}" rel="noopener" target="_blank">الملف الرسمي</a></small></li>' if own(i) else
+                      f'<li><a href="{E(bog_url(i["p"]))}" rel="noopener" target="_blank">{E(i["t"])}</a><small class="meta"> · {num(i)}الملف الرسمي PDF</small></li>')
     slug, keys = {}, sorted(groups, key=lambda g: (g[0], "أتج".find(g[1][2:3]), g[1], g[2]))
     vname = lambda g: " · ".join(filter(None, [f"الأحكام {g[1]}" if g[0] in multi and g[1] else "", f"المجلد {VN[g[2]]}" if g[2] else ""]))
     for g in keys:
         slug[g] = g[0].lower() + (f"-{BR.get(g[1], 'x')}" if g[0] in multi else "") + (f"-{g[2]}" if g[2] else "")
         first.setdefault(g[0], slug[g])
     note = (f'<p class="note">المصدر: <a href="{E(D["source"])}" rel="noopener" target="_blank">المدونات القضائية، ديوان المظالم</a>، جُمعت القائمة في {ardate(D["checked"])}. '
-            "العنوان هو التصنيف الذي وضعه الديوان للحكم، والرابط يفتح نص الحكم في موقع الديوان. ولا يُعرض النص هنا لأن طبقة النص في ملفاته لا تُستخرج سليمة. "
+            "العنوان هو التصنيف الذي وضعه الديوان للحكم. وما كُتب بجانبه «النص الكامل» استُخرج نصه آليًا من الملف الرسمي فيُقرأ هنا، وما عداه يفتح ملفه في موقع الديوان. "
             "والأنظمة التي طبقتها الأحكام القديمة قد تكون عُدلت أو أُلغيت، فيُراجع الساري منها. وهذا الموقع مستقل عن ديوان المظالم.</p>")
     for n, g in enumerate(keys):
         its = groups[g]
@@ -1314,7 +1317,7 @@ def build_bog_ahkam():
         fl = f'<h2>ملفات المجموعة كاملة</h2><ul class="olist">{"".join(f"""<li><a href="{E(bog_url(p_))}" rel="noopener" target="_blank">{E(t_)}</a></li>""" for t_, p_ in fl)}</ul>' if fl else ""
         unit = "بابًا من أبواب السوابق" if g[0] == "A1402-1436" else "حكمًا ومبدأ"
         body = f"""{cr}<h1>{E(name(g[0]))}{": " + E(vn) if vn else ""}</h1>
-<p class="lead">{len(its)} {unit} من مدونات ديوان المظالم، مرتبة بأبواب المجموعة. الرابط يفتح النص الرسمي في موقع الديوان.</p>
+<p class="lead">{len(its)} {unit} من مدونات ديوان المظالم، مرتبة بأبواب المجموعة{f"، منها {nf:,} بنصها الكامل هنا" if (nf := sum(bool(own(i)) for i in its)) else ""}.</p>
 {"".join(secs)}
 {nav}
 {fl}
@@ -1323,7 +1326,7 @@ def build_bog_ahkam():
         tops = "، ".join(list(dict.fromkeys(i["s"] for i in its if i["s"]))[:6])
         write(path, page(path, (name(g[0]) + (": " + vn if vn else ""))[:110], body, f"{len(its)} {unit} من {name(g[0])}{'، ' + vn if vn else ''}{'، في: ' + tops if tops else ''}، بعناوينها وروابط نصوصها الرسمية.", jsonld=[crld]), D["checked"])
     ck = sorted(cols, key=lambda c: (cols[c]["y"] or "0000", c), reverse=True)
-    idx = {"c": [name(c) for c in ck], "i": [[i["t"], ck.index(i["c"]), i["b"], i["s"], i["v"], i["no"], i["p"].replace("/knowledge-center/JudicialBlogs/", "")] for i in sorted(I, key=lambda i: ck.index(i["c"]))]}
+    idx = {"c": [name(c) for c in ck], "i": [[i["t"], ck.index(i["c"]), i["b"], i["s"], i["v"], i["no"], i["p"].replace("/knowledge-center/JudicialBlogs/", ""), own(i)] for i in sorted(I, key=lambda i: ck.index(i["c"]))]}
     (OUT / "bog-ahkam").mkdir(parents=True, exist_ok=True)
     (OUT / "bog-ahkam" / "index.json").write_text(json.dumps(idx, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     cb = collections.Counter(i["b"] for i in I if i["b"])
@@ -1333,7 +1336,7 @@ def build_bog_ahkam():
     cards = "".join(f'<li><a href="/bog-ahkam/{first[c]}"><b>{E(name(c))}</b></a><span class="om">{cn[c]:,} {"بابًا" if c == "A1402-1436" else "ملفًا"}{f" في {sum(k[0] == c for k in keys)} مجلدات" if sum(k[0] == c for k in keys) > 2 else ""}</span></li>' for c in ck)
     cr, crld = crumbs([("الرئيسية", "/"), ("أحكام ديوان المظالم", None)])
     body = f"""{cr}<h1>أحكام ديوان المظالم</h1>
-<p class="lead">{len(I):,} حكمًا ومبدأ في {len(cols)} مجموعة نشرها ديوان المظالم، من بداياته إلى عام 1446هـ: إدارية، وتجارية وجزائية من سنوات اختصاص الديوان بها. ابحث بالموضوع أو الباب، ويفتح العنوان نص الحكم الرسمي في موقع الديوان. ومبادئ المحكمة الإدارية العليا في <a href="/bog-principles/">فهرسها</a>.</p>
+<p class="lead">{len(I):,} حكمًا ومبدأ في {len(cols)} مجموعة نشرها ديوان المظالم، من بداياته إلى عام 1446هـ: إدارية، وتجارية وجزائية من سنوات اختصاص الديوان بها. ابحث بالموضوع أو الباب. منها {len(full):,} حكمًا بنصه الكامل هنا، والبقية يفتح عنوانها الملف الرسمي في موقع الديوان. ومبادئ المحكمة الإدارية العليا في <a href="/bog-principles/">فهرسها</a>.</p>
 <div class="ofilt" role="search">
 <div class="ktabs" role="group" aria-label="نوع القضاء">{chips}</div>
 <div class="orow">
@@ -1349,6 +1352,8 @@ def build_bog_ahkam():
     write("/bog-ahkam/", page("/bog-ahkam/", "أحكام ديوان المظالم: فهرس المدونات القضائية بروابطها الرسمية", body,
                               f"{len(I):,} حكمًا ومبدأ لديوان المظالم في القضاء الإداري والتجاري والجزائي، مع بحث في عناوينها وتصفية بالباب والمجموعة وروابط نصوصها الرسمية.",
                               jsonld=[crld]), D["checked"])
+    return BOGF.build({"out": OUT, "moj": HUKM_M, "laws": laws, "col": name, "url": bog_url, "group": lambda i: f"/bog-ahkam/{slug[(i['c'], i['b'], i['v'])]}",
+                       "crumbs": crumbs, "page": page, "ver": VER, "site": SITE}) or []
 
 
 def build_bog_principles():
@@ -3951,7 +3956,8 @@ fetch('/search-index.json').then(function(r){return r.json();}).then(function(d)
     _ds.build(ROOT, OUT, madda_links, HUKM)
     build_projects()
     build_bog_principles()
-    build_bog_ahkam()
+    _spb = _iu.spec_from_file_location("bog_full", ROOT / "tools/bog_full.py"); BOGF = _iu.module_from_spec(_spb); _spb.loader.exec_module(BOGF)
+    bog_maps = build_bog_ahkam({d["meta"]["slug"]: (law_title(d["meta"]["titleAr"]), enc(f"/saudi-laws/{d['meta']['slug']}")) for d in laws}, BOGF, HUKM.M) or []
     build_gstc_codices()
     build_bfc_codex()
     build_ahkam()
@@ -4001,7 +4007,7 @@ fetch('/search-index.json').then(function(r){return r.json();}).then(function(d)
 <p class="lead">هذه الصفحة ما انحفظت على جهازك من قبل. بس آخر الصفحات اللي فتحتها تقدر تقراها بدون اتصال.</p>
 <p><button type="button" class="btn" onclick="location.reload()">أعد المحاولة</button></p>""", "لا يوجد اتصال بالإنترنت.", index=False))
     urls[:] = [u for u in urls if u[0] != "/offline"]
-    (OUT / "robots.txt").write_text(f"User-agent: *\nAllow: /\nDisallow: /owner\nDisallow: /admin/\n\nSitemap: {SITE}/sitemap.xml\n" + "".join(f"Sitemap: {SITE}/{m}\n" for m in hukm_maps), encoding="utf-8")
+    (OUT / "robots.txt").write_text(f"User-agent: *\nAllow: /\nDisallow: /owner\nDisallow: /admin/\n\nSitemap: {SITE}/sitemap.xml\n" + "".join(f"Sitemap: {SITE}/{m}\n" for m in hukm_maps + bog_maps), encoding="utf-8")
     if SUP_ON:  # كل رابط في أجوبة الدردشة له صفحة
         miss = [h for h in SUPPORT.links(sup) if not any((OUT / x).exists() for x in (h.strip("/") + ".html", (h.strip("/") + "/index.html").lstrip("/")))]
         if miss:
