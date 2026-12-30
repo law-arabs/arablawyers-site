@@ -1,8 +1,9 @@
 // يركّب صفحات الأحكام /hukm/<المفتاح> ونصوص بحثها /ds/p/j/<المفتاح>.txt من أجزاء _site/hk/ (يبنيها tools/hukm.py).
 // وصفحات أحكام ديوان المظالم /bog/<المفتاح> في bog.js.
+// وبقية نصوص البحث /ds/p/<قسم>/<اسم>.txt من أجزاء _site/pk/ (tools/pack.py).
 // ما عدا ذلك ملفات ثابتة تُقدَّم دون هذا العامل (run_worker_first في wrangler.jsonc).
 import { BSLOTS, bogText, othersHtml, renderBog } from "./bog.js";
-const SLOTS = 4000;
+const SLOTS = 4000, PSLOTS = 1000; // PSLOTS يطابق SLOTS في tools/pack.py
 export const slot = (k, n = SLOTS) => { let h = 0; for (let i = 0; i < k.length; i++) h = (Math.imul(h, 31) + k.charCodeAt(i)) >>> 0; return h % n; };
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const MON = ["محرم", "صفر", "ربيع الأول", "ربيع الآخر", "جمادى الأولى", "جمادى الآخرة", "رجب", "شعبان", "رمضان", "شوال", "ذو القعدة", "ذو الحجة"];
@@ -58,13 +59,15 @@ ${sim ? `<h2>أحكام تشترك معه في المواد المطبقة</h2><
 }
 
 const asset = (env, url, p) => env.ASSETS.fetch(new Request(new URL(p, url)));
-async function find(env, url, k, dir = "hk", n = SLOTS) {
-  if (!/^[a-z0-9-]{4,24}$/.test(k)) return null;
+async function find(env, url, k, dir = "hk", n = SLOTS, ok = /^[a-z0-9-]{4,24}$/) {
+  if (!ok.test(k)) return null;
   const f = await asset(env, url, `/${dir}/${slot(k, n)}.json.gz`);
   if (!f.ok) return null;
   const j = await new Response(f.body.pipeThrough(new DecompressionStream("gzip"))).json();
   return Object.hasOwn(j, k) ? j[k] : null;
 }
+
+const plain = (s) => new Response(s, { headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "public, max-age=3600", "x-content-type-options": "nosniff", "x-robots-tag": "noindex" } });
 
 export default {
   async fetch(req, env) {
@@ -73,7 +76,12 @@ export default {
     const t = url.pathname.match(/^\/ds\/p\/([jb])\/([a-z0-9-]+)\.txt$/);
     if (t) {
       const b = t[1] === "b", r = await (b ? find(env, url, t[2], "bk", BSLOTS) : find(env, url, t[2]));
-      return r ? new Response(b ? bogText(r) : searchText(r), { headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "public, max-age=3600", "x-content-type-options": "nosniff", "x-robots-tag": "noindex" } }) : env.ASSETS.fetch(req);
+      if (r) return plain(b ? bogText(r) : searchText(r));
+    }
+    const q = url.pathname.match(/^\/ds\/p\/([\w-]+\/[\w.-]+)\.txt$/);
+    if (q) {
+      const s = await find(env, url, q[1], "pk", PSLOTS, /^[\w./-]+$/);
+      return typeof s === "string" ? plain(s) : env.ASSETS.fetch(req);
     }
     const g = url.pathname.match(/^\/bog\/([0-9a-f]{10})(\/|\.html)?$/), m = g || url.pathname.match(/^\/hukm\/([a-z0-9-]+)(\/|\.html)?$/);
     if (!m) return env.ASSETS.fetch(req);

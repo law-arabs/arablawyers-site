@@ -6,7 +6,8 @@
 - `cloudflare/wrangler.jsonc` و`cloudflare/_headers`: إعداد الاستضافة ورؤوس الأمان. عنوان المعاينة workers.dev لا يُفهرس.
 - `cloudflare/worker.js`: يركب صفحات الأحكام `/hukm/<الرقم>` ونصوص بحثها من أجزاء `_site/hk/`، و`cloudflare/bog.js` صفحات أحكام ديوان المظالم `/bog/<المفتاح>` من `_site/bk/` (تجربته محليًا: `npx wrangler@4.177.0 dev --config cloudflare/wrangler.jsonc --local` بعد البناء). وبقية الموقع ملفات ثابتة لا تمر به.
 - `.github/workflows/cloudflare.yml`: ينشر مع كل push إلى main، ويتخطى النشر ما لم يُضف السر.
-- `tools/check_host.py`: `--limits` لحدود الملفات، و`--manifest` يحفظ بصمات كل روابط sitemap.xml، و`--base <عنوان> --from` يطابقها مع الموقع الحي في مهمة مستقلة عن النشر.
+- `tools/pack.py`: بعد البناء يجمع نصوص البحث `/ds/p/` (نحو 32 ألف ملف) في 1,000 جزء `_site/pk/`، ويعيدها العامل بروابطها.
+- `tools/check_host.py`: `--limits` لحدود الملفات، و`--room` يفشل بعد النشر إذا زادت الملفات على 90,000 (تنبيه لا يوقف النشر)، و`--manifest` يحفظ بصمات كل روابط sitemap.xml، و`--base <عنوان> --from` يطابقها مع الموقع الحي في مهمة مستقلة عن النشر.
 
 ## على صاحب الحساب
 1. الاشتراك في Workers Paid من لوحة Cloudflare، في الحساب الذي فيه النطاق arablawyers.xyz.

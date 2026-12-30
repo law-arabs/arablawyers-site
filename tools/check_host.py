@@ -4,14 +4,32 @@ python3 tools/check_host.py --limits           حدود Cloudflare على _site 
 python3 tools/check_host.py --manifest m.json  بصمات كل روابط sitemap.xml وملفات أساسية من _site
 python3 tools/check_host.py --base <عنوان> --from m.json   يطلبها من العنوان ويطابق بصماتها
 """
-import argparse, concurrent.futures as cf, hashlib, json, re, sys, time, urllib.error, urllib.parse, urllib.request
+import argparse, collections, concurrent.futures as cf, gzip, hashlib, json, re, sys, time, urllib.error, urllib.parse, urllib.request
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
 SITE = Path(__file__).resolve().parent.parent / "_site"
-MAX_FILES, WARN_FILES, MAX_SIZE = 100_000, 85_000, 25 * 1024 * 1024
+MAX_FILES, WARN_FILES, MAX_SIZE = 100_000, 90_000, 25 * 1024 * 1024
 EXTRA = ["/robots.txt", "/sitemap.xml", "/feed.xml", "/ls/meta.json", "/ds/n.json", "/data/owner-stats.json",
          "/admin/", "/.well-known/security.txt", "/static/style.css", "/account", "/owner"]
+
+WARNING = "عدد الملفات يقترب من حد Cloudflare (100,000)؛ وسّع التجميع في tools/pack.py قبل أي دفعة جديدة"
+
+
+def count():
+    """عدد الملفات في كل قسم، الأكثر أولًا."""
+    c = collections.Counter("/".join(f.relative_to(SITE).parts[:-1][:2]) or "/" for f in SITE.rglob("*") if f.is_file())
+    return dict(c.most_common())
+
+
+def room(src):
+    c = json.loads(Path(src).read_text(encoding="utf-8"))["files"]
+    n = sum(c.values())
+    print(f"files: {n} / {MAX_FILES}، والمتبقي {MAX_FILES - n}")
+    print("\n".join(f"{v:>7} {k}" for k, v in list(c.items())[:20]))
+    if n > WARN_FILES:
+        print(f"::error::{WARNING}")
+    return n <= WARN_FILES
 
 
 def limits():
@@ -19,7 +37,7 @@ def limits():
     big = [f for f in files if f.stat().st_size > MAX_SIZE]
     print(f"files: {len(files)} / {MAX_FILES}")
     if len(files) > WARN_FILES:
-        print("::warning::عدد الملفات يقترب من حد Cloudflare؛ انقل النصوص إلى قاعدة بيانات")
+        print(f"::warning::{WARNING}")
     for f in big:
         print("too big:", f)
     return not big and len(files) <= MAX_FILES
@@ -59,12 +77,21 @@ def bog():
     return [ks[0], ks[len(ks) // 2], ks[-1]] if ks else []
 
 
+def packed():
+    """بصمات نصوص من أجزاء tools/pack.py، يعيدها العامل بروابطها الأصلية."""
+    out = {}
+    for f in sorted((SITE / "pk").glob("*.json.gz"))[::100]:
+        k, t = next(iter(json.loads(gzip.decompress(f.read_bytes())).items()))
+        out[f"/ds/p/{k}.txt"] = hashlib.sha256(t.encode()).hexdigest()
+    return out
+
+
 def manifest(out):
     """بصمة كل صفحة منشورة، ليفحص الموقع الحي في مهمة مستقلة لا تؤخر النشر التالي."""
     ns = "{http://www.sitemaps.org/schemas/sitemap/0.9}loc"
     paths = [urllib.parse.urlsplit(x.text.strip()).path or "/" for x in ET.parse(SITE / "sitemap.xml").iter(ns)]
     paths = list(dict.fromkeys(urllib.parse.quote(urllib.parse.unquote(p)) for p in paths + EXTRA if local(p).is_file()))
-    Path(out).write_text(json.dumps({"home": local("/").read_text(encoding="utf-8"), "hukm": rulings(), "bog": bog(), "sha": {p: digest(local(p).read_bytes()) for p in paths}}), encoding="utf-8")
+    Path(out).write_text(json.dumps({"home": local("/").read_text(encoding="utf-8"), "hukm": rulings(), "bog": bog(), "files": count(), "sha": {p: digest(local(p).read_bytes()) for p in paths} | packed()}), encoding="utf-8")
     print(f"manifest: {len(paths)}")
     return True
 
@@ -123,9 +150,10 @@ if __name__ == "__main__":
     a = argparse.ArgumentParser()
     a.add_argument("--limits", action="store_true")
     a.add_argument("--manifest")
+    a.add_argument("--room", help="يفشل إذا قلّ المتبقي من حد الملفات عن 10,000")
     a.add_argument("--base")
     a.add_argument("--from", dest="src", default="manifest.json")
     a.add_argument("--wait", type=int, default=0, help="ثوانٍ لانتظار وصول النسخة الجديدة")
     o = a.parse_args()
-    ok = (limits() if o.limits else True) and (manifest(o.manifest) if o.manifest else True) and (check(o.base.rstrip("/"), o.src, o.wait) if o.base else True)
+    ok = (room(o.room) if o.room else True) and (limits() if o.limits else True) and (manifest(o.manifest) if o.manifest else True) and (check(o.base.rstrip("/"), o.src, o.wait) if o.base else True)
     sys.exit(0 if ok else 1)

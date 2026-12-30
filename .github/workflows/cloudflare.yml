@@ -59,6 +59,7 @@ jobs:
       - if: steps.cfg.outputs.ready == 'true'
         run: |
           python build.py
+          python tools/pack.py
           cp cloudflare/_headers _site/_headers
           rm -f _site/CNAME _site/.nojekyll
           python tools/check_host.py --limits --manifest manifest.json
@@ -91,3 +92,14 @@ jobs:
         with:
           name: manifest
       - run: python tools/check_host.py --base https://arablawyers.xyz --from manifest.json --wait 600
+  # يفشل قبل بلوغ حد Cloudflare بعشرة آلاف ملف، فيصل تنبيه GitHub ولا يتوقف النشر
+  files:
+    needs: deploy
+    if: needs.deploy.outputs.ready == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: manifest
+      - run: python tools/check_host.py --room manifest.json
