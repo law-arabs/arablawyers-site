@@ -203,6 +203,8 @@ if ASK_LIVE:
 # (السجل التجاري، الأسعار، مدد التسليم، اسم المنصة...) حتى لا يُطلق الموقع ببيانات ناقصة.
 _SVF = Path(__file__).parent / "content/services.json"
 SV = json.loads(_SVF.read_text(encoding="utf-8")) if _SVF.exists() else None
+if SV:  # on=false يخفي الخدمة كليًا (الصفحات ونموذج الطلب والدردشة)
+    SV["services"] = [x for x in SV["services"] if x.get("on", True)]
 SV_LIVE = bool(SV and SV.get("live"))
 # دردشة خدمة العملاء (tools/support.py، docs/SUPPORT.md): زرها في كل صفحة، وأجوبتها من بيانات الموقع
 SUP = json.loads((Path(__file__).parent / "content/support.json").read_text(encoding="utf-8"))
