@@ -151,7 +151,7 @@ class Index:
             k = {"مرسوم ملكي": "م", "أمر ملكي": "أ", "أمر سامي": "أ", "قرار مجلس الوزراء": "و"}.get(x["by"], "ق")
             self._add({"k": "N", "id": x["id"], "t": x["t"], "inst": (k, num(x.get("no") or ""), *w), "since": w, "arts": set(), "names": [] if "تعديل" in x.get("kind", "") else own(x["t"]), "off": x.get("st") == "غير سارية"})
         # لوائح منشورة في أقسام الجهات الأخرى، وأداة إصدارها من قائمة المركز الوطني
-        for p, (t, by, no, h, st) in json.loads((ROOT / "content/precedents/agency-inst.json").read_text(encoding="utf-8")).items():
+        for p, (t, by, no, h, st) in json.loads((ROOT / "content/agency-inst.json").read_text(encoding="utf-8")).items():
             w = when(h.replace("-", "/"))
             self._add({"k": "N", "id": p.split("/")[1], "ag": p.split("/")[0], "t": t, "inst": ({"مرسوم ملكي": "م", "أمر ملكي": "أ", "أمر سامي": "أ", "قرار مجلس الوزراء": "و"}.get(by, "ق"), num(no), *w), "since": w, "arts": set(), "names": own(t), "off": st == "غير سارية"})
         for f in sorted((ROOT / "content/orders").glob("*.json")):
