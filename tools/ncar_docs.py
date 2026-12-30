@@ -49,6 +49,7 @@ def paras(h):
                 for b in c.iter("br"):
                     b.tail = "\n" + (b.tail or "")
                 out.extend(filter(None, (sp(x) for x in c.text_content().split("\n"))))
+    h = re.sub(r"[\r\n]+", " ", h)  # سطر المصدر ليس سطرًا في العرض؛ الفاصل <br> والفقرات
     walk(html.fromstring(f"<div>{h}</div>"))
     return out
 

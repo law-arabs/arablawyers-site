@@ -150,6 +150,10 @@ class Index:
             w = when(x.get("h", "").replace("-", "/"))
             k = {"مرسوم ملكي": "م", "أمر ملكي": "أ", "أمر سامي": "أ", "قرار مجلس الوزراء": "و"}.get(x["by"], "ق")
             self._add({"k": "N", "id": x["id"], "t": x["t"], "inst": (k, num(x.get("no") or ""), *w), "since": w, "arts": set(), "names": [] if "تعديل" in x.get("kind", "") else own(x["t"]), "off": x.get("st") == "غير سارية"})
+        # لوائح منشورة في أقسام الجهات الأخرى، وأداة إصدارها من قائمة المركز الوطني
+        for p, (t, by, no, h, st) in json.loads((ROOT / "content/precedents/agency-inst.json").read_text(encoding="utf-8")).items():
+            w = when(h.replace("-", "/"))
+            self._add({"k": "N", "id": p.split("/")[1], "ag": p.split("/")[0], "t": t, "inst": ({"مرسوم ملكي": "م", "أمر ملكي": "أ", "أمر سامي": "أ", "قرار مجلس الوزراء": "و"}.get(by, "ق"), num(no), *w), "since": w, "arts": set(), "names": own(t), "off": st == "غير سارية"})
         for f in sorted((ROOT / "content/orders").glob("*.json")):
             d = json.loads(f.read_text(encoding="utf-8"))
             if isinstance(d, dict) and d.get("number") and d.get("type") and d["number"] not in d.get("title", ""):
@@ -174,7 +178,7 @@ class Index:
         if i and i[1] and i[2]:
             self.by[(i[0] if i[0] in "مأو" else "ق", i[1], i[2])].append(e)
         for n in {nz(x) for x in e["names"]}:
-            if len(n.split()) > 1:
+            if len(n.split()) > 1 and n != "اللائحه التنفيذيه":  # اسم لا يعيّن لائحة بذاتها
                 self.names[n].append(e)
 
     def name(self, s):
@@ -400,7 +404,7 @@ def resolve(texts, date, bare=True):
 
 # ---------- العرض ----------
 def url(e):
-    return quote({"L": "/saudi-laws/", "N": "/docs/ncar/", "O": "/orders/"}[e["k"]] + str(e["id"]))
+    return quote({"L": "/saudi-laws/", "N": f"/docs/{e.get('ag', 'ncar')}/", "O": "/orders/"}[e["k"]] + str(e["id"]))
 
 
 def nice(s):
@@ -448,7 +452,7 @@ def anchors(h):
 
     def f(m):
         nonlocal last
-        x = re.match(r"\s*(?:ال)?ماد[ةه]\s*:?\s*\(?\s*(?:رقم\s*)?\(?\s*(?:(\d+)|((?:ال)?[ء-ي]+(?:\s+(?:و?(?:ال)?[ء-ي]+)){0,4}))", re.sub(r"\s+", " ", re.sub("<[^>]+>|&nbsp;", " ", m[2])).translate(_TR))
+        x = re.match(r"\s*\(?\s*(?:ال)?ماد[ةه]\s*:?\s*\(?\s*(?:رقم\s*)?\(?\s*(?:(\d+)|((?:ال)?[ء-ي]+(?:\s+(?:و?(?:ال)?[ء-ي]+)){0,4}))", re.sub(r"\s+", " ", re.sub("<[^>]+>|&nbsp;", " ", m[2])).translate(_TR))
         n = x and (int(x[1]) if x[1] else next((v for j in range(len(x[2].split()), 0, -1) if (v := P.ordinal(" ".join(x[2].split()[:j])))), 0))
         if not n or not last < n <= last + 8 or " id=" in m[1]:
             return m[0]

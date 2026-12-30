@@ -1534,7 +1534,7 @@ def build_docs():
 {f'<p class="note"><b>هذه الوثيقة غير سارية</b> كما تعلنها الجهة، وتُعرض للرجوع إليها فيما كان خاضعًا لها.</p>' if d.get("st", "").startswith("غير سارية") else ""}
 <table class="otab">{"".join(f"<tr><th>{a}</th><td>{b}</td></tr>" for a, b in rows if b)}</table>
 {"".join(parts)}
-{rl_box(("N", d["id"])) if k == "ncar" else ""}
+{rl_box(("N", d["id"]))}
 {f'<h2>وثائق من النوع نفسه</h2><ul class="mref">{near}</ul>' if near else ""}
 <p class="note"><b>المصدر:</b> <a href="{E(d.get("page") or F[0]["url"])}" rel="noopener" target="_blank">{E(iss)}</a>. {"الصفحات المعروضة صور الوثيقة الأصلية كما نشرتها الجهة. " if scan else ""}{E(d["src"]) + " " if d.get("src") else "النص مستخرج آليًا من الملف الرسمي وقُسمت فقراته للقراءة، وقد يختلف ترتيب الجداول ومواضع بعض الأرقام والأقواس فيه عن الأصل. " if any(f.get("text") for f in F) else ""}والعبرة بالملف الرسمي، وقد تكون الوثيقة عُدّلت أو أُلغيت بعد نشرها. والموقع غير تابع لأي جهة حكومية.</p>
 <p><a href="/contact" rel="nofollow">أبلغ عن خطأ في هذه الوثيقة أو اطلب إزالتها</a> · <a href="/docs/">كل وثائق الجهات الحكومية ←</a></p></article>"""
