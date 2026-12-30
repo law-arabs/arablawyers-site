@@ -2088,3 +2088,4 @@ body{background:var(--bg)!important}
 .tk-l,.tick .tk-l{background:var(--gd)!important;color:#fff!important}
 .phero,.ph-head,.profile-hero,.art-hero{background:linear-gradient(160deg,#042C4A 0%,#06375A 70%,#0A4166 100%)!important}
 .phero:after{opacity:.5}
+.libbar .lvl{display:flex;align-items:center;gap:8px;font-size:.95rem}.libbar .lvl select{padding:9px 12px;border:1px solid #cfd6e2;border-radius:10px;font:inherit;background:#fff;max-width:100%}
