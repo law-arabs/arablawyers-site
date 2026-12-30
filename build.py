@@ -2111,6 +2111,8 @@ def main():
             g = _gs["items"][ci]
             return (f'<a href="{E(_gs["base"] + quote(g["file"]))}{f"#page={pn}" if pn else ""}" rel="noopener" target="_blank">{E(g["title"])}</a>'
                     + (f' <small>صفحة {pn}</small>' if pn else ""))
+        # ما سُحبت نصوصه (tools/withdraw.py) لا رابط له
+        DL = {"bog": {i: v for i, v in DL.get("bog", {}).items() if int(i) < len(_bog)}, "gstc": {i: v for i, v in DL.get("gstc", {}).items() if int(i) < len(_gs["items"])}}
         for i, v in DL.get("bog", {}).items():
             i = int(i)
             for sl in v["laws"]:
@@ -4154,6 +4156,10 @@ fetch('/search-index.json').then(function(r){return r.json();}).then(function(d)
 <p><button type="button" class="btn" onclick="location.reload()">أعد المحاولة</button></p>""", "لا يوجد اتصال بالإنترنت.", index=False))
     urls[:] = [u for u in urls if u[0] != "/offline"]
     (OUT / "robots.txt").write_text(f"User-agent: *\nAllow: /\nDisallow: /owner\nDisallow: /admin/\n\nSitemap: {SITE}/sitemap.xml\n" + "".join(f"Sitemap: {SITE}/{m}\n" for m in hukm_maps + bog_maps), encoding="utf-8")
+    for h in json.loads((ROOT / "content/withdrawn.json").read_text(encoding="utf-8")).get("pages", []):  # أقسام سُحبت نصوصها كلها (tools/withdraw.py)
+        if not (OUT / h.strip("/") / "index.html").exists() and not (OUT / f"{h.strip('/')}.html").exists():
+            write(h, page(h, "نصوص غير متاحة", '<h1>نصوص غير متاحة</h1><p class="lead">سُحبت نصوص هذا القسم من الموقع، ويُطلع عليها في موقع الجهة الرسمي.</p><p><a class="btn" href="/laws/">الأنظمة واللوائح</a></p>', "سُحبت نصوص هذا القسم من الموقع.", index=False))
+            urls[:] = [u for u in urls if u[0] != h]
     if SUP_ON:  # كل رابط في أجوبة الدردشة له صفحة
         miss = [h for h in SUPPORT.links(sup) if not any((OUT / x).exists() for x in (h.strip("/") + ".html", (h.strip("/") + "/index.html").lstrip("/")))]
         if miss:
